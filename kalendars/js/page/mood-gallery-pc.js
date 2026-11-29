@@ -290,7 +290,9 @@
 
   /* ── sounds: short and dry ── */
   var actx = null;
+  var sfxOff = false; try { sfxOff = localStorage.getItem('minkaCandySfxOff') === '1'; } catch (_e) {}
   function blip(freq, dur, type, vol) {
+    if (sfxOff) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -311,7 +313,8 @@
     // scale (not zoom): zoom also scales the window's 50% offsets, which pushed it out of the box
     function embedFit(el) {
       el.style.zoom = ''; el.style.scale = '';
-      var rb = root.getBoundingClientRect(), z = Math.min(3, rb.width / el.offsetWidth, rb.height / el.offsetHeight);
+      // the sweet game sizes its own board (at most 600 px, its HUD in exact px): only ever shrunk to fit, never grown
+      var rb = root.getBoundingClientRect(), z = Math.min(el.classList.contains('sw-win') ? 1 : 3, rb.width / el.offsetWidth, rb.height / el.offsetHeight);
       if (z > 0) el.style.scale = z.toFixed(3);
     }
     if (embed) opts.solo = true;
@@ -425,10 +428,11 @@
     // three of the menu's drinks and three sweets, no two of one colour family; one more sweet joins later.
     var SW = embed;
     var HUE = { 0: 'o', 1: 'g', 2: 'b', 3: 'p', 4: 'y', 5: 'g', 6: 'r', 11: 'r', 12: 'o', 13: 'g', 14: 'b', 15: 'p', 16: 'y', 17: 'y', 18: 'g', 19: 'o', 20: 'r' };
-    function sweetSet(r) {
+    function sweetSet(r, lv) {
       // with the Nogurumiņi in (the user: they are the sweets): the gold candy, the three of them, and one blue and
       // one pink piece beside them, so all six are told apart by colour at a glance; no seventh piece later
-      if (PIECES.length > 20) return { set: [17, 18, 19, 20, r() < 0.5 ? 2 : 14, 15], extra: -1 };
+      // five kinds up to level 12 (more matches fall by themselves, more specials, as Candy Crush's first levels), six after
+      if (PIECES.length > 20) return { set: (lv || 99) < 13 ? [17, 18, 19, 20, 15] : [17, 18, 19, 20, r() < 0.5 ? 2 : 14, 15], extra: -1 };
       var pick = function (pool, n, used) { var out = []; pool = pool.slice(); while (out.length < n && pool.length) { var t = pool.splice((r() * pool.length) | 0, 1)[0]; if (!used[HUE[t]]) { used[HUE[t]] = 1; out.push(t); } } return out; };
       // the gold wrapped candy (the game's own sign) is in every game; the yellows step aside for it
       var used = { y: 1 }, drinks = pick([0, 1, 2, 5], 2, used), sweets = pick([11, 12, 13, 14, 15], 4, used);
@@ -458,14 +462,29 @@
       // SW: the panel stands at the board's side (the board takes the whole height), SIDE px wide
       // (wider with a taller board, up to 176 px: the panel grows with the board instead of leaving a gap)
       var sideFor = function (h) { return Math.round(Math.max(132, Math.min(176, h * 0.26))); }, SIDE = sideFor(rr0.height);
-      // SW: no panels (the user: one game, not three windows): the level, moves, goal, points and buttons stand in the
-      // board's own empty corners when the level's shape leaves two cells free in each (HUDIN, set per level in
-      // newLevel), else in one 44 px row over the board. The board is N x N: the game takes no more width than it needs.
-      var RAIL = 0, BAND = 48, HUDIN = false, vertFor = function () { return false; }, VERT = false;
+      // SW: no panels (the user: one game, not three windows): the moves, level, goal, points and buttons in one row
+      // over the board, 1.2 cells high (card-layout.css). The board is N x N: the game takes no more width than it needs.
+      var RAIL = 0, vertFor = function () { return false; }, VERT = false;
       // SW: as many columns as the width gives (7 to 9) at the rows' cell size: a wider box, a wider board
       var NX = N, NY = N;
+      // (chosen once, when the game opens: a level's board is laid at that many columns. The headless simulation keeps 7, so
+      // the levels' calibration, tools/candy-sim.mjs, stays the same.)
+      // the game is as wide as the rating pill under it (the visible pill, not its row: the user), never wider than the box
+      var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };
+      // columns: as many as fill the width at the height's cell size; past a third of one more, that one too (the cells a
+      // little smaller), so the board spans the rating pill (the user)
+      if (SW && !window.__candySim) { var rowCell = (rr0.height - 10 - 64) / NY, fit = (Math.min(gameW(rr0), 616) - 16) / Math.max(1, rowCell); NX = Math.max(N, Math.min(10, fit - Math.floor(fit) > 0.3 ? Math.ceil(fit) : Math.floor(fit))); }
 
-      var cellFor = function (r) { return Math.max(24, Math.floor(VERT ? Math.min((r.width - 4) / NX, (r.height - 78) / NY) : Math.min(r.width - 4, r.height - (HUDIN ? 4 : BAND + 4)) / N)); };
+      // the board: at most 600 px wide (the spec), under the HUD's own room: 56 + 12 px, under 520 px 52 + 12, under 300 px 46 + 12
+      // the window (and so the HUD) is the box's whole width, as the rating row under it (the user); the board is as large
+      // as the height leaves, centred, its gold edge 6 px round it
+      var swWinW = function (bw, r) { return Math.max(bw + 16, gameW(r)); };
+      var swCell = function (r) {
+        var hud = function (bw) { var w2 = swWinW(bw, r) - 4; return w2 < 300 ? 58 : w2 < 520 ? 64 : 68; }, c = Math.min((gameW(r) - 16) / NX, 600 / NX), k = 0;
+        for (var h = 68; k < 3; k++) { var c2 = Math.min(c, (r.height - 10 - h) / NY); if (hud(c2 * NX) === h) return c2; h = hud(c2 * NX); }   // (10: the window's 4 px and the gold edge's 6 under the board)
+        return Math.min(c, (r.height - 10 - 68) / NY);
+      };
+      var cellFor = function (r) { return Math.max(24, Math.floor(VERT ? Math.min((r.width - 4) / NX, (r.height - 78) / NY) : swCell(r))); };
       CELL = SW ? cellFor(rr0)
         : embed ? Math.max(24, Math.floor(Math.min(rr0.width - 14, rr0.height - 52) / N))
         : Math.max(36, Math.min(80, Math.floor(Math.min(rr0.width - 60, rr0.height - 236) / N)));
@@ -478,20 +497,20 @@
         + '<div class="sw-lvpill" title="Līmenis"><small>Līmenis</small><b class="sw-lvn">1</b></div>'
         + '<b class="pc98-lvl sw-title">Līmenis 1</b>'
         + '<div class="sw-path" aria-label="Līmeņi"></div>'
-        + '<div class="sw-moves" title="Atlikušie gājieni"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="sw-ring" cx="50" cy="50" r="44"/></svg>'
+        + '<div class="sw-moves" title="Atlikušie gājieni"><svg class="sw-flower" viewBox="0 0 100 100" aria-hidden="true"><use href="#rg-flower"/></svg><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="sw-ring" cx="50" cy="50" r="44"/></svg>'
         + '<span><b class="pc98-moves">' + MOVES + '</b><small>gājieni</small></span></div>'
-        + '<div class="sw-prog" title="Punkti: trīs zvaigznes"><span><small>Punkti</small><b class="pc98-score">0</b><em class="sw-st"><i>★</i><i>★</i><i>★</i></em></span>'
+        + '<div class="sw-prog" title="Punkti: trīs zvaigznes"><span><small>Punkti</small><b class="pc98-score">0</b><em class="sw-st">' + [0, 1, 2].map(function () { return '<i><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z"/></svg></i>'; }).join('') + '</em></span>'
         + '<div class="pc98-stars"><i class="pc98-sfill"></i><b data-s="0">★</b><b data-s="1">★</b><b data-s="2">★</b></div></div>'
         + '<div class="sw-goals"><div class="pc98-goal" title="Mērķis: savāc šīs"><i class="pc98-gico"></i><b class="pc98-gnum">0/0</b></div>'
         + '<div class="pc98-jelly" title="Želeja: saliec konfektes virs tās"><i class="pc98-jico"></i><b class="pc98-jnum">0</b></div>'
         + '<div class="sw-icechip" title="Ledus kubi: saliec konfektes blakus tiem"><i class="sw-iico"></i><b class="sw-inum">0</b></div></div>'
         + '<p class="sw-rank"></p><ol class="sw-top"></ol><p class="sw-streak" hidden></p>'
-        + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" title="Sākt līmeni no jauna" aria-label="Sākt līmeni no jauna">' + ICON('M17.6 6.4A8 8 0 1 0 20 12h-2.2a5.8 5.8 0 1 1-1.8-4.2L13 11h7V4z') + '</button>'
-        + '<button type="button" class="pc98-btn" data-c="table" title="Dienas tabula" aria-label="Dienas tabula">' + ICON('M3 20h18v-2H3zm2-3h4V9H5zm5 0h4V4h-4zm5 0h4v-6h-4z') + '</button>'
+        + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" title="Sākt līmeni no jauna" aria-label="Sākt līmeni no jauna"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-restart"/></svg></button>'
+        + '<button type="button" class="pc98-btn" data-c="table" title="Dienas tabula" aria-label="Dienas tabula"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
         + '<button type="button" class="pc98-btn" data-c="help" hidden></button><button type="button" class="pc98-btn pc98-mbtn" data-c="music" hidden></button></div>'
         + '<div class="pc98-cstat" hidden>' + STAT + '</div></aside>'
         + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div></div>',
-        size + 4, 0, 0)
+        SW ? swWinW(size, rr0) : size + 4, 0, 0)
       : win('candy', 'Konfektes 98', 'candy',
         '<div class="pc98-candy"><div class="pc98-cbar"><span>' + (opts.endless ? '<em class="pc98-lvl" style="font-style:normal">Līmenis 1</em>' : 'Punkti') + ' <b class="pc98-score">0</b></span><span>Gājieni <b class="pc98-moves">' + MOVES + '</b></span>'
         + '<span class="pc98-goal" title="Dienas mērķis"><i class="pc98-gico"></i><b class="pc98-gnum">0/0</b></span><span class="pc98-jelly" title="Želeja"><i class="pc98-jico"></i><b class="pc98-jnum">0</b></span></div>'
@@ -499,20 +518,28 @@
         + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div>'
         + '<div class="pc98-cfoot">' + BTNS + '</div><div class="pc98-cstat">' + STAT + '</div></div>',
         size + 34, Math.max(100, (rr0.width - size - 34) / 2), Math.max(6, (rr0.height - size - 216) / 2));
+      if (SW && !document.getElementById('rg-arcade')) document.body.insertAdjacentHTML('afterbegin', '<svg id="rg-arcade" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><linearGradient id=\'rg-aqua\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#B9FFF4\'/><stop offset=\'.31\' stop-color=\'#39E1E5\'/><stop offset=\'1\' stop-color=\'#068CB9\'/></linearGradient><linearGradient id=\'rg-pink\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFCCF0\'/><stop offset=\'.34\' stop-color=\'#FF69C3\'/><stop offset=\'1\' stop-color=\'#DA247C\'/></linearGradient><linearGradient id=\'rg-gold\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFF4AE\'/><stop offset=\'.42\' stop-color=\'#FFD55B\'/><stop offset=\'1\' stop-color=\'#EFA531\'/></linearGradient><linearGradient id=\'rg-plum\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#5835A1\'/><stop offset=\'1\' stop-color=\'#26134C\'/></linearGradient><pattern id=\'rg-dither\' width=\'4\' height=\'4\' patternUnits=\'userSpaceOnUse\'><path d=\'M0 0h1v1H0zM2 2h1v1H2z\' fill=\'currentColor\' opacity=\'.25\'/></pattern><symbol id=\'rg-flower\' viewBox=\'0 0 100 100\'><path d=\'M50 5C60 5 64 15 70 18C78 20 88 16 93 25C98 34 91 41 92 47C92 54 100 61 94 70C89 79 80 75 73 80C66 85 65 95 55 96C45 97 41 89 34 86C27 82 16 86 10 78C4 69 11 62 10 54C9 47 1 42 6 33C11 24 21 27 28 23C35 19 39 5 50 5Z\' fill=\'url(#rg-aqua)\' stroke=\'#AFFCF2\' stroke-width=\'2\'/><path d=\'M17 34C22 28 31 32 39 23C43 17 47 13 51 13\' fill=\'none\' stroke=\'#DAFFF9\' stroke-width=\'2.5\' stroke-linecap=\'round\' opacity=\'.85\'/></symbol><symbol id=\'rg-star\' viewBox=\'0 0 32 32\'><path d=\'M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z\' fill=\'currentColor\' stroke=\'#8D5420\' stroke-width=\'1.5\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-restart\' viewBox=\'0 0 24 24\'><path d=\'M20 4v6h-6M20 10A8 8 0 1 0 20 15\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.7\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-stats\' viewBox=\'0 0 24 24\'><path d=\'M3 20h18\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\'/><rect x=\'4\' y=\'11\' width=\'4\' height=\'7\' rx=\'1\' fill=\'currentColor\'/><rect x=\'10\' y=\'3\' width=\'4\' height=\'15\' rx=\'1\' fill=\'currentColor\'/><rect x=\'16\' y=\'8\' width=\'4\' height=\'10\' rx=\'1\' fill=\'currentColor\'/></symbol><symbol id=\'rg-spark\' viewBox=\'0 0 24 24\'><path d=\'M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-twinkle\' viewBox=\'0 0 40 40\'><path d=\'M20 0Q22 17 40 20Q22 23 20 40Q18 23 0 20Q18 17 20 0Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-combo\' viewBox=\'0 0 240 80\'><path d=\'M15 6H225V12H233V20H239V62H231V70H223V77H15V71H7V63H1V20H9V12H15Z\' fill=\'#35174F\'/><path d=\'M15 1H225V7H233V15H239V57H231V65H223V72H15V66H7V58H1V15H9V7H15Z\' fill=\'#74E9D4\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M19 7H219V13H227V20H231V53H223V61H15V54H9V20H15Z\' fill=\'#FFF0AA\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M15 56H225V61H219V67H21V62H15Z\' fill=\'url(#rg-dither)\' color=\'#AD2277\'/></symbol><symbol id=\'rg-wave\' viewBox=\'0 0 320 80\'><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#F85AB7\' stroke-width=\'12\' stroke-linecap=\'round\' opacity=\'.8\'/><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#FFF2AD\' stroke-width=\'4\' stroke-linecap=\'round\'/></symbol></defs></svg>');   // the RG Match-3 spec's own symbols (RG-Match3-SVG-preview.svg), once
       if (SW) { w.el.classList.add('sw-win'); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.querySelector('.sw-candy').classList.add('sw-hud'); w.el.style.setProperty('--sw-cell', CELL + 'px'); w.el.style.setProperty('--sw-n', NX); }
       // SW: the box the game sits in grows with the walls making room: the board is laid out again for it
       // (the cells are counted in CELL, so nothing else moves)
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
         SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px');
-        var c2 = cellFor(rr); if (c2 === CELL) return;
-        CELL = c2; size = NX * CELL; sizeH = NY * CELL; cv.width = size * K; cv.height = sizeH * K; w.el.style.width = (size + 4) + 'px'; w.el.style.setProperty('--sw-cell', CELL + 'px'); draw();
+        var c2 = cellFor(rr); if (c2 === CELL) { w.el.style.width = swWinW(size, rr) + 'px'; return; }   // the box may have settled wider: the window follows it
+        CELL = c2; size = NX * CELL; sizeH = NY * CELL; cv.width = size * K; cv.height = sizeH * K; if (SW) { cv.style.width = size + 'px'; cv.style.height = sizeH + 'px'; cv.parentNode.style.width = size + 'px'; } w.el.style.width = (SW ? swWinW(size, rr) : size + 4) + 'px'; w.el.style.setProperty('--sw-cell', CELL + 'px'); draw(); if (SW) paintRing();
       };
       // drawn at two or three times the cell's size and scaled down by the page: sharp pieces on any screen
       // SW: drawn at the screen's own density (1 on the work PCs: a quarter of the pixels of 2, no lag)
       var K = SW ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : (window.devicePixelRatio || 1) > 1.5 ? 3 : 2;
       var cv = w.el.querySelector('.pc98-board'); cv.width = size * K; cv.height = sizeH * K; cv.style.imageRendering = 'auto';
+      if (SW) { cv.style.width = size + 'px'; cv.style.height = sizeH + 'px'; cv.parentNode.style.width = size + 'px'; cv.parentNode.style.margin = '0 auto'; }   // its own size, never the window's (a wider HUD stretched it: blurred, skewed); the well (and the gold edge on it) the board's
       var g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      // Effects quality, adapted to the frames the computer really makes (with hysteresis): 2 full, 1 fewer particles,
+      // 0 few and drawn at 30 fps while only effects move. The game itself (layout, rules, tweens) is the same at all three.
+      // tools/candy-sim.mjs sets window.__candySim before the game loads: every tween ends at once, nothing is drawn
+      var SIM = !!window.__candySim;
+      var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
+      var Q = 1, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], pix: [], chunks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
       var hint = null, hintAt = 0, idleAt = performance.now(), swapOff = null;
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
@@ -526,7 +553,7 @@
         G = { rnd: r, board: [], score: 0, moves: opts.endless ? (lv >= 7 ? LV_MOVES - 2 : LV_MOVES) : rx.moves || MOVES, over: false, chain: 0, goal: { t: 0, need: 24, got: 0, done: false }, stars: 0, rule: rx,
           set: [0, 1, 2, 3, 4, 5], extra: -1, level: lv, lvFrom: 0, lvNeed: lvNeed(lv) };
         if (lv > 1) G.goal.need = Math.min(40, 20 + 2 * lv);
-        if (HQ && SW) { var ss = sweetSet(r); G.set = ss.set; G.extra = ss.extra; if (lv >= 4 && G.extra >= 0) G.set.push(G.extra); }
+        if (HQ && SW) { var ss = sweetSet(r, lv); G.set = ss.set; G.extra = ss.extra; if (lv >= 4 && G.extra >= 0) G.set.push(G.extra); }
         else if (HQ) { var must = (r() * 3) | 0; PAIR.forEach(function (pr, i) { G.set[pr[0]] = pr[i === must || r() < 0.5 ? 1 : 0]; }); G.extra = r() < 0.5 ? 6 : 10; if (lv >= 4) G.set.push(G.extra); }
         var old = w.el.querySelector('.pc98-over'); if (old) old.remove();
         w.el.querySelector('.pc98-crule').textContent = rule[0] + ': ' + rule[1];
@@ -548,9 +575,17 @@
       }
       function art(t) { return PIECES[t]; }   // the menu's own pictures for the drinks, always
       function goalIcon() { w.el.querySelector('.pc98-gico').style.backgroundImage = 'url(' + art(G.goal.t).toDataURL() + ')'; }
+      // the next piece from the board's own seeded random, by the weights if the level has them (G.wt, one per kind;
+      // the same for everyone who plays that board: never changed by how the player is doing)
+      function pickT() {
+        if (!G.wt) return G.set[(G.rnd() * G.set.length) | 0];
+        var sum = 0, i, r; for (i = 0; i < G.set.length; i++) sum += G.wt[i];
+        r = G.rnd() * sum; for (i = 0; i < G.set.length; i++) { r -= G.wt[i]; if (r < 0) return G.set[i]; }
+        return G.set[G.set.length - 1];
+      }
       function fresh(x, y, noMatch) {
         var t, guard = 0;
-        do { t = G.set[(G.rnd() * G.set.length) | 0]; guard++; } while (noMatch && guard < 20 && ((x >= 2 && G.board[y][x - 1].t === t && G.board[y][x - 2].t === t) || (y >= 2 && G.board[y - 1][x].t === t && G.board[y - 2][x].t === t)));
+        do { t = pickT(); guard++; } while (noMatch && guard < 20 && ((x >= 2 && G.board[y][x - 1].t === t && G.board[y][x - 2].t === t) || (y >= 2 && G.board[y - 1][x].t === t && G.board[y - 2][x].t === t)));
         var c = { t: t, s: '', dy: 0, k: 1, a: 1, sq: 0 };
         if (G.def && !noMatch) {
           if (G.beanSpawn > 0 && beansOn() < 2 && G.rnd() < 0.14) { G.beanSpawn--; return { t: BEAN, s: '', dy: 0, k: 1, a: 1, sq: 0 }; }
@@ -588,12 +623,14 @@
       }
       function paintLevelBar() {
         var q = function (s2) { return w.el.querySelector(s2); }, d = G.def, has = function (k) { return d.goals.indexOf(k) >= 0; };
-        q('.sw-lvn').textContent = G.level; q('.pc98-lvl').textContent = 'Līmenis ' + G.level;
+        q('.sw-lvn').textContent = G.daily ? 'mīkla' : G.level; q('.sw-lvpill small').textContent = G.daily ? 'Dienas' : 'Līmenis'; q('.pc98-lvl').textContent = G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level;
         q('.pc98-score').textContent = G.score;
         var stars = G.starAt.filter(function (v) { return G.score >= v; }).length;
         w.el.querySelectorAll('.sw-st i').forEach(function (b, i) { b.classList.toggle('on', i < stars); });
         if (stars > G.stars) { G.stars = stars; blip(988 + stars * 120, 0.12, 'triangle', 0.05); }
         q('.pc98-sfill').style.width = Math.min(100, G.score / G.starAt[2] * 100) + '%';
+        paintRing();
+        var bar = q('.pc98-stars'); bar.style.setProperty('--s1', G.starAt[0] / G.starAt[2] * 100 + '%'); bar.style.setProperty('--s2', G.starAt[1] / G.starAt[2] * 100 + '%');   // the first two stars' marks
         if (!G.mMax || G.moves > G.mMax) G.mMax = G.moves;
         q('.sw-ring').style.strokeDashoffset = (276.5 * (1 - G.moves / G.mMax)).toFixed(1);
         q('.sw-moves').classList.toggle('is-low', G.moves <= 5);
@@ -635,6 +672,17 @@
         var rs = runs(), v = 0;
         rs.forEach(function (r) { v += r.cells.length + (r.cells.length >= 5 ? 20 : r.cells.length === 4 ? 8 : 0); });
         if (rs.length > 1) v += 6;
+        // what the level asks counts too (the hint and tools/candy-sim.mjs): a countdown about to go off, chocolate or
+        // ice beside, a lock, jelly under, the goal's own kind
+        if (v && G.def) rs.forEach(function (r) { r.cells.forEach(function (q) {
+          var c = G.board[q[1]][q[0]];
+          if (c.timer) v += c.timer <= 3 ? 30 : 6;
+          if (c.lock) v += 3;
+          if (G.jelly[q[1]] && G.jelly[q[1]][q[0]]) v += 2;
+          if (c.t === G.goal.t && !G.goal.done) v += 1;
+          for (var by = q[1] - 1; by >= 0; by--) { var bc = G.board[by][q[0]]; if (bc && bc.t === BEAN) { v += 3; break; } }   // under a bean: it comes down
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var n = at(q[0] + d[0], q[1] + d[1]); if (n && (n.t === CHOC || n.t === ICE)) v += n.t === CHOC ? 6 : 2; });
+        }); });
         swapIn(x1, y1, x2, y2);
         return v;
       }
@@ -668,14 +716,14 @@
         if (!combo && !runs().length) {                              // no match: they go there and come back
           swapIn(x1, y1, x2, y2); blip(140, 0.08, 'square', 0.03);
           var bo = { x1: x1, y1: y1, x2: x2, y2: y2, k: 0 }; busy = true;   // input locked while it bounces back
-          tween(170, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
+          tween(180, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
         G.moves--; G.chain = 0; G.chocHit = false; paintBar(); busy = true;
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
         if (SW && navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
-        tween(SW ? 170 : 130, function (k) { so.k = SW ? 1 - k * k * (3 - 2 * k) : 1 - k; swapOff = so; }, function () {
+        tween(SW ? 150 : 130, function (k) { so.k = SW ? 1 - swapEase(k) : 1 - k; swapOff = so; }, function () {
           if (swapOff === so) swapOff = null;
           if (SW) { var pa = G.board[y1][x1], pb = G.board[y2][x2]; [pa, pb].forEach(function (q) { if (q) q.sq = 0.7; }); tween(140, function (k) { [pa, pb].forEach(function (q) { if (q) q.sq = 0.7 * (1 - k); }); }, null); }
           if (combo) comboBlast(x2, y2, x1, y1); else resolve([x2, y2]);
@@ -684,12 +732,15 @@
       // two specials (or the bomb with anything) swapped: their combined effect at once
       function comboBlast(xa, ya, xb, yb) {
         var A = G.board[ya][xa], B = G.board[yb][xb], kill = [], fxs = [];
+        G.score += 300; floatText((xa + xb) / 2, (ya + yb) / 2 - 0.6, 'Kombo +300', '#7ef0e6', 1.3);   // two specials together: the skill, paid
         var line = function (c) { return c && (c.s === 'h' || c.s === 'v'); };
         var addRow = function (y) { for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ beam: 'row', i: y }); };
         var addCol = function (x) { for (var y = 0; y < NY; y++) kill.push([x, y]); fxs.push({ beam: 'col', i: x }); };
         var box = function (cx, cy, r) { for (var y = cy - r; y <= cy + r; y++) for (var x = cx - r; x <= cx + r; x++) if (at(x, y)) kill.push([x, y]); fxs.push({ ring: [cx, cy, r] }); };
         G.chain = 1;
-        if (A.t === -1 && B.t === -1) { for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ ring: [xa, ya, 8] }); word(3); }
+        if (!(A.t === -1 && B.t === -1)) sticker('IZCILI!', 'mint', true, false, (xa + xb) / 2, (ya + yb) / 2);   // two specials together
+        waveAt((xa + xb) / 2, (ya + yb) / 2);
+        if (A.t === -1 && B.t === -1) { for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ ring: [xa, ya, 8] }); if (SW) sticker('LEĢENDĀRI!', 'rose', true, false, xa, ya); else word(3); }
         else if (A.t === -1 || B.t === -1) {
           var bomb = A.t === -1 ? A : B, other = A.t === -1 ? B : A, col = other.t, bx = A.t === -1 ? xa : xb, by = A.t === -1 ? ya : yb;
           kill.push([bx, by]);
@@ -728,11 +779,26 @@
           var p = r.cells.find(function (c) { return made && c[0] === made[0] && c[1] === made[1]; }) || r.cells[(r.cells.length / 2) | 0];
           spawn.push({ at: p, t: r.cells.length >= 5 ? -1 : r.t, s: r.cells.length >= 5 ? 'b' : r.dir });
         });
+        if (G.def && G.spNeed) G.spGot += spawn.length;
+        if (SW) spawn.forEach(function (sp2) {
+          if (sp2.s === 'h' || sp2.s === 'v') fx.beams.push({ kind: sp2.s === 'h' ? 'row' : 'col', i: sp2.s === 'h' ? sp2.at[1] : sp2.at[0], life: 1, soft: 1 });
+          else if (sp2.s === 'b') { G.set.forEach(function (t) { burst(sp2.at[0], sp2.at[1], PCOL[t], 4, 0.45); }); waveAt(sp2.at[0], sp2.at[1]); }
+        });
         var tier = spawn.length || G.chain >= 3 ? (spawn.some(function (s) { return s.s === 'b'; }) || G.chain >= 4 ? 'large' : 'medium') : G.chain >= 2 ? 'medium' : 'small';
-        if (G.chain >= 3) word(Math.min(3, G.chain - 2));
+        if (SW) {   // the sticker by the size of what happened, over the cleared cells; a plain three gets none
+          var kx = 0, ky = 0; kill.forEach(function (c) { kx += c[0]; ky += c[1]; }); kx /= kill.length; ky /= kill.length;
+          if (G.chain >= 5) sticker('LEĢENDĀRI!', 'rose', true, false, kx, ky);
+          else if (G.chain >= 4) sticker('IZCILI!', 'mint', true, false, kx, ky);
+          else if (G.chain === 3) sticker('COMBO ×3', 'sun', true, false, kx, ky);
+          else if (G.chain === 2) sticker('COMBO ×2', 'sun', false, false, kx, ky);
+          else if (spawn.some(function (q) { return q.s === 'b'; })) sticker('IZCILI!', 'mint', true, false, kx, ky);
+          else if (spawn.length) sticker('SUPER!', 'mint', false, false, kx, ky);
+        } else if (G.chain >= 3) word(Math.min(3, G.chain - 2));
         if (G.chain >= 2) {                                           // a cascade: "x2", "x3" stamped where it fell, rising in pitch
           var sx = 0, sy = 0; kill.forEach(function (c) { sx += c[0]; sy += c[1]; });
-          fx.stamp = { t: 'x' + G.chain, x: (sx / kill.length + 0.5) * CELL, y: (sy / kill.length + 0.5) * CELL, life: 0.4 };
+          if (!SW) fx.stamp = { t: 'x' + G.chain, x: (sx / kill.length + 0.5) * CELL, y: (sy / kill.length + 0.5) * CELL, life: 0.4 };
+          if (SW) burst(sx / kill.length, sy / kill.length, '#ffe066', 6, 0.4);
+          if (G.chain >= 3) { var cb = 100 * (G.chain - 2); G.score += cb; floatText(sx / kill.length, sy / kill.length + 0.6, 'Kaskāde +' + cb, '#ffe066', 1.1); }
           blip(420 + G.chain * 140, 0.05, 'square', 0.035); if (G.chain >= 3) fx.shake = Math.max(fx.shake, 0.45);
         }
         clearCells(kill, spawn, [], tier, function () { resolve(null); });
@@ -791,7 +857,7 @@
         Object.keys(byT).slice(0, 3).forEach(function (t) { var cs = byT[t], m = cs[(cs.length / 2) | 0]; drinkFx(m[0], m[1], +t, tier !== 'small'); });
         cells.forEach(function (c) {
           var p = G.board[c[1]][c[0]];
-          burst(c[0], c[1], p.t === -1 ? '#b07ae0' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], tier === 'small' ? 5 : tier === 'medium' ? 7 : 9);
+          burst(c[0], c[1], p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], tier === 'small' ? 5 : tier === 'medium' ? 7 : 9, tier === 'small' ? 0.25 : tier === 'medium' ? 0.35 : 0.45);
           if (!SW) fx.bubbles.push({ x: c[0], y: c[1], n: 10 * chain, life: 1 });       // a white glow with the piece's points in it
         });
         if (SW && cells.length) fx.bubbles.push({ x: cx, y: cy, n: gain, life: 1 });
@@ -827,6 +893,8 @@
         if (!DRINKS[t] && !oldPic[t]) oldPic[t] = '<img src="' + PIECES[t].toDataURL() + '" alt="" style="display:block;width:100%;height:100%">';
         F.burst(r.left + (x + 0.5) * u, r.top + (y + 0.5) * u, DRINKS[t], Math.round(u * 1.1), oldPic[t], PCOL[t], true, say);
       }
+      function bez(x1, y1, x2, y2) { return function (t) { var lo = 0, hi = 1, m, x; for (var i = 0; i < 12; i++) { m = (lo + hi) / 2; x = 3 * m * (1 - m) * (1 - m) * x1 + 3 * m * m * (1 - m) * x2 + m * m * m; if (x < t) lo = m; else hi = m; } m = (lo + hi) / 2; return 3 * m * (1 - m) * (1 - m) * y1 + 3 * m * m * (1 - m) * y2 + m * m * m; }; }
+      var swapEase = bez(0.2, 0.75, 0.25, 1);   // the spec's swap curve
       function backOut(k) { var s = 1.70158; k -= 1; return k * k * ((s + 1) * k + s) + 1; }
       function fall(done) {
         var maxD = 0, moved = [];
@@ -839,12 +907,12 @@
           for (var k = w2; k >= 0; k--) { var f = fresh(x, rows[k], false); f.dy = -top; G.board[rows[k]][x] = f; maxD = Math.max(maxD, top); moved.push(f); }
         }
         var start = moved.map(function (c) { return c.dy; });
-        tween(120 + maxD * 50, function (k) {
+        tween(Math.min(320, 140 + maxD * 30), function (k) {
           var e = k * k;                                             // falls under gravity, then lands
           moved.forEach(function (c, i) { c.dy = start[i] * (1 - e); });
         }, function () {
-          moved.forEach(function (c) { c.dy = 0; c.sq = 1; });       // squash on landing, then spring back
-          tween(160, function (k) { moved.forEach(function (c) { c.sq = 1 - k; }); }, null);
+          moved.forEach(function (c) { c.dy = 0; c.sq = 0.5; });     // a short landing (the spec: at most 25 ms)
+          tween(25, function (k) { moved.forEach(function (c) { c.sq = 0.5 * (1 - k); }); }, function () { moved.forEach(function (c) { c.sq = 0; }); });
           blip(260, 0.04, 'square', 0.025);
           done();
         });
@@ -853,10 +921,10 @@
         if (!hasMove()) { shuffle(); fx.flash = 0.4; kick(); }
         if (G.rushing) { G.rushing = false; if (G.def) levelDone(); else levelUp(); return; }
         if (G.def) {
-          if (levelMet()) { if (G.moves > 0) sugarRush(); else levelDone(); return; }
-          if (tickTimers()) { G.over = true; swOver('bomb'); return; }
+          if (levelMet()) { if (SIM) { G.over = true; G.result = 'win'; return; } if (G.moves > 0) sugarRush(); else levelDone(); return; }
+          if (tickTimers()) { G.over = true; if (SIM) { G.result = 'bomb'; return; } swOver('bomb'); return; }
           spreadChoc();
-          if (G.moves <= 0) swOver();
+          if (G.moves <= 0) { if (SIM) { G.over = true; G.result = 'lose'; return; } swOver(); }
           return;
         }
         if (opts.endless && G.score - G.lvFrom >= G.lvNeed) { if (SW && G.moves > 0) sugarRush(); else levelUp(); return; }
@@ -955,10 +1023,12 @@
       // SW: out of moves. Close to the goal: say how close, and offer five more moves once per level
       // (the moment to keep going is right then); otherwise the same level again.
       function swOver(why) {
+        var tries = G.def ? fails(true) : 0, helpBtn = tries >= 2 && !G.daily ? '<button type="button" class="sw-ghost" data-x="help">Ar palīgu: +3 gājieni un viena speciālā</button>' : '';
+        var again = function (x) { var o = { daily: G.daily, assist: x === 'help' }; newLevel(o); if (w.refit) w.refit(); kick(); };
         if (G.def && why === 'bomb') {
           blip(110, 0.3, 'sawtooth', 0.06); fx.flash = 0.4; kick();
-          sheet('<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Bumba uzsprāga</b><span class="sw-note">Taimeris nonāca līdz nullei. Saliec bumbas konfekti, pirms tas notiek.</span><button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button>',
-            function () { newLevel(); if (w.refit) w.refit(); kick(); });
+          sheet('<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Bumba uzsprāga</b><span class="sw-note">Taimeris nonāca līdz nullei. Saliec bumbas konfekti, pirms tas notiek.</span>' + helpBtn + '<button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button>',
+            again);
           return;
         }
         if (G.def) {   // a level: how much of its goals is left
@@ -966,8 +1036,8 @@
           var close = !G.extraUsed && d.goals.every(function (k) { var n = leftOf(k); return n <= 0 || (k === 'jelly' ? n <= 4 : k === 'collect' ? n <= 5 : k === 'score' ? G.score >= G.starAt[0] * 0.8 : n <= 2); });
           blip(close ? 523 : 330, 0.2, 'triangle', 0.05);
           sheet(close ? '<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Tik tuvu!</b><span class="sw-note">Trūka tikai: ' + left.join(', ') + '</span><button type="button" class="sw-go" data-x="more">+5 gājieni</button><button type="button" class="sw-ghost" data-x="again">Sākt līmeni no jauna</button>'
-            : '<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Gājieni beigušies</b><span class="sw-note">Vēl trūka: ' + left.join(', ') + '</span><button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button>',
-            function (x) { if (x === 'more') { G.extraUsed = true; G.over = false; G.moves += 5; paintBar(); fx.word = { text: '+5 gājieni', life: 1 }; kick(); } else { newLevel(); if (w.refit) w.refit(); kick(); } });
+            : '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Gājieni beigušies</b><span class="sw-note">Vēl trūka: ' + left.join(', ') + '</span>' + helpBtn + '<button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button>',
+            function (x) { if (x === 'more') { keep(FAIL_KEY, { k: recKey(), n: tries - 1 }); G.extraUsed = true; G.over = false; G.moves += 5; paintBar(); fx.word = { text: '+5 gājieni', life: 1 }; kick(); } else again(x); });
           return;
         }
         var got = G.score - G.lvFrom, need = G.lvNeed, near = got / need >= 0.7 && !G.extraUsed;
@@ -985,27 +1055,29 @@
       }
       /* ── SW levels: each a board of its own shape, its goals, its moves; the first fifteen drawn by hand,
          the rest dealt from the level's number (the same level is the same for everyone) ── */
+      // One new thing at a time, an easy level after each (as Candy Crush teaches): jelly 2, ice 4, beans 6, chocolate 8,
+      // locks 10, countdowns 12; two goals at once only from 13
       var LEVELS = [
-        { moves: 20, goals: ['score'], shape: 'full' },
         { moves: 20, goals: ['collect'], shape: 'full', collect: 18 },
         { moves: 22, goals: ['jelly'], shape: 'corners', jelly: 'center' },
-        { moves: 20, goals: ['ice'], shape: 'full', ice: 'middle', layers: 1 },
-        { moves: 22, goals: ['beans'], shape: 'full', beans: 2 },
-        { moves: 24, goals: ['jelly'], shape: 'diamond', jelly: 'all' },
-        { moves: 22, goals: ['choc'], shape: 'full', choc: 'bottom' },
-        { moves: 22, goals: ['locks'], shape: 'full', locks: 8 },
-        { moves: 22, goals: ['collect', 'ice'], shape: 'pillars', collect: 20, ice: 'scatter', iceN: 7, layers: 2 },
-        { moves: 24, goals: ['jelly'], shape: 'hole', jelly: 'center', jelly2: true },
-        { moves: 22, goals: ['collect'], shape: 'full', collect: 24, timers: 2, timer: 12 },
-        { moves: 24, goals: ['beans', 'ice'], shape: 'full', beans: 3, ice: 'bottom', layers: 1 },
-        { moves: 24, goals: ['choc', 'jelly'], shape: 'corners', choc: 'corners', jelly: 'center' },
-        { moves: 24, goals: ['locks', 'jelly'], shape: 'full', locks: 6, jelly: 'checker' },
+        { moves: 22, goals: ['collect'], shape: 'full', collect: 22 },
+        { moves: 22, goals: ['ice'], shape: 'full', ice: 'middle', layers: 1 },
+        { moves: 26, goals: ['jelly'], shape: 'diamond', jelly: 'all' },
+        { moves: 28, goals: ['beans'], shape: 'full', beans: 2 },
+        { moves: 22, goals: ['collect'], shape: 'pillars', collect: 24 },
+        { moves: 28, goals: ['choc'], shape: 'full', choc: 'bottom' },
+        { moves: 26, goals: ['jelly'], shape: 'hole', jelly: 'center', jelly2: true },
+        { moves: 24, goals: ['locks'], shape: 'full', locks: 6 },
+        { moves: 24, goals: ['ice'], shape: 'full', ice: 'scatter', iceN: 8, layers: 1 },
+        { moves: 24, goals: ['collect'], shape: 'full', collect: 24, timers: 2, timer: 16 },
+        { moves: 32, goals: ['beans', 'ice'], shape: 'full', beans: 2, ice: 'bottom', layers: 1 },
+        { moves: 30, goals: ['choc', 'jelly'], shape: 'corners', choc: 'corners', jelly: 'center' },
+        { moves: 38, goals: ['locks', 'jelly'], shape: 'full', locks: 5, jelly: 'checker' },
         { moves: 30, goals: ['ice', 'jelly'], shape: 'diamond', ice: 'scatter', iceN: 10, layers: 2, jelly: 'center' },
-        { moves: 26, goals: ['beans'], shape: 'pillars', beans: 4 },
-        { moves: 26, goals: ['choc', 'ice'], shape: 'full', choc: 'middle', ice: 'scatter', iceN: 5, layers: 2 },
-        { moves: 24, goals: ['jelly'], shape: 'full', jelly: 'all', timers: 3, timer: 14 },
-        { moves: 28, goals: ['jelly'], shape: 'corners', jelly: 'all', jelly2: true },
-        { moves: 28, goals: ['beans', 'locks'], shape: 'full', beans: 3, locks: 6, timers: 1, timer: 16 }
+        { moves: 32, goals: ['beans'], shape: 'pillars', beans: 2 },
+        { moves: 30, goals: ['choc', 'ice'], shape: 'full', choc: 'middle', ice: 'scatter', iceN: 5, layers: 2 },
+        { moves: 30, goals: ['jelly'], shape: 'full', jelly: 'all', timers: 2, timer: 18 },
+        { moves: 34, goals: ['beans', 'locks'], shape: 'full', beans: 2, locks: 6 }
       ];
       var SHAPES = {   // true: a hole
         full: function () { return false; },
@@ -1021,30 +1093,48 @@
         checker: function (x, y) { return !((x + y) & 1); },
         rows: function (x, y) { return y >= NY - 2; }
       };
-      function levelDef(n) {
+      // moves added where tools/candy-sim.mjs found a wall (its simple player under 25 %), by TUNE=1 runs of it
+      var TUNE = { 19: 6, 20: 3, 22: 3, 38: 3, 46: 6, 48: 6, 50: 9, 53: 6 };
+      function levelDef(n) { var d = levelBase(n); return TUNE[n] ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }
+      function levelBase(n) {
         if (n <= LEVELS.length) return LEVELS[n - 1];
         // past the drawn ones: one or two goals of any kind, the things to clear growing slowly, now and
         // then countdowns
-        var r = rng(seedOf('candy-level:' + n)), pick = function (a) { return a[(r() * a.length) | 0]; };
-        var kinds = ['jelly', 'ice', 'collect', 'beans', 'choc', 'locks'], g1 = pick(kinds), g2 = r() < 0.55 ? pick(kinds) : g1;
-        return { moves: 22 + ((r() * 8) | 0), goals: g1 === g2 ? [g1] : [g1, g2], shape: pick(Object.keys(SHAPES)), jelly: pick(Object.keys(JELLY)), jelly2: r() < 0.3,
-          ice: pick(['middle', 'bottom', 'scatter']), iceN: 6 + Math.min(8, (n / 5) | 0), layers: n > 25 || r() < 0.4 ? 2 : 1, collect: 20 + Math.min(16, (n / 3) | 0),
-          beans: 2 + Math.min(3, (n / 15) | 0), choc: pick(['bottom', 'corners', 'middle']), locks: 5 + Math.min(6, (n / 8) | 0),
-          timers: n > 24 && r() < 0.3 ? 1 + ((r() * 2) | 0) : 0, timer: 14 };
+        // In waves of five (not a straight climb): three steady, the fourth harder (fewer moves, always two goals),
+        // the fifth a breather (more moves, one goal)
+        var r = rng(seedOf('candy-level:' + n)), pick = function (a) { return a[(r() * a.length) | 0]; }, wave = n % 5;
+        var kinds = ['jelly', 'ice', 'collect', 'beans', 'choc', 'locks', 'specials'], g1 = pick(kinds), g2 = r() < 0.55 ? pick(kinds) : g1;
+        if (wave === 3) while (g2 === g1) g2 = pick(kinds);
+        var hard = ['beans', 'choc', 'locks'];   // tools/candy-sim.mjs: two of these together were walls (0-15 %)
+        if (g1 !== g2 && hard.indexOf(g1) >= 0 && hard.indexOf(g2) >= 0) g2 = 'collect';
+        if (wave === 4) g2 = g1;
+        // moves by what the goals ask (tools/candy-sim.mjs: beans and chocolate took the most), more for two goals
+        var nb = 2 + Math.min(1, (n / 30) | 0), j2 = r() < 0.3, tm = n > 24 && r() < 0.25 ? 1 : 0, cp = pick(['bottom', 'corners', 'middle']);
+        var cost = { beans: 4 * nb, choc: cp === 'corners' ? 12 : 8, locks: 4, specials: 5, jelly: j2 ? 6 : 2, ice: 1, collect: 2 }, extra = cost[g1] + (g2 !== g1 ? cost[g2] + 3 : 0) + tm * 4;
+        return { moves: 22 + ((r() * 6) | 0) + extra + (wave === 3 ? -6 : wave === 4 ? 6 : 0), goals: g1 === g2 ? [g1] : [g1, g2], specials: 3 + Math.min(3, (n / 15) | 0), shape: (function (sh) { return sh === 'pillars' && (g1 === 'choc' || g2 === 'choc') ? 'full' : sh; })(pick(Object.keys(SHAPES))),   // chocolate behind pillars was out of reach jelly: pick(Object.keys(JELLY)), jelly2: j2,
+          ice: pick(['middle', 'bottom', 'scatter']), iceN: 6 + Math.min(8, (n / 5) | 0), layers: n > 25 || r() < 0.4 ? 2 : 1, collect: 18 + Math.min(8, (n / 6) | 0),
+          beans: nb, choc: cp, locks: 5 + Math.min(3, (n / 12) | 0),
+          timers: tm, timer: 20 };
       }
+      // personal records (each level's best points, each day's puzzle) and failed tries in a row (for the offer of help)
+      var BEST_KEY = 'minkaCandyBestV1', FAIL_KEY = 'minkaCandyFailsV1';
+      function store(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_e) { return {}; } }
+      function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_e) {} }
+      function recKey() { return G.daily ? 'd' + today : String(G.level); }
+      function fails(add) { var f = store(FAIL_KEY), k = recKey(); f = { k: k, n: f.k === k ? f.n || 0 : 0 }; if (add != null) { f.n = add ? f.n + 1 : 0; keep(FAIL_KEY, f); } return f.n; }
+      function dailyDef() { return levelDef(21 + ((rng(seedOf('candy-daily:' + today))() * 30) | 0)); }
       var total = 0;   // today's points over all the levels played (the day's table)
-      function newLevel() {
-        var lv = Math.max(1, levelsBest().level), d = levelDef(lv), r = rng((Math.random() * 4294967296) >>> 0), ss = sweetSet(r);
-        G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null,
+      // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
+      function newLevel(o) {
+        o = o || {};
+        var daily = !!o.daily, lv = daily ? 0 : o.level || Math.max(1, levelsBest().level), d = daily ? dailyDef() : levelDef(lv);
+        var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
+        var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv);
+        G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
           goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jellyLeft: 0, iceLeft: 0 };
         G.lvNeed = G.starAt[0];   // (G.def is set once the board is laid: fresh() deals beans and countdowns only in play)
         var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = SHAPES[d.shape] || SHAPES.full, y, x;
         for (y = 0; y < NY; y++) { G.hole.push([]); for (x = 0; x < NX; x++) G.hole[y].push(!!holeAt(x, y)); }
-        if (SW) {   // the HUD in the board's corners only where each leaves two free cells (else the row over the board)
-          var run = function (row, dir) { var k = 0; for (var xx = dir > 0 ? 0 : NX - 1; xx >= 0 && xx < NX && row[xx]; xx += dir) k++; return k; };
-          var free = Math.min(run(G.hole[0], 1), run(G.hole[0], -1), run(G.hole[NY - 1], 1), run(G.hole[NY - 1], -1));
-          HUDIN = free >= 2; w.el.querySelector('.sw-candy').classList.toggle('sw-hud-in', HUDIN);
-        }
         for (y = 0; y < NY; y++) { G.jelly.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jellyLeft += j; } }
         G.jellyDone = !G.jellyLeft;
         for (y = 0; y < NY; y++) { G.board.push([]); for (x = 0; x < NX; x++) G.board[y].push(G.hole[y][x] ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : fresh(x, y, true)); }
@@ -1075,6 +1165,12 @@
         }
         if (has('collect')) G.goal = { t: G.set[(r() * G.set.length) | 0], need: d.collect || 20, got: 0, done: false };
         if (!hasMove()) shuffle();
+        if (d.goals.indexOf('specials') >= 0) G.spNeed = d.specials || 3;
+        if (o.assist) {   // chosen by the player after two failed tries: three more moves, one striped piece, the goal's kind a little more often
+          G.moves += 3; G.assisted = true;
+          var pa = plain(); if (pa.length) G.board[pa[0][1]][pa[0][0]].s = G.rnd() < 0.5 ? 'h' : 'v';
+          if (G.goal.t >= 0) G.wt = G.set.map(function (t) { return t === G.goal.t ? 1.3 : 1; });
+        }
         G.def = d; buildChips();
         fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.pix = []; fx.chunks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
         var old = w.el.querySelector('.sw-over'); if (old) old.remove();
@@ -1084,7 +1180,7 @@
       // what is left of a goal (0: done)
       function leftOf(k) {
         return k === 'jelly' ? G.jellyLeft : k === 'ice' ? G.iceLeft : k === 'collect' ? G.goal.need - G.goal.got : k === 'beans' ? G.beanNeed - G.beanGot
-          : k === 'choc' ? G.chocLeft : k === 'locks' ? G.lockLeft : G.starAt[0] - G.score;
+          : k === 'choc' ? G.chocLeft : k === 'locks' ? G.lockLeft : k === 'specials' ? G.spNeed - G.spGot : G.starAt[0] - G.score;
       }
       function levelMet() { return G.def.goals.every(function (k) { return leftOf(k) <= 0; }); }
       // SW helpers for the board's things
@@ -1114,7 +1210,10 @@
       }
       // no chocolate broken this move: it takes a sweet beside it
       function spreadChoc() {
-        if (!G.chocLeft || G.chocHit) return;
+        // it grows after two moves in a row that did not touch it (tools/candy-sim.mjs: after every one it outran the player)
+        if (!G.chocLeft || G.chocHit) { G.chocIdle = 0; return; }
+        G.chocIdle = (G.chocIdle || 0) + 1; if (G.chocIdle < 2) return;
+        G.chocIdle = 0;
         var can = [];
         G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (!c || c.t !== CHOC) return;
           [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var q = at(x + d[0], y + d[1]); if (q && q.t >= 0 && !q.s && !q.lock && !q.timer) can.push([x + d[0], y + d[1]]); }); }); });
@@ -1134,6 +1233,7 @@
           if (k === 'beans') return left ? (G.beanNeed - G.beanGot) + ' kafijas pupiņas' : 'Nogādā lejā ' + G.beanNeed + ' kafijas pupiņas';
           if (k === 'choc') return left ? G.chocLeft + ' šokolādes gabali' : 'Notīri visu šokolādi';
           if (k === 'locks') return left ? G.lockLeft + ' slēdzenes' : 'Atbrīvo ' + G.lockLeft + ' saslēgtās konfektes';
+          if (k === 'specials') return left ? (G.spNeed - G.spGot) + ' speciālās' : 'Izveido ' + G.spNeed + ' speciālās konfektes (4 vai 5 rindā, L vai T)';
           return left ? (G.starAt[0] - G.score) + ' punkti' : 'Savāc ' + G.starAt[0] + ' punktus';
         });
       }
@@ -1145,31 +1245,54 @@
           var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
           o.classList.add('is-out'); setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180); onClick(b.dataset.x);
         });
-        w.el.querySelector('.pc98-well').appendChild(o);
+        (SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well')).appendChild(o);   // the sweet game: over the whole game (HUD and board), centred
         return o;
       }
       // the start card: what this level asks, in plain words; a tap starts it
+      // the jelly as it is met on the board: a sweet sitting on its pink cell (the start card's picture)
+      function jellyArt() {
+        var c = canvas(160, 160), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+        q.drawImage(swJelly(1), 0, 0, 160, 160); var t = G.set[G.set.length - 1]; if (t != null && art(t)) q.drawImage(art(t), 20, 18, 120, 120);
+        return '<img alt="" src="' + c.toDataURL() + '">';
+      }
       function swIntro() {
         var icon = G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
-        sheet('<span class="sw-eyebrow">Līmenis</span><b class="sw-lvnum">' + G.level + '</b>'
-          + '<p class="sw-rule"><span>Uzdevumi</span></p><ul class="sw-tasks">' + goalWords(false).map(function (t, i) {
-            return '<li style="--i:' + i + '"><span class="sw-tico">' + (G.def.goals[i] === 'collect' ? icon : kindIcon(G.def.goals[i])) + '</span><span>' + t + '</span></li>'; }).join('')
-          + (G.def.timers ? '<li class="sw-warn" style="--i:' + G.def.goals.length + '"><span class="sw-tico"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i></span><span>Bumbas: saliec tās, pirms taimeris ir 0</span></li>' : '') + '</ul>'
-          + '<p class="sw-rule"><span>' + G.moves + ' gājieni</span></p><button type="button" class="sw-go" data-x="go">Sākt</button>', function () { kick(); });
+        // the goal shown, nothing more (the user: less text): the level, each goal's picture large with two or three words,
+        // Sākt; the day's puzzle and the sound two small icons in the corner (the moves are on the HUD's flower)
+        var SHORT = { jelly: 'Notīri želeju', ice: 'Salauz ledu', beans: 'Nogādā pupiņas', choc: 'Notīri šokolādi', locks: 'Atbrīvo konfektes', specials: 'Izveido ' + G.spNeed + ' speciālās', score: 'Savāc ' + G.starAt[0] + ' punktus' };
+        var goals = G.def.goals.map(function (k, i) {
+          var word = k === 'collect' ? 'Savāc ' + G.goal.need : k === 'ice' ? 'Salauz ' + G.iceLeft + ' kubus' : SHORT[k] || '';
+          return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + '</span><b>' + word + '</b></div>'; }).join('');
+        var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+        sheet('<div class="sw-cardtools">' + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
+          + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
+          + '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span>'
+          + '<div class="sw-goalset" data-n="' + G.def.goals.length + '">' + goals + '</div>'
+          + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Saliec bumbas laikā</p>' : '')
+          + '<button type="button" class="sw-go" data-x="go">Sākt</button>', function (x) {
+            if (x === 'sfx') { sfxOff = !sfxOff; try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {} swIntro(); return; }
+            if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); } kick(); });
       }
       // made: stars by points, the next level opened, today's points to the day's table
       function levelDone() {
         G.over = true; total += G.score; hint = null;
         var n = Math.max(1, G.starAt.filter(function (v) { return G.score >= v; }).length);
-        saveStars(G.level, n);
-        if (levelsBest().level <= G.level) { try { localStorage.setItem(LV_KEY, JSON.stringify({ level: G.level + 1 })); } catch (_e) {} }
+        var best = store(BEST_KEY), was = best[recKey()] || 0, rec = G.score > was;
+        if (rec) { best[recKey()] = G.score; keep(BEST_KEY, best); }
+        fails(false);
+        if (!G.daily) {
+          saveStars(G.level, n);
+          if (levelsBest().level <= G.level) { try { localStorage.setItem(LV_KEY, JSON.stringify({ level: G.level + 1 })); } catch (_e) {} }
+        }
         social.post(total);
         blip(659, 0.1, 'triangle', 0.06); setTimeout(function () { blip(880, 0.1, 'triangle', 0.06); }, 110); setTimeout(function () { blip(1175, 0.2, 'triangle', 0.06); }, 220);
-        sheet('<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Izdevās!</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
-          + '<span class="sw-note">' + G.score + ' punkti</span><button type="button" class="sw-go" data-x="next">Nākamais līmenis</button>', function () { newLevel(); if (w.refit) w.refit(); kick(); });
+        if (SW) confetti();
+        if (rec && was) sticker('JAUNS REKORDS!', 'rose', true, true);
+        setTimeout(function () { if (wins.candy) sheet('<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Izdevās!</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
+          + '<span class="sw-note">' + G.score + ' punkti' + (rec && was ? ': jauns rekords!' : !rec ? ' (rekords ' + was + ')' : '') + '</span><button type="button" class="sw-go" data-x="next">' + (G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button>', function () { newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
-        for (var i = 0; i < (gone ? 12 : 6); i++) { var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3; fx.parts.push({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 2, life: 1, col: '#e8f8ff', s: 2 + (Math.random() * 3 | 0), star: false }); }
+        for (var i = 0; i < (gone ? 12 : 6) * QMUL[Q] && fx.parts.length < QCAP[Q]; i++) { var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3, p = part(); p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2; p.life = 1; p.fade = 1.6; p.col = '#e8f8ff'; p.s = 2 + (Math.random() * 3 | 0); p.star = false; }
         blip(gone ? 1760 : 2100, 0.03, 'square', 0.03);
       }
       // SW: each level's stars, the levels' path, the days in a row, the day's place among colleagues
@@ -1250,12 +1373,29 @@
       }
 
       /* ── effects ── */
-      function burst(x, y, col, n) {
-        for (var i = 0; i < n; i++) {
-          var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3.5;
-          fx.parts.push({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 2, life: 1, col: col, s: 2 + (Math.random() * 3 | 0), star: Math.random() < 0.35 });
+      // a burst of sparks in the piece's colour, lasting dur s (a plain three short, a big one longer); pooled objects,
+      // never more than the quality's cap alive
+      var TWINKLE = typeof Path2D === 'function' ? new Path2D('M20 0Q22 17 40 20Q22 23 20 40Q18 23 0 20Q18 17 20 0Z') : null, atlas = {};
+      function twinkle(col) { if (atlas[col]) return atlas[col]; var c = canvas(40, 40), q = c.getContext('2d'); q.fillStyle = col; if (TWINKLE) q.fill(TWINKLE); return (atlas[col] = c); }
+      function part() { if (RM) return { conf: false, rot: 0, vr: 0 }; var p = pool.pop() || {}; p.conf = false; p.rot = 0; p.vr = 0; fx.parts.push(p); return p; }
+      function burst(x, y, col, n, dur) {
+        n = RM ? 0 : Math.round(n * QMUL[Q]);
+        for (var i = 0; i < n && fx.parts.length < QCAP[Q]; i++) {
+          var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3.5, p = part();
+          p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2; p.life = 1; p.fade = 1 / (dur || 0.6);
+          p.col = col; p.s = 2 + (Math.random() * 3 | 0); p.star = Math.random() < 0.35;
         }
-        if (fx.parts.length > 400) fx.parts.splice(0, fx.parts.length - 400);
+      }
+      // the level won: confetti over the board for 1.2 s, in the game's tones (no violet)
+      var CONF = ['#ff9cc4', '#7ef0e6', '#ffe08a', '#8fc5ff', '#ffffff', '#ffb547'];
+      function confetti() {
+        var n = RM ? 0 : Math.round(90 * QMUL[Q]);
+        for (var i = 0; i < n && fx.parts.length < QCAP[Q]; i++) {
+          var p = part();
+          p.conf = true; p.x = Math.random() * size; p.y = -Math.random() * sizeH * 0.35; p.vx = (Math.random() - 0.5) * 2; p.vy = 2 + Math.random() * 2.5;
+          p.life = 1; p.fade = 1 / 0.8; p.col = CONF[i % CONF.length];   // the spec: 600-900 ms p.s = Math.max(5, CELL * 0.18); p.star = false; p.rot = Math.random() * 6; p.vr = 6 + Math.random() * 8;
+        }
+        kick();
       }
       // a cleared jelly: a white edge for a frame, then four chunks fall, darker each step
       function jellyBreak(x, y) {
@@ -1265,6 +1405,46 @@
         blip(1500, 0.02, 'square', 0.02);
       }
       function floatText(x, y, text, col, scale) { fx.floats.push({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL, text: text, col: col, s: scale || 1, life: 1 }); kick(); }
+      // the arcade sticker over the board (card-layout.css .sw-stk): one element, made on first use, its CSS animation
+      // restarted by flipping data-n (no layout read); nothing runs between events
+      var stk = null;
+      // at (cx, cy) in cells: over the cells just cleared (they are empty then); gone before the next move can start
+      function sticker(text, tone, big, top, cx, cy) {
+        if (!SW || SIM) return;
+        if (!stk) { stk = el('div', 'sw-stk', '<svg viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true"><use href="#rg-combo"/></svg><span></span>'); stk.setAttribute('aria-hidden', 'true'); }
+        var well = w.el.querySelector('.pc98-well'); if (stk.parentNode !== well) well.appendChild(stk);
+        stk.lastChild.textContent = text; stk.className = 'sw-stk is-' + tone + (big ? ' is-big' : '') + (top ? ' is-top' : '');
+        stk.style.left = top || cx == null ? '' : Math.max(18, Math.min(82, (cx + 0.5) / NX * 100)) + '%';
+        stk.style.top = top || cy == null ? '' : Math.max(10, Math.min(90, (cy + 0.5) / NY * 100)) + '%';
+        stk.dataset.n = stk.dataset.n === 'a' ? 'b' : 'a';
+        if (!top) { blip(big ? 784 : 660, 0.05, 'square', 0.025); if (big) setTimeout(function () { blip(1046, 0.07, 'square', 0.025); }, 70); }   // the sticker's own chirp, with it
+      }
+      // The board's edge as the side cards' (MkOutline): a gold line round it, as long as the way to the third star, the
+      // star set into the line at the top's middle. Drawn again only when the percent or the board's size changes; the
+      // sheet's own transition carries the length (no loop of ours).
+      var ring = null;
+      function paintRing() {
+        if (!SW || SIM || !window.MkOutline || !G.starAt) return;
+        var m = 6, r = 10 + m - 3, W = size + 2 * m,   // the corners round about the board's own (10 px): the line stays clear of the corner cells
+        H = sizeH + 2 * m, x0 = 3, y0 = 3, x1 = W - 3, y1 = H - 3, cx = W / 2;
+        var pf = Math.max(0, Math.min(100, Math.round(G.score / G.starAt[2] * 100))), sz = W + 'x' + H;
+        if (!ring) { ring = el('div', 'sw-ring-wrap'); ring.setAttribute('aria-hidden', 'true'); }
+        var well = w.el.querySelector('.pc98-well'); if (ring.parentNode !== well) well.appendChild(ring);
+        if (ring.dataset.pf === String(pf) && ring.dataset.sz === sz) return;
+        ring.dataset.pf = pf; ring.dataset.sz = sz; ring.style.setProperty('--cx', cx + 'px');
+        var d = 'M' + cx + ' ' + y0 + 'H' + (x1 - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x1 + ' ' + (y0 + r) + 'V' + (y1 - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x1 - r) + ' ' + y1
+          + 'H' + (x0 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x0 + ' ' + (y1 - r) + 'V' + (y0 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x0 + r) + ' ' + y0 + 'Z';
+        ring.innerHTML = window.MkOutline.svg('<path d="' + d + '" pathLength="100"/>', { cls: 'sw-ring', attrs: 'viewBox="0 0 ' + W + ' ' + H + '"', key: 'candy-board', pf: pf, marks: [{ at: 0, icon: 'star' }] });
+        window.MkOutline.settle(ring);
+      }
+      var wave = null;
+      function waveAt(cx, cy) {
+        if (!SW || SIM || RM) return;
+        if (!wave) wave = el('div', 'sw-wave', '<svg viewBox="0 0 320 80" aria-hidden="true"><use href="#rg-wave"/></svg>');
+        var well = w.el.querySelector('.pc98-well'); if (wave.parentNode !== well) well.appendChild(wave);
+        wave.style.left = (cx + 0.5) / NX * 100 + '%'; wave.style.top = (cy + 0.5) / NY * 100 + '%';
+        wave.dataset.n = wave.dataset.n === 'a' ? 'b' : 'a';
+      }
       function word(i) { fx.word = { text: i < 0 ? 'Saldais finālis!' : WORDS[Math.max(0, Math.min(WORDS.length - 1, i))], life: 1 }; kick(); }
       /* A move: 8-bit rings ripple out from between the two pieces in stepped
          frames (14 a second, no smooth tween), the colours stepping round the
@@ -1302,12 +1482,12 @@
         });
       }
       function fxActive() { return fx.chunks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint; }
-      function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+      function kick() { if (!raf && !SIM) raf = requestAnimationFrame(tick); }
 
       /* ── drawing (only while something moves, sparks fly or a hint shows) ── */
       function draw(now) {
         now = now || performance.now();
-        var sh = fx.shake * fx.shake * 7, ox = sh ? Math.sin(now * 0.09) * sh : 0, oy = sh ? Math.cos(now * 0.11) * sh : 0;
+        var sh = RM ? 0 : fx.shake * fx.shake * 7, ox = sh ? Math.sin(now * 0.09) * sh : 0, oy = sh ? Math.cos(now * 0.11) * sh : 0;
         g.setTransform(K, 0, 0, K, 0, 0);
         if (SW) { g.clearRect(0, 0, size, sizeH); g.drawImage(swBoard(), 0, 0, size, sizeH); }
         else { g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
@@ -1315,9 +1495,10 @@
         if (SW) {
           // jelly: a thick glossy pink layer in the cell, lit from the top, wobbling a little after a move
           for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) g.drawImage(swJelly(G.jelly[y][x]), x * CELL, y * CELL, CELL, CELL);
-          var ring = function (cx, cy, col, lw) { g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.roundRect(cx * CELL + 3, cy * CELL + 3, CELL - 6, CELL - 6, CELL * 0.24); g.stroke(); g.restore(); };
-          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.35)', 2);
-          if (sel) { g.save(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.roundRect(sel[0] * CELL + 3, sel[1] * CELL + 3, CELL - 6, CELL - 6, CELL * 0.24); g.fill(); g.restore(); ring(sel[0], sel[1], '#ffffff', 3); }
+          // the cell's own edge (the tile: 1 px in, 7 px round, swBoard): a 2 px border on it, inside it, as a selected cell's border
+          var ring = function (cx, cy, col, lw) { g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.roundRect(cx * CELL + 1 + lw / 2, cy * CELL + 1 + lw / 2, CELL - 2 - lw, CELL - 2 - lw, Math.max(0, 7 - lw / 2)); g.stroke(); g.restore(); };
+          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.22)', 2);
+          if (sel) ring(sel[0], sel[1], 'rgb(' + ink() + ')', 2);   // the chosen one: the theme's accent, inside the cell
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -1346,7 +1527,7 @@
           var hx = Math.min(hint[0], hint[2]) * CELL + 3, hy = Math.min(hint[1], hint[3]) * CELL + 3;
           if (((now / 300) | 0) % 2) dotted(g, hx, hy, (Math.abs(hint[2] - hint[0]) + 1) * CELL - 6, (Math.abs(hint[3] - hint[1]) + 1) * CELL - 6, '#000080');
         }
-        if (SW) { swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return; }
+        if (SW) { swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05 && !SW) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return; }
         var Z = Math.max(2, Math.round(CELL / 26));                   // the whole scale for pixel lettering here
         fx.beams.forEach(function (b) {
           var L = Math.max(0, b.life);
@@ -1412,9 +1593,10 @@
           var L = Math.max(0, b.life);
           g.save(); g.globalAlpha = Math.min(1, L * 1.6);
           if (b.kind === 'row' || b.kind === 'col') {
-            var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * 0.42 * L + 2;
+            var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * (b.soft ? 0.2 : 0.42) * L + 2;
+            if (b.soft) g.globalAlpha *= 0.7;   // a match of four: an energy wave along its line, lighter than the blast
             var gr = horiz ? g.createLinearGradient(0, mid - half, 0, mid + half) : g.createLinearGradient(mid - half, 0, mid + half, 0);
-            gr.addColorStop(0, 'rgba(' + ink() + ',0)'); gr.addColorStop(0.32, 'rgba(' + ink() + ',.85)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.68, 'rgba(' + ink() + ',.85)'); gr.addColorStop(1, 'rgba(' + ink() + ',0)');
+            gr.addColorStop(0, 'rgba(126,240,230,0)'); gr.addColorStop(0.3, 'rgba(255,156,196,.85)'); gr.addColorStop(0.5, '#fff6c8'); gr.addColorStop(0.7, 'rgba(255,214,92,.85)'); gr.addColorStop(1, 'rgba(126,240,230,0)');
             g.fillStyle = gr; if (horiz) g.fillRect(0, mid - half, size, half * 2); else g.fillRect(mid - half, 0, half * 2, sizeH);
           } else {
             var x0 = (b.p[0] + 0.5) * CELL, y0 = (b.p[1] + 0.5) * CELL, x1 = (b.p[2] + 0.5) * CELL, y1 = (b.p[3] + 0.5) * CELL;
@@ -1439,11 +1621,12 @@
           g.restore();
         });
         fx.parts.forEach(function (p) {
-          g.save(); g.globalAlpha = Math.min(1, p.life * 1.4); g.fillStyle = p.star ? '#ffffff' : p.col;
-          if (p.star) { var m = p.s * 1.6; g.beginPath(); g.moveTo(p.x, p.y - m); g.lineTo(p.x + m * 0.3, p.y - m * 0.3); g.lineTo(p.x + m, p.y); g.lineTo(p.x + m * 0.3, p.y + m * 0.3); g.lineTo(p.x, p.y + m); g.lineTo(p.x - m * 0.3, p.y + m * 0.3); g.lineTo(p.x - m, p.y); g.lineTo(p.x - m * 0.3, p.y - m * 0.3); g.fill(); }
+          if (p.conf) { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; var cw = p.s * Math.abs(Math.cos(p.rot)) + 1; g.fillRect(p.x - cw / 2, p.y - p.s * 0.35, cw, p.s * 0.7); return; }
+          g.globalAlpha = Math.min(1, p.life * 1.4); g.fillStyle = p.star ? '#ffffff' : p.col;   // (only alpha and fill change: no save/restore a piece)
+          if (p.star) { var m = p.s * 3.4; g.drawImage(twinkle('#ffffff'), p.x - m / 2, p.y - m / 2, m, m); }
           else { g.beginPath(); g.arc(p.x, p.y, p.s * 0.8, 0, 7); g.fill(); }
-          g.restore();
         });
+        g.globalAlpha = 1;
         fx.chunks.forEach(function (c) {
           if (c.edge) return;
           g.save(); g.globalAlpha = Math.min(1, c.life * 4); g.fillStyle = '#ff6fb6'; g.beginPath(); g.roundRect(c.x, c.y, c.s, c.s, c.s * 0.3); g.fill(); g.restore();
@@ -1451,8 +1634,8 @@
         fx.bubbles.forEach(function (b) { if (b.life < 0.15) return; swText('+' + b.n, '#ffffff', (b.x + 0.5) * CELL, (b.y + 0.5) * CELL - (1 - b.life) * CELL * 0.5, CELL * 0.28); });
         fx.floats.forEach(function (f) { swText(f.text, f.col === '#000080' ? '#bfe0ff' : f.col, f.x, f.y, CELL * 0.3 * f.s); });
         fx.fly.forEach(function (f) {
-          var gc = w.el.querySelector('.pc98-gico'), cr = cv.getBoundingClientRect(), gr = gc.getBoundingClientRect(), sc = size / cr.width;
-          var tx = (gr.left + gr.width / 2 - cr.left) * sc, ty = (gr.top + gr.height / 2 - cr.top) * sc, k = Math.min(1, f.age / 0.3), e = k * k;
+          if (f.tx == null) { var gc = w.el.querySelector('.pc98-gico'), cr = cv.getBoundingClientRect(), gr = gc.getBoundingClientRect(), sc = size / cr.width; f.tx = (gr.left + gr.width / 2 - cr.left) * sc; f.ty = (gr.top + gr.height / 2 - cr.top) * sc; }
+          var tx = f.tx, ty = f.ty, k = Math.min(1, f.age / 0.3), e = k * k;
           var sx0 = (f.x + 0.5) * CELL, sy0 = (f.y + 0.5) * CELL, s2 = CELL * (0.8 - 0.4 * k);
           g.drawImage(art(f.t), sx0 + (tx - sx0) * e - s2 / 2, sy0 + (ty - sy0) * e - Math.sin(k * Math.PI) * CELL - s2 / 2, s2, s2);
         });
@@ -1497,26 +1680,25 @@
       // the mood's colour (card-layout.js --ink), as r,g,b: the board's cells are tinted with it
       var inkRGB = null;
       function ink() {
-        if (SW) return '143,197,255';   // the game's own accent: soft sky blue on navy
         if (inkRGB) return inkRGB;
-        var v = (getComputedStyle(root).getPropertyValue('--ink') || '').trim() || '#a8c7fa', q = canvas(1, 1).getContext('2d');
+        // SW: the game's accent (--sw-ink, the RG theme's colour in the middle, card-layout.css), read once a game
+        var el = SW && w && w.el.querySelector('.sw-candy'), v = (getComputedStyle(el || root).getPropertyValue(SW ? '--sw-ink' : '--ink') || '').trim() || (SW ? '#8fc5ff' : '#a8c7fa'), q = canvas(1, 1).getContext('2d');
         q.fillStyle = v; q.fillRect(0, 0, 1, 1); var d = q.getImageData(0, 0, 1, 1).data;
         return (inkRGB = d[0] + ',' + d[1] + ',' + d[2]);
       }
       function swBoard() {
         var holes = G.hole ? G.hole.map(function (r) { return r.map(function (v) { return v ? 1 : 0; }).join(''); }).join('') : '';
         return swCanvas('b' + size + 'x' + sizeH + 'x' + K + ink() + holes, size * K, sizeH * K, function (q, W) {
-          // One surface (no outline): the cells laid edge to edge in deep navy, told apart by a faint
-          // checker only; a hole is simply not there. Rounded at the board's own corners.
-          var u = W / NX, H2 = q.canvas.height;
-          q.save(); q.beginPath(); q.roundRect(0, 0, W, H2, u * 0.32); q.clip();
+          // One deep panel in the theme's ink (framed in CSS), on it a rounded tile per cell, two tones alternating, a hair
+          // apart (the user's premium mockup); a hole is simply not there. Drawn once per board, not per frame.
+          var u = W / NX, gp = 1 * K, H2 = q.canvas.height;   // the spec: 2 px between cells, cells 7 px round, the board 20 px
+          q.fillStyle = 'rgba(10,14,26,.72)'; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();   // 10 px: a corner cell (7 px round, 1 px in) is never cut by the board's own corner
           for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
             if (G.hole && G.hole[y][x]) continue;
-            q.fillStyle = 'rgba(16,22,40,.9)'; q.fillRect(x * u - 0.5, y * u - 0.5, u + 1, u + 1);
-            if ((x + y) & 1) { q.fillStyle = 'rgba(' + ink() + ',.045)'; q.fillRect(x * u, y * u, u, u); }
+            var tg = q.createLinearGradient(0, y * u, 0, y * u + u), a0 = (x + y) & 1 ? 0.2 : 0.13;
+            tg.addColorStop(0, 'rgba(' + ink() + ',' + (a0 + 0.05) + ')'); tg.addColorStop(1, 'rgba(' + ink() + ',' + a0 + ')');
+            q.fillStyle = tg; q.beginPath(); q.roundRect(x * u + gp, y * u + gp, u - gp * 2, u - gp * 2, 7 * K); q.fill();
           }
-          var sh = q.createLinearGradient(0, 0, 0, u * 0.6); sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');   // a little depth at the top edge
-          q.globalCompositeOperation = 'source-atop'; q.fillStyle = sh; q.fillRect(0, 0, W, u * 0.6); q.restore();
         });
       }
       function swJelly(n) {
@@ -1594,7 +1776,7 @@
       }
       function pieceSW(c, px, py, now) {
         if (c.t === HOLE) return;
-        var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.9 * k;
+        var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.88 * k;   // the spec: a piece is 88 % of its cell
         var sw = s * (1 + sq * 0.14), shh = s * (1 - sq * 0.14), ox = (CELL - sw) / 2, oy = CELL - (CELL - s) / 2 - shh;   // squash from the bottom
         var X = px + ox, Y = py + oy;
         g.globalAlpha = c.a == null ? 1 : Math.max(0, c.a);
@@ -1657,7 +1839,9 @@
       var kindPic = {};
       function kindIcon(k) {
         if (k === 'collect') return '<i class="pc98-gico" style="background-image:url(' + art(G.goal.t).toDataURL() + ')"></i>';
+        if (k === 'jelly' && SW && HQ) return '<img alt="" src="' + swJelly(1).toDataURL() + '">';   // the board's own jelly, not a drawn outline
         if (k === 'jelly' || k === 'score') return '<i class="sw-k-' + k + '"></i>';
+        if (k === 'specials') return '<img alt="" src="' + stripedOf(G.set[0], 'h').toDataURL() + '">';
         if (!kindPic[k]) kindPic[k] = (k === 'ice' ? swIce(2) : k === 'choc' ? swChoc() : k === 'beans' ? swBean() : (function () { var c = canvas(128, 128), q = c.getContext('2d');
           q.fillStyle = '#ff8a12'; q.beginPath(); q.arc(64, 64, 40, 0, 7); q.fill(); q.lineCap = 'round'; [[24, 28, 104, 100], [104, 28, 24, 100]].forEach(function (l) { q.strokeStyle = '#1c121e'; q.lineWidth = 18; q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); }); return c; })()).toDataURL();
         return '<img alt="" src="' + kindPic[k] + '">';
@@ -1696,19 +1880,31 @@
         }
         g.globalAlpha = 1; g.imageSmoothingEnabled = false;
       }
-      function tween(ms, each, done) { anim.push({ t0: performance.now(), ms: ms, each: each, done: done }); kick(); }
+      function tween(ms, each, done) { if (SIM) { each(1); if (done) done(); return; } anim.push({ t0: performance.now(), ms: ms, each: each, done: done }); kick(); }
       var last = 0;
       function tick(now) {
         raf = 0;
+        // Low quality: while only effects move (no tween), every other frame is skipped: 30 fps for the sparks
+        if (Q === 0 && !anim.length && (qOdd = !qOdd)) { qHalf = true; raf = requestAnimationFrame(tick); return; }
+        if (last && SW) {   // the frames the computer makes while something moves: slow for 1.5 s steps down, quick for 6 s steps up
+          var ms = (now - last) / (qHalf ? 2 : 1);
+          if (ms < 100) qEma = qEma ? qEma * 0.9 + ms * 0.1 : ms;   // longer: the loop was resting, not slow
+          if (ms >= 100) {} else if (qEma > 25) { qGood = 0; qBad += ms; if (qBad > 1500 && Q > 0) { Q--; qBad = 0; qEma = 0; } }
+          else if (qEma < 18) { qBad = 0; qGood += ms; if (qGood > 5000 && Q < 2) { Q++; qGood = 0; } }
+        }
+        qHalf = false;
         var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
         if (now < fx.stopUntil) { raf = requestAnimationFrame(tick); return; }   // the hit-stop: a few frames held
         var keep = [], fin = [];
         anim.forEach(function (a) { var k = Math.min(1, (now - a.t0) / a.ms); a.each(k); if (k < 1) keep.push(a); else fin.push(a); });
         anim = keep;
-        fx.parts.forEach(function (p) { p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += 0.22 * dt * 60; p.life -= dt * 1.6; });
-        fx.parts = fx.parts.filter(function (p) { return p.life > 0; });
+        for (var pi = 0, pn = 0, P = fx.parts; pi < P.length; pi++) {   // in place: the spent ones back to the pool
+          var p = P[pi]; p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += (p.conf ? 0.04 : 0.22) * dt * 60; p.rot += p.vr * dt; p.life -= dt * (p.fade || 1.6);
+          if (p.life > 0) P[pn++] = p; else if (pool.length < 200) pool.push(p);
+          if (pi === P.length - 1) P.length = pn;
+        }
         fx.floats.forEach(function (f) { f.y -= dt * 40; f.life -= dt * 1.1; }); fx.floats = fx.floats.filter(function (f) { return f.life > 0; });
-        fx.beams.forEach(function (b) { b.life -= dt * (b.kind === 'zap' ? 2.2 : 2.6); }); fx.beams = fx.beams.filter(function (b) { return b.life > 0; });
+        fx.beams.forEach(function (b) { b.life -= dt * (b.kind === 'zap' ? 2.2 : b.soft ? 3.4 : 2.6); }); fx.beams = fx.beams.filter(function (b) { return b.life > 0; });
         fx.pix = fx.pix.filter(function (t) { return now - t.t0 < PIX_STEP * PIX_FRAMES; });
         fx.rings.forEach(function (r) { r.life -= dt * 2.4; }); fx.rings = fx.rings.filter(function (r) { return r.life > 0; });
         fx.bubbles.forEach(function (b) { b.life -= dt * 2.2; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; });
@@ -1743,6 +1939,9 @@
         var c = cellAt(ev); try { cv.setPointerCapture(ev.pointerId); } catch (_e) {}
         if (sel && Math.abs(sel[0] - c[0]) + Math.abs(sel[1] - c[1]) === 1) { var s0 = sel; sel = null; trySwap(s0[0], s0[1], c[0], c[1]); return; }
         sel = c; drag = { c: c, x: ev.clientX, y: ev.clientY }; blip(520, 0.03, 'square', 0.02); kick();
+        if (stk && stk.dataset.n) stk.dataset.n = '';   // a new move: the sticker goes at once
+        var sp = SW && G.board[c[1]] && G.board[c[1]][c[0]];   // chosen: a squash and a stretch, 110 ms
+        if (sp) tween(110, function (k) { sp.k = k < 0.35 ? 1 - 0.04 * k / 0.35 : k < 0.7 ? 0.96 + 0.08 * (k - 0.35) / 0.35 : 1.04 - 0.04 * (k - 0.7) / 0.3; }, function () { sp.k = 1; });
       });
       cv.addEventListener('pointermove', function (ev) {
         if (ev.pointerType === 'mouse' && !drag) { var hc = cellAt(ev); if (!hov || hc[0] !== hov[0] || hc[1] !== hov[1]) { hov = hc[0] >= 0 && hc[1] >= 0 && hc[0] < NX && hc[1] < NY ? hc : null; kick(); } }
@@ -1778,7 +1977,20 @@
       // the drinks as pieces, once their pictures are in
       var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';   // no board in the pixel pieces for the seconds the drinks' pictures take to load
       drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
-      if (window.__candyTest) window.__candyTest({ G: function () { return G; }, combo: function (xa, ya, xb, yb) { busy = true; comboBlast(xa, ya, xb, yb); } });   // the test page only
+      if (window.__candyTest) window.__candyTest({ G: function () { return G; },
+        sticker: function (t, tone, big, top) { sticker(t, tone, big, top); },
+        start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
+        // a simple player: the best-looking move most of the time, a random valid one otherwise (as people do)
+        bot: function (rand) {
+          // its own seeded choices: the same run gives the same result
+          var br = rng(seedOf('bot:' + G.seed)), guard = 0; while (!G.over && guard++ < 200) {
+            var all = []; for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) [[1, 0], [0, 1]].forEach(function (d) { var nx = x + d[0], ny = y + d[1]; if (nx < NX && ny < NY && swapValue(x, y, nx, ny) > 0) all.push([x, y, nx, ny]); });
+            if (!all.length) { shuffle(); continue; }
+            var m = br() < (rand == null ? 0.3 : rand) ? all[(br() * all.length) | 0] : bestMove();
+            busy = false; trySwap(m[0], m[1], m[2], m[3]);
+          }
+          return { result: G.result || 'none', moves: G.moves, score: G.score, left: G.def ? G.def.goals.map(function (k) { return Math.max(0, leftOf(k)); }) : [] };
+        }, q: function () { return [Q, fx.parts.length, pool.length]; }, setQ: function (v) { Q = v; }, win: function () { levelDone(); }, combo: function (xa, ya, xb, yb) { busy = true; comboBlast(xa, ya, xb, yb); } });   // the test page only
     }
 
     /* ── Iestatījumi: the desktop's wallpaper (as YesterPlayOS lets you change it) ── */

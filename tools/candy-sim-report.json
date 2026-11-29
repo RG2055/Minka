@@ -1,0 +1,206 @@
+{
+ "runs": 20,
+ "bot": "best move 70%, random valid 30%",
+ "rows": [
+  {
+   "level": 1,
+   "extra": 0,
+   "goals": "collect",
+   "winRate": 100,
+   "movesLeftOnWin": 12.7,
+   "avgScore": 4448,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 2,
+   "extra": 0,
+   "goals": "jelly",
+   "winRate": 100,
+   "movesLeftOnWin": 15.2,
+   "avgScore": 4507,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 3,
+   "extra": 0,
+   "goals": "collect",
+   "winRate": 100,
+   "movesLeftOnWin": 14.1,
+   "avgScore": 4777,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 4,
+   "extra": 0,
+   "goals": "ice",
+   "winRate": 100,
+   "movesLeftOnWin": 17.2,
+   "avgScore": 1983,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 5,
+   "extra": 0,
+   "goals": "jelly",
+   "winRate": 60,
+   "movesLeftOnWin": 10.1,
+   "avgScore": 7823,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 6,
+   "extra": 0,
+   "goals": "beans",
+   "winRate": 60,
+   "movesLeftOnWin": 15.5,
+   "avgScore": 6040,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 7,
+   "extra": 0,
+   "goals": "collect",
+   "winRate": 70,
+   "movesLeftOnWin": 6.6,
+   "avgScore": 2850,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 8,
+   "extra": 0,
+   "goals": "choc",
+   "winRate": 75,
+   "movesLeftOnWin": 17.6,
+   "avgScore": 4009,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 9,
+   "extra": 0,
+   "goals": "jelly",
+   "winRate": 100,
+   "movesLeftOnWin": 14.6,
+   "avgScore": 6038,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 10,
+   "extra": 0,
+   "goals": "locks",
+   "winRate": 85,
+   "movesLeftOnWin": 11,
+   "avgScore": 4977,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 11,
+   "extra": 0,
+   "goals": "ice",
+   "winRate": 95,
+   "movesLeftOnWin": 16.6,
+   "avgScore": 3302,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 12,
+   "extra": 0,
+   "goals": "collect",
+   "winRate": 85,
+   "movesLeftOnWin": 13.5,
+   "avgScore": 4109,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 13,
+   "extra": 0,
+   "goals": "beans+ice",
+   "winRate": 25,
+   "movesLeftOnWin": 11.6,
+   "avgScore": 4354,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 14,
+   "extra": 0,
+   "goals": "choc+jelly",
+   "winRate": 75,
+   "movesLeftOnWin": 13.4,
+   "avgScore": 6006,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 15,
+   "extra": 0,
+   "goals": "locks+jelly",
+   "winRate": 60,
+   "movesLeftOnWin": 11.8,
+   "avgScore": 6364,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 16,
+   "extra": 0,
+   "goals": "ice+jelly",
+   "winRate": 90,
+   "movesLeftOnWin": 11.2,
+   "avgScore": 5533,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 17,
+   "extra": 0,
+   "goals": "beans",
+   "winRate": 60,
+   "movesLeftOnWin": 15,
+   "avgScore": 2220,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 18,
+   "extra": 0,
+   "goals": "choc+ice",
+   "winRate": 85,
+   "movesLeftOnWin": 14.2,
+   "avgScore": 3145,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 19,
+   "extra": 0,
+   "goals": "jelly",
+   "winRate": 5,
+   "movesLeftOnWin": 7,
+   "avgScore": 6545,
+   "unfinished": 0,
+   "errors": []
+  },
+  {
+   "level": 20,
+   "extra": 0,
+   "goals": "beans+locks",
+   "winRate": 30,
+   "movesLeftOnWin": 8.8,
+   "avgScore": 4391,
+   "unfinished": 0,
+   "errors": []
+  }
+ ]
+}

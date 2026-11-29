@@ -22,7 +22,9 @@
   // the signs, drawn round 0,0 in a box of 24: [its silhouette (what is cut from the line), the sign itself].
   // The bolt is a bold one with a wide top: a pointed one ended in a one-pixel tip that read as cut off (the user).
   var BOLT = '<path d="M-.5-11.5H7L2.5-2.5H8L-4.5 11.5-1.2 1.8h-6.3z"/>', BEAN = '<ellipse rx="6.7" ry="9.3" transform="rotate(34)"/>';
-  var ICON = { bolt: [BOLT, BOLT], bean: [BEAN, BEAN + '<path class="mko-ks" d="M0-9c-3.4 3.1 3.4 5.9 0 9s3.4 5.9 0 9" transform="rotate(34)"/>'] };
+  // a star (the sweet game's board, its progress to three stars: the RG Match-3 spec's own star, to this box)
+  var STAR = '<path transform="scale(.8) translate(-16 -16)" d="M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z"/>';
+  var ICON = { bolt: [BOLT, BOLT], bean: [BEAN, BEAN + '<path class="mko-ks" d="M0-9c-3.4 3.1 3.4 5.9 0 9s3.4 5.9 0 9" transform="rotate(34)"/>'], star: [STAR, STAR] };
   // a colour as oklch: [lightness 0..1, chroma, hue 0..360]; null when it is not #rrggbb
   function oklchOf(hex) {
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
@@ -61,7 +63,7 @@
   /* The outline's markup. path: the one shape, without an id (a <path ... pathLength="100"/> or a <rect/>).
      o: cls (the svg's classes), attrs (its other attributes), before (what is drawn under the outline: an
      avatar's disc), box (the mask's region), key (who it is: a change then moves from what was drawn for them),
-     pf and pb (fatigue and boost, percent of the path), tone ([deep, bright] of the boost), marks (signs in the line). */
+     pf and pb (fatigue and boost, percent of the path), tone ([deep, bright] of the boost), marks (signs in the line: bolt, bean, star). */
   function outlineSvg(path, o) {
     var id = 'mko' + (++n), now = { pf: +o.pf || 0, pb: +o.pb || 0, b0: (o.tone && o.tone[0]) || '', b1: (o.tone && o.tone[1]) || '' };
     var was = o.key && drawn[o.key] && !matchMedia('(prefers-reduced-motion: reduce)').matches ? drawn[o.key] : null;

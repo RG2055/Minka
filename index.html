@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261129cal1';
+  var CALENDAR_BUILD = '20261129sw1';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3709,7 +3709,8 @@ html.mk-low-spec #radioMini .rgm-run>i{animation-iteration-count:2;}
 #radioMini .rgm-mute svg{width:13px;height:13px;}
 #radioMini .rgm-mute{grid-column:5;justify-self:end;position:relative;background:none;color:var(--rgm-ink);touch-action:none;}
 /* The volume ring: how loud, read at a glance (--rgm-vol, set by __mkMiniDock.volume). */
-#radioMini .rgm-mute::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rgm-acc) calc(var(--rgm-vol) * 1turn),color-mix(in srgb,var(--rgm-acc) 20%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));}
+#rgMini .rgm-mute{position:relative;touch-action:none;}
+:is(#radioMini,#rgMini) .rgm-mute::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rgm-acc) calc(var(--rgm-vol) * 1turn),color-mix(in srgb,var(--rgm-acc) 20%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));}
 #radioMini .rgm-on,#radioMini [aria-pressed="true"] .rgm-off,#radioMini.rgm-playing .rgm-play .rgm-off{display:none;}
 #radioMini [aria-pressed="true"] .rgm-on,#radioMini.rgm-playing .rgm-play .rgm-on{display:inline;}
 #radioMini.rgm-wait .rgm-play{opacity:.6;}
@@ -5309,10 +5310,10 @@ window.__mkMiniDock = (function () {
   /* Mini player (#rgMini): shown when the window closes while music plays, gone by its ×, 30 s after a pause, or when
      the window opens. It shows the player's last report and sends the buttons back as commands. */
   var state = null, miniOn = false, shownId = null, idleTimer = 0, IDLE_MS = 30000;
-  function send(cmd) {
+  function send(cmd, v) {
     var f = frame();
     if (!f || f.dataset.loaded !== '1' || !f.contentWindow) return;
-    try { f.contentWindow.postMessage({ type: 'rg-music-cmd', cmd: cmd }, new URL(f.src).origin); } catch (e) {}
+    try { f.contentWindow.postMessage({ type: 'rg-music-cmd', cmd: cmd, v: v }, new URL(f.src).origin); } catch (e) {}
   }
   // The album's colours from the player; any that would read as violet are left neutral (house rule: no violet).
   var TINT = { bg: '--rgm-bg', ink: '--rgm-ink', sub: '--rgm-sub', accent: '--rgm-acc', onAccent: '--rgm-on' };
@@ -5374,7 +5375,12 @@ window.__mkMiniDock = (function () {
     mute.setAttribute('aria-pressed', String(!!s.muted));
     if (mute.getAttribute('aria-label') !== mlabel) { mute.setAttribute('aria-label', mlabel); mute.title = mlabel; }
     window.__mkMiniDock.progress(mini, s);
+    if (rgVolRing) rgVolRing();
   }
+  // The volume ring as the radio's: shown once the player reports its level (state.vol, 0..1), set with cmd 'vol'
+  var rgVolRing = window.__mkMiniDock.volume(document.getElementById('rgMini'),
+    function () { return state && typeof state.vol === 'number' ? state.vol : null; },
+    function (v) { if (state) state.vol = v; send('vol', v); });
   var rgDockMini = {
     el: document.getElementById('rgMini'), refresh: renderMini,
     wants: function () {

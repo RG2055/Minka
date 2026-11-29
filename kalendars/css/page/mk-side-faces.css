@@ -586,14 +586,13 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
 @media (prefers-reduced-motion: reduce) { .mko use { transition: none !important; } }
 
 /* Dzīvnieks and the person's fatigue (2026-11-29, the user): low fatigue leaves the pet as it is; from mid on it is
-   tinted like an iPhone's tinted icon, the fatigue's colour laid over its own sheet in "color" blend at 60 % (the dark
-   parts take the colour, the light ones stay light); at critical fatigue it lies still on its own lying frame. A press
-   wakes it for its wave and its voice. */
-[data-fatigue="mid"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #e7d34b; }
-[data-fatigue="high"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #ff9f43; }
-[data-fatigue="crit"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #ff5c70; }
-:is([data-fatigue="mid"], [data-fatigue="high"], [data-fatigue="crit"]) > .mk-sf.mk-sf-p .sf-spr i::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--tint); mix-blend-mode: color; opacity: .6;
-  -webkit-mask: var(--sheet) 0 0 / 100% 100% no-repeat; mask: var(--sheet) 0 0 / 100% 100% no-repeat;
-}
+   tinted in the fatigue's tone (yellow, orange, red; below); at critical fatigue it lies still on its own lying frame.
+   A press wakes it for its wave and its voice. */
+/* the tint itself: a static colour filter on the sprite. (Not a masked overlay: the sheets come from codex-pets.net
+   without CORS headers, and a CSS mask image is fetched with CORS, so the overlay never showed, the panda's least of
+   all.) Sepia gives every part a colour, white too; saturate and hue-rotate take it to the fatigue's tone. Static: it
+   is painted once, the sprite's frames only move it. */
+[data-fatigue="mid"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.35) saturate(1.3); }
+[data-fatigue="high"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.45) saturate(1.7) hue-rotate(-15deg); }
+[data-fatigue="crit"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.5) saturate(2.2) hue-rotate(-38deg); }
 .mk-sf.mk-sf-p .sf-spr[data-act="sleep"]:not(.is-up) i { animation: none !important; transform: translateX(calc((var(--n) - 1) * -12.5%)); }
