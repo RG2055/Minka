@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261127ns3';
+  var CALENDAR_BUILD = '20261129rp1';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -1020,7 +1020,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
 <link rel="stylesheet" href="css/mk-sys.css?v=20260926sp1">
 <script src="js/mk-motion.js?v=20260928mx11"></script>
 <!-- Station picker in M3 on the system tokens above; must follow every older picker sheet. -->
-<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261018ehr4">
+<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261129pkg">
 <script src="js/image-palette.js?v=20260919palette2"></script>
 </head>
 <body class="radio-idle">
@@ -1693,8 +1693,8 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer.js?v=20261127sd2']);
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
-  await loadAny(['js/radio-wheel.js?v=20261127fm1']);
-  await loadAny(['js/radio.js?v=20261127sd3']);
+  await loadAny(['js/radio-wheel.js?v=20261129pk1']);
+  await loadAny(['js/radio.js?v=20261129pkg']);
   await loadAny(['js/radio-max.js?v=20261127mn1']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
   await loadAny(['js/radio-motion.js?v=20261112nw1']);
@@ -3598,17 +3598,17 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
    the calendar. Narrower room gives a smaller layout (rgm-mid: cover and transport, rgm-tiny: cover and play);
    with no room at all it stays hidden. Colours come from the album (--rgm-*, set by the player), else neutral.
    Columns: cover | song, keys and wave | the close button. */
-#rgMini{--rgm-bg:#161a21;--rgm-ink:#eef2f8;--rgm-sub:#aab4c3;--rgm-acc:#eef2f8;--rgm-on:#111418;--rgm-key:rgba(255,255,255,.1);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr) 24px;grid-template-rows:28px 34px 12px;align-content:center;column-gap:12px;row-gap:0;align-items:center;padding:0 12px 0 9.5px;border-radius:28px;background:linear-gradient(180deg,color-mix(in srgb,var(--rgm-bg) 90%,#fff 10%),var(--rgm-bg) 70%);border:1.5px solid rgba(214,226,240,.38);box-shadow:0 14px 36px rgba(0,0,0,.55);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
+#rgMini{--rgm-bg:#161a21;--rgm-ink:#eef2f8;--rgm-sub:#aab4c3;--rgm-acc:#eef2f8;--rgm-on:#111418;--rgm-key:rgba(255,255,255,.1);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr) 24px;grid-template-rows:25px 26px 8px;align-content:center;column-gap:12px;row-gap:0;align-items:center;padding:5px 12px 0 9.5px;border-radius:28px;background:linear-gradient(180deg,color-mix(in srgb,var(--rgm-bg) 90%,#fff 10%),var(--rgm-bg) 70%);border:1.5px solid rgba(214,226,240,.38);box-shadow:0 14px 36px rgba(0,0,0,.55);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
 #rgMini[hidden]{display:none;}
 #rgMini button{border:0;padding:0;margin:0;background:none;color:inherit;cursor:pointer;font:inherit;}
 #rgMini button:focus-visible{outline:2px solid #a8c7fa;outline-offset:2px;}
-#rgMini .rgm-art{grid-column:1;grid-row:1 / 4;align-self:center;width:56px;height:56px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.08);}
+#rgMini .rgm-art{grid-column:1;grid-row:1 / 4;align-self:center;margin-top:-5px;width:52px;height:52px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.08);}
 #rgMini .rgm-art img{display:block;width:100%;height:100%;object-fit:cover;}
 #rgMini .rgm-meta{grid-column:2;grid-row:1;align-self:end;min-width:0;text-align:left;padding:0 0 0 2px;}
 #rgMini .rgm-meta>:is(b,span){display:block;overflow:hidden;white-space:nowrap;}
 #rgMini .rgm-meta>:is(b,span)>i{display:inline-block;font-style:normal;}
-#rgMini .rgm-meta>b{font-weight:600;font-size:13px;line-height:15px;}
-#rgMini .rgm-meta>span{font-size:11.5px;line-height:13px;color:var(--rgm-sub);transition:color 500ms cubic-bezier(.2,0,0,1);}
+#rgMini .rgm-meta>b{font-weight:600;font-size:13px;line-height:14px;}
+#rgMini .rgm-meta>span{font-size:11.5px;line-height:11px;color:var(--rgm-sub);transition:color 500ms cubic-bezier(.2,0,0,1);}
 /* A name longer than its line slides to its end and back while it plays (transform only); paused, it rests at
    its start and fades out where it is cut. Measured only when the name or the width changes. */
 #rgMini .rgm-run{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);}
@@ -3619,10 +3619,10 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
 #rgMini .rgm-x:hover{background:var(--rgm-key);opacity:1;color:var(--rgm-ink);}
 #rgMini .rgm-x svg{width:14px;height:14px;fill:currentColor;}
 #rgMini .rgm-ctrls{grid-column:2 / 4;grid-row:2;align-self:center;display:flex;align-items:center;justify-content:space-between;max-width:240px;}
-#rgMini .rgm-b{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:inherit;opacity:.82;transition:background-color 150ms cubic-bezier(.2,0,0,1),opacity 150ms cubic-bezier(.2,0,0,1);}
+#rgMini .rgm-b{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:inherit;opacity:.82;transition:background-color 150ms cubic-bezier(.2,0,0,1),opacity 150ms cubic-bezier(.2,0,0,1);}
 #rgMini .rgm-b:hover{background:var(--rgm-key);opacity:1;}
 #rgMini .rgm-b svg{width:20px;height:20px;fill:currentColor;}
-#rgMini .rgm-play{width:36px;height:36px;border-radius:18px;background:var(--rgm-acc);color:var(--rgm-on);opacity:1;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
+#rgMini .rgm-play{width:32px;height:32px;border-radius:16px;background:var(--rgm-acc);color:var(--rgm-on);opacity:1;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
 #rgMini .rgm-play:hover{background:var(--rgm-acc);filter:brightness(1.08);}
 #rgMini .rgm-like[aria-pressed="true"]{color:#ff5a4f;opacity:1;}
 #rgMini .rgm-on,#rgMini [aria-pressed="true"] .rgm-off,#rgMini.rgm-playing .rgm-play .rgm-off{display:none;}
@@ -3632,7 +3632,7 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
    so it takes the album colour; the rest: a flat line after a small gap. Position is the counter-moved pair
    .rgm-pw/.rgm-pi plus .rgm-tr (transforms only, a step a second). The wave tile's line runs past both edges so
    the tiles join without a notch; it flows on its own compositor layer while playing and flattens on pause. */
-#rgMini .rgm-wave{grid-column:2 / 4;grid-row:3;align-self:center;position:relative;height:12px;width:100%;max-width:240px;overflow:hidden;}
+#rgMini .rgm-wave{grid-column:2 / 4;grid-row:3;align-self:center;position:relative;height:8px;width:100%;max-width:240px;overflow:hidden;}
 #rgMini .rgm-wave>*{position:absolute;inset:0;}
 #rgMini .rgm-tr{transform:translateX(0);}
 #rgMini .rgm-tr::before{content:'';position:absolute;left:6px;right:0;top:5px;height:2px;border-radius:1px;background:var(--rgm-sub);opacity:.35;}
@@ -3660,7 +3660,7 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
    its right; the music's spectrum across the whole width on a thin line; the keys under it, the same three in the
    middle, the time (songs only) at the left and volume at the right. A look changes colours, type and the
    spectrum's fill, never where things are. */
-#radioMini{--rgm-bg:#161a21;--rgm-ink:#f2f4f8;--rgm-sub:#b4bcc8;--rgm-acc:#eef2f8;--rgm-dk:color-mix(in srgb,var(--rgm-bg) 55%,#000);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:18px minmax(0,1fr) 18px;grid-template-rows:14px 18px 26px;align-content:center;column-gap:6px;row-gap:0;align-items:center;padding:10px 12px;border:0;border-radius:24px;background:var(--rgm-dk);box-shadow:0 8px 24px rgba(0,0,0,.35);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
+#radioMini{--rgm-bg:#161a21;--rgm-ink:#f2f4f8;--rgm-sub:#b4bcc8;--rgm-acc:#eef2f8;--rgm-dk:color-mix(in srgb,var(--rgm-bg) 55%,#000);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:18px minmax(0,1fr) 18px;grid-template-rows:14px 18px 26px;align-content:center;column-gap:6px;row-gap:0;align-items:center;padding:3px 12px;border:0;border-radius:24px;background:var(--rgm-dk);box-shadow:0 8px 24px rgba(0,0,0,.35);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
 #radioMini[hidden]{display:none;}
 #radioMini>:not(.rgm-art){position:relative;z-index:1;}
 #radioMini button{border:0;padding:0;margin:0;background:none;color:inherit;cursor:pointer;font:inherit;}
@@ -5303,21 +5303,43 @@ window.__mkMiniDock = (function () {
   // The album's colours from the player; any that would read as violet are left neutral (house rule: no violet).
   var TINT = { bg: '--rgm-bg', ink: '--rgm-ink', sub: '--rgm-sub', accent: '--rgm-acc', onAccent: '--rgm-on' };
   var violet = window.__mkMiniDock.violet;
+  // brown is not used either (the user): a brownish album colour leaves the mini in its own neutral look
+  function brownish(c) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(c || '').trim()), v;
+    if (m) v = [0, 2, 4].map(function (i) { return parseInt(m[1].slice(i, i + 2), 16); });
+    else { v = (String(c || '').match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number); if (v.length < 3) return false; }
+    var r = v[0] / 255, g = v[1] / 255, b = v[2] / 255, max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+    if (!d) return false;
+    var sat = d / (1 - Math.abs(2 * l - 1)), h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+    return h >= 8 && h <= 50 && (l < .5 || sat < .55);
+  }
   var shownTint = '';
   function paintMini(mini, tint) {
     var key = JSON.stringify(tint || null);
     if (key === shownTint) return;
     shownTint = key;
-    var bad = !tint || violet(tint.bg) || violet(tint.accent);
+    var bad = !tint || violet(tint.bg) || violet(tint.accent) || brownish(tint.bg) || brownish(tint.accent);
     Object.keys(TINT).forEach(function (k) {
       if (!bad && tint[k] && !violet(tint[k])) mini.style.setProperty(TINT[k], tint[k]);
       else mini.style.removeProperty(TINT[k]);
     });
   }
+  // The dock's RG Music icon in the album's colour, as the radio's icon takes the radio's (never violet: the red stays)
+  var dockTint = '';
+  function paintDockIcon(tint) {
+    var c = tint && tint.accent && !violet(tint.accent) && !brownish(tint.accent) ? tint.accent : '';
+    if (c === dockTint) return;
+    dockTint = c;
+    var btn = document.getElementById('rgMusicDockBtn');
+    if (!btn) return;
+    if (c) btn.style.setProperty('--rgm-dock', c); else btn.style.removeProperty('--rgm-dock');
+  }
   function renderMini() {
     var mini = document.getElementById('rgMini');
     if (!mini) return;
     window.__mkMiniDock.layout(rgDockMini);
+    paintDockIcon(state && state.tint);
     if (mini.hidden) return;
     var s = state, song = s.song;
     paintMini(mini, s.tint);
@@ -5342,10 +5364,16 @@ window.__mkMiniDock = (function () {
     el: document.getElementById('rgMini'), refresh: renderMini,
     wants: function () {
       var sheet = document.getElementById('rgMusicSheet');
-      return miniOn && !!(state && state.song) && !(sheet && sheet.style.display !== 'none' && sheet.dataset.closing !== '1');
+      return miniOn && !!(state && state.song) && !(sheet && sheet.style.display !== 'none' && sheet.dataset.closing !== '1') && radioClosed();
     }
   };
   if (rgDockMini.el) window.__mkMiniDock.add(rgDockMini);
+  // The radio window opened over the dock row (its player bar): the mini steps aside until it closes (it lay over the
+  // radio's own controls); RG Music keeps playing.
+  function radioClosed() { var b = document.body.classList; return b.contains('radio-hidden') || b.contains('radio-idle'); }
+  var radioWas = radioClosed();
+  new MutationObserver(function () { var c = radioClosed(); if (c !== radioWas) { radioWas = c; window.__mkMiniDock.layout(rgDockMini); } })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // The radio started: RG Music pauses and its mini player leaves (one source at a time).
   window.__mkRgMusicPause = function () { if (state && state.playing) send('pause'); miniOn = false; clearTimeout(idleTimer); renderMini(); };
   document.addEventListener('click', function (event) {
@@ -6548,6 +6576,7 @@ html[data-dock-bar="rezgis"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url(
    album mode; radio.js sets --radio-accent on these buttons). Coral until the
    radio has loaded. The pixel art keeps its shape, only its two inks change. */
 #dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle){--radio-ico:var(--radio-accent,#ff8a5c)}
+#dockShelf #bottomBtnBar #rgMusicDockBtn .rgm-logo>rect:first-child{fill:var(--rgm-dock,#ff0000);transition:fill .4s ease}
 #dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-px rect[fill="#34d399"]{fill:var(--radio-ico)}
 #dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-px rect[fill="#a7f3d0"]{fill:color-mix(in srgb,var(--radio-ico) 45%,#fff)}
 #dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-alt{--ico-col:var(--radio-ico)}

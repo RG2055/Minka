@@ -555,6 +555,9 @@
     if(off) img.__dressedKey=key; else img.__tintKey=key;
     // The bed in the sleeper's colour, the linen laid over it, the duvet over the sleeper.
     if(!img.getAttribute('src')) img.src=preset;
+    // a bed picture that failed to load (a cleared browser, the network busy with the first install) is asked again
+    // once (it stayed empty until a reload)
+    if(!img.__retry){ img.__retry=1; img.addEventListener('error',function(){ setTimeout(function(){ if(img.isConnected && !img.naturalWidth && !/^blob:/.test(img.src)) img.src=preset+'?r=1'; },1500); },{once:true}); }
     if(!off) img.__look={ rgb:rgb||'200,200,205', overlay:overlay, who:who };
     tintedBed(rgb||'200,200,205',BED_BARE,0,overlay,dress).then(function(url){
       if(el.classList.contains('ns-duvet-off')){ if(img.__dressedKey===key) img.__dressed={ src:url, key:key }; return; }

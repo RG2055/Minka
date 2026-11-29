@@ -58,7 +58,9 @@
   }
   function load() {
     if (M) return Promise.resolve(M);
-    if (!loading) loading = fetch(BASE + 'pets.json' + REV).then(function (r) { return r.json(); }).then(function (j) { M = j; return j; });
+    // a failed first load (a cleared browser, the network busy with the first install) is tried again at the next sync
+    if (!loading) loading = fetch(BASE + 'pets.json' + REV).then(function (r) { if (!r.ok) throw new Error('pets ' + r.status); return r.json(); }).then(function (j) { M = j; return j; })
+      .catch(function (e) { loading = null; throw e; });
     return loading;
   }
   function hiDpi() { return (window.devicePixelRatio || 1) > 1.2; }
@@ -834,13 +836,16 @@
     var q = T - quietAt > 0.25; if (q) quietAt = T;
     Object.keys(rooms).forEach(function (k) {
       var room = rooms[k];
-      if (!room.layer.isConnected) { if (!reattach(room)) return; }
-      if (room.fx) room.fx.step(T);
-      direct(room, T);
-      room.cats.forEach(function (c) { c.step(dt, T); });
-      carry(room);
-      room.mice.forEach(function (m) { m.step(dt, T); });
-      if (q) quietDreams(room);
+      // one room's error must not stop the loop: it froze every cat until a reload
+      try {
+        if (!room.layer.isConnected) { if (!reattach(room)) return; }
+        if (room.fx) room.fx.step(T);
+        direct(room, T);
+        room.cats.forEach(function (c) { c.step(dt, T); });
+        carry(room);
+        room.mice.forEach(function (m) { m.step(dt, T); });
+        if (q) quietDreams(room);
+      } catch (e) { if (window.console) console.warn('Nakts pets:', e); }
     });
     beat = stepRate();
     next(beat || (lv !== 'full' ? 30 : 0));

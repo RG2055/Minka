@@ -4956,15 +4956,11 @@ function filterFullList(btn) {
             nsBarToggle.classList.toggle('is-on', _nsBarOn);
             var w = document.getElementById('shift-progress-wrap');
             if (w) w.classList.toggle('ns-bar-active', _nsBarOn);
-            try { if (window.__setStarsManual) window.__setStarsManual(_nsBarOn); } catch(_e) {}
             // Immediately re-render lanes with new axis
             try { g_updateLive(true); } catch(_e) {}
           });
         }
-        try {
-          nsBarToggle.classList.toggle('is-on', _nsBarOn);
-          if (window.__setStarsManual) window.__setStarsManual(_nsBarOn);
-        } catch(_e) {}
+        nsBarToggle.classList.toggle('is-on', _nsBarOn);
       }
       const effectiveOverlay = _nsBarOn ? (splitBarOverlay || splitOverlay) : null;
       const visualStart = effectiveOverlay ? effectiveOverlay.start : activeStart;
@@ -4990,7 +4986,6 @@ function filterFullList(btn) {
           }
         }
       }
-      try { if (window.__syncStarsOverlay) window.__syncStarsOverlay(); } catch(_e) {}
       // Sun / moon icons (only in normal mode, not overlay)
       var iconsEl = document.getElementById('shift-bar-icons');
       if (!effectiveOverlay || !(effectiveOverlay.segments && effectiveOverlay.segments.length)) {
@@ -8635,6 +8630,8 @@ function showWorkerSchedule(workerName, currentShift, opts) {
   const initials = ((firstName[0] || '') + (surname[0] || '')).toUpperCase();
   if (avatarEl) avatarEl.textContent = initials || '??';
   if (surnameLine) surnameLine.textContent = surname || '';
+  // the letters' count for the CSS size from the header's width (mk-worker-modal-m3.css): it fits at any window width
+  [[document.getElementById('modal-worker-name'), firstName], [surnameLine, surname]].forEach(([el, t]) => { if (el) el.style.setProperty('--nl', String(Math.max(4, String(t || '').length))); });
   // a long name gets a smaller font, never "…" (measured once the window has its size)
   const fitName = () => {
     for (const [el, from, to] of [[document.getElementById('modal-worker-name'), 30, 20], [document.getElementById('modal-surname-line'), 30, 20]]) {

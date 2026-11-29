@@ -153,12 +153,19 @@
      first press; the same law as the squeak: the more tired, the lower and slower). Until the voice is here,
      and for a card with no name to say, the squeak. */
   var SAY_SRC = 'js/page/mk-say-name.js?v=20261124sn5', sayLoad = 0;
-  function sayName(card, score) {
+  // voice: the speaker's own settings for this one word (a Dzīvnieks); the creature's own are put back right after
+  // (say() reads them when it starts)
+  function sayName(card, score, voice) {
     var el = card && card.querySelector('.duty-name'), name = el ? el.textContent.trim() : '';
     if (!name) return false;
     var seed = 0, who = card.dataset.worker || name;
     for (var i = 0; i < who.length; i++) seed = (seed * 31 + who.charCodeAt(i)) % 9973;
-    var speak = function () { try { return window.MinkaSayName.say(wake(), name, { score: score, seed: seed }) > 0; } catch (_) { return false; } };
+    var speak = function () {
+      var S = window.MinkaSayName, saved = voice && S.tune && S.tune();
+      try { if (voice && S.tune) S.tune(typeof voice === 'function' ? voice(saved) : voice); return S.say(wake(), name, { score: score, seed: seed }) > 0; }
+      catch (_) { return false; }
+      finally { if (saved) S.tune(saved); }
+    };
     if (window.MinkaSayName) return speak();
     if (sayLoad) return false;                       // still on its way: the squeak for now
     sayLoad = 1;
@@ -222,8 +229,10 @@
     for (var k = 0; k < name.length; k++) h = (h * 31 + name.charCodeAt(k)) >>> 0;
     return h % pets.length;
   }
+  // critical fatigue: it sleeps, held on the last frame of its own falling-over row (each pet draws its own lying pose)
+  ACT.sleep = ACT.failed;
   function sprite(d) {
-    var act = d.level === 'crit' ? 'failed' : d.level === 'high' ? 'waiting' : 'idle', a = ACT[act];
+    var act = d.level === 'crit' ? 'sleep' : d.level === 'high' ? 'waiting' : 'idle', a = ACT[act];
     return '<div class="sf-spr" data-act="' + act + '" title="' + esc(d.petName || '') + '">' + (d.pet ? '<i style="background-image:url(&quot;' + esc(d.pet) + '&quot;);--row:' + a[0] + ';--n:' + a[1] + ';--t:' + a[2] + 's"></i>' : '') + '</div>';
   }
   // a press on the pet: it waves twice, then goes back to what it was doing (the press does not open the card)
@@ -234,9 +243,28 @@
     var back = ACT[spr.dataset.act] || ACT.idle;
     function play(a) { i.style.setProperty('--row', a[0]); i.style.setProperty('--n', a[1]); i.style.setProperty('--t', a[2] + 's'); }
     clearTimeout(spr.__t);
+    spr.classList.add('is-up');                      // a sleeping one wakes for its wave
     play(ACT.waving);
-    spr.__t = setTimeout(function () { play(back); }, ACT.waving[2] * 2000);
+    spr.__t = setTimeout(function () { play(back); spr.classList.remove('is-up'); }, ACT.waving[2] * 2000);
+    petVoice(spr.closest('[data-worker]'));
   }, true);
+  /* and it says the person's name as Nogurumiņš does (page/mk-say-name.js): the same kawaii squeak, only a shade of
+     its own per kind (the user: Nogurumiņš's voice is right, a different timbre was not): a cat a little higher and
+     chirpier, a bear or panda a little lower and rounder, a capybara nearly the same. Relative to the creature's own
+     settings, so tuning those tunes these too; set for that one word (MinkaSayName.tune). */
+  var PET_VOICE = {
+    cat: { pitch: 1.16, chirp: .05, speed: 1.05, wobble: 1 },
+    bear: { pitch: .88, chirp: -.02, speed: .95, wobble: .7 },
+    capy: { pitch: .95, chirp: 0, speed: .97, wobble: 1 },
+    other: { pitch: 1.06, chirp: .02, speed: 1, wobble: 1 }
+  };
+  function petShade(v) { return function (b) { return { pitch: b.pitch * v.pitch, chirp: Math.max(0, b.chirp + v.chirp), speed: b.speed * v.speed, wobble: b.wobble * v.wobble }; }; }
+  function petVoice(card) {
+    if (!card) return;
+    var i = pets ? petIndex(card) : -1, g = i >= 0 ? groups[pets[i].g] || '' : '', score = +card.dataset.fatScore || 0;
+    var v = /kaķ/i.test(g) ? PET_VOICE.cat : /lāč|pand/i.test(g) ? PET_VOICE.bear : /kapibar/i.test(g) ? PET_VOICE.capy : PET_VOICE.other;
+    if (!sayName(card, score, petShade(v))) squish(score);
+  }
 
   /* Būtne and Dzīvnieks follow the user's sketch and brief: the figure stays large on the right and nothing
      lies over it; beside the emoji the name and the surname; under the emoji one row of capsules (the shift,

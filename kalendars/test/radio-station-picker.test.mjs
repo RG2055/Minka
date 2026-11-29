@@ -19,6 +19,7 @@ function harness() {
     stationsList:[{title:'Record',group:'record'},{title:'Latviešu hiti',group:'latvija'},{title:'Rock',group:'record'}],
     currentIndex:0,LACITIS_RADIO_FALLBACK:'fallback.svg',LV_STATION_LOGO_RULES:[],LV_STATION_EXTRA_LOGOS:{}});
   vm.runInContext(section("function escapeHtml(s){", "function updateVizLabel()")+section("let stationPickerSource =",'// Pull stations from'),c);
+  vm.runInContext("stationPickerSource='record'",c);   // the picker opens on Populārākās; these tests use a catalogue
   return {c,list,overlay,get writes(){return writes;},get buttons(){return buttons;}};
 }
 test('reopening and selecting keep station buttons, images and scroll position',()=>{
@@ -82,10 +83,10 @@ test('Latvian logos are local existing assets and override stale feed covers',()
   assert.notEqual(c.stationLogoUrl({group:'latvija',title:'SWH'}),c.stationLogoUrl({group:'latvija',title:'SWH GOLD'}));
   assert.notEqual(c.stationLogoUrl({group:'latvija',title:'EHR'}),c.stationLogoUrl({group:'latvija',title:'EHR DANCE'}));
 });
-test('opening defaults to current profile favorites and clears stale searches',()=>{
+test('opening always defaults to Populārākās and clears stale searches',()=>{
   let favorites=['record:rock'],session={};
   const search={value:'old search'};
-  const tabs=['favorites','featured','record','latvija'].map(source=>({dataset:{stationSource:source},classList:{toggle(){}},setAttribute(name,value){this[name]=value;}}));
+  const tabs=['popular','favorites','record','latvija'].map(source=>({dataset:{stationSource:source},classList:{toggle(){}},setAttribute(name,value){this[name]=value;}}));
   const overlay={style:{display:'none'},setAttribute(){},querySelector:()=>search,querySelectorAll:()=>tabs};
   const c=vm.createContext({window:{__mkUnifiedMedia:{getSession:()=>session,getRadio:()=>({favorites})}},
     document:{documentElement:{classList:{toggle(){}}},getElementById:id=>id==='stationOverlay'?overlay:null,querySelectorAll:()=>[]},
@@ -93,16 +94,14 @@ test('opening defaults to current profile favorites and clears stale searches',(
     stationPickerSource:'latvija',stationPickerQuery:'old search',stationPickerSearchTimer:0});
   vm.runInContext(section('function toggleMenu(', 'function positionStationPicker('),c);
   c.toggleMenu(true);
-  assert.equal(c.stationPickerSource,'favorites');assert.equal(c.stationPickerQuery,'');assert.equal(search.value,'');
+  assert.equal(c.stationPickerSource,'popular');assert.equal(c.stationPickerQuery,'');assert.equal(search.value,'');
   assert.equal(tabs[0]['aria-selected'],'true');assert.equal(tabs[1]['aria-selected'],'false');
   c.stationPickerSource='latvija';c.toggleMenu(true);
   assert.equal(c.stationPickerSource,'latvija','already open picker keeps manual tab selection');
-  c.toggleMenu(false);c.toggleMenu(true);assert.equal(c.stationPickerSource,'favorites');
-  favorites=[];c.toggleMenu(false);c.toggleMenu(true);
-  // "Atklāj" (featured) was removed on 2026-11-16: without favourites the list opens where the station plays, else Radio Record.
-  assert.equal(c.stationPickerSource,'record');assert.equal(tabs[2]['aria-selected'],'true');
-  favorites=['record:rock'];session=null;c.toggleMenu(false);c.toggleMenu(true);
-  assert.equal(c.stationPickerSource,'record','a guest never opens another profile favorites');
+  // closed and opened again: Populārākās again, with or without favourites, for a guest too
+  c.toggleMenu(false);c.toggleMenu(true);assert.equal(c.stationPickerSource,'popular');
+  favorites=[];session=null;c.toggleMenu(false);c.toggleMenu(true);
+  assert.equal(c.stationPickerSource,'popular');assert.equal(tabs[0]['aria-selected'],'true');
 });
 
 test('a pending audio unlock does not prevent preparing the favorite stream',async()=>{

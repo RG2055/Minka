@@ -1,12 +1,10 @@
 /* The "GTA" tab of the station list (js/radio.js renderStationPickerList): the chosen game's stations on a wheel
-   and the games in a row under it (the search row is hidden there: the wheel needs the height). A slot is an ordinary [data-station-index] button, so the list's own click handler
+   and the games in a row under it (the search row stays: hiding it made the tabs jump up on every switch to GTA). A slot is an ordinary [data-station-index] button, so the list's own click handler
    plays it through the radio like any other station. Audio and logos live on the home server, never in this repo.
    Nothing here runs between interactions: the wheel is laid out on render and on a resize, moves are CSS transitions. */
 (function () {
   const CSS = `
 #stationOverlay#stationOverlay#stationOverlay .station-picker-list[data-mode="gta"]{display:block!important;overflow:hidden!important;padding-top:10px!important;padding-bottom:14px!important}
-#stationOverlay#stationOverlay#stationOverlay[data-station-view="gta"] .station-picker-head{display:none!important}
-#stationOverlay#stationOverlay#stationOverlay[data-station-view="gta"]{grid-template-rows:auto minmax(0,1fr)!important}
 .gta{display:grid;grid-template-rows:minmax(0,1fr) 46px;gap:8px;height:100%;min-height:0}
 .gta-games{grid-row:2;display:grid;grid-template-columns:repeat(12,minmax(0,88px));justify-content:center;gap:6px;min-height:0}
 .gta-games button{display:grid;place-items:center;min-height:0;padding:5px 10px;border:0;border-radius:var(--rmx-tile-r,16px);background:var(--st-1,#15181d);color:#e9edf2;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s}

@@ -493,12 +493,8 @@ function toggleMenu(forceOpen) {
     if (isNowOpen) {
         el._mkClosing = false;
         if (el.style.display !== 'grid' || closing) {
-            const profile = window.__mkUnifiedMedia;
-            // Opens where the playing station is (favourites first when there are any), so it shows at once.
-            const now = typeof stationsList !== 'undefined' && typeof currentIndex !== 'undefined' ? stationsList[currentIndex] : null;
-            const own = !now || now.group === 'world' || now.group === 'separator' ? '' : now.ehr ? 'ehr' : now.group === 'gta' ? 'gta' : now.group === 'latvija' ? 'latvija' : 'record';
-            // The "Atklāj" tab is gone (2026-11-16): without favourites it opens where the station plays, else on Radio Record.
-            stationPickerSource = profile?.getSession() && profile.getRadio()?.favorites?.length ? 'favorites' : (own || 'record');
+            // Always opens on Populārākās, RG's most played (the user, 2026-11-29)
+            stationPickerSource = 'popular';
             stationPickerQuery = '';
             clearTimeout(stationPickerSearchTimer);
             const search = el.querySelector('#stationPickerSearch');
@@ -1278,7 +1274,7 @@ const LV_STATION_EXTRA_LOGOS = {
     "ABC LOUNGE": "extra-21.png"
 };
 
-let stationPickerSource = 'record';
+let stationPickerSource = 'popular';   // the picker opens on RG's most played (the user)
 let stationPickerQuery = '';
 let stationPickerSearchTimer = 0;
 let stationPickerCatalogue = null;
@@ -1375,14 +1371,55 @@ const DISCOVERY_SHOWN = 14;
 let discoveryChecking = false;
 let worldPageKeys = new Set(), worldCountry = '', worldGenre = '', worldQuality = 0, worldOffset = 0; // kvalitātes filtrs vairs netiek rādīts
 let worldLoading = false, worldError = '', worldHasNext = false, worldRevision = 0, worldRequest = 0;
-let worldCatalogLoad = null, worldCountries = null, worldStats = null;
+let worldCatalogLoad = null, worldCountries = null, worldStats = (() => { try { const v = JSON.parse(localStorage.getItem('rg_world_stats_v1') || 'null'); return v && Number.isFinite(v.stations) ? v : null; } catch (_) { return null; } })();
+// Pasaule grouped (the user's Spotify-like catalogue): the page's stations by region, country or genre; "Skatīt visas"
+// opens one group (a region: all of it on this page; a country or a genre: its own catalogue)
+let worldGroupBy = 'region', worldExpand = '';
+const WORLD_GROUP_NAMES = { region: 'Pēc reģiona', country: 'Pēc valsts', genre: 'Pēc žanra' };
+const REGION_CODES = {
+    'Eiropa': 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
+    'Ziemeļamerika': 'US CA MX AG AI AW BB BL BM BQ BS BZ CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS NI PA PM PR SV SX TC TT VC VG VI',
+    'Dienvidamerika': 'AR BO BR CL CO EC FK GF GY PE PY SR UY VE',
+    'Āzija': 'AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE',
+    'Āfrika': 'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW',
+    'Okeānija': 'AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV VU WF WS'
+};
+const REGION_OF = {};
+Object.entries(REGION_CODES).forEach(([region, codes]) => codes.split(' ').forEach(code => { REGION_OF[code] = region; }));
+// Favorīti: "Tavas stacijas" (favourites) and the ones played lately on this computer. Populārākās (its own tab):
+// RG's most played, from the shared history the statistics read (feedback /api/radio, day + station, 30 days).
+const RECENT_KEY = 'rg_radio_recent_v1';
+function recentKeys() {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter(k => typeof k === 'string').slice(0, 12) : []; } catch (_) { return []; }
+}
+function rememberRecent(station) {
+    const key = station && radioStationKey(station); if (!key) return;
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify([key, ...recentKeys().filter(k => k !== key)].slice(0, 12))); } catch (_) {}
+}
+let popularNames = null, popularAt = 0, popularFailed = false;
+function loadPopular() {
+    if (typeof fetch !== 'function') return;
+    if (popularAt && Date.now() - popularAt < 30 * 60000) return;
+    popularAt = Date.now();
+    const base = String(window.MINKA_FEEDBACK_API_BASE || 'https://feedback.rgapp.page').replace(/\/$/, '');
+    const day = d => d.toISOString().slice(0, 10);
+    fetch(base + '/api/radio?from=' + day(new Date(Date.now() - 29 * 86400000)) + '&to=' + day(new Date()), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            const counts = new Map();
+            (data?.days || []).forEach(d => { const k = normalizeStationText(d.station); if (k) counts.set(k, (counts.get(k) || 0) + 1); });
+            popularNames = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]); popularFailed = false;
+            if (stationPickerSource === 'favorites' || stationPickerSource === 'popular') renderStationPickerList();
+        })
+        .catch(() => { popularNames = popularNames || []; popularFailed = true; popularAt = Date.now() - 25 * 60000; if (stationPickerSource === 'popular') renderStationPickerList(); });
+}
 const worldFavoriteAttempts = new Set(), worldFavoritePending = new Set();
 function loadWorldCatalog() {
     if (window.rgRadioCatalog) return Promise.resolve(window.rgRadioCatalog);
     if (worldCatalogLoad) return worldCatalogLoad;
     worldCatalogLoad = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'js/radio-catalog.js?v=20261012dot1';
+        script.src = 'js/radio-catalog.js?v=20261129to1';
         script.onload = () => resolve(window.rgRadioCatalog);
         script.onerror = () => { script.remove(); worldCatalogLoad = null; reject(new Error('Neizdevās ielādēt staciju katalogu.')); };
         document.head.appendChild(script);
@@ -1648,53 +1685,63 @@ function syncWorldPicker() {
     const visible = stationPickerSource === 'world';
     controls.hidden = !visible;
     if (!visible) { const details = controls.querySelector('details'); if (details) details.open = false; return; }
-    if (!controls.querySelector('select')) {
-        controls.innerHTML = `<div class="world-directory-heading"><strong>Radio visā pasaulē</strong><span id="worldStationTotal" aria-live="polite">Katalogs no Radio Browser</span></div>
-            <div class="world-chip-row" data-world-countries role="group" aria-label="Valsts"></div>
-            <div class="world-chip-row world-genre-row" data-world-genres role="group" aria-label="Žanrs"></div>
-            <div class="world-directory-filters"><details class="world-country-picker"><summary aria-label="Izvēlēties valsti"><span id="worldCountrySelected"></span><span aria-hidden="true">⌄</span></summary>
-              <div class="world-country-popover"><input id="worldCountrySearch" type="search" placeholder="Meklēt valsti…" aria-label="Meklēt valsti" autocomplete="off"><div id="worldCountryList" class="world-country-list" role="group" aria-label="Valstis"></div></div>
-            </details>
+    // one row (the user's design): the count, three menus (country, genre, how the page is grouped) and the pages.
+    // Built once: it was rebuilt on every sync, each time with one more click listener on the controls.
+    if (!controls.querySelector('.world-bar')) {
+        const dd = (cls, ic, id, label, inner) => `<details class="world-dd ${cls}"><summary><span class="world-dd-ic" aria-hidden="true">${ic}</span><span id="${id}">${label}</span><svg class="world-dd-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></summary><div class="world-country-popover">${inner}</div></details>`;
+        controls.innerHTML = `<div class="world-bar">
+            ${dd('world-country-picker', GROUP_ICON.globe, 'worldCountrySelected', 'Valstis', '<input id="worldCountrySearch" type="search" placeholder="Meklēt valsti…" aria-label="Meklēt valsti" autocomplete="off"><div id="worldCountryList" class="world-country-list" role="group" aria-label="Valstis"></div>')}
+            ${dd('world-genre-picker', GROUP_ICON.note, 'worldGenreSelected', 'Žanri', '<div class="world-country-list" data-world-genres role="group" aria-label="Žanri"></div>')}
+            ${dd('world-group-picker', '<svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm-8 9.5L2 12.5l10 5 10-5-2-1-8 4-8-4Zm0 5L2 17.5l10 5 10-5-2-1-8 4-8-4Z"/></svg>', 'worldGroupSelected', WORLD_GROUP_NAMES[worldGroupBy],
+              '<div class="world-country-list" role="group" aria-label="Grupēt">' + Object.entries(WORLD_GROUP_NAMES).map(([v, t]) => `<button type="button" data-wgroup="${v}" aria-pressed="false"><span>${t}</span></button>`).join('') + '</div>')}
             <div class="world-station-pages"><button type="button" data-world-page="prev" aria-label="Iepriekšējās stacijas">‹</button><span id="worldStationPage" aria-live="polite"></span><button type="button" data-world-page="next" aria-label="Nākamās stacijas">›</button></div></div>`;
-        const details = controls.querySelector('details');
-        details.addEventListener('toggle', () => { if (details.open) { renderWorldCountries(); controls.querySelector('#worldCountrySearch').focus(); } });
-        details.addEventListener('keydown', event => { if (event.key === 'Escape' && details.open) { event.stopPropagation(); details.open = false; details.querySelector('summary').focus(); } });
+        const details = controls.querySelector('.world-country-picker');
+        const closeAll = except => controls.querySelectorAll('details.world-dd').forEach(d => { if (d !== except) d.open = false; });
+        controls.querySelectorAll('details.world-dd').forEach(d => {
+            d.addEventListener('toggle', () => { if (!d.open) return; closeAll(d); if (d === details) { renderWorldCountries(); controls.querySelector('#worldCountrySearch').focus(); } });
+            d.addEventListener('keydown', event => { if (event.key === 'Escape' && d.open) { event.stopPropagation(); d.open = false; d.querySelector('summary').focus(); } });
+        });
         controls.querySelector('#worldCountrySearch').addEventListener('input', renderWorldCountries);
         controls.querySelector('#worldCountryList').addEventListener('click', event => {
             const button = event.target.closest('[data-country]'); if (!button) return;
-            worldCountry = button.dataset.country; worldOffset = 0; details.open = false;
+            worldCountry = button.dataset.country; worldOffset = 0; worldExpand = ''; details.open = false;
             controls.querySelector('#worldCountrySearch').value = ''; details.querySelector('summary').focus();
             void loadWorldPage();
         });
         controls.addEventListener('click', event => {
-            const c = event.target.closest('[data-wc]'), g = event.target.closest('[data-wg]');
-            if (c) { worldCountry = c.dataset.wc; worldOffset = 0; void loadWorldPage(); }
-            else if (g) { worldGenre = g.dataset.wg; worldOffset = 0; void loadWorldPage(); }
+            const g = event.target.closest('[data-wg]'), by = event.target.closest('[data-wgroup]');
+            if (g) { worldGenre = g.dataset.wg; worldOffset = 0; worldExpand = ''; closeAll(); void loadWorldPage(); }
+            else if (by) { worldGroupBy = by.dataset.wgroup; worldExpand = ''; closeAll(); syncWorldPicker(); renderStationPickerList(); }
         });
         controls.querySelector('[data-world-page="prev"]').addEventListener('click', () => { worldOffset = Math.max(0, worldOffset - 60); void loadWorldPage(); });
         controls.querySelector('[data-world-page="next"]').addEventListener('click', () => { worldOffset += 60; void loadWorldPage(); });
     }
-    // Valstis un žanri kā krāsainas pogas (Latvija vienmēr pirmā, tad lielākās).
-    const top = [...(worldCountries || [])].sort((a, b) => (b.code === 'LV') - (a.code === 'LV') || b.count - a.count).slice(0, 18);
-    if (worldCountry && !top.some(c => c.code === worldCountry)) { const extra = worldCountries?.find(c => c.code === worldCountry); if (extra) top.unshift(extra); }
-    const countryHtml = `<button type="button" data-wc="" aria-pressed="${!worldCountry}">🌍 <span>Visas</span></button>` + top.map(c => `<button type="button" data-wc="${c.code}" aria-pressed="${c.code === worldCountry}">${countryFlag(c.code)}<span>${escapeHtml(c.code === 'US' ? 'ASV' : c.name)}</span></button>`).join('');
     const genres = WORLD_GENRES.some(([v]) => v === worldGenre) || !worldGenre ? WORLD_GENRES : [[worldGenre, DISCOVERY_GENRE_NAMES[worldGenre] || worldGenre], ...WORLD_GENRES];
-    const genreHtml = `<button type="button" data-wg="" aria-pressed="${!worldGenre}">Visi žanri</button>` + genres.map(([v, t]) => `<button type="button" data-wg="${escapeHtml(v)}" aria-pressed="${v === worldGenre}">${escapeHtml(t)}</button>`).join('');
-    const cRow = controls.querySelector('[data-world-countries]'), gRow = controls.querySelector('[data-world-genres]');
-    if (cRow.__html !== countryHtml) { cRow.__html = countryHtml; cRow.innerHTML = countryHtml; }
+    const genreHtml = `<button type="button" data-wg="" aria-pressed="${!worldGenre}"><span>Visi žanri</span></button>` + genres.map(([v, t]) => `<button type="button" data-wg="${escapeHtml(v)}" aria-pressed="${v === worldGenre}"><span>${escapeHtml(t)}</span></button>`).join('');
+    const gRow = controls.querySelector('[data-world-genres]');
     if (gRow.__html !== genreHtml) { gRow.__html = genreHtml; gRow.innerHTML = genreHtml; }
-    const selected = worldCountries?.find(c => c.code === worldCountry);
-    controls.querySelector('#worldCountrySelected').innerHTML = '🔍 <span>Meklēt valsti…</span>';
-    if (worldStats) controls.querySelector('#worldStationTotal').textContent = `${worldStats.stations.toLocaleString('lv-LV')} stacijas no ${countriesFrom(worldStats.countries)}`;
-    if (controls.querySelector('details').open) renderWorldCountries();
+    controls.querySelectorAll('[data-wgroup]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wgroup === worldGroupBy)));
+    const selected = worldCountries?.find(c => c.code === worldCountry), genre = genres.find(([v]) => v === worldGenre);
+    controls.querySelector('#worldCountrySelected').innerHTML = selected ? `${countryFlag(selected.code)} ${escapeHtml(selected.code === 'US' ? 'ASV' : selected.name)}` : 'Valstis';
+    controls.querySelector('#worldGenreSelected').textContent = worldGenre && genre ? genre[1] : 'Žanri';
+    controls.querySelector('#worldGroupSelected').textContent = WORLD_GROUP_NAMES[worldGroupBy];
+    paintWorldCount();
+    if (worldCountryOpen(controls)) renderWorldCountries();
     controls.querySelector('[data-world-page="prev"]').disabled = worldLoading || worldOffset === 0;
     controls.querySelector('[data-world-page="next"]').disabled = worldLoading || !worldHasNext;
-    controls.querySelector('#worldStationPage').textContent = worldLoading ? '…' : `${Math.floor(worldOffset / 60) + 1}. lapa`;
+    const total = worldGenre ? 0 : worldCountry ? (worldCountries?.find(c => c.code === worldCountry)?.count || 0) : (worldStats?.stations || 0);
+    controls.querySelector('#worldStationPage').textContent = worldLoading ? '…' : `${Math.floor(worldOffset / 60) + 1}${total ? '/' + Math.max(1, Math.ceil(total / 60)) : ''}`;
 }
+// the world's station count on its tab, as the other tabs show theirs (the line "… stacijas no … valstīm" is gone)
+function paintWorldCount() {
+    const span = document.querySelector('#stationOverlay [data-station-source="world"] span');
+    if (span && worldStats) span.textContent = worldStats.stations.toLocaleString('lv-LV');
+}
+function worldCountryOpen(controls) { return !!controls.querySelector('.world-country-picker')?.open; }
 
 async function loadWorldPage() {
     const request = ++worldRequest;
-    worldLoading = true; worldError = ''; worldRevision++;
+    worldLoading = true; worldError = ''; worldRevision++;   // an opened region stays opened from page to page
     syncWorldPicker(); renderStationPickerList();
     try {
         const api = await loadWorldCatalog();
@@ -1808,8 +1855,15 @@ document.addEventListener('media-profile-change',()=>{
     if(open)updateStationFavorites();
 });
 
+function popularEntries() {
+    const byName = new Map(), out = [];
+    stationsList.forEach((st, i) => { if (st && st.group !== 'separator' && st.group !== 'world') { const k = normalizeStationText(st.title); if (!byName.has(k)) byName.set(k, i); } });
+    (popularNames || []).forEach(n => { const i = byName.get(n); if (i != null && out.length < 40) out.push({ station: stationsList[i], index: i }); });
+    return out;
+}
 function stationPickerItems() {
     const query = normalizeStationText(stationPickerQuery);
+    if (stationPickerSource === 'popular' && !query) return popularEntries();
     // Typing searches all stations whatever tab is open (a name from another tab
     // used to look like "nothing found").
     if (query && stationPickerSource !== 'world') return stationPickerIndex().filter(({ search }) => search.includes(query));
@@ -1821,7 +1875,9 @@ function stationPickerItems() {
 }
 
 const STATION_PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5a1.5 1.5 0 0 1 2.3-1.27l9 5.5a1.5 1.5 0 0 1 0 2.54l-9 5.5A1.5 1.5 0 0 1 8 16.5Z"/></svg>';
-const STATION_SELECTED_ICON = '<svg class="st-eq" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="3.4" height="14" rx="1.7"/><rect x="10.3" y="3" width="3.4" height="18" rx="1.7"/><rect x="15.6" y="7" width="3.4" height="12" rx="1.7"/></svg>';
+// the equaliser's bars stand on one baseline (the middle one reached 2 units lower than the others: lopsided)
+const STATION_SELECTED_ICON = '<svg class="st-eq" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="9" width="3.6" height="11" rx="1.8"/><rect x="10.2" y="4" width="3.6" height="16" rx="1.8"/><rect x="15.9" y="7" width="3.6" height="13" rx="1.8"/></svg>';
+const stationsWord = n => (n % 10 === 1 && n % 100 !== 11) ? 'stacija' : 'stacijas';
 
 function updateStationPickerSelection() {
     const list = document.getElementById('stationPickerList');
@@ -1842,7 +1898,9 @@ function updateStationPickerSelection() {
 function renderStationPickerList() {
     const list = document.getElementById('stationPickerList');
     if (!list) return;
-    const key = stationPickerSource + '|' + normalizeStationText(stationPickerQuery) + (stationPickerSource === 'world' ? '|' + worldRevision : stationPickerSource === 'featured' ? '|' + discoveryRevision : '');
+    const key = stationPickerSource + '|' + normalizeStationText(stationPickerQuery) + (stationPickerSource === 'world' ? '|' + worldRevision + '|' + worldGroupBy + '|' + worldExpand
+        : stationPickerSource === 'featured' ? '|' + discoveryRevision
+        : stationPickerSource === 'favorites' ? '|' + recentKeys().join(',') : stationPickerSource === 'popular' ? '|' + (popularNames ? popularNames.length : -1) : '');
     if (list.__catalogue === stationsList && list.__filter === key) {
         updateStationPickerSelection();
         updateStationFavorites();
@@ -1860,9 +1918,14 @@ function renderStationPickerList() {
     if (stationPickerSource === 'world' && worldLoading) { list.innerHTML = '<div class="station-picker-empty" role="status">Ielādē stacijas…</div>'; placeWorldControls(); return; }
     const worldSearch = stationPickerQuery.trim() && stationPickerSource !== 'world'
         ? `<button type="button" class="station-search-world" data-search-world><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>Meklēt „${escapeHtml(stationPickerQuery.trim())}” visā pasaulē</span><b aria-hidden="true">↗</b></button>` : '';
-    if (!items.length) {
+    const sections = !stationPickerQuery.trim() && (stationPickerSource === 'favorites' || (stationPickerSource === 'world' && !worldError));
+    if (stationPickerSource === 'popular') loadPopular();
+    if (!items.length && !(sections && stationPickerSource === 'favorites')) {
         const retry = stationPickerSource === 'world' && worldError ? '<button type="button" class="station-search-world" data-world-retry>↻ <span>Mēģināt vēlreiz</span></button>' : '';
-        list.innerHTML = '<div class="station-picker-empty" role="status">' + escapeHtml(stationPickerSource === 'world' && worldError ? worldError : 'Mūsu sarakstā tādas nav.') + '</div>' + retry + worldSearch;
+        const empty = stationPickerSource === 'world' && worldError ? worldError
+            : stationPickerSource === 'popular' && !stationPickerQuery.trim() ? (popularFailed ? 'Populārās stacijas pašlaik neizdevās ielādēt. Mēģināsim vēlreiz pēc brīža.' : popularNames ? 'Pēdējās 30 dienās RG vēl nav klausījies radio.' : 'Ielādē populārākās…')
+            : 'Mūsu sarakstā tādas nav.';
+        list.innerHTML = '<div class="station-picker-empty" role="status">' + escapeHtml(empty) + '</div>' + retry + worldSearch;
         placeWorldControls();
         return;
     }
@@ -1872,50 +1935,90 @@ function renderStationPickerList() {
     // GTA: the games and the chosen game's station wheel (js/radio-wheel.js) instead of tiles; a search shows tiles as usual.
     if (stationPickerSource === 'gta' && !stationPickerQuery && window.rgGta) { list.dataset.mode = 'gta'; window.rgGta.render(list, gtaGames, GTA_BASE, stationsList, () => currentIndex); return; }
     if (discovery) void checkDiscoveryStations();
-    list.innerHTML = (discovery ? discoveryOverviewHTML() + '<div class="discovery-featured-row">' : '') + items.map(({ station, index }) => {
-        const isCurrent = index === currentIndex;
-        if (ehrView && station.ehr) return ehrTileHTML(station, index, isCurrent);
-        const title = escapeHtml(station.title || 'Radio');
-        const description = escapeHtml(station.group === 'latvija' && (!station.tooltip || station.tooltip === 'Radio Record')
-            ? 'Latvijas radio' : (station.tooltip || 'Radio Record'));
-        const offline = radioHealth.status(stationStreamUrl(station)) === 'fail';
-        return `<div class="station-entry"><button class="station-tile${station.group === 'latvija' ? ' station-lv' : station.group === 'world' ? ' station-world' : ''}${isCurrent ? ' is-current' : ''}${offline ? ' is-offline' : ''}"
-            type="button" style="--st-c:${stationCardColor(station)}" data-station-index="${index}" title="${title}&#10;${description}" aria-label="Atskaņot ${title}" aria-description="${description}" aria-current="${isCurrent ? 'true' : 'false'}">
-            <span class="station-logo-wrap">
-                <img class="station-logo" ${stationLogoAttrs(station)} alt="" width="44" height="44" loading="lazy" decoding="async" fetchpriority="low">
-            </span>
-            <span class="station-copy"><strong>${title}</strong><small>${offline ? '<b class="station-offline-note">Pēdējoreiz nesasniedzama</b>' : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small></span>
-            <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
-        </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
-    }).join('') + (discovery ? '</div>' : '') + worldSearch;
+    const head = '';
+    const rows = list => list.map(({ station, index }) => stationRowHTML(station, index)).join('');
+    const body = sections ? (stationPickerSource === 'favorites' ? favoritesSectionsHTML(items) : worldGroupsHTML(items))
+        : head + (discovery ? discoveryOverviewHTML() + '<div class="discovery-featured-row">' : '') + rows(items) + (discovery ? '</div>' : '');
+    list.innerHTML = body + worldSearch;
     placeWorldControls();
     updateStationFavorites();
     list.scrollTop = scrollTop;
     if (ehrView) { paintEhrNow(); if (!ehrNowTimer) refreshEhrNow(); }
 }
 
-// EHR tab: tiles like ehr.fm (group, name, logo on its colour, photo) and the song
-// playing on each channel, from ehr.fm's public list (CORS *), every 30 s while shown.
-function ehrTileHTML(station, index, isCurrent) {
-    const row = station.ehr, title = escapeHtml(row.title), category = escapeHtml(row.category || 'EHR');
-    const [main = '#e8202a', second = '#111111'] = row.colors || [];
-    const img = (cls, src) => src ? `<img class="${cls}" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
-    return `<div class="station-entry station-entry-ehr"><button class="station-tile station-ehr${isCurrent ? ' is-current' : ''}" type="button"
-            style="--ehr-a:${main};--ehr-b:${second}${row.pattern ? `;--ehr-pattern:url('${escapeHtml(row.pattern)}')` : ''}" data-station-index="${index}"
-            title="${title}&#10;${escapeHtml(row.description || category)}" aria-label="Atskaņot ${title}" aria-current="${isCurrent ? 'true' : 'false'}">
-            <span class="ehr-card"><span class="ehr-head"><small>${category}</small><strong>${title}</strong></span>
-            <span class="ehr-art"><span class="ehr-logo">${img('', row.logo)}</span>${img('ehr-photo', row.photo)}</span></span>
-            <span class="ehr-now" data-ehr-now="${escapeHtml(row.mount)}"><b></b><i></i></span>
-            <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
-        </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
+// One station row, the same in every list (favourites, catalogues, the world, a search)
+function stationRowHTML(station, index) {
+    const isCurrent = index === currentIndex;
+    const title = escapeHtml(station.title || 'Radio');
+    // EHR's channels: the song playing now under the name (ehr.fm's list, paintEhrNow), its group until it comes
+    const description = station.ehr ? escapeHtml(station.ehr.description || station.ehr.category || 'EHR')
+        : escapeHtml(station.group === 'latvija' && (!station.tooltip || station.tooltip === 'Radio Record')
+        ? 'Latvijas radio' : (station.tooltip || 'Radio Record'));
+    const offline = radioHealth.status(stationStreamUrl(station)) === 'fail';
+    return `<div class="station-entry"><button class="station-tile${station.group === 'latvija' ? ' station-lv' : station.group === 'world' ? ' station-world' : ''}${isCurrent ? ' is-current' : ''}${offline ? ' is-offline' : ''}"
+        type="button" style="--st-c:${stationCardColor(station)}" data-station-index="${index}" aria-label="Atskaņot ${title}" aria-description="${description}" aria-current="${isCurrent ? 'true' : 'false'}">
+        <span class="station-logo-wrap">
+            <img class="station-logo" ${stationLogoAttrs(station)} alt="" width="44" height="44" loading="lazy" decoding="async" fetchpriority="low">
+        </span>
+        <span class="station-copy"><strong><span class="station-name">${title}</span></strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? '<b class="station-offline-note">Pēdējoreiz nesasniedzama</b>' : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small></span>
+        <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
+    </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
 }
+function stationGroupHTML(title, icon, inner, count, more) {
+    return `<section class="station-group"><div class="station-group-head">${icon ? `<span class="station-group-ic" aria-hidden="true">${icon}</span>` : ''}<strong>${escapeHtml(title)}</strong>${count != null ? `<span class="station-group-n">${count} ${stationsWord(count)}</span>` : ''}${more || ''}</div>${inner}</section>`;
+}
+const GROUP_ICON = {
+    star: '<svg viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>',
+    recent: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-1.8-4.3L14 10h6V4l-2.3 2.3A8 8 0 0 0 12 4Zm-1 4v5l4.2 2.5.8-1.3-3.5-2.1V8Z"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-3a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2h3a15.6 15.6 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16Zm3-8h-3a8 8 0 0 1 4.4-3.6C8.9 5.5 8.4 6.7 8.1 8ZM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.2 5.6c.6-1.1 1.1-2.3 1.4-3.6h3a8 8 0 0 1-4.4 3.6Zm1.8-5.6a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4h-3.4Z"/></svg>',
+    note: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>'
+};
+function stationIndexByKey(key) { return stationsList.findIndex(s => s && s.group !== 'separator' && radioStationKey(s) === key); }
+function favoritesSectionsHTML(favs) {
+    const shown = new Set(favs.map(x => x.index)), entry = index => ({ station: stationsList[index], index });
+    const rows = list => list.map(({ station, index }) => stationRowHTML(station, index)).join('');
+    const recent = recentKeys().map(stationIndexByKey).filter(i => i >= 0 && !shown.has(i)).slice(0, 8).map(entry);
+    recent.forEach(x => shown.add(x.index));
+    return stationGroupHTML('Tavas stacijas', GROUP_ICON.star, favs.length ? rows(favs) : '<p class="station-group-empty">Nospied ☆ pie stacijas, un tā būs šeit.</p>', favs.length)
+        + (recent.length ? stationGroupHTML('Nesen klausītās', GROUP_ICON.recent, rows(recent)) : '');
+}
+function worldGenreOf(station) {
+    const tags = String(station.tooltip || '').split(': ').slice(-1)[0];
+    return (tags.split(',')[0] || '').trim().toLowerCase().slice(0, 40);
+}
+function worldGroupsHTML(items) {
+    const by = worldGroupBy, groups = new Map();
+    items.forEach(item => {
+        const k = by === 'country' ? (item.station.country || '') : by === 'genre' ? worldGenreOf(item.station) : (REGION_OF[item.station.country] || '');
+        if (!groups.has(k)) groups.set(k, []); groups.get(k).push(item);
+    });
+    // small groups go together under "Citi…" (no gaps under short rows)
+    const other = groups.get('') || [];
+    [...groups.keys()].forEach(k => { if (k && groups.get(k).length < 3) { other.push(...groups.get(k)); groups.delete(k); } });
+    groups.delete(''); const order = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+    if (other.length) order.push(['', other]);
+    const label = k => by === 'region' ? (k || 'Citi reģioni') : by === 'country' ? (k ? (k === 'US' ? 'ASV' : (worldCountries?.find(c => c.code === k)?.name || k)) : 'Citas valstis')
+        : (k ? (DISCOVERY_GENRE_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1)) : 'Citi žanri');
+    const icon = k => by === 'country' && k ? `<span class="station-group-flag">${countryFlag(k)}</span>` : by === 'genre' ? GROUP_ICON.note : GROUP_ICON.globe;
+    const rows = list => list.map(({ station, index }) => stationRowHTML(station, index)).join('');
+    if (worldExpand) {
+        // an opened region: its stations on this page, however few (not merged into "Citi"), and the way back
+        const list = items.filter(item => (REGION_OF[item.station.country] || '') === worldExpand), back = '<button type="button" class="station-group-more" data-group-back>‹ Visas grupas</button>';
+        return stationGroupHTML(label(worldExpand), icon(worldExpand), list.length ? rows(list) : '<p class="station-group-empty">Šajā lapā no šī reģiona staciju nav, pāršķir tālāk.</p>', list.length, back);
+    }
+    return order.map(([k, list]) => {
+        const more = k && (by !== 'region' || list.length > 8) ? `<button type="button" class="station-group-more" data-group-more="${escapeHtml(k)}">Skatīt visas ›</button>` : '';
+        return stationGroupHTML(label(k), icon(k), rows(list.slice(0, 8)), null, more);
+    }).join('');
+}
+
+// EHR tab: the song playing on each channel, from ehr.fm's public list (CORS *), every 30 s while shown.
 let ehrNowTimer = 0, ehrNowSongs = null;
 function paintEhrNow() {
     if (!ehrNowSongs) return;
     document.querySelectorAll('#stationPickerList [data-ehr-now]').forEach(el => {
         const song = (ehrNowSongs[el.dataset.ehrNow] || [])[0];
-        el.querySelector('b').textContent = song?.name || '';
-        el.querySelector('i').textContent = song?.artist || '';
+        if (song?.name) el.textContent = song.artist ? `${song.name} – ${song.artist}` : song.name;
     });
 }
 function refreshEhrNow() {
@@ -1949,12 +2052,13 @@ function renderStationOverlay() {
             <div class="station-picker-title"><strong>Stacijas</strong><span>Izvēle neaizver sarakstu</span></div>
             <label class="station-picker-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
-                <input id="stationPickerSearch" type="search" aria-label="Meklēt staciju" placeholder="Meklēt staciju…" value="${escapeHtml(stationPickerQuery)}" autocomplete="off">
+                <input id="stationPickerSearch" type="search" aria-label="Meklēt staciju" placeholder="Meklēt" value="${escapeHtml(stationPickerQuery)}" autocomplete="off">
             </label>
             <button class="station-picker-close" type="button" aria-label="Aizvērt stacijas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="station-picker-tabs" role="tablist" aria-label="Staciju avots">
-            <button type="button" data-station-source="favorites" role="tab" aria-selected="${stationPickerSource === 'favorites'}">Favorīti <span>0</span></button>
+            <button type="button" data-station-source="favorites" role="tab" aria-selected="${stationPickerSource === 'favorites'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>Favorīti <span>0</span></button>
+            <button type="button" data-station-source="popular" role="tab" aria-selected="${stationPickerSource === 'popular'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2s.7 2.6.7 4.7c0 2-1.3 3.6-3.3 3.6S7.6 8.7 7.6 6.7l.1-.4A9.6 9.6 0 0 0 5 13a7 7 0 0 0 14 0c0-4.5-2.3-8.5-5.5-11Z"/></svg>Populārākās</button>
             <button type="button" data-station-source="record" role="tab" aria-selected="${stationPickerSource === 'record'}"
                 class="${stationPickerSource === 'record' ? 'active' : ''}">Radio Record <span>${recordCount}</span></button>
             ${gtaStations.length ? `<button type="button" data-station-source="gta" role="tab" aria-selected="${stationPickerSource === 'gta'}"
@@ -1963,16 +2067,23 @@ function renderStationOverlay() {
                 class="${stationPickerSource === 'ehr' ? 'active' : ''}">EHR <span>${ehrCount}</span></button>
             <button type="button" data-station-source="latvija" role="tab" aria-selected="${stationPickerSource === 'latvija'}"
                 class="${stationPickerSource === 'latvija' ? 'active' : ''}">Latvija <span>${latviaCount}</span></button>
-            <button type="button" data-station-source="world" role="tab" aria-selected="false">Pasaule</button>
+            <button type="button" data-station-source="world" role="tab" aria-selected="false">Pasaule <span></span></button>
+
         </div>
         <div id="worldStationControls" class="world-station-controls" hidden></div>
         <div class="station-picker-list" id="stationPickerList"></div>`;
+    // one compact row (the user): the tabs, then the search as an M3 field taking the rest; no title row, no close
+    // button (Escape, a click outside or the station button close it)
+    const tabsRow = overlay.querySelector('.station-picker-tabs'), searchField = overlay.querySelector('.station-picker-search');
+    if (tabsRow && searchField) tabsRow.appendChild(searchField);
     overlay.querySelector('.station-picker-close')?.addEventListener('click', () => toggleMenu(false));
+    paintWorldCount();
+    loadWorldCatalog().then(api => api.stats()).then(stats => { worldStats = stats; paintWorldCount(); try { localStorage.setItem('rg_world_stats_v1', JSON.stringify({ stations: stats.stations, countries: stats.countries })); } catch (_) {} }).catch(() => {});
     overlay.querySelectorAll('[data-station-source]').forEach(button => {
         button.addEventListener('click', () => {
             clearTimeout(stationPickerSearchTimer);
             if(button.dataset.stationSource==='favorites'&&!window.__mkUnifiedMedia?.getSession()){window.__mkUnifiedMedia?.open();return;}
-            stationPickerSource = ['latvija','ehr','gta','favorites','featured','world'].includes(button.dataset.stationSource) ? button.dataset.stationSource : 'record';
+            stationPickerSource = ['latvija','ehr','gta','favorites','featured','world','popular'].includes(button.dataset.stationSource) ? button.dataset.stationSource : 'record';
             // A search that made sense for one catalogue often produces an
             // apparently broken empty state in the other one. Source switches
             // should start from the complete station list.
@@ -2028,6 +2139,15 @@ function renderStationOverlay() {
             if (shortcut.hasAttribute('data-discovery-countries')) overlay.querySelector('.world-country-picker').open = true;
             return;
         }
+        const more = event.target.closest('[data-group-more]');
+        if (more) {
+            const k = more.dataset.groupMore;
+            if (worldGroupBy === 'country') { worldCountry = k; worldOffset = 0; void loadWorldPage(); }
+            else if (worldGroupBy === 'genre') { worldGenre = k; worldOffset = 0; void loadWorldPage(); }
+            else { worldExpand = k; renderStationPickerList(); }
+            return;
+        }
+        if (event.target.closest('[data-group-back]')) { worldExpand = ''; renderStationPickerList(); return; }
         if (event.target.closest('[data-world-retry]')) {
             worldFavoriteAttempts.clear(); failedStationLogos.clear();
             ensureWorldFavorites(window.__mkUnifiedMedia?.getRadio()?.favorites || []); void loadWorldPage();
@@ -2361,6 +2481,7 @@ function selectStation(index) {
     document.getElementById('ui-kbps').textContent = streamMeta.quality;
     
     play(url, s.title);
+    rememberRecent(s);
     updateStationPickerSelection();
     window.rgRadioMotion?.swap();
     startNowPlaying(s);
@@ -3605,6 +3726,18 @@ function focusRadio(){
   const PIONEER_ICE = '#a8d8ff';
   const AMP_ACCENT = '#56c98f'; // Amp's one accent (restrained emerald), like Pioneer's fixed ice
   function applyAlbumColor(color){
+    function isBrownish(color){
+      const hex = /^#([0-9a-f]{6})$/i.exec(String(color).trim()), v = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) : (String(color).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+      if (v.length < 3) return false;
+      const [r, g, b] = v.map(x => x / 255);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+      if (!d) return false;
+      const sat = d / (1 - Math.abs(2 * l - 1));
+      let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360;
+      return h >= 8 && h <= 50 && (l < .5 || sat < .55);
+    }
+    const NOT_BROWN = ['#58c7f3', '#35c6a4', '#1ed760', '#f2c14e', '#ef6f5b'];
+    if (color && isBrownish(color)) { let h = 0; for (const c of String(lastAlbumAccentKey || color)) h = (h * 31 + c.charCodeAt(0)) | 0; color = NOT_BROWN[Math.abs(h) % NOT_BROWN.length]; }
     // Albuma krāsa atnāk asinhroni; ja tas notiek atvēršanas lidojuma laikā,
     // pilna pārzīmēšana bloķēja ~180 ms un lidojums noraustījās — tā gaida
     // lidojuma beigas (pārējā pārzīmēšana notiek uzreiz, lai stāvoklis ir pareizs).

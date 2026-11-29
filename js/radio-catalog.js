@@ -36,7 +36,7 @@
         const task = (async () => {
             for (let attempt = 0; attempt < HOSTS.length; attempt++) {
                 const host = (preferredHost + attempt) % HOSTS.length;
-                const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5000);
+                const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 9000);   // deep pages answer slowly
                 try {
                     const response = await fetch(HOSTS[host] + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
                     if (!response.ok) throw new Error('catalog HTTP ' + response.status);

@@ -42,11 +42,11 @@
 #worker-modal#worker-modal .modal-avatar { display: none !important; }
 #worker-modal#worker-modal .modal-header { grid-template-columns: minmax(0, 1fr) auto !important; }
 /* the name and surname big enough to read across the room (the emoji is in the summary below, not here too) */
-#worker-modal#worker-modal .modal-header-text { display: flex !important; flex-flow: row wrap; align-items: baseline; gap: 0 .3em; }   /* the name on one line, as the user's design */
+#worker-modal#worker-modal .modal-header-text { display: flex !important; flex-flow: row wrap; align-items: baseline; gap: 0 .3em; container-type: inline-size; }   /* the name on one line, as the user's design; the name and surname sized from its width (--nl from calendar.js: "PAULIŅA-MELNE" was cut on a narrower window) */
 #worker-modal#worker-modal .modal-header-text > * { min-width: 0; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
 #worker-modal#worker-modal #modal-worker-name {
   color: var(--pp-on) !important;
-  font-size: 30px !important;
+  font-size: clamp(15px, calc(100cqw / (var(--nl, 8) * .7)), 30px) !important;
   line-height: 1.05 !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
@@ -54,7 +54,7 @@
 }
 #worker-modal#worker-modal .modal-surname-line {
   color: var(--pp-on) !important;
-  font-size: 30px !important;
+  font-size: clamp(15px, calc(100cqw / (var(--nl, 8) * .7)), 30px) !important;
   line-height: 1.05 !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
