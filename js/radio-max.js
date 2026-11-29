@@ -57,7 +57,8 @@
     if (mute.getAttribute('aria-label') !== ml) { mute.setAttribute('aria-label', ml); mute.title = ml; }
     const engineVol = byId('vol');
     if (engineVol && document.activeElement !== vol) paintVol(+engineVol.value);
-    // The list has started closing (the window's lift is undone first): ease back to the narrow place now.
+    // The list has started closing: the player narrows as it goes down (the list fades out first, so the two never show apart),
+    // and reaches the dock's row already narrow (wide there it lay over the dock: the user).
     if (overlay && !(overlay.style.display === 'grid' && !overlay._mkClosing)) document.documentElement.classList.remove('mk-cd-st');
     // House rule: no violet. An album accent that reads as violet gives way to a neutral ice (the mini players' test).
     const rgb = getComputedStyle(rw).getPropertyValue('--radio-accent-rgb').trim();
@@ -285,7 +286,7 @@
     const openList = overlay.style.display === 'grid' && !overlay._mkClosing;
     stBtn.setAttribute('aria-expanded', String(openList));
     if (openList && sndOpen) openSnd(false);   // one opening at a time: the list or the sound band
-    // The list is going: the player eases back to its narrow place in the dock's row (index.html html.mk-cd-st).
+    // The list is going: the player eases back to its narrow place in the dock's row while it goes down (index.html html.mk-cd-st).
     if (!openList) document.documentElement.classList.remove('mk-cd-st');
   }).observe(overlay, { attributes: true, attributeFilter: ['style', 'class'] });
 

@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261129rl1';
+  var CALENDAR_BUILD = '20261129rl2';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -1332,9 +1332,10 @@ html.mk-low-spec #rmx .rmx-song.rmx-run>i{animation-iteration-count:2}
    its place. Narrower than that, the radio keeps its old place above the dock. */
 html.mk-cdock body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow{left:var(--mkcd-left)!important;right:auto!important;top:auto!important;bottom:var(--mkcd-bottom,10px)!important;width:var(--mkcd-w)!important;max-width:none!important;min-width:0!important;transform:none!important;}
 html.mk-cdock #radioWindow>.radio-drag-strip{display:none!important}
-/* With the station list open the player widens above the dock (the list ends above the dock's row); it eases back. */
+/* With the station list open the player widens above the dock (the list ends above the dock's row): at once when it opens
+   (mk-cd-snap, js/radio.js), easing back as it goes down when the list closes (in the time of the way down, 320 ms). */
 html.mk-cdock.mk-cd-st body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow{left:var(--mkcd-st-left)!important;width:var(--mkcd-st-w)!important;}
-html.mk-cdock body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:not(.mk-cd-snap){transition:left 380ms cubic-bezier(.2,0,0,1),width 380ms cubic-bezier(.2,0,0,1)!important}
+html.mk-cdock body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:not(.mk-cd-snap){transition:left 320ms cubic-bezier(.4,0,.2,1),width 320ms cubic-bezier(.4,0,.2,1)!important}
 #bottomBtnBar.mk-split{pointer-events:none!important}
 #bottomBtnBar.mk-split>button{pointer-events:auto}
 #bottomBtnBar .mk-cd-pill{position:absolute;top:0;height:100%;z-index:-1;pointer-events:none;box-sizing:border-box}
@@ -1694,8 +1695,8 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261129sh1']);
-  await loadAny(['js/radio-max.js?v=20261127mn1']);
+  await loadAny(['js/radio.js?v=20261129sh5']);
+  await loadAny(['js/radio-max.js?v=20261129sh3']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
   await loadAny(['js/radio-motion.js?v=20261112nw1']);
   _radioScriptsLoaded = true;

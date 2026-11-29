@@ -500,7 +500,10 @@ function toggleMenu(forceOpen) {
             const search = el.querySelector('#stationPickerSearch');
             if (search) search.value = '';
         }
-        // Placed before it shows: tell the placement it is opening (the center dock widens the player for it).
+        // Placed before it shows: tell the placement it is opening (the center dock widens the player for it). The player
+        // takes its wide place at once, still down by the dock (mk-cd-snap: no width/left transition), then rises with the
+        // list as one wide surface; a width eased during the rise ran a layout every frame and left the list wider than it.
+        if (!wasVisible) { const rwSnap = document.getElementById('radioWindow'); if (rwSnap) { rwSnap.classList.add('mk-cd-snap'); setTimeout(() => rwSnap.classList.remove('mk-cd-snap'), 420); } }
         el._mkWillOpen = true;
         positionStationPicker(el);
         el._mkWillOpen = false;
@@ -538,8 +541,8 @@ function toggleMenu(forceOpen) {
         const done = () => { el._mkClosing = false; el.style.pointerEvents = ''; el.style.display = 'none'; if (rwin) { rwin.classList.remove('mk-st-joined'); rwin.style.translate = ''; } };
         if (still) done();
         else {
-            if (rwin) { rwin.style.translate = ''; rwin.animate([{ translate: lifted }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.3,0,.8,.15)' }); }
-            el.animate([{ opacity: 1, transform: 'none', offset: 0 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: `translateY(${ride}px)`, offset: 1 }], { duration: 260, easing: 'cubic-bezier(.3,0,.8,.15)' }).finished.then(done, done);   // down with the player
+            if (rwin) { rwin.style.translate = ''; rwin.animate([{ translate: lifted }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)' }); }   // down and landing softly in the dock (an accelerating 260 ms looked like a fall: the user)
+            el.animate([{ opacity: 1, transform: 'none', offset: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, transform: `translateY(${ride}px)`, offset: 1 }], { duration: 320, easing: 'linear' }).finished.then(done, done);   // fades out first, while the player narrows and goes down
         }
     } else if (MM) {
         el._mkClosing = true;
