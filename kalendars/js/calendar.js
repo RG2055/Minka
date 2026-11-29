@@ -7748,7 +7748,7 @@ function filterFullList(btn) {
           <div class="mk-mid-center">
             ${bgEmoji ? `<div class="mk-mid-bg-emoji">${escapeHtml(bgEmoji)}</div>` : ''}
             <div class="card-shift mk-mid-hours">${dutyHours || escapeHtml(w.shift)}</div>
-            <div class="card-name-wrap mk-mid-name-wrap${nameSizeClass}">
+            <div class="card-name-wrap mk-mid-name-wrap${nameSizeClass}" style="--mk-name-chars:${Math.max(3, firstName.length)}">
               <span class="name-main">${safeFirstName}</span>
               <span class="name-sub">${safeSurname}</span>
             </div>

@@ -172,7 +172,9 @@
   max-width: 100% !important;
   color: #fff !important;
   -webkit-text-fill-color: #fff !important;
-  font: 900 clamp(9.5px, 4.7cqw, 15px)/1.02 Inter, system-ui, sans-serif !important;
+  /* as large as the name fits beside the month hours (~51 % of the card, a capital ~.76 em): a short name 13-17 px,
+     a long one as small as it must be (9.5 px in a 97 px card did not read on a photo; calendar.js --mk-name-chars) */
+  font: 900 clamp(9.5px, min(calc(64cqw / var(--mk-name-chars, 6)), max(13px, 6.6cqw)), 17px)/1.02 Inter, system-ui, sans-serif !important;
   letter-spacing: .025em !important;
   text-transform: uppercase !important;
   text-align: center !important;
@@ -182,7 +184,6 @@
   white-space: nowrap !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-name-wrap.mk-name-long .name-main {
-  font-size: clamp(8.5px, 4.1cqw, 13.5px) !important;
   letter-spacing: .005em !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-name-wrap .name-sub {
