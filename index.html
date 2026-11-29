@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261129dk1';
+  var CALENDAR_BUILD = '20261129cal1';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3209,7 +3209,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     <button id="monthCalDocBtn" onclick="openMonthCalFromDock()" title="Mēneša kalendārs">
       <div style="width:7px;height:7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 7px #38bdf8;flex-shrink:0;animation:rledPulse 3.1s ease-in-out infinite;"></div>
-      <svg class="dock-px" width="17" height="17" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="6" y="0" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="0" y="1" width="9.04" height="2.04" fill="#38bdf8"/><rect x="0" y="3" width="9.04" height="6.04" fill="#1b2740"/><rect x="1" y="4" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="3" y="4" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="5" y="4" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="7" y="4" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="1" y="6" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="3" y="6" width="1.04" height="1.04" fill="#7dd3fc"/><rect x="5" y="6" width="1.04" height="1.04" fill="#38bdf8"/><rect x="7" y="6" width="1.04" height="1.04" fill="#7dd3fc"/></svg>
+      <svg class="dock-px mk-cal-ico" width="24" height="24" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="0" width="3" height="3" fill="#7dd3fc"/><rect x="16" y="0" width="3" height="3" fill="#7dd3fc"/><rect x="0" y="3" width="24" height="7" fill="#7dd3fc"/><rect x="0" y="10" width="24" height="14" fill="#1b2740"/><g font-family="'Geist Sans',system-ui,sans-serif" font-weight="700" text-anchor="middle" text-rendering="geometricPrecision"><text data-t="d" x="12" y="8.6" font-size="6.6" fill="#1b2740">Sv</text><text data-t="l" x="12" y="21.6" font-size="13.5" letter-spacing="-.3" fill="#7dd3fc">29</text></g></svg>
       <span>Kalend&#257;rs</span>
     </button>
 
@@ -3433,9 +3433,9 @@ html #dockShelf#dockShelf #bottomBtnBar>#dockMoreBtn>i{right:20px!important;top:
    own lightness, data-t, set by the dock script below, or the icon's own); under the pointer, pressed or open, its own
    colours. RADIO always wears the player's colour (--radio-accent). */
 html #dockShelf#dockShelf #bottomBtnBar .dock-px rect{transition:fill var(--dk-eff)}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px rect[data-t="l"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px rect[data-t="m"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 58%,var(--hxr-surface,#2a2f36))!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px rect[data-t="d"]{fill:color-mix(in oklab,var(--hxr-surface,#2a2f36) 72%,#000)!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="l"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="m"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 58%,var(--hxr-surface,#2a2f36))!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="d"]{fill:color-mix(in oklab,var(--hxr-surface,#2a2f36) 72%,#000)!important}
 html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-alt{--dock-ico:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
 html #dockShelf#dockShelf #bottomBtnBar>button .dock-alt{transition:background-color var(--dk-eff)}
 /* RG Music keeps its own red tile in every dock icon set (it is the player's logo, not a dock glyph) */
@@ -3513,6 +3513,19 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
     });
   }
   tones();
+  // Kalendārs shows today, as Apple's calendar icon does; repainted after midnight and when the page comes back
+  var cal = bar.querySelectorAll('.mk-cal-ico text');
+  var calT = 0;
+  function calDay() {
+    var d = new Date();
+    if (cal.length < 2) return;
+    cal[0].textContent = ['Sv', 'Pr', 'Ot', 'Tr', 'Ce', 'Pk', 'Se'][d.getDay()];
+    cal[1].textContent = d.getDate();
+    clearTimeout(calT);
+    calT = setTimeout(calDay, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d + 1000);
+  }
+  calDay();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cal.length > 1 && +cal[1].textContent !== new Date().getDate()) calDay(); });
   // Nakts: the night's head count from the calendar (kalendars/js/nightsplit.js nsPublishCount)
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'nsCount') return;
