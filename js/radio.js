@@ -511,9 +511,12 @@ function toggleMenu(forceOpen) {
     const joined = !!el.classList?.contains('mk-st-joined');
     const rwin = document.getElementById('radioWindow');
     const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !el.animate;
-    // The list comes in under the player while the player rises. Opacity and a short slide only: both run on the
-    // compositor (a clip-path reveal repainted the whole list every frame, which stuttered on the work PCs).
-    const grow = [{ opacity: 0, transform: 'translateY(-16px)' }, { opacity: 1, transform: 'none' }];
+    // The player and the list are one surface (as a music app's sheet): the list starts as far down as the player rises
+    // and rides up glued under it, same distance, time and curve, instead of fading in at the top while the player is
+    // still on its way (the user: the list showed first, the player arrived after). Transform and opacity only: both on
+    // the compositor (a clip-path reveal repainted the whole list every frame, which stuttered on the work PCs).
+    const ride = el._mkLift || 0;
+    const grow = [{ opacity: 0, transform: `translateY(${ride}px)`, offset: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, transform: 'none', offset: 1 }];
     const lifted = `0 ${-(el._mkLift || 0)}px`;
     if (isNowOpen) {
         el.style.display = 'grid';
@@ -536,7 +539,7 @@ function toggleMenu(forceOpen) {
         if (still) done();
         else {
             if (rwin) { rwin.style.translate = ''; rwin.animate([{ translate: lifted }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.3,0,.8,.15)' }); }
-            el.animate(grow.slice().reverse(), { duration: 260, easing: 'cubic-bezier(.3,0,.8,.15)' }).finished.then(done, done);
+            el.animate([{ opacity: 1, transform: 'none', offset: 0 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: `translateY(${ride}px)`, offset: 1 }], { duration: 260, easing: 'cubic-bezier(.3,0,.8,.15)' }).finished.then(done, done);   // down with the player
         }
     } else if (MM) {
         el._mkClosing = true;
