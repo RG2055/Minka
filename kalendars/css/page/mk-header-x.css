@@ -1700,36 +1700,42 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop [data-hxt-off] { display: none !important; }
 /* light words on the tiles in every zone: the tone measured under a zone (light / dark / led) no longer decides */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-center) {
-  --hx-text: #ffffff;
-  --hx-muted: #ffffff;
-  --hx-faint: rgba(255, 255, 255, .8);
+  /* every colour from the header tokens (--header-*: mk-header-x.js headerTokens, OKLCH from the theme's colour,
+     once per theme change); the two crews keep their own colours whatever the theme */
+  --hx-text: var(--header-on-surface);
+  --hx-muted: var(--header-on-surface);
+  --hx-faint: var(--header-on-surface-variant);
   --hx-shadow: none;
   --hx-chip-shadow: none;
-  --hx-rg-name: #ffffff;
-  --hx-rd-name: #ffffff;
+  --hx-rg: var(--header-radiographer);
+  --hx-rd: var(--header-radiologist);
+  --hx-rg-name: var(--header-on-surface);
+  --hx-rd-name: var(--header-on-surface);
   --hx-role-icon: var(--hx-role);
-  --hx-glass: rgba(255, 255, 255, .09);
-  --hx-glass-hover: rgba(255, 255, 255, .16);
-  --hx-glass-ring: rgba(255, 255, 255, .13);
-  --hxm-primary: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 62%, #ffffff);
-  --hxm-variant: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 26%, #ffffff);
-  --hxm-on-primary: #071210;
-  /* the panel lets the header picture through (half); the text side is darkened more (the scrim), so the grey
-     second line still reads 4.5:1 on the brightest picture; no backdrop-filter (GPU) */
-  --hxt-tile: color-mix(in srgb, color-mix(in oklab, var(--hx-tint) 24%, #0b0d12) 50%, transparent);
-  --hxt-scrim: color-mix(in srgb, color-mix(in oklab, var(--hx-tint) 24%, #0b0d12) 62%, transparent);
-  --hxt-ring: rgba(255, 255, 255, .085);
-  /* two levels of text: what is read first is white, what supports it is this grey */
-  --hxt-2: rgba(235, 238, 245, .64);
-  --hxt-fill: rgba(255, 255, 255, .085);
+  --hx-glass: color-mix(in oklab, var(--header-primary) 14%, transparent);
+  --hx-glass-hover: color-mix(in oklab, var(--header-primary) 26%, transparent);
+  --hx-glass-ring: transparent;
+  --hxm-primary: var(--header-primary);
+  --hxm-variant: var(--header-on-surface-variant);
+  --hxm-on-primary: var(--header-on-primary);
+  /* one surface for every tile: dark, a little toned, ~88 % (the dither picture shows through, the words stay first) */
+  --hxt-tile: var(--header-surface);
+  --hxt-2: var(--header-on-surface-variant);
+  --hxt-fill: color-mix(in oklab, var(--header-primary) 14%, transparent);   /* the tonal buttons */
 }
-@supports (color: oklch(from red l c h)) {
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-center) {
-    --hxm-primary: oklch(from var(--hs-vivid, var(--hx-accent)) 0.87 min(calc(c * 1.5), 0.12) h);
-    --hxm-variant: oklch(from var(--hs-vivid, var(--hx-accent)) 0.92 min(calc(c * 0.6), 0.05) h);
-  }
+:root {
+  /* the header tokens until mk-header-x.js has the theme's (it writes them inline on <html>) */
+  --header-primary: oklch(.84 .11 235);
+  --header-on-primary: oklch(.24 .05 235);
+  --header-surface: oklch(.22 .025 240 / .88);
+  --header-on-surface: oklch(.97 .008 240);
+  --header-on-surface-variant: oklch(.8 .025 240);
+  --header-progress: oklch(.56 .13 240);
+  --header-progress-track: oklch(.24 .018 240 / .88);
+  --header-radiographer: oklch(.86 .13 165);   /* mint */
+  --header-radiologist: oklch(.77 .13 32);     /* coral */
 }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel:not(.is-today) { color: #ffd9a0; background: none; box-shadow: none; padding: 0; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel:not(.is-today) { color: var(--header-on-surface-variant); background: none; box-shadow: none; padding: 0; }
 
 /* the tile */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) {
@@ -1738,9 +1744,8 @@
   min-width: 0;
   height: 100%;
   border-radius: 22px;
-  /* one soft light from above: a faint sheen on the top half and a hairline of light on the top edge */
-  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 48%), linear-gradient(90deg, var(--hxt-scrim) 0%, var(--hxt-scrim) 50%, transparent 92%) var(--hxt-tile);
-  box-shadow: inset 0 0 0 1px var(--hxt-ring), inset 0 1px 0 rgba(255, 255, 255, .07);
+  background: var(--hxt-tile);
+  box-shadow: none;
   overflow: hidden;
 }
 /* the wings and the middle's parts are one row of tiles, so a profile can put them in any order */
@@ -1818,56 +1823,39 @@
 /* another day: its long label ("Pirms 12 dienām") and the way back still fit the tile */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-date-num { font-size: 21px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-rel { font-size: 12px; font-weight: 700; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; background: var(--header-primary); color: var(--header-on-primary); box-shadow: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today span { display: none; }
 
-/* the shift: the clock, the time left, and the wave that rises with the part of the shift gone */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-shift {
-  flex: 0 0 132px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1px;
-  padding: 0 6px;
-  color: #ffffff;
-  text-align: center;
-}
+/* the shift: the RG clock (js/page/rg-clock.js; assets/rg-clock): the Dino, all day; it fills the tile, its colours
+   from the header's theme */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-shift { display: block; flex: 0 0 132px; padding: 0; }
 .hx-shift, .hx-wx, .hx-w, .hx-moonpic { display: none; }
 /* the same drawn moon in its window: a dark disc, so the lit part reads on the light panel */
 .hx-pop .hx-moonpic { display: block; flex: 0 0 56px; width: 56px; height: 56px; }
 .hx-pop .hx-moonpic circle { fill: #1c2430; }
 .hx-pop .hx-moonpic path { fill: #f3ecd2; }
-.hx-shift-fill { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.hx-shift-fill > i {
-  position: absolute;
-  left: -88px;
-  right: 0;
-  bottom: 0;
-  height: calc(9px + (100% - 9px) * var(--hx-shift-p, 0) / 100);
-  background: linear-gradient(180deg, #3aa3d8, #1d7fb6 70%);
-  -webkit-mask: var(--hx-wave) 0 0 / 44px 9px repeat-x, linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 8px) no-repeat;
-  mask: var(--hx-wave) 0 0 / 44px 9px repeat-x, linear-gradient(#000 0 0) 0 8px / 100% calc(100% - 8px) no-repeat;
+@font-face { font-family: 'RG Clock Google Sans Flex'; src: url(../../assets/fonts/rg-clock/google-sans-flex-clock.woff2) format('woff2');
+  font-weight: 400 950; font-stretch: 75% 110%; font-display: swap; }
+.hx-shift > .rg-handover { position: absolute; inset: 0; isolation: isolate; overflow: hidden; container-type: inline-size; border-radius: inherit; }
+/* geist-ui.css puts Geist on all of #minkaBarWrap with !important in @layer minka-typography; for !important the
+   earlier-declared layer wins, and minka-time comes first (see header-duty-summary.css, the day chip's emoji) */
+@layer minka-time { #minkaBarWrap .hx-shift .rg-handover * { font-family: 'RG Clock Google Sans Flex', 'Google Sans Flex', system-ui, sans-serif !important; } }
+.rg-handover {
+  --rg-handover-top: #783e50; --rg-handover-mid: #8e4e5d; --rg-handover-bottom: #d0808d; --rg-handover-shade: #9d5665; --rg-handover-label: #fff;
+  color: #fff;
+  /* static art: the mascot is the only image */
+  background:
+    url(../../assets/rg-clock/mascot.webp) center / cover no-repeat,
+    radial-gradient(ellipse 42% 38% at 4% 100%, var(--rg-handover-shade) 0 98%, transparent 100%),
+    radial-gradient(ellipse 42% 34% at 96% 100%, var(--rg-handover-shade) 0 98%, transparent 100%),
+    radial-gradient(circle at 13% 45%, rgba(255, 255, 255, .065) 0 8%, transparent 8.3%),
+    radial-gradient(circle at 87% 38%, rgba(255, 255, 255, .065) 0 10%, transparent 10.3%),
+    linear-gradient(180deg, var(--rg-handover-top) 0%, var(--rg-handover-mid) 39%, var(--rg-handover-bottom) 100%);
 }
-/* the wave behind: lighter, half a period along, a little higher */
-.hx-shift-fill > i:first-child { left: -110px; background: #8fd3f4; opacity: .42; height: calc(12px + (100% - 12px) * var(--hx-shift-p, 0) / 100); }
-.hx-shift { --hx-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 9' preserveAspectRatio='none'%3E%3Cpath d='M0 9V5Q11 0 22 5T44 5V9Z'/%3E%3C/svg%3E"); }
-.hx-shift.is-tick .hx-shift-fill > i { animation: hx-wave-slide 1.8s cubic-bezier(.4, 0, .2, 1) 1; }
-.hx-shift.is-tick .hx-shift-fill > i:first-child { animation-duration: 2.4s; animation-direction: reverse; }
-@keyframes hx-wave-slide { from { transform: translateX(0); } to { transform: translateX(44px); } }
-@media (prefers-reduced-motion: reduce) { .hx-shift.is-tick .hx-shift-fill > i { animation: none; } }
-.hx-shift-clock {
-  position: relative;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 31px;
-  letter-spacing: -.025em;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px rgba(4, 30, 48, .4);
-}
-.hx-shift-rest { position: relative; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; color: rgba(255, 255, 255, .86); text-shadow: 0 1px 2px rgba(4, 30, 48, .4); }
-.hx-shift-rest small { font-size: inherit; }
-.hx-shift-rest strong { font-weight: 650; color: #ffffff; font-variant-numeric: tabular-nums; }
+.rg-handover__time { position: absolute; top: -2.5%; inset-inline: 0; margin: 0; font-size: 25.95cqi; line-height: 1; text-align: center; font-optical-sizing: none;
+  font-weight: 870; font-stretch: 90%; font-variation-settings: "wght" 870, "wdth" 90, "opsz" 52, "ROND" 64; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; }
+.rg-handover__left { position: absolute; top: 30.8%; inset-inline: 0; margin: 0; font-size: 6.05cqi; line-height: 1; text-align: center; font-weight: 560; font-optical-sizing: none;
+  font-variation-settings: "wght" 560, "wdth" 100, "opsz" 13, "ROND" 12; color: var(--rg-handover-label); white-space: nowrap; }
 
 /* the weather over the moon: one tile, both read at a glance */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx {
@@ -1892,7 +1880,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-moon { height: 40px; gap: 8px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic { display: block; flex: 0 0 30px; width: 30px; height: 30px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic circle { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .24); stroke-width: 1.2; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic path { fill: #f3ecd2; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic path { fill: oklch(.9 .11 92); }   /* sun and moon: warm yellow */
 
 /* the news: the label and the time over a headline of four lines */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-row-feed {
@@ -1936,9 +1924,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-dateblock { min-width: 190px; padding: 0 12px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-date-num { font-size: 22px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-rel { display: none; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-shift { flex-basis: 116px; padding: 0 6px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-shift-clock { font-size: 24px; line-height: 28px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-shift-rest small { display: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-shift { flex-basis: 116px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-wx { flex-basis: 84px; padding: 6px 2px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-wx .hx-chip { padding: 0 2px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-moonpic { flex-basis: 24px; width: 24px; height: 24px; }
@@ -1949,7 +1935,7 @@
 
 @layer mk-hx {
   /* the moved chips inside the tiles */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-value { font-size: 21px !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-value { color: var(--header-primary) !important; -webkit-text-fill-color: var(--header-primary) !important; font-size: 21px !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-icon { width: 36px !important; height: 36px !important; flex-basis: 36px !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-moon-value { font-size: 17px !important; font-weight: 600 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .mk-weather-temp-value { font-size: 17px !important; }
@@ -2012,6 +1998,11 @@
     visibility: hidden !important;
   }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-pct { top: 0 !important; }
+  /* the classic line in the header tokens: the part gone in a deep primary, the rest a dark neutral track; the hour
+     marks plain light text (no shadow), readable on both (white on the deep primary ~5:1) */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-elapsed { background: var(--header-progress) !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-future { background: var(--header-progress-track) !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap :is(.sl-rtick, .sl-ruler-pct) { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; text-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 15px !important; }
 }
 /* the day strip under the tiles, in the same language: flat days, the chosen one a filled capsule, round

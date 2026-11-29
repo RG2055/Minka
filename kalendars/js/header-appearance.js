@@ -194,6 +194,21 @@
       return { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
         album: style.getPropertyValue('--radio-album-color').trim() };
     }
+    // A station change gives the logo's colour, then the cover's (and a fallback when the cover can't be read): the
+    // header took each one, 3-5 jumps in a second. It now takes an album colour once it has held for a second;
+    // the first one after opening the radio at once.
+    let heldAlbum = '', heldTimer = 0;
+    function settledRadio() {
+      const r = radioStatus();
+      if (!r.open || !r.album) { heldAlbum = ''; clearTimeout(heldTimer); heldTimer = 0; return r; }
+      if (!heldAlbum) heldAlbum = r.album;
+      else if (r.album !== heldAlbum) {
+        clearTimeout(heldTimer);
+        const next = r.album; heldTimer = setTimeout(() => { heldTimer = 0; heldAlbum = next; schedule(); }, 1000);
+        r.album = heldAlbum;
+      } else { clearTimeout(heldTimer); heldTimer = 0; }
+      return r;
+    }
     function paint() {
       scheduled = false;
       root.dataset.headerSkin = state.skin;
@@ -209,7 +224,7 @@
         if (pr) { pr.dataset.dockIcons = state.dockIcons; pr.dataset.dockBar = state.dockBar; pr.dataset.dockTint = state.dockTint; }
       } catch (_) {}
       host.MinkaHeaderScenic?.setScene(state.background);
-      const effective = resolveColor(state, radioStatus(), sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
+      const effective = resolveColor(state, settledRadio(), sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;

@@ -657,6 +657,27 @@
   // picture colours: the palette is mirrored onto <html> when it changes
   // (and onto the shell's <html>, for its dock).
   var lastPal = '';
+  /* The header's colour tokens (--header-*, css/page/mk-header-x.css) from the date's colour (--hs-vivid): once per
+     theme change (here, beside the other palette mirrors), never per minute; any colour works (#ff007d, #00ff00, #000000). */
+  var lastTokens = '', clockSeed = null;
+  function headerTokens(acc) {
+    var c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#8fd3f4'; c.fillStyle = acc;
+    var base = c.fillStyle; if (!/^#[0-9a-f]{6}$/i.test(base)) return;   // (canvas gives #rrggbb for any opaque colour)
+    // its OKLCH hue and chroma (Björn Ottosson's OKLab), then one hue at set lightnesses: chroma kept up (min .06) so a
+    // pale seed still reads as a colour; a grey seed becomes a cool silver (hue 250)
+    var v = [1, 3, 5].map(function (i) { var x = parseInt(base.substr(i, 2), 16) / 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+    var l = Math.cbrt(.4122214708 * v[0] + .5363325363 * v[1] + .0514459929 * v[2]), m = Math.cbrt(.2119034982 * v[0] + .6806995451 * v[1] + .1073969566 * v[2]), q = Math.cbrt(.0883024619 * v[0] + .2817188376 * v[1] + .6299787005 * v[2]);
+    var A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, B = .0259040371 * l + .7827717662 * m - .808675766 * q;
+    var C = Math.sqrt(A * A + B * B), H = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, grey = C < .02;
+    if (grey) H = 250; else C = Math.max(C, .06);
+    var tone = function (L, k, cap, g, a) { return 'oklch(' + L + ' ' + (grey ? g : Math.min(C * k, cap)).toFixed(3) + ' ' + H.toFixed(1) + (a ? ' / ' + a : '') + ')'; };
+    var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
+      surface: tone(.22, .25, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2, .025, .02),
+      progress: tone(.56, 1.6, .14, .05), 'progress-track': tone(.24, .2, .018, .014, .88) };
+    clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
+    var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
+    for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
+  }
   function syncPaletteToRoot() {
     var wrap = $('minkaBarWrap');
     if (!wrap) return;
@@ -667,10 +688,12 @@
       var cs = getComputedStyle(wrap);
       acc = acc || cs.getPropertyValue('--hs-accent').trim(); surf = surf || cs.getPropertyValue('--hs-surface').trim();
     }
-    if (!acc || acc + surf === lastPal) return;
-    lastPal = acc + surf;
+    var vivid = wrap.style.getPropertyValue('--hs-vivid').trim();   // the date's own colour (--hxm-primary is made from it)
+    if (!acc || acc + surf + vivid === lastPal) return;
+    lastPal = acc + surf + vivid;
     root.style.setProperty('--hxr-accent', acc);
     root.style.setProperty('--hxr-surface', surf);
+    headerTokens(vivid || acc);
     // and to the shell around the calendar: its dock is tinted with them too
     try {
       var shell = window.parent !== window && window.parent.document && window.parent.document.documentElement;
@@ -2047,22 +2070,18 @@
     var h = Math.floor(min / 60), m = min % 60;
     return h ? (m ? h + ' h ' + m + ' min' : h + ' h') : m + ' min';
   }
-  function paintShift(slide) {
+  function paintShift() {
     var el = tiles.shift;
     if (!el) return;
     var now = new Date(), span = shiftSpan(), left = Math.max(0, span[1] - now.getTime());
     var p = Math.max(0, Math.min(1, (now.getTime() - span[0]) / (span[1] - span[0])));
     var clock = pad(now.getHours()) + ':' + pad(now.getMinutes()), rest = leftText(left);
-    el.querySelector('.hx-shift-clock').textContent = clock;
-    el.querySelector('.hx-shift-rest strong').textContent = rest;
-    el.style.setProperty('--hx-shift-p', (p * 100).toFixed(1));
+    // the Dino (js/page/rg-clock.js) with the real time left of the shift, in minutes
+    if (!tiles.face && window.RGClock) { tiles.face = window.RGClock.mount(el); tiles.face.setBackground(clockSeed); }
+    if (tiles.face) tiles.face.update(clock, left / 60000);
+    else if (el.textContent !== clock) el.textContent = clock;
     el.setAttribute('aria-label', 'Tagad ' + clock + ', maiņā atlicis ' + rest + ', pagājuši ' + Math.round(p * 100) + ' %');
     el.title = 'Maiņa 08:00–08:00, pagājuši ' + Math.round(p * 100) + ' %';
-    if (slide && root.dataset.motion !== 'reduced') {
-      el.classList.remove('is-tick');
-      void el.offsetWidth;
-      el.classList.add('is-tick');
-    }
   }
   /* The moon in the weather tile is a drawing of its phase, not an icon: the lit part is as wide as the moon
      is lit, on the right while it grows and on the left while it wanes (as seen from Latvia). */
@@ -2084,7 +2103,7 @@
   function shiftTick() {
     clearTimeout(tiles.timer);
     if (!tiles.on) return;
-    paintShift(true);
+    paintShift();
     paintMoon();
     if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
@@ -2100,8 +2119,6 @@
         tiles.shift = doc.createElement('div');
         tiles.shift.className = 'hx-shift';
         tiles.shift.setAttribute('role', 'img');
-        tiles.shift.innerHTML = '<span class="hx-shift-fill" aria-hidden="true"><i></i><i></i></span>'
-          + '<b class="hx-shift-clock"></b><span class="hx-shift-rest"><small>atlicis</small> <strong></strong></span>';
         tiles.wx = doc.createElement('div');
         tiles.wx.className = 'hx-wx';
         tiles.wx.setAttribute('role', 'group');
@@ -2113,7 +2130,7 @@
       }
       tiles.wx.appendChild(els.weather);
       tiles.wx.appendChild(els.moon);
-      paintShift(false);
+      paintShift();
       paintMoon();
       tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
     } else {
