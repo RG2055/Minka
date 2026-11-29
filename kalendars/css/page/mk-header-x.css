@@ -1839,7 +1839,10 @@
 .hx-shift > .rg-handover { position: absolute; inset: 0; isolation: isolate; overflow: hidden; container-type: inline-size; border-radius: inherit; }
 /* geist-ui.css puts Geist on all of #minkaBarWrap with !important in @layer minka-typography; for !important the
    earlier-declared layer wins, and minka-time comes first (see header-duty-summary.css, the day chip's emoji) */
-@layer minka-time { #minkaBarWrap .hx-shift .rg-handover * { font-family: 'RG Clock Google Sans Flex', 'Google Sans Flex', system-ui, sans-serif !important; } }
+@layer minka-time {
+  #minkaBarWrap .hx-shift .rg-handover * { font-family: 'RG Clock Google Sans Flex', 'Google Sans Flex', system-ui, sans-serif !important; }
+  #minkaBarWrap .hx-shift .rg-handover .rg-handover__left { font-family: 'Segoe UI Variable Text', 'Segoe UI', 'RG Clock Google Sans Flex', 'Google Sans Flex', system-ui, sans-serif !important; }
+}
 .rg-handover {
   --rg-handover-top: #783e50; --rg-handover-mid: #8e4e5d; --rg-handover-bottom: #d0808d; --rg-handover-shade: #9d5665; --rg-handover-label: #fff;
   color: #fff;
@@ -1854,8 +1857,11 @@
 }
 .rg-handover__time { position: absolute; top: -2.5%; inset-inline: 0; margin: 0; font-size: 25.95cqi; line-height: 1; text-align: center; font-optical-sizing: none;
   font-weight: 870; font-stretch: 90%; font-variation-settings: "wght" 870, "wdth" 90, "opsz" 52, "ROND" 64; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; }
-.rg-handover__left { position: absolute; top: 30.8%; inset-inline: 0; margin: 0; font-size: 6.05cqi; line-height: 1; text-align: center; font-weight: 560; font-optical-sizing: none;
-  font-variation-settings: "wght" 560, "wdth" 100, "opsz" 13, "ROND" 12; color: var(--rg-handover-label); white-space: nowrap; }
+/* the pack's 6 % of the width is 8 px in the 132 px tile: sharp on a Retina screen, a blur at 100 % on Windows,
+   where an unhinted font this small smears: 10 px at least, and Windows' own hinted Segoe UI there (a Mac has none,
+   it keeps Google Sans Flex) */
+.rg-handover__left { position: absolute; top: 31%; inset-inline: 0; margin: 0; font-size: max(10px, 6.05cqi); line-height: 1; text-align: center; font-weight: 600; font-optical-sizing: none;
+  font-variation-settings: "wght" 600, "wdth" 100, "opsz" 13, "ROND" 12; color: var(--rg-handover-label); white-space: nowrap; }
 
 /* the weather over the moon: one tile, both read at a glance */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx {
