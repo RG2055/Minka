@@ -233,7 +233,7 @@
   ACT.sleep = ACT.failed;
   function sprite(d) {
     var act = d.level === 'crit' ? 'sleep' : d.level === 'high' ? 'waiting' : 'idle', a = ACT[act];
-    return '<div class="sf-spr" data-act="' + act + '" title="' + esc(d.petName || '') + '">' + (d.pet ? '<i style="background-image:url(&quot;' + esc(d.pet) + '&quot;);--row:' + a[0] + ';--n:' + a[1] + ';--t:' + a[2] + 's"></i>' : '') + '</div>';
+    return '<div class="sf-spr" data-act="' + act + '" title="' + esc(d.petName || '') + '">' + (d.pet ? '<i style="background-image:url(&quot;' + esc(d.pet) + '&quot;);--sheet:url(&quot;' + esc(d.pet) + '&quot;);--row:' + a[0] + ';--n:' + a[1] + ';--t:' + a[2] + 's"></i>' : '') + '</div>';
   }
   // a press on the pet: it waves twice, then goes back to what it was doing (the press does not open the card)
   document.addEventListener('click', function (e) {

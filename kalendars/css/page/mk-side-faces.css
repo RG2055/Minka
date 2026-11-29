@@ -585,18 +585,15 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
 .mko .mko-k-bean .mko-kd .mko-ks { fill: none; stroke: #0b0d12; stroke-width: 2px; stroke-linecap: round; }
 @media (prefers-reduced-motion: reduce) { .mko use { transition: none !important; } }
 
-/* Dzīvnieks and the person's fatigue (2026-11-29, the user): a slight tint of the fatigue's warmth (plain CSS
-   filters: cheap on a small picture), and at critical fatigue it sleeps on its own lying frame, a "z" over it,
-   breathing only while the card is pointed at (no motion at rest). A press wakes it for its wave and its voice. */
-[data-fatigue="mid"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.12) saturate(1.05); }
-[data-fatigue="high"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.2) saturate(1.12) hue-rotate(-8deg); }
-[data-fatigue="crit"] > .mk-sf.mk-sf-p .sf-spr i { filter: sepia(.28) saturate(1.15) hue-rotate(-22deg) brightness(.94); }
-.mk-sf.mk-sf-p .sf-spr[data-act="sleep"]:not(.is-up) i { animation: none !important; transform: translateX(calc((var(--n) - 1) * -12.5%)); }
-.mk-sf.mk-sf-p .sf-spr[data-act="sleep"] { overflow: visible; }
-.mk-sf.mk-sf-p .sf-spr[data-act="sleep"]:not(.is-up)::after {
-  content: 'z'; position: absolute; right: 8%; top: 4%; color: color-mix(in srgb, var(--mk-side-fat-color, #ff5c70) 55%, #fff);
-  font: 800 calc(var(--sw) * .16)/1 var(--pp-font, system-ui, sans-serif); text-shadow: calc(var(--sw) * .1) calc(var(--sw) * -.08) 0 currentColor; opacity: .85; pointer-events: none;
+/* Dzīvnieks and the person's fatigue (2026-11-29, the user): low fatigue leaves the pet as it is; from mid on it is
+   tinted like an iPhone's tinted icon, the fatigue's colour laid over its own sheet in "color" blend at 60 % (the dark
+   parts take the colour, the light ones stay light); at critical fatigue it lies still on its own lying frame. A press
+   wakes it for its wave and its voice. */
+[data-fatigue="mid"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #e7d34b; }
+[data-fatigue="high"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #ff9f43; }
+[data-fatigue="crit"] > .mk-sf.mk-sf-p .sf-spr i { --tint: #ff5c70; }
+:is([data-fatigue="mid"], [data-fatigue="high"], [data-fatigue="crit"]) > .mk-sf.mk-sf-p .sf-spr i::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--tint); mix-blend-mode: color; opacity: .6;
+  -webkit-mask: var(--sheet) 0 0 / 100% 100% no-repeat; mask: var(--sheet) 0 0 / 100% 100% no-repeat;
 }
-.mk-sf.mk-sf-p:hover .sf-spr[data-act="sleep"]:not(.is-up) { transform-origin: 50% 100%; animation: mk-sf-sleep-breath 3.6s ease-in-out infinite; }
-@keyframes mk-sf-sleep-breath { 50% { scale: 1.03 .97; } }
-@media (prefers-reduced-motion: reduce) { .mk-sf.mk-sf-p:hover .sf-spr[data-act="sleep"] { animation: none; } }
+.mk-sf.mk-sf-p .sf-spr[data-act="sleep"]:not(.is-up) i { animation: none !important; transform: translateX(calc((var(--n) - 1) * -12.5%)); }
