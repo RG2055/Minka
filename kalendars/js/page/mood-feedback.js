@@ -4370,27 +4370,27 @@
   var modal = document.createElement('div');
   modal.id = 'rgFeedbackModal';
   modal.hidden = true;
+  // Saziņa: M3 Expressive (css/page/mood-comms-m3.css). Galva ar autoru un kopīgo "Aizvērt" pilli, tēmas kā čipi,
+  // ziņas pa visu platumu, rakstīšana peldošā rīkjoslā ar sūtīšanas FAB.
   modal.innerHTML = '<section class="rg-feedback-dialog rg-comms" role="dialog" aria-modal="true" aria-labelledby="rgFeedbackTitle">'
-    + '<header class="rg-comms-head"><span class="rg-comms-logo" aria-hidden="true">💬</span>'
-    + '<div class="rg-comms-heading"><h2 id="rgFeedbackTitle">Saziņa</h2><p>Komandas čats un tēmu sarunas</p></div>'
-    + '<div class="rg-comms-tabs" role="tablist"><button class="rg-comms-tab is-active" type="button" data-rg-comms-mode="all">Visi</button><button class="rg-comms-tab" type="button" data-rg-comms-mode="topics">Tēmas</button></div>'
-    + '<button class="rg-comms-new-topic" id="rgCommsNewTopic" type="button" title="Sākt jaunu tēmu">＋ Jauna tēma</button>'
-    + '<button class="rg-feedback-close" type="button" data-rg-close="1" aria-label="Aizvērt">×</button></header>'
-    + '<div class="rg-comms-body"><aside class="rg-comms-sidebar">'
-    + '<input class="rg-comms-search" id="rgCommsSearch" type="search" placeholder="Meklēt sarunās…" autocomplete="off">'
-    + '<nav class="rg-comms-nav"><button class="rg-comms-nav-button is-active" type="button" data-rg-comms-view="all"><span class="rg-comms-nav-icon">☰</span><span>Visi komentāri</span><small class="rg-comms-count" id="rgCommsAllCount">0</small></button>'
-    + '<button class="rg-comms-nav-button" type="button" data-rg-comms-view="today"><span class="rg-comms-nav-icon">●</span><span>Šodien</span><small class="rg-comms-count" id="rgCommsTodayCount">0</small></button></nav>'
-    + '<p class="rg-comms-section-label">Tēmas</p><div class="rg-comms-topic-list" id="rgCommsTopics"></div></aside>'
-    + '<main class="rg-comms-main"><div class="rg-comms-feed-head"><div><strong id="rgCommsFeedTitle">Visi komentāri</strong><small id="rgCommsFeedSubtitle">Visa komandas sarakste vienuviet</small></div></div>'
-    + '<div class="rg-feedback-list rg-comms-feed" id="rgFeedbackList" aria-live="polite"></div><button class="rg-feedback-more" id="rgFeedbackMore" type="button" hidden>Rādīt vēl</button>'
-    + '<div class="rg-comms-composer"><div class="rg-comms-compose-context">'
+    + '<header class="rg-comms-head"><span class="rg-comms-logo" aria-hidden="true"><svg viewBox="0 -960 960 960"><path d="M240-400h320v-80H240v80Zm0-120h480v-80H240v80Zm0-120h480v-80H240v80ZM80-80v-720q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240L80-80Z"/></svg></span>'
+    + '<h2 id="rgFeedbackTitle">Saziņa</h2>'
     + (ANIMAL_IDS
       ? '<span class="rg-comms-me" id="rgCommsMe" title="Komentāri ir anonīmi: katrai dienai tev ir savs dzīvnieks, kā Google dokumentos."><span class="rg-comms-avatar rg-comms-me-ava" id="rgCommsMeAva" aria-hidden="true"></span><span class="rg-comms-me-name" id="rgCommsMeName"></span></span><input type="hidden" id="rgCommsAuthor" value="">'
       : '<label class="rg-comms-author-wrap"><span>Autors</span><select class="rg-comms-author" id="rgCommsAuthor" aria-label="Izvēlies komentāra autoru"><option value="">Anonīmi</option></select></label>')
-    + '<span class="rg-comms-topic-field"><input class="rg-comms-topic-input" id="rgCommsTopicInput" maxlength="44" placeholder="Tēma (nav obligāta)" autocomplete="off" title="Tēma, zem kuras ziņa parādīsies"><button type="button" class="rg-comms-topic-emoji-btn" id="rgCommsTopicEmoji" title="Tēmas emoji" aria-label="Izvēlēties tēmas emoji">☺</button></span><span class="rg-comms-replying" id="rgCommsReplying"></span><button class="rg-comms-cancel-reply" id="rgCommsCancelReply" type="button" hidden aria-label="Atcelt atbildi">×</button></div>'
-    + '<div class="rg-comms-compose-row"><textarea id="rgFeedbackText" maxlength="560" placeholder="Raksti ziņu…"></textarea><button class="rg-comms-send" id="rgFeedbackSave" type="button" disabled aria-label="Nosūtīt ziņu" title="Nosūtīt ziņu">↑</button></div>'
-    + '<div class="rg-comms-tools" aria-label="Ātrie emoji"><button class="rg-comms-emoji rg-comms-draw" type="button" id="rgCommsDraw" title="Uzzīmē" aria-label="Uzzīmēt zīmējumu">\ud83c\udfa8</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="👍">👍</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="😂">😂</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="❤️">❤️</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="🔥">🔥</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="☕">☕</button><button class="rg-comms-emoji rg-comms-emoji-more" type="button" id="rgCommsEmojiMore" title="Visi emoji" aria-label="Atvērt emoji sarakstu">＋</button><span class="rg-comms-status" id="rgCommsStatus"></span><span class="rg-comms-char-count" id="rgFeedbackChars">0 / 560</span></div></div>'
-    + '</main></div><div id="rgFeedbackDays" hidden></div><span id="rgFeedbackTargetDay" hidden></span>'
+    + '<button class="rg-feedback-close" type="button" data-rg-close="1" aria-label="Aizvērt Saziņu" title="Aizvērt (Esc)"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></svg><span>Aizvērt</span></button></header>'
+    + '<nav class="rg-comms-chips" aria-label="Tēmas"><button class="rg-comms-nav-button is-active" type="button" data-rg-comms-view="all">Visi<small class="rg-comms-count" id="rgCommsAllCount">0</small></button>'
+    + '<button class="rg-comms-nav-button" type="button" data-rg-comms-view="today">Šodien<small class="rg-comms-count" id="rgCommsTodayCount">0</small></button>'
+    + '<div class="rg-comms-topic-list" id="rgCommsTopics"></div>'
+    + '<button class="rg-comms-new-topic" id="rgCommsNewTopic" type="button" title="Sākt jaunu tēmu"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>Jauna tēma</button></nav>'
+    + '<main class="rg-comms-main">'
+    + '<div class="rg-feedback-list rg-comms-feed" id="rgFeedbackList" aria-live="polite"></div><button class="rg-feedback-more" id="rgFeedbackMore" type="button" hidden>Rādīt vēl</button>'
+    + '<div class="rg-comms-composer"><div class="rg-comms-compose-context"><span class="rg-comms-replying" id="rgCommsReplying"></span><button class="rg-comms-cancel-reply" id="rgCommsCancelReply" type="button" hidden aria-label="Atcelt atbildi">Atcelt</button></div>'
+    + '<div class="rg-comms-bar"><div class="rg-comms-tools" aria-label="Ātrie emoji"><button class="rg-comms-emoji rg-comms-draw" type="button" id="rgCommsDraw" title="Uzzīmē" aria-label="Uzzīmēt zīmējumu">🎨</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="👍">👍</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="😂">😂</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="❤️">❤️</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="🔥">🔥</button><button class="rg-comms-emoji" type="button" data-rg-chat-emoji="☕">☕</button><button class="rg-comms-emoji rg-comms-emoji-more" type="button" id="rgCommsEmojiMore" title="Visi emoji" aria-label="Atvērt emoji sarakstu"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg></button></div>'
+    + '<textarea id="rgFeedbackText" maxlength="560" rows="1" placeholder="Raksti ziņu…"></textarea><span class="rg-comms-status" id="rgCommsStatus"></span><span class="rg-comms-char-count" id="rgFeedbackChars">0 / 560</span>'
+    + '<span class="rg-comms-topic-field"><span class="rg-comms-topic-hash" aria-hidden="true">#</span><input class="rg-comms-topic-input" id="rgCommsTopicInput" maxlength="44" placeholder="Tēma" autocomplete="off" title="Tēma, zem kuras ziņa parādīsies"><button type="button" class="rg-comms-topic-emoji-btn" id="rgCommsTopicEmoji" title="Tēmas emoji" aria-label="Izvēlēties tēmas emoji">☺</button></span></div>'
+    + '<button class="rg-comms-send" id="rgFeedbackSave" type="button" disabled aria-label="Nosūtīt ziņu" title="Nosūtīt ziņu"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M120-160v-640l760 320-760 320Zm80-120 474-200-474-200v140l240 60-240 60v140Z"/></svg></button></div>'
+    + '</main><div id="rgFeedbackDays" hidden></div><span id="rgFeedbackTargetDay" hidden></span>'
     + '</section>';
   document.body.appendChild(modal);
   var textarea = modal.querySelector('#rgFeedbackText');
@@ -4400,15 +4400,12 @@
   var targetDay = modal.querySelector('#rgFeedbackTargetDay');
   var messageList = modal.querySelector('#rgFeedbackList');
   var moreButton = modal.querySelector('#rgFeedbackMore');
-  var commsSearch = modal.querySelector('#rgCommsSearch');
   var commsTopics = modal.querySelector('#rgCommsTopics');
   var commsTopicInput = modal.querySelector('#rgCommsTopicInput');
   var commsAuthor = modal.querySelector('#rgCommsAuthor');
   var commsMe = modal.querySelector('#rgCommsMe');
   var commsMeAva = modal.querySelector('#rgCommsMeAva');
   var commsMeName = modal.querySelector('#rgCommsMeName');
-  var commsFeedTitle = modal.querySelector('#rgCommsFeedTitle');
-  var commsFeedSubtitle = modal.querySelector('#rgCommsFeedSubtitle');
   var commsAllCount = modal.querySelector('#rgCommsAllCount');
   var commsTodayCount = modal.querySelector('#rgCommsTodayCount');
   var commsReplying = modal.querySelector('#rgCommsReplying');
@@ -4700,7 +4697,6 @@
   var COMMUNITY_AUTHOR_KEY = mkKey('minkaCommunityAuthorV1');
   var COMMUNITY_ANIMAL_KEY = mkKey('minkaCommunityAnimalV1');   // { seed, days: { day: name } }
   var communityMessages = [];
-  var communityMode = 'all';
   var communityView = 'all';
   var communityTopic = '';
   var communityReply = null;
@@ -4899,9 +4895,8 @@
   }
   function communityMessageTime(item) {
     var stamp = Number(item.createdAt) || 0;
-    var time = stamp ? new Date(stamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' }) : '';
-    var day = item.date || item.shiftDay || '';
-    return (day ? compactDay(day) : '') + (day && time ? ' · ' : '') + time;
+    // only the time: the day is the label above that day's messages
+    return stamp ? new Date(stamp).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' }) : '';
   }
   function communityTopicStats() {
     var stats = {};
@@ -4913,40 +4908,10 @@
     });
     return Object.keys(stats).map(function (key) { return stats[key]; }).sort(function (a, b) { return b.latest - a.latest; });
   }
-  function setCommunityMode(mode) {
-    communityMode = mode === 'topics' ? 'topics' : 'all';
-    modal.querySelectorAll('[data-rg-comms-mode]').forEach(function (button) {
-      button.classList.toggle('is-active', button.dataset.rgCommsMode === communityMode);
-    });
-    if (communityMode === 'all') {
-      communityView = 'all';
-      communityTopic = '';
-      modal.removeAttribute('data-mobile-panel');
-    } else {
-      var mobileTopics = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
-      if (mobileTopics) {
-        modal.dataset.mobilePanel = 'topics';
-      } else {
-        var topics = communityTopicStats();
-        if (!communityTopic || !topics.some(function (item) { return item.topic === communityTopic; })) {
-          communityTopic = topics.length ? topics[0].topic : 'Vispārīgi';
-        }
-        communityView = 'topic';
-        commsTopicInput.value = communityTopic === 'Vispārīgi' ? '' : communityTopic;
-        modal.removeAttribute('data-mobile-panel');
-      }
-    }
-    renderCommunity();
-  }
   function selectCommunityTopic(topic) {
-    communityMode = 'topics';
     communityView = 'topic';
     communityTopic = topic || 'Vispārīgi';
     commsTopicInput.value = communityTopic === 'Vispārīgi' ? '' : communityTopic;
-    modal.removeAttribute('data-mobile-panel');
-    modal.querySelectorAll('[data-rg-comms-mode]').forEach(function (button) {
-      button.classList.toggle('is-active', button.dataset.rgCommsMode === 'topics');
-    });
     renderCommunity();
   }
   /* Tēmas emoji izvēle. Izmanto to pašu Fluent komplektu, kas appā jau ir
@@ -5321,43 +5286,45 @@
     modal.querySelectorAll('[data-rg-comms-view]').forEach(function (button) {
       button.classList.toggle('is-active', communityView === button.dataset.rgCommsView);
     });
-    var query = String(commsSearch.value || '').trim().toLocaleLowerCase('lv-LV');
     var items = communityMessages.filter(function (item) {
       if (communityView === 'today' && (item.date || item.shiftDay) !== today) return false;
       if (communityView === 'topic' && item.topic !== communityTopic) return false;
-      if (query && (item.body + ' ' + item.topic + ' ' + (item.date || item.shiftDay || '')).toLocaleLowerCase('lv-LV').indexOf(query) < 0) return false;
       return true;
     }).sort(function (a, b) { return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0); });
-    if (communityView === 'topic') {
-      commsFeedTitle.textContent = '# ' + communityTopic;
-      commsFeedSubtitle.textContent = items.length + ' ziņas šajā tēmā';
-    } else if (communityView === 'today') {
-      commsFeedTitle.textContent = 'Šodien';
-      commsFeedSubtitle.textContent = displayDay(today) + ' · ' + items.length + ' ziņas';
-    } else {
-      commsFeedTitle.textContent = query ? 'Meklēšanas rezultāti' : 'Visi komentāri';
-      commsFeedSubtitle.textContent = query ? items.length + ' atrasti ieraksti' : 'Visa komandas sarakste vienuviet';
-    }
     messageList.replaceChildren();
     if (!items.length) {
       var empty = document.createElement('p');
       empty.className = 'rg-comms-empty';
-      empty.textContent = loadingText || (query
-        ? 'Nekas netika atrasts. Pamēģini citu vārdu vai notīri meklēšanu.'
-        : 'Te vēl ir kluss. Uzraksti pirmo ziņu laukā zemāk un spied Sūtīt.');
+      empty.textContent = loadingText || 'Te vēl ir kluss. Uzraksti pirmo ziņu laukā zemāk un spied Sūtīt.';
       messageList.appendChild(empty);
       return;
     }
     var byKey = {};
     communityMessages.forEach(function (item) { if (item.key) byKey[item.key] = item; });
     var owned = communityOwnedIds();
+    var yesterday = new Date(today + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
+    yesterday = yesterday.toISOString().slice(0, 10);
+    var lastDay = null, lastArticle = null;
     items.forEach(function (item) {
+      var day = item.date || item.shiftDay || '';
+      if (day !== lastDay) {
+        if (lastArticle) lastArticle.classList.add('is-last');
+        var label = document.createElement('p');
+        label.className = 'rg-comms-day';
+        var when = new Date(day + 'T12:00:00');
+        label.textContent = day === today ? 'Šodien' : day === yesterday ? 'Vakar'
+          : isNaN(when) ? day : when.toLocaleDateString('lv-LV', { weekday: 'long', day: 'numeric', month: 'long' });
+        messageList.appendChild(label);
+        lastDay = day;
+      }
       var editToken = communityEditToken(item.clientId);
       var own = !!item.pending || !!editToken || owned.indexOf(item.clientId) >= 0;
       var canMutate = !!item.pending || !!editToken;
       var authorName = item.author || 'Anonīms';
       var article = document.createElement('article');
-      article.className = 'rg-comms-message' + (own ? ' is-own' : '');
+      article.className = 'rg-comms-message' + (own ? ' is-own' : '') + (lastArticle && lastArticle.dataset.day === day ? '' : ' is-first');
+      article.dataset.day = day;
+      lastArticle = article;
       article.dataset.rgMessageKey = item.key;
       var avatar = document.createElement('span');
       avatar.className = 'rg-comms-avatar';
@@ -5369,7 +5336,7 @@
       var author = document.createElement('strong');
       author.textContent = authorName;
       var time = document.createElement('time');
-      time.textContent = communityMessageTime(item) + (item.pending ? ' · gaida savienojumu' : '');
+      time.textContent = communityMessageTime(item) + (item.pending ? ', gaida savienojumu' : '');
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'rg-comms-topic-chip';
@@ -5439,7 +5406,11 @@
       article.append(avatar, main);
       messageList.appendChild(article);
     });
-    window.requestAnimationFrame(function () { messageList.scrollTop = messageList.scrollHeight; });
+    if (lastArticle) lastArticle.classList.add('is-last');
+    var toEnd = function () { messageList.scrollTop = messageList.scrollHeight; };
+    window.requestAnimationFrame(toEnd);
+    // the first open also loads the emoji font chunks, which makes the messages taller after this frame
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(toEnd);
   }
   async function flushAllCommunityPending() {
     var pending = readJson(TEXT_KEY, []);
@@ -5542,7 +5513,6 @@
     }
     syncFeedbackModalState(true);
     textarea.value = '';
-    commsSearch.value = '';
     refreshCommunityAuthors();
     commsTopicInput.value = kind === 'suggestion' ? 'Idejas' : '';
     commsTopicInput.placeholder = 'Tēma';
@@ -5552,10 +5522,8 @@
     commsCancelReply.hidden = true;
     communityView = kind === 'suggestion' ? 'topic' : 'all';
     communityTopic = kind === 'suggestion' ? 'Idejas' : '';
-    communityMode = kind === 'suggestion' ? 'topics' : 'all';
-    modal.removeAttribute('data-mobile-panel');
     updateTextState();
-    setCommunityMode(communityMode);
+    renderCommunity();
     loadCommunity();
     window.setTimeout(function () { textarea.focus(); }, 80);
   };
@@ -5692,13 +5660,10 @@
       openTopicEmojiPicker('', event.target.closest('#rgCommsEmojiMore'), 'message');
       return;
     }
-    var mode = event.target.closest('[data-rg-comms-mode]');
-    if (mode) { setCommunityMode(mode.dataset.rgCommsMode); return; }
     var view = event.target.closest('[data-rg-comms-view]');
     if (view) {
       communityView = view.dataset.rgCommsView;
       communityTopic = '';
-      modal.removeAttribute('data-mobile-panel');
       renderCommunity();
       return;
     }
@@ -5770,10 +5735,8 @@
     }
   });
   modal.querySelector('#rgCommsNewTopic').addEventListener('click', function () {
-    communityMode = 'topics';
     communityView = 'all';
     communityTopic = '';
-    modal.removeAttribute('data-mobile-panel');
     commsTopicInput.value = '';
     commsTopicInput.placeholder = 'Nosauc jauno tēmu…';
     commsTopicInput.focus();
@@ -5788,7 +5751,6 @@
     updateTextState();
     refreshCommunityAuthors();
   });
-  commsSearch.addEventListener('input', function () { renderCommunity(); });
   if (!ANIMAL_IDS) {
     commsAuthor.addEventListener('change', function () {
       localStorage.setItem(COMMUNITY_AUTHOR_KEY, commsAuthor.value);

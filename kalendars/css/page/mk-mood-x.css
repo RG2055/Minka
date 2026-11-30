@@ -739,10 +739,6 @@
 }
 .rg-feedback-card .rg-month-ico:empty { display: none; }
 .rg-feedback-card .rg-month-item b em { font-style: normal; }
-/* A drawing in the comments (mood-feedback.js, skin-draw.js "sky"): the
-   picture on the night sky it was drawn on; the pen sits by the emoji. */
-#rgFeedbackModal .rg-comms-bubble.is-art { padding: 6px !important; background: #070c16 !important; }
-#rgFeedbackModal .rg-comms-art { cursor: zoom-in; display: block; width: min(192px, 60vw); height: auto; aspect-ratio: 1; border-radius: 12px; background: radial-gradient(120% 90% at 50% 0%, #10233a, #060b13 70%); }
 /* in the sky: the drawing alone on a dark glass card, the artist's animal on its corner */
 .mx-say.is-art { --mx-say-bg: rgba(7, 12, 22, .94); padding: 5px; }
 .mx-say.is-art:hover { --mx-say-bg: rgba(14, 22, 36, .96); }
