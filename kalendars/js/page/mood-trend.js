@@ -953,7 +953,7 @@
     if (!line.length) return;
     /* Drawn as a wearable's curve (the user's brief): one smooth spline through the days (the ribbon's own monotone
        curve, so it never overshoots a day), a narrow ribbon right under it that fades out within 14 px, the
-       crisp line in the levels' colours over it, and a small warm-white dot on today. No per-day dots, no glow,
+       crisp line in the levels' colours over it; the only mark on it is a full moon's disc (no dot on today). No glow,
        no blur, no fill behind the beans; drawn once per change. */
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -988,9 +988,6 @@
       ctx.fillStyle = '#f1ead2'; ctx.beginPath(); ctx.arc(q.x, y, 4.4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.5; ctx.stroke();
     });
-    // today: a small crisp warm-white dot on the line
-    var last = line[line.length - 1], ly = at(last.x);
-    if (!last.moon) { ctx.fillStyle = '#fff6e6'; ctx.beginPath(); ctx.arc(last.x, ly, 3.2, 0, Math.PI * 2); ctx.fill(); }
     // what the line is, at its start: a bolt for energy, a crescent for fatigue, in its first day's colour
     var a = line[0], k = .42;
     ctx.translate(a.x - 13, a.y); ctx.scale(k, k); ctx.translate(-12, -12);

@@ -327,7 +327,7 @@
       W = Math.round(cv.clientWidth * d); H = Math.round(cv.clientHeight * d); seen = !!(W && H);
       if (seen && (cv.width !== W || cv.height !== H)) { cv.width = W; cv.height = H; }
     }
-    // Every skin: one 4 px round-capped stroke (M3's active thickness) in its accent; dither in its ink dots.
+    // Every skin: one 4 px round-capped stroke (M3's active thickness) in its accent.
     function draw() {
       if (!W || !H || !wave) return;
       ctx.clearRect(0, 0, W, H);
@@ -351,17 +351,12 @@
       if (ts - last >= 32) { last = ts; wave.read(analyser(), ts); draw(); }
       later(ts);
     }
-    function dotFill(c) {
-      const t = document.createElement('canvas'); t.width = t.height = 2;
-      const x = t.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1);
-      return ctx.createPattern(t, 'repeat');
-    }
     return {
       // Colours and size once per change, then the loop runs only while it plays and shows (one still frame otherwise).
       update() {
         if (!wave && window.__mkWavy) wave = window.__mkWavy({ long: 54, short: 32 });
         if (!wave) return;
-        ink = rw.dataset.radioSkin === 'dither' ? dotFill(getComputedStyle(cv).color) : getComputedStyle(cv).color;
+        ink = getComputedStyle(cv).color;
         size();
         if (running()) { if (!raf && !wake) raf = requestAnimationFrame(frame); }
         else if (shown()) { wave.read(null, performance.now()); draw(); }

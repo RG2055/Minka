@@ -6991,12 +6991,18 @@ function filterFullList(btn) {
     // on, for an hour at least, and for as long as 15 mg are left.
     window.__minkaCoffeeIcon = coffeeIcon;
     window.__minkaCoffeeColor = src => (coffeeSourceMeta[cleanCoffeeSource(src)] || {}).color || '';   // the drink's own colour (js/page/mk-outline.js takes the caffeine's tone from it)
-    window.__minkaCaffeineNow = function (name) {
-      const drinks = coffeeTimedDrinks(name).drinks;
+    function caffeineNowOf(all, now) {
+      const drinks = all.filter(d => d.at <= now);
       if (!drinks.length) return null;
-      const now = Date.now(), last = drinks.reduce((a, b) => b.at > a.at ? b : a), mg = caffeineAt(drinks, now);
+      const last = drinks.reduce((a, b) => b.at > a.at ? b : a), mg = caffeineAt(drinks, now);
       if (mg < 15 && now - last.at > 3600000) return null;
       return { src: last.src, mg: Math.round(mg), pts: Math.min(15, Math.round(mg / 14)) };
+    }
+    window.__minkaCaffeineNow = name => caffeineNowOf(coffeeTimedDrinks(name).drinks, Date.now());
+    // The same at any moment, for the worker window's numbers and curve (js/fatigue.js): the drinks read once.
+    window.__minkaCaffeineAt = function (name) {
+      const drinks = coffeeTimedDrinks(name).drinks;
+      return { drinks, pts: t => (drinks.length && caffeineNowOf(drinks, +t)?.pts) || 0 };
     };
     function playCoffeeAddedEffect(card, drink, name) {
       // the person's side card, if they are on duty: the drink is in its creature's paw from now on, and the creature

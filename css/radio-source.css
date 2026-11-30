@@ -32,7 +32,7 @@
 .radio-source-bar { position: relative; }
 .radio-source-bar > button { position: relative; z-index: 1; transition: background .18s ease, color .28s var(--mk-ease-effects, ease); }
 .radio-source-pill { position: absolute; z-index: 0; display: none; border-radius: 7px; background: rgba(var(--radio-accent-rgb,83,201,232),.15); box-shadow: inset 0 0 0 1px rgba(var(--radio-accent-rgb,83,201,232),.22); pointer-events: none; }
-/* Only in the looks that keep this bar's own style: the Amp, Dither and
+/* Only in the looks that keep this bar's own style: the Amp and
    Pioneer skins draw their selected button themselves and stay as they are. */
 
 .radio-source-bar button:hover { background: rgba(var(--radio-accent-rgb,83,201,232),.1); }

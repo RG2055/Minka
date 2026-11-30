@@ -2071,12 +2071,18 @@
       if(p>=1 || t<p){ lit[i]=1; if(flicker){ cell(i,1,1.35); S.spark.push(i); } else cell(i,1,1); }
       else if(flicker && t<p+.035 && Math.random()<.55){ cell(i,.18+Math.random()*.32,1); S.band.push(i); }
     }
-    // the info zone's M3 Shape Dither opens with the same progress past the surface's start (26 % of the card, where the
-    // picture's S edge begins); written only when the whole per cent changes (about once a minute), no restyle a second,
-    // and not during the opening sweep (flicker false): written there every frame, it restyled the whole card for over a
-    // second and its texts flickered at the first open; the sweep's last frame writes it
-    var rv=Math.round(Math.max(0,Math.min(1,(p-.26)/.74))*100);
-    if(flicker && S.rv!==rv){ S.rv=rv; if(cv.parentElement) cv.parentElement.style.setProperty('--m3-reveal',rv+'%'); }
+    // the info zone's M3 Shape Dither: not during the opening sweep (flicker false), written there every frame it
+    // restyled the whole card for over a second; ledCards writes it once with the cards
+    if(flicker && cv.parentElement) m3Snake(cv.parentElement,p);
+  }
+  // The info zone's M3 Shape Dither fills as a snake by its own cells (the SVG's 54 columns of square cells, rows by the
+  // card's height): down the first column, up the next, with the part's time past 26 %. Written only when a whole cell
+  // is added (every few seconds), one restyle of that card; the clip itself is CSS (ns-m3.css, --m3k/--m3j/--m3u).
+  function m3Snake(card,p){
+    var R=card.__m3R||1, N=54*R, n=Math.min(N,Math.floor(Math.max(0,Math.min(1,(p-.26)/.74))*N+1e-9)), k=Math.floor(n/R), j=n-k*R, cs=card.style;
+    if(cs.getPropertyValue('--m3k')===String(k) && cs.getPropertyValue('--m3j')===String(j)) return;
+    cs.setProperty('--m3k',k); cs.setProperty('--m3j',j); cs.setProperty('--m3u',k%2);
+    cs.setProperty('--m3-reveal',(k*100/54)+'%');   // the surface's tint (::after) follows the full columns
   }
   function ledCards(scope){
     if(!st || !st.sl) return;
@@ -2088,12 +2094,16 @@
     nsClockTick();
     // all the cards are measured first, then lit (reads before writes)
     var ledCards=[].slice.call((scope||document).querySelectorAll('#nsPanel .nsc-full-card[data-i]'));
-    var ledSizes=ledCards.map(function(card){ var b=ledBox(card); return [b.clientWidth,b.clientHeight,card.clientWidth]; });
+    var ledSizes=ledCards.map(function(card){ var b=ledBox(card); return [b.clientWidth,b.clientHeight,card.clientWidth,card.clientHeight]; });
+    // the snake's rows: the card's height in M3 cells (74 % of its width / 54); shortcut: kept until the next render, a resize alone does not recount
+    ledCards.forEach(function(card,n){ var s=ledSizes[n]; card.__m3R=Math.max(1,Math.ceil(s[3]/Math.max(1,s[2]*.74/54))); });
     ledCards.forEach(function(card,n){
       var i=+card.getAttribute('data-i'), slot=st.sl[i];
       if(!slot) return;
-      if(ledProgress(slot)<=0){ var old=card.querySelector('canvas.nsc-led'); if(old) old.remove(); card.style.removeProperty('--m3-reveal'); card.classList.remove('nsc-lit'); return; }
+      if(ledProgress(slot)<=0){ var old=card.querySelector('canvas.nsc-led'); if(old) old.remove(); ['--m3-reveal','--m3k','--m3j','--m3u'].forEach(function(v){ card.style.removeProperty(v); }); card.classList.remove('nsc-lit'); return; }
       if(!card.classList.contains('nsc-lit')) card.classList.add('nsc-lit');   // a part that has begun: its emoji goes tinted (CSS)
+      // the M3 Shape Dither needs no picture: shown with the cards, not after the lights' decode and opening sweep (1.1-1.6 s later)
+      m3Snake(card,ledProgress(slot));
       ledSetup(card,slot,i,ledSizes[n]);
     });
     if(!_led.timer) _led.timer=setInterval(function(){

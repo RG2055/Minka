@@ -733,6 +733,9 @@
   function components(load,now){
     return {...load,raw:load.score};
   }
+  const CAF_BEAN='<svg viewBox="-12 -12 24 24" aria-hidden="true"><g transform="rotate(34)"><ellipse rx="6.7" ry="9.3"/><path d="M0-9c-3.4 3.1 3.4 5.9 0 9s3.4 5.9 0 9"/></g></svg>';   // the side card ring's bean (mk-outline.js)
+  function cafOf(name){try{return window.__minkaCaffeineAt?window.__minkaCaffeineAt(name):null;}catch(_e){return null;}}
+  function lessCaf(caf,score,t){return caf?Math.max(0,score-caf.pts(t)):score;}
   function scoreAt(workerName,now,overrides){
     syncFatigueCache();
     const key=workerName+'|'+(+now)+'|'+manualKey(workerName);
@@ -824,7 +827,9 @@
     const series=monthSeries(workerName,year,month,1);
     if(!series)return '';
     const now=Date.now(),win=curveWindow(series,opts.range,opts.anchor);
-    const S=series.samples.slice(win.i0,win.i1+1),step=series.stepHours*HOUR;
+    // the curve with the caffeine still in the body, as the side card's number (the series itself stays the model's)
+    const caf=cafOf(workerName),hasCaf=!!(caf&&caf.drinks.length);
+    const S=series.samples.slice(win.i0,win.i1+1).map(v=>v&&hasCaf?{...v,score:lessCaf(caf,v.score,v.t)}:v),step=series.stepHours*HOUR;
     const wFrom=series.from+win.i0*step,wTo=series.from+win.i1*step,span=wTo-wFrom;
     const pct=t=>(100*(t-wFrom)/span).toFixed(3);
     // energy: high at the top; 4 % of air above and below, so a line at 0 or 100 is not cut by the plot's edge
@@ -865,11 +870,16 @@
     if(EN)stops.reverse();
     stops=stops.map(([o,c])=>`<stop offset="${o}%" stop-color="${c}"/>`).join('');
     const gid='fmcG'+Math.random().toString(36).slice(2,8);
-    const sum=monthSummary(win.range==='month'?series:{samples:S,stepHours:series.stepHours,to:wTo},now);
+    const sum=monthSummary(win.range==='month'?{...series,samples:S}:{samples:S,stepHours:series.stepHours,to:wTo},now);
     if(opts.out)opts.out.sum=sum,opts.out.from=wFrom,opts.out.to=wTo,opts.out.range=win.range;
     const inMonth=now>wFrom&&now<wTo;
+    // the moment now for the hover (it snaps there by the dashed line): the same number as the Tagad tile
+    const nowAttr=inMonth?` data-fmc-now="${now}" data-fmc-nowv="${Math.round(lessCaf(hasCaf?caf:null,scoreAt(workerName,new Date(now)),now))}"`:'';
     const nowMark=inMonth?`<i class="fmc-now" style="left:${pct(now)}%"><b>Tagad</b></i>`:'';
-    const peakMark=sum?.peak?`<i class="fmc-peak" style="left:${pct(sum.peak.t)}%;top:${flip(sum.peak.score)}%;--c:${getPresentation(sum.peak.score).color}"></i>`:'';
+    // each drink, small, on the line where it was taken
+    const cafMarks=hasCaf?caf.drinks.filter(d=>d.at>=wFrom&&d.at<=wTo).map(d=>{const v=S[Math.round((d.at-wFrom)/step)];return v?`<i class="fmc-caf" style="left:${pct(d.at)}%;top:${flip(v.score)}%">${CAF_BEAN}</i>`:'';}).join(''):'';
+    // the worker window leaves out the worst-moment dot: without a label it said nothing (the user)
+    const peakMark=!opts.compact&&sum?.peak?`<i class="fmc-peak" style="left:${pct(sum.peak.t)}%;top:${flip(sum.peak.score)}%;--c:${getPresentation(sum.peak.score).color}"></i>`:'';
     const duties=series.duties.filter(d=>d.end>wFrom&&d.start<wTo).map(d=>{
       const a=Math.max(d.start,wFrom),b=Math.min(d.end,wTo);
       return `<i class="fmc-duty is-${d.kind==='nakts'?'night':d.kind==='diennakts'?'allday':'day'}" style="left:${pct(a)}%;width:${(100*(b-a)/span).toFixed(3)}%"></i>`;
@@ -879,7 +889,7 @@
     const data=S.map(v=>v?(v.asleep?'-':'')+v.score:'').join(',');
     const label=EN?`${workerName}: enerģija ${win.range==='day'?'maiņas dienā':win.range==='week'?'septiņās dienās':month+'. mēnesī'}. Zemā enerģijā ${sum?.highHours??0} stundas nomodā${sum?.peak?', zemākā '+(100-sum.peak.score)+'/100':''}.`
       :`${workerName}: nogurums ${win.range==='day'?'maiņas dienā':win.range==='week'?'septiņās dienās':month+'. mēnesī'}. Augstā zonā ${sum?.highHours??0} stundas nomodā${sum?.peak?', augstākais '+sum.peak.score+'/100':''}.`;
-    return `<figure class="fmc${opts.compact?' is-compact':''} is-${win.range}" data-fmc="${data}" data-fmc-from="${wFrom}" data-fmc-step="${series.stepHours}">
+    return `<figure class="fmc${opts.compact?' is-compact':''} is-${win.range}" data-fmc="${data}" data-fmc-from="${wFrom}" data-fmc-step="${series.stepHours}"${nowAttr}>
       <div class="fmc-plot" role="img" aria-label="${escapeHtml(label)}">
         <svg viewBox="0 0 ${S.length-1} 100" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stops}</linearGradient></defs>
@@ -890,7 +900,7 @@
           <path d="${paths.awake}" class="fmc-line" stroke="url(#${gid})"/>
           <path d="${paths.awakeF}" class="fmc-line is-future" stroke="url(#${gid})"/>
         </svg>
-        ${levelLabels}${[0,20,40,60,80,100].map(d=>`<span class="fmc-yv${d%50?' is-minor':''}" style="top:${(4+.92*(100-d)).toFixed(2)}%">${d}</span>`).join('')}${nowMark}${peakMark}<i class="fmc-cursor" hidden></i><div class="fmc-tip" hidden></div>
+        ${levelLabels}${[0,20,40,60,80,100].map(d=>`<span class="fmc-yv${d%50?' is-minor':''}" style="top:${(4+.92*(100-d)).toFixed(2)}%">${d}</span>`).join('')}${nowMark}${peakMark}${cafMarks}<i class="fmc-cursor" hidden></i><div class="fmc-tip" hidden></div>
       </div>
       <div class="fmc-duties" aria-hidden="true">${duties}</div>
       <div class="fmc-x" aria-hidden="true">${ticks}</div>
@@ -908,14 +918,17 @@
       if(!plot)return;
       active=plot;
       const fig=plot.closest('.fmc'),vals=fig.dataset.fmc.split(','),r=plot.getBoundingClientRect();
-      const i=Math.max(0,Math.min(vals.length-1,Math.round((e.clientX-r.left)/r.width*(vals.length-1))));
-      if(vals[i]===''||vals[i]===undefined)return;
-      const asleep=vals[i][0]==='-',score=Math.abs(Number(vals[i])),t=Number(fig.dataset.fmcFrom)+i*Number(fig.dataset.fmcStep)*HOUR;
-      const p=getPresentation(score),d=new Date(t),left=100*i/(vals.length-1);
+      const x=(e.clientX-r.left)/r.width*(vals.length-1),i=Math.max(0,Math.min(vals.length-1,Math.round(x)));
+      const from=Number(fig.dataset.fmcFrom),step=Number(fig.dataset.fmcStep)*HOUR,nowAt=Number(fig.dataset.fmcNow);
+      // nearer the dashed "Tagad" line than the hour beside it: read the moment now, on that line
+      const atNow=nowAt&&Math.abs(x-(nowAt-from)/step)<Math.abs(x-i);
+      if(!atNow&&(vals[i]===''||vals[i]===undefined))return;
+      const asleep=!atNow&&vals[i][0]==='-',score=atNow?Number(fig.dataset.fmcNowv):Math.abs(Number(vals[i])),t=atNow?nowAt:from+i*step;
+      const p=getPresentation(score),d=new Date(t),left=atNow?100*(nowAt-from)/step/(vals.length-1):100*i/(vals.length-1);
       const cursor=plot.querySelector('.fmc-cursor'),tip=plot.querySelector('.fmc-tip');
-      cursor.hidden=false;cursor.style.left=left+'%';
+      cursor.hidden=!!atNow;cursor.style.left=left+'%';
       tip.hidden=false;tip.style.left=left+'%';tip.classList.toggle('is-left',left>60);
-      tip.innerHTML=`<small>${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:00${t>Date.now()?' prognoze':''}</small><b style="color:${p.color}">${shown(score)}<span>/100</span></b><small>${shownWord(p)}${asleep?', miegā':''}</small>`;
+      tip.innerHTML=`<small>${atNow?'Tagad':`${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:00${t>Date.now()?' prognoze':''}`}</small><b style="color:${p.color}">${shown(score)}<span>/100</span></b><small>${shownWord(p)}${asleep?', miegā':''}</small>`;
       plot.classList.add('is-reading');
     };
     document.addEventListener('pointermove',move,{passive:true});
@@ -1548,9 +1561,11 @@
     }
 
     const assumptions=sleepAssumptions(f.workerName);
-    const current=getPresentation(f.score);
-    const ending=projection?getPresentation(projection.endScore):null;
     const shiftEnd=f.currentShiftEnd||f.selectedShift?.end;
+    // the caffeine still in the body at that moment, as the side card counts it (calendar.js getSideFatigue)
+    const caf=cafOf(f.workerName),less=(v,t)=>lessCaf(caf,v,t);
+    const current=getPresentation(less(f.score,f.evaluatedAt||+now));
+    const ending=projection?getPresentation(less(projection.endScore,shiftEnd)):null;
     const timeValue=f.viewMode==='future'&&f.selectedShift
       ? formatRemaining(Math.max(0,(f.selectedShift.start-now)/HOUR))
       : f.viewMode==='today'&&f.onDuty ? formatRemaining(f.hoursToShiftEnd)
@@ -1573,12 +1588,12 @@
       const head=`<div class="fe-part-head">${num}<div class="fe-part-when"><span class="fe-part-time">${feIcon('work')}${timeOnly(o.start)}–${timeOnly(o.end)}</span></div>${o.selected?'<span class="fe-part-check" title="Pēc plāna" aria-label="Pēc plāna"><svg viewBox="0 -960 960 960"><path d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"/></svg></span>':''}</div>`;
       if(o.unavailable)return `<div class="fe-part is-unavailable">${head}<strong class="fe-part-past">Jau sākusies</strong></div>`;
       const sleepTimes=(o.sleep||[]).map(p=>`${timeOnly(p.start)}–${timeOnly(p.end)}`).join(' un ');
-      const sc=v=>`<b style="color:${getPresentation(v).color}">${energyOn()?feIcon('bolt'):''}${shown(v)}</b>`;   // the energy sign, as on the side cards
+      const sc=(v,t)=>(v=less(v,t),`<b style="color:${getPresentation(v).color}">${energyOn()?feIcon('bolt'):''}${shown(v)}</b>`);   // the energy sign, as on the side cards
       return `<div class="fe-part${o.selected?' is-selected':''}">${head}`
         +`<div class="fe-part-sleep">${feIcon('bedtime')}<b>${feDur(total)}</b><small>miegam*</small></div>`
         +`<div class="fe-axis" aria-hidden="true"><div class="fe-axis-marks">${marks}</div><div class="fe-axis-bar">${bar(o.start,o.end,'work')}${(o.sleep||[]).map(p=>bar(p.start,p.end,'sleep')).join('')}</div></div>`
         +`<div class="fe-part-times" title="${(o.sleep||[]).length>1?o.sleep.length+' posmos, garākais '+feDur(longest):''}">${sleepTimes?'Miegs '+sleepTimes:'Miegs nav paredzēts'}</div>`
-        +`<div class="fe-part-scores"><span>Pēc daļas ${sc(o.endScore)}</span><span>Rītā ${timeOnly(shiftEnd)} ${sc(o.shiftEndScore)}</span></div></div>`;
+        +`<div class="fe-part-scores"><span>Pēc daļas ${sc(o.endScore,o.end)}</span><span>Rītā ${timeOnly(shiftEnd)} ${sc(o.shiftEndScore,shiftEnd)}</span></div></div>`;
     };
     // With the night parts shown, the footnote joins their note line (one row less).
     const footnote=`Aptuvena prognoze, nevis mērījums.${f.sleepModel.estimatedHistoryNights?' Daļa vēstures aplēsta pēc ieradumiem.':''}`;
@@ -1590,7 +1605,7 @@
     const monthHtml=fhMonthHtml(f);
     return `<div class="fatigue-panel fatigue-tab-panel mk-detail-fatigue fh-health ${f.levelClass}">
       <section class="fe-tiles" aria-label="Svarīgākais">
-        <div class="fe-tile is-now" style="--t:${current.color}">${feIcon('bolt')}<div class="fe-tile-text"><span class="fe-num"><b>${shown(f.score)}</b><small>/100</small></span><span class="fe-sub">${f.viewMode==='today'?'Tagad':'Maiņas sākumā'}</span><em>${shownWord(current)}<span class="fe-em-tail"> ${energyOn()?'enerģija':'nogurums'}</span></em></div></div>
+        <div class="fe-tile is-now" style="--t:${current.color}">${feIcon('bolt')}<div class="fe-tile-text"><span class="fe-num"><b>${shown(current.score)}</b><small>/100</small></span><span class="fe-sub">${f.viewMode==='today'?'Tagad':'Maiņas sākumā'}</span><em>${shownWord(current)}<span class="fe-em-tail"> ${energyOn()?'enerģija':'nogurums'}</span></em></div></div>
         <div class="fe-tile is-end" style="--t:${ending?.color||'#aeb9c4'}">${feIcon('flag')}<div class="fe-tile-text"><span class="fe-num"><b>${ending?shown(ending.score):'—'}</b>${ending?'<small>/100</small>':''}</span><span class="fe-sub">Maiņas beigās</span>${ownPart?`<em>Strādā ${ownPart}. no ${comparison.options.length} daļām</em>`:projection?.hasNightPlan&&projection.nightParts?`<em>Nakts dalīta ${projection.nightParts} daļās</em>`:target?`<em>${target.hours} h dežūra</em>`:''}</div></div>
         <div class="fe-tile is-time">${feIcon('schedule')}<div class="fe-tile-text"><span class="fe-num fe-num--time">${String(timeValue).replace(/^(\d+)h (\d+)m$/,'$1 h $2 min')}</span><span class="fe-sub">${f.viewMode==='today'&&f.onDuty&&shiftEnd?'Līdz '+timeOnly(shiftEnd):timeLabel}</span></div></div>
       </section>
@@ -1727,6 +1742,7 @@
     if (!renderModalFatigue.bound) {   // the energy switch elsewhere redraws an open card
       renderModalFatigue.bound = true;
       window.addEventListener('mk-energy-view', () => { if (document.getElementById('worker-modal')?.open) renderModalFatigue(); });
+      document.addEventListener('minka:coffee-changed', () => { if (document.getElementById('worker-modal')?.open) renderModalFatigue(); });   // a drink logged: the caffeine on the numbers and the curve
     }
     const nameEl = document.getElementById('modal-worker-name');
     const surnameEl = document.getElementById('modal-surname');

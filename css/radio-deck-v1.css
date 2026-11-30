@@ -1,4 +1,4 @@
-/* Viens radio izmērs visiem skatiem: tāds pats kā RG Dither — centrēts
+/* Viens radio izmērs visiem skatiem: centrēts
    deks līdz 1140 px platumā un 238 px augstumā. Katrs skats paliek savā
    stilā, mainās tikai rāmis un iekšējais izkārtojums, lai viss ir lielāks
    un salasāms. Tikai datoram (mobilajam ir savs skats). */
@@ -388,11 +388,6 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio
   }
   html body #radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot { margin-top: 8px !important; }
 }
-/* RG Dither: deks pie tās pašas apakšējās malas kā pārējie */
-@media (min-width: 1001px) {
-  html body #radioWindow#radioWindow[data-radio-layout="dither"] .dth-shell { padding: 0 !important; }
-}
-
 /* Atstarpe līdz apakšējai rīkjoslai: visi skati 12 px virs tās (agrāk pieskārās) */
 @media (min-width: 900px) {
   html body #radioWindow#radioWindow { bottom: calc(var(--dock-h, 70px) + 26px) !important; }
@@ -438,12 +433,6 @@ html body #radioWindow#radioWindow[data-radio-layout="amp"] .amp-sq[data-act="st
   --mk-st-tint: var(--m3-primary, #8fe3a6);
   background: color-mix(in srgb, var(--m3-primary, #8fe3a6) 30%, var(--m3-surface-hi, #262a36)) !important;
   color: #fff !important; animation: mk-stations-glow 1.4s ease-in-out 1.2s 2;
-}
-/* RG Dither: saraksta poga tintē ar tinti */
-html body #radioWindow[data-radio-layout="dither"] .dth-shell .dth-btn[data-act="stations"] {
-  --mk-st-tint: var(--dth-ink, #78dcc8);
-  background: linear-gradient(rgba(var(--dth-ink-rgb), .3), rgba(var(--dth-ink-rgb), .3)) padding-box, var(--dth-frame-ink) !important;
-  color: var(--dth-ink) !important; animation: mk-stations-glow 1.4s ease-in-out 1.2s 2;
 }
 @media (prefers-reduced-motion: reduce) {
   html body #radioWindow .station-btn, html body #radioWindow [data-act="stations"] { animation: none !important; }
@@ -591,11 +580,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="am
   content: ""; position: absolute; right: 3px; top: 50%; width: 30px; height: 30px; transform: translateY(-50%); border-radius: 50%;
   background: #0b0b0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / 14px no-repeat;
 }
-/* RG Dither: saraksta poga ar uzrakstu STACIJAS */
-html body #radioWindow[data-radio-layout="dither"] .dth-shell .dth-btn[data-act="stations"] {
-  width: auto !important; padding: 0 12px 0 8px !important; gap: 8px !important;
-}
-
 /* "Stacijas" poga radio stilā: attēls iekrāsots albuma krāsā, tonēta mala,
    tonēts aplis ar bultiņu, kas nepieskaras malai. (Pēdējais vārds šai pogai.) */
 html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn,
@@ -725,19 +709,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="am
   html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="clean"] #radioApp { grid-template-rows: 42px auto auto minmax(0, 1fr) 52px !important; }
   html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="clean"] .control-panel { grid-template-rows: 42px minmax(0, 1fr) 52px !important; }
 }
-
-/* RG Dither "STACIJAS": gaišs dither teksts uz tumšas pogas ar tintes rāmi (kā pārējās
-   Dither pogas) — agrāk tinte uz tintes bija grūti salasāma. Hover: tintes punkti. */
-html body #radioWindow#radioWindow[data-radio-layout="dither"] .dth-shell .dth-btn.dth-stations {
-  width: auto !important; padding: 0 12px 0 9px !important; gap: 9px !important; color: var(--dth-text, #f1f0ea) !important;
-  background: linear-gradient(var(--dth-raise), var(--dth-raise)) padding-box, var(--dth-frame-ink) !important;
-  animation: none !important;
-}
-html body #radioWindow#radioWindow[data-radio-layout="dither"] .dth-shell .dth-btn.dth-stations:hover {
-  background: var(--dth-dots) padding-box, linear-gradient(var(--dth-raise), var(--dth-raise)) padding-box, var(--dth-frame-ink) !important;
-}
-html body #radioWindow#radioWindow[data-radio-layout="dither"] .dth-shell .dth-btn.dth-stations svg { color: var(--dth-ink); }
-html body #radioWindow#radioWindow[data-radio-layout="dither"] .dth-shell .dth-st-label { display: inline-block; line-height: 0; }
 
 /* cliamp termināļa spektri Pixel skatā: zīmē paši savus punktus – bez joslas fona un svītrām. */
 html body.radio-viz-term #radioWindow#radioWindow[data-radio-layout="pixel"] .monitor-frame {

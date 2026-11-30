@@ -1,4 +1,4 @@
-/* Radio motion, every layout (classic, clean, pioneer, pixel, amp, dither and the
+/* Radio motion, every layout (classic, clean, pioneer, pixel, amp and the
    music source): one spring for a press, play/pause, a station or track change,
    the current row of the list, panes and a layout or source switch.
    Only scale, translate and opacity through MinkaMotion (WAAPI, on the
@@ -14,7 +14,6 @@
   // animation of a pinned property shows nothing and leaves the compositor for the main thread).
   var PARTS = {
     amp: { fade: '.amp-cover, .amp-song, .amp-artist', play: '.amp-pill[data-act="play"], .amp-pill[data-act="pause"]', row: '.amp-list .is-current' },
-    dither: { fade: '.dth-info', rise: '.dth-art', play: '.dth-play' },
     other: { rise: '#curStation, #npCover, #npTitle, #npArtist', play: '#playBtn' }
   };
   function parts() { return PARTS[rw.dataset.radioLayout] || PARTS.other; }

@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261201sx1';
+  var CALENDAR_BUILD = '20261201fx1';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -738,13 +738,12 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
 <!-- Radio polish overrides — must load after all other radio CSS -->
 <link rel="stylesheet" href="css/radio_polish_v1.css?v=20261112nw1">
 <link rel="stylesheet" href="css/radio_lacitis_v2.css?v=20260926mo2">
-<link rel="stylesheet" href="css/radio-source.css?v=20261112nw1">
+<link rel="stylesheet" href="css/radio-source.css?v=20261130nd1">
 <link rel="stylesheet" href="css/radio-equalizer.css?v=20260919pixel2">
 <link rel="stylesheet" href="css/radio-pixel.css?v=20261112nw1">
-<link rel="stylesheet" href="css/radio-deck-v1.css?v=20261112nw1">
+<link rel="stylesheet" href="css/radio-deck-v1.css?v=20261130nd1">
 <!-- Dither/Amp/Pioneer stili ielādējas fonā jau lapas sākumā (nebloķē), lai aukstā
      radio atvēršanā uz mirkli nerādās parastais radio rāmis pirms skata stila. -->
-<link rel="stylesheet" href="css/radio-dither-layout.css?v=20261112nw1" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/radio-amp-layout.css?v=20261112nw1" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/radio-pioneer-layout.css?v=20261116pn1" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/media-profile.css?v=20261127mp12">
@@ -1262,12 +1261,6 @@ html.mk-low-spec #rmx .rmx-song.rmx-run>i{animation-iteration-count:2}
 #radioWindow[data-radio-skin="amp"] #rmx .rmx-title{font-size:17px;font-weight:500;color:var(--rmx-acc)}
 /* Dither: 1-bit. Paper black and one ink: keys drawn in a 1 px ink line, the play key and the chosen key solid ink
    with black on it, the cover in grey pixels, mono type, dotted volume. */
-#radioWindow[data-radio-skin="dither"] #rmx{--rmx-src:rgb(var(--dth-ink-rgb,var(--radio-accent-rgb,120,220,200)));--rmx-base:#050505;--rmx-surface:#050505;--rmx-bg:#050505;--rmx-acc:var(--rmx-src);--rmx-well:color-mix(in oklab,var(--rmx-tsrc) 12%,#050505);--rmx-on:var(--rmx-src);--rmx-on-ink:#050505;--rmx-play-ink:#050505;--rmx-menu:#050505;--rmx-ink:#f4f3ec;--rmx-sub:#a9a89f;--rmx-tile-r:2px;--rmx-art-r:2px;--rmx-kr:2px;--rmx-tr:2px;--rmx-play-r:2px;--rmx-rail:repeating-linear-gradient(90deg,rgba(244,243,236,.35) 0 2px,transparent 2px 4px);--rmx-kw:4px;--rmx-kh:14px;--rmx-font:'JetBrains Mono',ui-monospace,monospace;--rmx-case:uppercase;--rmx-track:.03em}
-#radioWindow[data-radio-skin="dither"] #rmx :is(.rmx-btn:not([aria-expanded="true"]),.rmx-key:not(.rmx-play),.rmx-tools){background:#050505;box-shadow:inset 0 0 0 1px var(--rmx-acc)}
-#radioWindow[data-radio-skin="dither"] #rmx .rmx-btn[aria-expanded="true"] b{color:inherit}
-#radioWindow[data-radio-skin="dither"] #rmx .rmx-art img{image-rendering:pixelated;filter:grayscale(1) contrast(1.5)}
-#radioWindow[data-radio-skin="dither"] #rmx .rmx-title{font-size:18px}
-#radioWindow[data-radio-skin="dither"] #rmx .rmx-artist{font-size:13px}
 /* The sound effects sheet, opened from the EQ menu: wide and low (two columns of sliders), so it sits above the
    radio window without scrolling and without covering the dock. */
 /* The station list joined under the skeleton wears the same skin: js/radio-max.js copies the skin's tokens onto it
@@ -1291,7 +1284,6 @@ html.mk-low-spec #rmx .rmx-song.rmx-run>i{animation-iteration-count:2}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-entry>.station-favorite{color:var(--rmx-sub)!important;background:none!important}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-entry>.station-favorite[aria-pressed="true"]{color:var(--rmx-acc)!important}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-picker-list{scrollbar-color:var(--rmx-well) transparent}
-#stationOverlay[data-skin="dither"] .station-tile .station-logo{image-rendering:pixelated}
 /* Station browser in M3 Expressive: one tinted surface shared with the player, tonal steps instead of dark slabs.
    --st-1 / --st-2: the skin's ink laid thin over its surface, so every skin gets the same hierarchy in its own tone;
    radii come from the skin (--rmx-tile-r), so a square skin stays square. No rims, shadows or pictures behind. */
@@ -1341,10 +1333,10 @@ html.mk-cdock body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#
 #bottomBtnBar .mk-cd-pill{position:absolute;top:0;height:100%;z-index:-1;pointer-events:none;box-sizing:border-box}
 #bottomBtnBar.mk-split .mk-cd-gone{opacity:0;pointer-events:none!important}
 /* The window's corners follow the skin's surface. */
-#radioWindow[data-radio-skin]{--rmx-r:26px}#radioWindow[data-radio-skin="clean"]{--rmx-r:28px}#radioWindow[data-radio-skin="pixel"]{--rmx-r:32px}#radioWindow[data-radio-skin="pioneer"]{--rmx-r:18px}#radioWindow[data-radio-skin="amp"]{--rmx-r:16px}#radioWindow[data-radio-skin="dither"]{--rmx-r:8px}
+#radioWindow[data-radio-skin]{--rmx-r:26px}#radioWindow[data-radio-skin="clean"]{--rmx-r:28px}#radioWindow[data-radio-skin="pixel"]{--rmx-r:32px}#radioWindow[data-radio-skin="pioneer"]{--rmx-r:18px}#radioWindow[data-radio-skin="amp"]{--rmx-r:16px}
 /* The drag handle stays above the skeleton; the look sheet's spectrum frame and position belonged to the old display. */
 #radioWindow[data-radio-skin]>.radio-drag-strip{z-index:7}
-#radioWindow[data-radio-skin]~#themePanel .rb-page[data-step="more-b"],#radioWindow[data-radio-skin]~#themePanel #pioneerMetalControls,#radioWindow[data-radio-skin]~#themePanel #ampVisControls,#radioWindow[data-radio-skin]~#themePanel #ditherVisControls,#radioWindow[data-radio-skin]~#themePanel #pioneerDisplayControls{display:none!important}
+#radioWindow[data-radio-skin]~#themePanel .rb-page[data-step="more-b"],#radioWindow[data-radio-skin]~#themePanel #pioneerMetalControls,#radioWindow[data-radio-skin]~#themePanel #ampVisControls,#radioWindow[data-radio-skin]~#themePanel #pioneerDisplayControls{display:none!important}
 /* Half as tall (the user: 238 -> 136): the cover and title in 44, the wavy spectrum in a 24 px band, the keys in 40
    (M3 small buttons); the same parts and places, nothing dropped. */
 #rmx{height:136px;grid-template-rows:44px minmax(0,1fr) 40px;row-gap:4px;padding:10px 16px}
@@ -1454,7 +1446,7 @@ html.mk-cdock body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#
 <script>/* the skin before radio.js loads (lazily): without it the old radio layout under the one skeleton showed for a moment (the user) */
 (function(){try{var rw=document.getElementById('radioWindow');if(matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 950px)').matches)return;
 var a=JSON.parse(localStorage.getItem('rg_radio_appearance_v1')||localStorage.getItem('rg_radio_guest_look_v1')||'{}')||{},s=a.layout;
-rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp','dither'].indexOf(s)>=0?s:'classic';rw.dataset.radioLayout='classic';}catch(e){}})();</script>
+rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp'].indexOf(s)>=0?s:'classic';rw.dataset.radioLayout='classic';}catch(e){}})();</script>
   <div class="radio-drag-strip" id="radioWinHeader" title="Drag"></div>
   <div id="rmx" role="group" aria-label="Radio atskaņotājs">
     <div class="rmx-meta">
@@ -1689,16 +1681,15 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-metadata.js?v=20261018ehr1']);
   await loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']);
   await loadAny(['js/radio-amp-layout.js?v=20261116pn1']);
-  await loadAny(['js/radio-dither-layout.js?v=20261116pn1']);
   await loadAny(['js/radio-listening.js?v=20260919pixel2']);
   await loadAny(['js/radio-equalizer.js?v=20261127sd2']);
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261129sh5']);
-  await loadAny(['js/radio-max.js?v=20261129sh3']);
+  await loadAny(['js/radio.js?v=20261130nd1']);
+  await loadAny(['js/radio-max.js?v=20261130nd1']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
-  await loadAny(['js/radio-motion.js?v=20261112nw1']);
+  await loadAny(['js/radio-motion.js?v=20261130nd1']);
   _radioScriptsLoaded = true;
   _radioScriptsLoading = false;
   return true;
@@ -3740,7 +3731,7 @@ html.mk-low-spec #radioMini .rgm-run>i{animation-iteration-count:2;}
 @keyframes rgmPiA{from{transform:translateX(100%)}to{transform:none}}@keyframes rgmPiB{from{transform:translateX(100%)}to{transform:none}}
 @keyframes rgmTrA{from{transform:none}to{transform:translateX(100%)}}@keyframes rgmTrB{from{transform:none}to{transform:translateX(100%)}}
 
-/* The radio window gets the same thin light rim (classic, clean, pixel; Pioneer, Amp and Dither draw their own
+/* The radio window gets the same thin light rim (classic, clean, pixel; Pioneer and Amp draw their own
    frames). On ::after, so the look's own inline box-shadow stays as it is. */
 html body #radioWindow:is([data-radio-layout="classic"],[data-radio-layout="clean"],[data-radio-layout="pixel"])::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1.5px solid rgba(214,226,240,.34);pointer-events:none;z-index:5;}
 /* One corner for Minka's windows: the radio's two plain looks take the 28 px of the dock windows (.mk-frame-sheet). */
@@ -3753,7 +3744,7 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"],[data-radio-
 #radioLookControls{counter-reset:look-step;}
 #radioLookControls .radio-look-step{counter-increment:look-step;}
 #radioLookControls .radio-look-step>span::before{content:counter(look-step);}
-#themePanel:is([data-radio-layout="pioneer"],[data-radio-layout="amp"],[data-radio-layout="dither"]) .radio-look-step--bg{display:none;}
+#themePanel:is([data-radio-layout="pioneer"],[data-radio-layout="amp"]) .radio-look-step--bg{display:none;}
 #themePanel:not([data-radio-layout="pixel"]) .radio-look-layouts>.radio-viz-family-note{display:none;}
 #radioLookControls .radio-look-layouts>legend{display:none;}
 #radioLookControls .radio-look-more{margin-top:20px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1);}
@@ -3772,7 +3763,6 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"],[data-radio-
 #themePanel.radio-builder [data-radio-layout-choice="pioneer"]::before{background:radial-gradient(circle,#d9dde0 0 8px,#6f757a 9px 10px,transparent 11px) 6px 50%/22px 22px no-repeat,radial-gradient(circle,#d9dde0 0 8px,#6f757a 9px 10px,transparent 11px) calc(100% - 6px) 50%/22px 22px no-repeat,linear-gradient(#0b0f0c,#0b0f0c) 50% 50%/50% 54% no-repeat,linear-gradient(#b3b9be,#6b7176);}
 #themePanel.radio-builder [data-radio-layout-choice="pixel"]::before{border-radius:14px;background:linear-gradient(#e3c9a8,#e3c9a8) 8px 50%/28px 28px no-repeat,linear-gradient(#f3e7d6,#f3e7d6) 44px 15px/38% 5px no-repeat,linear-gradient(#e7a96a,#e7a96a) calc(100% - 7px) 50%/22px 22px no-repeat,#3a2c22;}
 #themePanel.radio-builder [data-radio-layout-choice="amp"]::before{background:linear-gradient(90deg,#7ad04a 0 40%,transparent 40%) 6px 10px/24% 4px no-repeat,linear-gradient(#2b3048,#2b3048) 0 0/31% 100% no-repeat,linear-gradient(#2b3048,#2b3048) 50% 0/31% 100% no-repeat,linear-gradient(#2b3048,#2b3048) 100% 0/31% 100% no-repeat;}
-#themePanel.radio-builder [data-radio-layout-choice="dither"]::before{border-radius:0;background:radial-gradient(#7fd6c6 0 .9px,transparent 1.2px) 0 0/4px 4px,#050505;box-shadow:inset 0 0 0 1px #7fd6c6;}
 
 #themePanel.radio-builder #themeList .theme-item{min-height:0;height:58px;}
 #themePanel.radio-builder #themeList .theme-card-copy strong{font-size:11.5px;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip;}
@@ -3783,7 +3773,6 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"],[data-radio-
 #themePanel.radio-builder .radio-card-shortcut{min-height:0;padding-top:8px;padding-bottom:8px;}
 
 /* Dither: the old dotted strips along the deck's top (square-cornered ::before/::after) ran past the rounded corner. */
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-deck::before,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-deck::after{content:none!important;display:none!important;}
 
 /* Amp as one compact desktop player (user brief, second pass). One graphite surface, three columns on fixed
    proportions (46/30/24, hairline seams), every pane on the same rows: 14-42 header, content from 54, 16 px edges.
@@ -4074,14 +4063,12 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWind
 /* Amp and Dither draw their own shell, so the join is made there: the shell drops its bottom corners, rim and shadow,
    and the list takes the shell's exact surface and hairline rim, one 1 px seam between them. */
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"].mk-st-joined .amp-shell{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;box-shadow:none!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"].mk-st-joined .dth-deck{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;box-shadow:none!important;}
 body:has(#radioWindow[data-radio-layout="amp"].mk-st-joined) #stationOverlay#stationOverlay#stationOverlay#stationOverlay.mk-st-joined{background:#101211!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-top:1px solid rgba(255,255,255,.07)!important;border-radius:0 0 20px 20px!important;}
 /* Pioneer joined: the faceplate (::before) squares its bottom corners with the window (they left dark notches), the
    window drops its shadow onto the list, and the list takes the same dark 1 px rim with Pioneer's 20 px corners. */
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="pioneer"].mk-st-joined{box-shadow:none!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="pioneer"].mk-st-joined::before{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;}
 body:has(#radioWindow[data-radio-layout="pioneer"].mk-st-joined) #stationOverlay#stationOverlay#stationOverlay#stationOverlay.mk-st-joined{border-radius:0 0 20px 20px!important;border:1px solid rgba(0,0,0,.5)!important;border-top:0!important;}
-body:has(#radioWindow[data-radio-layout="dither"].mk-st-joined) #stationOverlay#stationOverlay#stationOverlay#stationOverlay.mk-st-joined{background:color-mix(in srgb,rgb(var(--radio-accent-rgb,120,220,200)) 6%,#111316)!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:0 0 24px 24px!important;}
 
 /* Anti-slop pass over the radio (antislop-ui rules: one accent at the key moment, matte, no floating shadows): the
    accent stays on the play button and the playing station only; the play button sits flat. */
@@ -4107,31 +4094,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radi
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-bal{--amp-fill:rgba(255,255,255,.35)!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-tog,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-sq:not([data-act="stations"]){background:rgba(255,255,255,.07)!important;box-shadow:none!important;border:0!important;}
 
-/* Dither, calm for night shifts (after a dither UI where the dither lives only in the picture): real, sharp text in a
-   soft off-white (no pure white at night), a matte dark surface lightly tinted by the album, thin plain edges, quiet
-   keys; the 1-bit dither stays in the cover and the spectrum only. The dithered text bitmaps are hidden and their real
-   text (.dth-sr, kept for screen readers) is shown instead. */
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-deck{background:color-mix(in srgb,rgb(var(--radio-accent-rgb,120,220,200)) 6%,#111316)!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:24px!important;box-shadow:none!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-dt,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-rule{display:none!important;}
-/* The engine's own buttons (sign-in, RADIO) keep their real label; their dithered copy goes. */
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] #radioSourceBar button>span:not(.dth-dt-wrap){display:inline!important;font:600 12.5px/1 'Google Sans','Geist Sans',system-ui,sans-serif!important;color:#d6dade!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] #radioSourceBar button{width:auto!important;padding:0 12px!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-dt-wrap{display:none!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-sr{position:static!important;clip:auto!important;clip-path:none!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;display:inline-block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;vertical-align:middle!important;font:500 13px/1.25 'Google Sans','Geist Sans',system-ui,sans-serif!important;color:#d6dade!important;letter-spacing:.01em!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-brand .dth-sr,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-station .dth-sr,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-tag .dth-sr,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-live .dth-sr{font:600 11.5px/1.2 'Google Sans','Geist Sans',system-ui,sans-serif!important;letter-spacing:.08em!important;color:rgba(214,218,222,.6)!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-song .dth-sr{font:600 21px/1.2 'Google Sans','Geist Sans',system-ui,sans-serif!important;color:#e3e6ea!important;letter-spacing:-.005em!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-artist .dth-sr{font:500 14px/1.3 'Google Sans','Geist Sans',system-ui,sans-serif!important;color:rgba(214,218,222,.72)!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-time .dth-sr{font:500 12px/1 'Geist Mono',ui-monospace,monospace!important;color:rgba(214,218,222,.7)!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] :is(.dth-song,.dth-artist).is-long{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] :is(.dth-btn,.dth-dt-host,.dth-look,.dth-head button,.dth-tools button,.dth-foot button){background:rgba(255,255,255,.055)!important;background-image:none!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;box-shadow:none!important;font-size:13px!important;color:#d6dade!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] :is(.dth-btn,.dth-dt-host,.dth-look,.dth-head button,.dth-tools button,.dth-foot button):hover{background:rgba(255,255,255,.1)!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-btn.dth-play{background:color-mix(in srgb,rgb(var(--radio-accent-rgb,120,220,200)) 70%,#d6dade)!important;border-color:transparent!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-btn.dth-play .dth-ico{filter:brightness(0)!important;opacity:.85;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-btn.dth-stations{background:#e3e6ea!important;border-color:transparent!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-btn.dth-stations .dth-sr{color:#14171c!important;font-weight:700!important;letter-spacing:.02em!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-btn.dth-stations .dth-ico{filter:brightness(0)!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] .dth-art{border:0!important;border-radius:14px!important;overflow:hidden!important;background-image:none!important;}
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="dither"] :is(.dth-range){accent-color:rgb(var(--radio-accent-rgb,120,220,200));}
 
 /* Pioneer as a 2026 network player (user's reference): one brushed faceplate, wordmark top left, a wide black
    OLED with cover, song, artist and the player's own prev/play/next, the spectrum on the right; two machined knobs
@@ -4247,11 +4209,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radi
 #radioMini[data-look="amp"] .rgm-meta b{font-size:11.5px;}
 #radioMini[data-look="amp"] .rgm-meta em{font-size:10.5px;}
 /* Dither: 1-bit. Paper and one ink, the cover in grey pixels, the spectrum filled with ink dots, square corners. */
-#radioMini[data-look="dither"]{--rgm-bg:var(--dth-paper,#050505);--rgm-dk:var(--dth-paper,#050505);--rgm-ink:var(--dth-text,#f6f5ef);--rgm-sub:var(--dth-dim,#cfcec6);--rgm-acc:rgb(var(--dth-ink-rgb,120,220,200));border-radius:0;box-shadow:none;}
-#radioMini[data-look="dither"] .rgm-art img{image-rendering:pixelated;filter:grayscale(1) contrast(1.4);}
-#radioMini[data-look="dither"] :is(.rgm-meta,.rgm-times){font-family:ui-monospace,'Geist Mono',monospace;}
-#radioMini[data-look="dither"] .rgm-meta b{font-size:11.5px;}
-#radioMini[data-look="dither"] .rgm-meta em{font-size:10.5px;}
 </style>
 <div id="rgMini" role="region" aria-label="RG Music mini atskaņotājs" hidden>
   <button type="button" class="rgm-art" data-rgm="open" aria-label="Atvērt RG Music" title="Atvērt RG Music"><img alt="" decoding="async"></button>

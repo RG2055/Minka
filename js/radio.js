@@ -129,14 +129,14 @@ function radioVisualsInactive() {
         document.body.classList.contains('radio-idle') ||
         document.body.classList.contains('radio-anim');
 }
-// Amp and Dither draw their own spectrum; the classic console, this canvas
+// Amp draws its own spectrum; the classic console, this canvas
 // included, sits collapsed to 1x1 px under their shell. Analysing and painting
 // it there was a second full visualizer loop nobody could see.
 const radioWin = document.getElementById('radioWindow');
 function radioConsoleCovered() {
     const layout = radioWin && radioWin.dataset.radioLayout;
     // The maximized skeleton (index.html #rmx, js/radio-max.js) draws its own spectrum over the console.
-    return layout === 'amp' || layout === 'dither' || !!(radioWin && radioWin.dataset.radioSkin);
+    return layout === 'amp' || !!(radioWin && radioWin.dataset.radioSkin);
 }
 window.__mkRadioConsoleCovered = radioConsoleCovered;
 function scheduleDraw(delayMs) {
@@ -593,15 +593,15 @@ function positionStationPicker(el) {
     el.classList?.toggle('mk-st-joined', joined);
     document.getElementById('radioWindow')?.classList?.toggle('mk-st-joined', joined && el.style.display === 'grid');
     if (joined) {
-        // The visible player: Amp and Dither draw a narrower shell inside a full-width window. Its height and top are read
+        // The visible player: Amp draws a narrower shell inside a full-width window. Its height and top are read
         // from layout (offset*), which the lift below does not change.
-        // Only Amp and Dither draw on a transparent full-width window; the other looks are the window itself (its frame
+        // Only Amp draws on a transparent full-width window; the other looks are the window itself (its frame
         // included), so the list takes the window's own edges there.
         const rw = document.getElementById('radioWindow'), w = rw.getBoundingClientRect();
         // The visible shell only: the full-width drag strip and the source bar are children too, and taking their
         // outer edges made the list wider than the player on some window sizes.
         // Both shells stay in the DOM once built: take the one for the current look, never the first in the page.
-        const shellEl = rw.dataset.radioLayout === 'amp' ? rw.querySelector?.(':scope > .amp-shell') : rw.dataset.radioLayout === 'dither' ? rw.querySelector?.(':scope > .dth-shell') : null;
+        const shellEl = rw.dataset.radioLayout === 'amp' ? rw.querySelector?.(':scope > .amp-shell') : null;
         const b = shellEl && shellEl.offsetWidth > 10 ? shellEl.getBoundingClientRect() : w;
         let left = b.left, right = b.right;
         const c = document.getElementById('calendarEmbed').getBoundingClientRect();
@@ -676,7 +676,7 @@ document.addEventListener('pointerdown', (event) => {
     if (!overlay || overlay.style.display !== 'grid') return;
     const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
     const clickedOverlay = path.includes(overlay) || overlay.contains(event.target);
-    // Pogas "Stacijas" (arī Amp/Dither) pašas pārslēdz sarakstu: otrs klikšķis to aizver.
+    // Pogas "Stacijas" (arī Amp) pašas pārslēdz sarakstu: otrs klikšķis to aizver.
     const clickedTrigger = path.some(node => node?.classList?.contains('station-btn') || node?.dataset?.act === 'stations');
     // Joined to the radio, the player below is part of it: playing or skipping there keeps the list open.
     const clickedPlayer = !!overlay.classList?.contains('mk-st-joined') && path.includes(document.getElementById('radioWindow'));
@@ -3759,7 +3759,7 @@ function focusRadio(){
     // The header follows the album independently of the player's fixed palette.
     document.getElementById('radioWindow')?.style.setProperty('--radio-album-color', color);
     // Pioneer keeps its fixed icy display colour (the reference deck), so an album colour never repaints it.
-    if (appearance.layout === 'pioneer' || appearance.layout === 'amp' || (getSaved().accentMode !== 'album' && appearance.layout !== 'dither')) return;
+    if (appearance.layout === 'pioneer' || appearance.layout === 'amp' || getSaved().accentMode !== 'album') return;
     applyAccent(color);
     applyAlbumSurface(color);
     paintAppearance();
@@ -3833,7 +3833,7 @@ function focusRadio(){
       setSaved({ accentMode: nextMode });
     }
     setAccentModeActive(nextMode);
-    if (nextMode === 'album' || appearance.layout === 'pioneer' || appearance.layout === 'dither') {
+    if (nextMode === 'album' || appearance.layout === 'pioneer') {
       lastAlbumAccentKey = '';
       updateAlbumAccent({
         artist: document.getElementById('npArtist')?.textContent || '',
@@ -3923,8 +3923,8 @@ function focusRadio(){
     const radio = document.getElementById('radioWindow');
     // offset* ignore the radio's open/morph transforms, which made the sheet a few px narrower than the radio.
     const r = radio && {left:radio.offsetLeft, top:radio.offsetTop, width:radio.offsetWidth, height:radio.offsetHeight};
-    // Amp and Dither draw their visible frame inset inside the radio window: line up with that frame.
-    const shell = radio?.querySelector?.(':scope[data-radio-layout="amp"] .amp-shell, :scope[data-radio-layout="dither"] .dth-shell');
+    // Amp draws its visible frame inset inside the radio window: line up with that frame.
+    const shell = radio?.querySelector?.(':scope[data-radio-layout="amp"] .amp-shell');
     if (r && shell?.offsetWidth) { let x = 0, el = shell; while (el && el !== radio) { x += el.offsetLeft; el = el.offsetParent; } if (el === radio) { r.left += x; r.width = shell.offsetWidth; } }
     const vw = window.innerWidth, vh = window.innerHeight;
     const above = r && r.height ? r.top - 24 : 0;
@@ -4019,7 +4019,7 @@ function focusRadio(){
     // Amp draws three floating panes on a transparent window; the skin image
     // never shows there, so its backing colour must not either — otherwise the
     // window becomes a full-width dark band with hard edges beside the panes.
-    const ampWindow=appearance.layout==='amp'||appearance.layout==='dither';
+    const ampWindow=appearance.layout==='amp';
     if(rw&&ampWindow)['background-color','background-size','background-position','background-repeat'].forEach(p=>rw.style.removeProperty(p));
     if(!enabled||!geometry||!rw)return;
     const r=windowSize(rw);
@@ -4049,7 +4049,7 @@ function focusRadio(){
   }
   function cleanVizPositions(value){
     const result={};
-    for(const layout of ['classic','clean','pioneer','pixel','amp','dither']){
+    for(const layout of ['classic','clean','pioneer','pixel','amp']){
       const point=value?.[layout];if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y))result[layout]={x:clamp(point.x,-1,1),y:clamp(point.y,-1,1)};
     }
     return result;
@@ -4123,8 +4123,7 @@ function focusRadio(){
   }
 
   const LOOK_KEY='rg_radio_appearance_v1';
-  const DITHER_VIS=['bayer','field','rowled','torus','yinyang'];
-  const LOOK_DEFAULTS={darkness:64,tint:28,glass:24,glow:45,layout:'classic',ampVis:'webamp',ditherVis:'bayer',metalColor:'#9ca4aa',metalLight:50,metalShine:65,pioneerPixels:false,vizFrame:'auto',position:'center',text:'#f3f7f5',background:'',cardName:'',imageCrops:{},vizPositions:{}};
+  const LOOK_DEFAULTS={darkness:64,tint:28,glass:24,glow:45,layout:'classic',ampVis:'webamp',metalColor:'#9ca4aa',metalLight:50,metalShine:65,pioneerPixels:false,vizFrame:'auto',position:'center',text:'#f3f7f5',background:'',cardName:'',imageCrops:{},vizPositions:{}};
   let appearance;try{appearance={...LOOK_DEFAULTS,...JSON.parse(localStorage.getItem(LOOK_KEY)||'{}')};}catch(_){appearance={...LOOK_DEFAULTS};}
   appearance.imageCrops=cleanImageCrops(appearance.imageCrops);
   appearance.vizPositions=cleanVizPositions(appearance.vizPositions);
@@ -4151,16 +4150,16 @@ function focusRadio(){
     // One skeleton for every skin on the desktop (#rmx): the skin is only a look (data-radio-skin) and the engine
     // underneath is always the classic console, so no layout builds its own shell, loop or controls. The phone keeps
     // its own radio and its layouts.
-    const skin=['classic','clean','pioneer','pixel','amp','dither'].includes(appearance.layout)?appearance.layout:'classic';
+    const skin=['classic','clean','pioneer','pixel','amp'].includes(appearance.layout)?appearance.layout:'classic';
     const skeleton=!!document.getElementById('rmx')&&!(window.isRadioMobileView&&window.isRadioMobileView());
     rw.dataset.radioLayout=skeleton?'classic':skin;
     if(skeleton)rw.dataset.radioSkin=skin;else delete rw.dataset.radioSkin;
     rw.dataset.vizFrame=['on','off'].includes(appearance.vizFrame)?appearance.vizFrame:'auto';
     const lookButton=document.getElementById('themeBtn');
-    if(lookButton){const home=rw.querySelector(rw.dataset.radioLayout==='pioneer'?'.bottom-console':rw.dataset.radioLayout==='amp'?'.amp-eq-tools':rw.dataset.radioLayout==='dither'?'.dth-tools':['clean','pixel'].includes(rw.dataset.radioLayout)?'.control-panel':'.tech-panel .branding');if(home&&lookButton.parentElement!==home)home.prepend(lookButton);}
+    if(lookButton){const home=rw.querySelector(rw.dataset.radioLayout==='pioneer'?'.bottom-console':rw.dataset.radioLayout==='amp'?'.amp-eq-tools':['clean','pixel'].includes(rw.dataset.radioLayout)?'.control-panel':'.tech-panel .branding');if(home&&lookButton.parentElement!==home)home.prepend(lookButton);}
     const saved=getSaved(),theme=findTheme(saved.name);
     const background=saved.name==='Mana kartīte'?safeBackground(appearance.background):(theme.image?`url("${new URL(theme.image,document.baseURI).href}")`:theme.background||'');
-    const color=appearance.layout==='pioneer'?PIONEER_ICE:appearance.layout==='amp'?AMP_ACCENT:(appearance.layout==='dither'||saved.accentMode==='album')?albumColor:saved.accentMode==='card'?safeColor(appearance.cardAccent,'#53c9e8'):saved.accentMode==='custom'?saved.accent:(FIXED_ACCENTS[saved.accentMode]||theme.chip);
+    const color=appearance.layout==='pioneer'?PIONEER_ICE:appearance.layout==='amp'?AMP_ACCENT:saved.accentMode==='album'?albumColor:saved.accentMode==='card'?safeColor(appearance.cardAccent,'#53c9e8'):saved.accentMode==='custom'?saved.accent:(FIXED_ACCENTS[saved.accentMode]||theme.chip);
     const rgb=parseColorToRGBStr(color),dark=clamp(Number(appearance.darkness)/100,.30,.92),tint=clamp(Number(appearance.tint)/100,0,.65),glass=clamp(Number(appearance.glass)/100,0,1);
     rw.style.setProperty('background-image',`linear-gradient(to top,rgba(6,13,19,.8),rgba(6,13,19,0) 24px),linear-gradient(110deg,rgba(${rgb},${tint}),rgba(4,9,13,${dark}) 62%),${background||'linear-gradient(#0a1419,#0a1419)'}`,'important');
     if(appearance.layout==='pixel'&&window.rgPixel){
@@ -4170,18 +4169,17 @@ function focusRadio(){
       rw.style.setProperty('--radio-personal-text',palette.text);
       if(__radioVizAccentRGB.join(',')!==parseColorToRGBStr(palette.accent))applyAccent(palette.accent);
     }else if(previousLayout==='pixel'){rw.style.setProperty('background-color',`rgb(${(theme.surfaceRGB||[10,14,12]).join(',')})`,'important');}
-    if(appearance.layout==='pioneer'||appearance.layout==='amp'||appearance.layout==='dither'){
+    if(appearance.layout==='pioneer'||appearance.layout==='amp'){
       rw.style.removeProperty('background');rw.style.removeProperty('background-image');
       if(__radioVizAccentRGB.join(',')!==rgb)applyAccent(color);
     }
     window.rgPioneerLayout?.apply(rw,appearance);
     window.rgAmpLayout?.apply(rw,appearance);
-    window.rgDitherLayout?.apply(rw,appearance);
-    // Leaving Amp/Dither uncovers the console canvas: wake its loop.
+    // Leaving Amp uncovers the console canvas: wake its loop.
     if(previousLayout!==rw.dataset.radioLayout)window.__mkSyncRadioVisuals?.();
     rw.style.setProperty('background-position',['left','center','right','top','bottom'].includes(appearance.position)?appearance.position:'center','important');
     rw.style.setProperty('background-size','cover','important');
-    if(appearance.layout==='pioneer'||appearance.layout==='amp'||appearance.layout==='dither'){['border-color','border-top-color','box-shadow'].forEach(p=>rw.style.removeProperty(p));}
+    if(appearance.layout==='pioneer'||appearance.layout==='amp'){['border-color','border-top-color','box-shadow'].forEach(p=>rw.style.removeProperty(p));}
     else{// centrēta kartīte: viena vienmērīga mala visapkārt (augšējā vien noapaļotos stūros izskatījās nogriezta)
     const edge=`rgba(225,239,246,${glass*.42})`;
     rw.style.setProperty('border-color',edge,'important');
@@ -4200,8 +4198,6 @@ function focusRadio(){
     if(displayControls){displayControls.hidden=appearance.layout!=='pioneer';document.getElementById('pioneerPixelGrid').setAttribute('aria-checked',String(appearance.pioneerPixels===true));}
     const ampControls=document.getElementById('ampVisControls');
     if(ampControls){ampControls.hidden=appearance.layout!=='amp';ampControls.querySelectorAll('[data-amp-vis]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ampVis===(['classic','mirror','wave'].includes(appearance.ampVis)?appearance.ampVis:'webamp'))));}
-    const ditherControls=document.getElementById('ditherVisControls');
-    if(ditherControls){ditherControls.hidden=appearance.layout!=='dither';ditherControls.querySelectorAll('[data-dither-vis]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ditherVis===(DITHER_VIS.includes(appearance.ditherVis)?appearance.ditherVis:'bayer'))));}
     const metalControls=document.getElementById('pioneerMetalControls');
     if(metalControls){metalControls.hidden=appearance.layout!=='pioneer';metalControls.querySelectorAll('[data-metal-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.metalColor===appearance.metalColor)));for(const input of metalControls.querySelectorAll('[data-look]'))input.value=appearance[input.dataset.look]??LOOK_DEFAULTS[input.dataset.look];}
     const themePanel=document.getElementById('themePanel');
@@ -4239,12 +4235,11 @@ function focusRadio(){
   function applyLookSettings(data={}){
     applyingProfile=true;
     appearance={...LOOK_DEFAULTS,...data,background:safeBackground(data.background),imageCrops:cleanImageCrops(data.imageCrops),vizPositions:cleanVizPositions(data.vizPositions)};
-    appearance.layout=['classic','clean','pioneer','pixel','amp','dither'].includes(data.layout)?data.layout:'classic';
+    appearance.layout=['classic','clean','pioneer','pixel','amp'].includes(data.layout)?data.layout:'classic';
     appearance.vizFrame=['on','off'].includes(data.vizFrame)?data.vizFrame:'auto';
     appearance.metalColor=safeColor(data.metalColor,LOOK_DEFAULTS.metalColor);
     appearance.pioneerPixels=data.pioneerPixels===true;
     appearance.ampVis=['classic','mirror','wave'].includes(data.ampVis)?data.ampVis:'webamp';
-    appearance.ditherVis=DITHER_VIS.includes(data.ditherVis)?data.ditherVis:'bayer';
     for(const key of ['metalLight','metalShine'])appearance[key]=clamp(Number.isFinite(Number(data[key]))?Number(data[key]):LOOK_DEFAULTS[key],0,100);
     for(const key of ['darkness','tint','glass','glow'])appearance[key]=clamp(Number(appearance[key])||0,0,100);
     localStorage.setItem(LOOK_KEY,JSON.stringify(appearance));
@@ -4278,7 +4273,7 @@ function focusRadio(){
     const rect=rw.getBoundingClientRect();if(!rect.width||!rect.height)return;
     placeSpectrum();syncSpectrumMoveControls();
     preview.style.aspectRatio=`${rect.width} / ${rect.height}`;
-    preview.dataset.layout=['classic','clean','pioneer','pixel','amp','dither'].includes(appearance.layout)?appearance.layout:'classic';
+    preview.dataset.layout=['classic','clean','pioneer','pixel','amp'].includes(appearance.layout)?appearance.layout:'classic';
     if(appearance.layout==='pioneer'){window.rgPioneerLayout?.renderPreview(preview);return;}
     preview.querySelector('.pioneer-real-preview')?.remove();
     const station=preview.querySelector('.radio-preview-station');
@@ -4303,13 +4298,13 @@ function focusRadio(){
     const LAYOUT_THUMBS=(()=>{
       // [surface, tonal well, primary, ink on primary, outer corner, key corner, cover corner]: the tones index.html
       // mixes from each look's default accent (M3: surface, secondary container, primary).
-      const L={classic:['#1f2b25','#2d4036','#b7e8cd','#173323',12,4.5,3],clean:['#313944','#404b5a','#bfd3f4','#1d2a3f',14,4.5,5],pioneer:['#080b0d','#141a1f','#b9e0ff','#0f1a24',8,2,1.5],pixel:['#36483a','#465d4a','#c6eecd','#20382a',16,4.5,6.5],amp:['#101c15','#172d21','#82d7ac','#0d2b1c',5,1,1],dither:['#050505','none','#78dcc8','#050505',2,.5,.5]};
+      const L={classic:['#1f2b25','#2d4036','#b7e8cd','#173323',12,4.5,3],clean:['#313944','#404b5a','#bfd3f4','#1d2a3f',14,4.5,5],pioneer:['#080b0d','#141a1f','#b9e0ff','#0f1a24',8,2,1.5],pixel:['#36483a','#465d4a','#c6eecd','#20382a',16,4.5,6.5],amp:['#101c15','#172d21','#82d7ac','#0d2b1c',5,1,1]};
       const out={};
       Object.keys(L).forEach(k=>{
-        const [bg,well,acc,on,r,kr,ar]=L[k],line=k==='dither'?` stroke="${acc}" stroke-width="1"`:'';
-        const key=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${c}" fill="${well}"${line}/>`;
+        const [bg,well,acc,on,r,kr,ar]=L[k];
+        const key=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${c}" fill="${well}"/>`;
         let d='M10 36';for(let x=10;x<=150;x+=2){const a=(x<62?6.5-(x-10)/16:3.2-(x-62)/60);d+=` L${x} ${(36+Math.sin(x/9-1)*a).toFixed(1)}`;}
-        const wave=k==='dither'?`<path d="${d}" fill="none" stroke="${acc}" stroke-width="2.4" stroke-dasharray="1.2 1.6"/>`:`<path d="${d}" fill="none" stroke="${acc}" stroke-width="2.4" stroke-linecap="round"/>`;
+        const wave=`<path d="${d}" fill="none" stroke="${acc}" stroke-width="2.4" stroke-linecap="round"/>`;
         // Jauns: the three tools each a round key of their own; the others one tonal group.
         const tools=k==='clean'?key(102,8,24,11,5.5)+key(129,8,11,11,5.5)+key(143,8,11,11,5.5):key(102,8,23,11,kr)+key(128,8,24,11,kr);
         const pw=k==='clean'?18:k==='pixel'?16:14,px=80-pw/2;
@@ -4317,7 +4312,7 @@ function focusRadio(){
           +key(9,8,13,13,ar)+`<rect x="26" y="9" width="18" height="3" rx="1.5" fill="${acc}" opacity=".8"/><rect x="26" y="15" width="40" height="4" rx="2" fill="${k==='amp'?acc:'#eef2f0'}"/>`
           +tools+wave
           +key(9,51,24,11,kr)+key(px-14,51,11,11,kr===4.5?5.5:kr)+`<rect x="${px}" y="51" width="${pw}" height="11" rx="${k==='pixel'?3.5:kr===4.5?5.5:kr}" fill="${acc}"/><path d="M${78.6} 54.2v4.6M${81.4} 54.2v4.6" stroke="${on}" stroke-width="1.4"/>`+key(px+pw+3,51,11,11,kr===4.5?5.5:kr)
-          +`<rect x="112" y="55.5" width="38" height="2" rx="1" fill="${k==='dither'?'#3a3a3a':well}"/><rect x="112" y="55.5" width="22" height="2" rx="1" fill="${acc}"/>`;
+          +`<rect x="112" y="55.5" width="38" height="2" rx="1" fill="${well}"/><rect x="112" y="55.5" width="22" height="2" rx="1" fill="${acc}"/>`;
       });
       return out;
     })();
@@ -4333,11 +4328,11 @@ function focusRadio(){
       filters.querySelector('[data-theme-filter="colors"]')?.click();
     }
     // A builder like the card builder: one step at a time, so nothing scrolls. The real radio under the sheet is
-    // the live preview. Steps a layout has no use for drop out (Pioneer: fixed colour; Pixel/Pioneer/Amp/Dither: no photo).
+    // the live preview. Steps a layout has no use for drop out (Pioneer: fixed colour; Pixel/Pioneer/Amp: no photo).
     const page=(key,nodes)=>{const p=document.createElement('section');p.className='rb-page';p.dataset.step=key;nodes.forEach(el=>{if(el)p.append(el);});return p;};
     const pages=[
       page('layout',[layoutSet]),
-      page('finish',[q('#pioneerMetalControls'),q('#pixelPaletteControls'),q('#ampVisControls'),q('#ditherVisControls')]),
+      page('finish',[q('#pioneerMetalControls'),q('#pixelPaletteControls'),q('#ampVisControls')]),
       page('bg',[document.getElementById('radioUseCard'),filters,listEl]),
       page('colour',[colours,q('#radioLookNote')]),
       page('motion',[q('.radio-viz-choices')]),
@@ -4349,7 +4344,7 @@ function focusRadio(){
       colour:['Krāsa','Pogu un spektra krāsa','Albuma krāsa mainās līdzi mūzikai.'],
       motion:['Animācija','Kas kustas displejā','Spektrs vai attēls, kas kustas līdzi mūzikai.'],
       more:['Smalkāk','Smalkāki iestatījumi','Rāmis, spektra vieta un fona attēla novietojums.'],
-      finish:{pioneer:['Korpuss','Korpusa metāls','Metāla tonis korpusam un pogām.'],pixel:['Paletes','Pixel krāsas','Palete vai albuma krāsa.'],amp:['Spektrs','Amp spektrs','Kā kustas spektrs.'],dither:['Raksts','Dither raksts','Punktu raksts spektram.']}
+      finish:{pioneer:['Korpuss','Korpusa metāls','Metāla tonis korpusam un pogām.'],pixel:['Paletes','Pixel krāsas','Palete vai albuma krāsa.'],amp:['Spektrs','Amp spektrs','Kā kustas spektrs.']}
     };
     const head=document.createElement('header');head.className='rb-head';head.innerHTML='<h3></h3><p></p>';
     const steps=document.createElement('ol');steps.className='rb-steps';steps.setAttribute('aria-label','Soļi');
@@ -4359,8 +4354,9 @@ function focusRadio(){
     const next=document.createElement('button');next.type='button';next.className='rb-next';next.textContent='Tālāk';
     actions?.insertBefore(next,document.getElementById('radioLookApply'));actions?.insertBefore(prev,next);
     let current='layout';
-    // With the one skeleton (#rmx) the spectrum belongs to the skin: the steps that drove the old displays drop out.
-    const visible=()=>{const L=document.getElementById('themePanel')?.dataset.radioLayout||'classic';const rmx=!!document.getElementById('radioWindow')?.dataset.radioSkin;return pages.filter(p=>rmx&&(p.dataset.step==='motion'||(p.dataset.step==='finish'&&L!=='pixel'))?false:p.dataset.step==='finish'?!!INFO.finish[L]:p.dataset.step==='bg'?['classic','clean'].includes(L):p.dataset.step==='colour'?!['pioneer','dither','amp'].includes(L):true);};
+    // With the one skeleton (#rmx) the spectrum belongs to the skin: the steps that drove the old displays drop out,
+    // and "Smalkāk" too (its preview drew the old layout; frame, glass, glow and text colour change nothing on #rmx).
+    const visible=()=>{const L=document.getElementById('themePanel')?.dataset.radioLayout||'classic';const rmx=!!document.getElementById('radioWindow')?.dataset.radioSkin;return pages.filter(p=>rmx&&(p.dataset.step==='motion'||p.dataset.step==='more'||(p.dataset.step==='finish'&&L!=='pixel'))?false:p.dataset.step==='finish'?!!INFO.finish[L]:p.dataset.step==='bg'?['classic','clean'].includes(L):p.dataset.step==='colour'?!['pioneer','amp'].includes(L):true);};
     const info=key=>{const L=document.getElementById('themePanel')?.dataset.radioLayout||'classic';return key==='finish'?INFO.finish[L]||['','','']:INFO[key];};
     function sync(){
       const shown=visible();if(!shown.some(p=>p.dataset.step===current))current='layout';
@@ -4386,12 +4382,11 @@ function focusRadio(){
     if(document.getElementById('radioLookControls'))return;
     const box=document.createElement('section');box.id='radioLookControls';box.innerHTML=`
       <button type="button" id="radioUseCard">Kā mana kartīte</button><p id="radioLookNote" role="status">Fons paliek tavs. Albuma režīmā krāsa mainās līdzi mūzikai.</p>
-      <fieldset class="radio-layout-choices"><legend>Izkārtojums</legend><div class="radio-viz-families"><button type="button" data-radio-layout-choice="classic" aria-pressed="true">Klasiskais</button><button type="button" data-radio-layout-choice="clean" aria-pressed="false">Jauns</button><button type="button" data-radio-layout-choice="pioneer" aria-pressed="false">Pioneer</button><button type="button" data-radio-layout-choice="pixel" aria-pressed="false">Pixel</button><button type="button" data-radio-layout-choice="amp" aria-pressed="false">Amp</button><button type="button" data-radio-layout-choice="dither" aria-pressed="false">RG Dither</button></div><p class="radio-viz-family-note">Pixel: albuma attēls, maigas formas un izteiksmīga atskaņošanas poga.</p></fieldset>
+      <fieldset class="radio-layout-choices"><legend>Izkārtojums</legend><div class="radio-viz-families"><button type="button" data-radio-layout-choice="classic" aria-pressed="true">Klasiskais</button><button type="button" data-radio-layout-choice="clean" aria-pressed="false">Jauns</button><button type="button" data-radio-layout-choice="pioneer" aria-pressed="false">Pioneer</button><button type="button" data-radio-layout-choice="pixel" aria-pressed="false">Pixel</button><button type="button" data-radio-layout-choice="amp" aria-pressed="false">Amp</button></div><p class="radio-viz-family-note">Pixel: albuma attēls, maigas formas un izteiksmīga atskaņošanas poga.</p></fieldset>
       <fieldset id="pixelPaletteControls" class="radio-layout-choices" hidden><legend>Pixel krāsas</legend><p class="radio-viz-family-note">Krāsa seko albumam. Izvēloties paleti, tonis paliek nemainīgs.</p><div class="pixel-palette-choices">${(window.rgPixel?.palettes||[]).map(p=>`<button type="button" data-pixel-palette="Pixel · ${p.name}" aria-pressed="false" style="--swatch:${p.surface};--swatch-accent:${p.accent}"><i aria-hidden="true"></i>${p.name}</button>`).join('')}<button type="button" data-pixel-album aria-pressed="false">No albuma</button></div></fieldset>
       <div id="radioLookPreview" role="group" aria-label="Fona attēla novietojums. Velc attēlu vai lieto bulttaustiņus." aria-describedby="radioImageHint"><div class="radio-preview-copy"><strong class="radio-preview-station">Radio</strong><span>Tava mūzika</span></div><div class="radio-preview-toolbar" aria-hidden="true">◉ &nbsp; RADIO &nbsp; MŪZIKA</div><div class="radio-preview-buttons" aria-hidden="true">▣ &nbsp; ♫ &nbsp; ◀ &nbsp; <b>▶</b> &nbsp; ▶ &nbsp; ━━</div><div class="radio-viz-sample"><img id="radioLookVizImage" width="600" height="80" decoding="async" alt="Izvēlētās vizualizācijas momentuzņēmums"></div></div>
       <div class="radio-spectrum-position"><button type="button" id="radioMoveSpectrum" aria-pressed="false">Pārvietot spektru</button><button type="button" id="radioResetSpectrum">Atiestatīt pozīciju</button><div id="pioneerDisplayControls" hidden><button type="button" id="pioneerPixelGrid" role="switch" aria-checked="false" title="OEL pikseļu matrica"><span>Pikseļu matrica</span><i aria-hidden="true"></i></button></div><p id="radioSpectrumMoveHint">Ieslēdz, lai priekšskatījumā pārvietotu spektru.</p></div>
       <fieldset id="ampVisControls" class="radio-layout-choices" hidden><legend>Amp spektrs</legend><div class="radio-viz-families"><button type="button" data-amp-vis="webamp" aria-pressed="true">Webamp</button><button type="button" data-amp-vis="classic" aria-pressed="false">Klasiskais Winamp</button><button type="button" data-amp-vis="mirror" aria-pressed="false">Spoguļots</button><button type="button" data-amp-vis="wave" aria-pressed="false">Vilnis</button></div><p class="radio-viz-family-note">Webamp: gaišas joslas ar pīķiem. Klasiskais: zaļi-dzeltenā-oranžā kāpne. Spoguļots: joslas ap viduslīniju. Vilnis: osciloskopa līnija.</p></fieldset>
-      <fieldset id="ditherVisControls" class="radio-layout-choices" hidden><legend>Dither spektrs</legend><div class="radio-viz-families"><button type="button" data-dither-vis="bayer" aria-pressed="true">Bayer</button><button type="button" data-dither-vis="field" aria-pressed="false">Lauks</button><button type="button" data-dither-vis="rowled" aria-pressed="false">Rindas LED</button><button type="button" data-dither-vis="torus" aria-pressed="false">Tors</button><button type="button" data-dither-vis="yinyang" aria-pressed="false">Koi</button></div><p class="radio-viz-family-note">Bayer: joslas, kas uz augšu izšķīst punktos. Lauks: pēdējās sekundes kā punktu ainava. Rindas LED: CRT rindas ar krāsu nobīdi. Tors: RG gredzens, kas pulsē līdzi mūzikai. Krāsa seko albumam.</p></fieldset>
       <fieldset id="pioneerMetalControls" hidden><legend>Pioneer korpuss</legend><p>Metāla tonis korpusam un pogām. Displeja izgaismojums seko albumam.</p><div class="pioneer-metal-presets">${(window.rgPioneerLayout?.finishes||[]).map(f=>`<button type="button" data-metal-color="${f.color}" style="--metal-swatch:${f.color}" aria-pressed="false"><i aria-hidden="true"></i><span>${f.name}</span></button>`).join('')}</div><div class="pioneer-metal-custom"><label>Sava krāsa<input type="color" data-look="metalColor" aria-label="Korpusa krāsa"></label><label>Gaišums<input type="range" min="0" max="100" data-look="metalLight"></label><label>Spīdums<input type="range" min="0" max="100" data-look="metalShine"></label><button type="button" id="pioneerMetalReset">Atiestatīt metālu</button></div></fieldset>
       <div id="radioImageTools" class="radio-image-tools" hidden><p id="radioImageHint">Velc attēlu priekšskatījumā.</p><div><label for="radioImageZoom">Attēla izmērs</label><input id="radioImageZoom" type="range" min="60" max="200" step="1" value="100"><output id="radioImageZoomValue" for="radioImageZoom">100%</output><button type="button" id="radioImageReset">Atiestatīt</button></div></div>
       <fieldset class="radio-viz-choices"><legend>Vizualizācija</legend><div class="radio-viz-families"><button type="button" data-viz-family="new">Jaunais skats</button><button type="button" data-viz-family="classic">Classic</button><button type="button" data-viz-family="pioneer">Pioneer</button><button type="button" data-viz-family="term">Termināls</button></div><p class="radio-viz-family-note"></p><div data-pioneer-gallery hidden></div><div class="radio-viz-grid">${[...VIZ_MODES.filter(m=>m.idx!==MK_NO_VIZ),getVizMode(MK_NO_VIZ)].map(m=>`<button type="button" data-viz-choice="${m.idx}" aria-pressed="false">${vizPreview(m.idx)}<span>${m.label}</span></button>`).join('')}</div></fieldset>
@@ -4450,9 +4445,8 @@ function focusRadio(){
       document.getElementById('radioLookNote').textContent='Pārņemts '+document.querySelector('#radioUseCard .radio-card-owner').textContent+' izskats. Krāsas turpina mainīties pēc albuma.';
     };
     box.querySelectorAll('[data-viz-frame-choice]').forEach(b=>b.onclick=()=>{appearance.vizFrame=b.dataset.vizFrameChoice==='on'?'on':'off';paintAppearance();});
-    box.querySelectorAll('[data-dither-vis]').forEach(b=>b.onclick=()=>{appearance.ditherVis=DITHER_VIS.includes(b.dataset.ditherVis)?b.dataset.ditherVis:'bayer';paintAppearance();});
     box.querySelectorAll('[data-amp-vis]').forEach(b=>b.onclick=()=>{appearance.ampVis=['classic','mirror','wave'].includes(b.dataset.ampVis)?b.dataset.ampVis:'webamp';paintAppearance();});
-    box.querySelectorAll('[data-radio-layout-choice]').forEach(b=>b.onclick=()=>{appearance.layout=['classic','clean','pioneer','pixel','amp','dither'].includes(b.dataset.radioLayoutChoice)?b.dataset.radioLayoutChoice:'classic';if(appearance.layout==='pixel'){lookVizFamily='new';setVizStyle(31);localStorage.setItem('rg_pixel_wave_v1','1');applyAccentMode('album');}paintAppearance();if(appearance.layout==='pioneer'||appearance.layout==='amp'||appearance.layout==='dither'){lastAlbumAccentKey='';updateAlbumAccent();}});
+    box.querySelectorAll('[data-radio-layout-choice]').forEach(b=>b.onclick=()=>{appearance.layout=['classic','clean','pioneer','pixel','amp'].includes(b.dataset.radioLayoutChoice)?b.dataset.radioLayoutChoice:'classic';if(appearance.layout==='pixel'){lookVizFamily='new';setVizStyle(31);localStorage.setItem('rg_pixel_wave_v1','1');applyAccentMode('album');}paintAppearance();if(appearance.layout==='pioneer'||appearance.layout==='amp'){lastAlbumAccentKey='';updateAlbumAccent();}});
     box.querySelectorAll('[data-viz-family]').forEach(b=>b.onclick=()=>{lookVizFamily=b.dataset.vizFamily;if(lookVizFamily!=='pioneer')switchVizFamily(lookVizFamily);paintAppearance();});
     box.querySelectorAll('[data-viz-choice]').forEach(b=>b.onclick=()=>{lookVizFamily=null;setVizStyle(Number(b.dataset.vizChoice));paintAppearance();});
     document.getElementById('radioEffectsOff').onclick=()=>{
@@ -4517,7 +4511,7 @@ function focusRadio(){
     clean:[21,22,23,24,25,26],             // gludās M3 formas: spogulis, līnija, stabiņi, plūsma, virsotnes, vilnis
     pioneer:[5,8,9,10,29,30,40,41,42,43],  // auto magnetola: Pioneer animācijas, VU, LED segmenti + cliamp (stereo, spogulis, retro, kalni)
     pixel:[31,44,45,46],                   // PixelPlayer vilnis + cliamp (liesmas, punkti, Red Sector)
-    amp:[23],dither:[23]                   // tiem savas vizualizācijas (ampVis / ditherVis)
+    amp:[23]                               // tam sava vizualizācija (ampVis)
   };
   function guestCycle(name,list,current){
     const key='rg_radio_guest_cycle_v2:'+name;
@@ -4551,28 +4545,19 @@ function focusRadio(){
     const rand = list => list[Math.floor(Math.random() * list.length)];
     const now = lookSnapshot();
     // All five layouts rotate. Pixel keeps its default wave and album colors.
-    const layout = rand(['classic', 'clean', 'pioneer', 'amp', 'dither', 'pixel'].filter(l => l !== now.layout));
+    const layout = rand(['classic', 'clean', 'pioneer', 'amp', 'pixel'].filter(l => l !== now.layout));
     // Guests get the album tone (the colour changes with every song); Pixel keeps its own palettes.
     const choices=layout==='pixel'?THEMES.filter(t=>t.pixel):THEMES.filter(t=>t.album);
     const theme=(layout==='pixel'?rand(choices.filter(t=>t.name!==now.theme)):choices[0])||choices[0]||THEMES[0];
     const viz=nextGuestSpectrum(now.viz,layout);
     closeProfileLook();
-    const ditherVis = guestCycle('dither', DITHER_VIS, now.ditherVis);
     const ampVis = guestCycle('amp', ['webamp', 'classic', 'mirror', 'wave'], now.ampVis);
-    applyLookSettings({ ...now, theme: theme.name, layout, viz: String(viz), ditherVis, ampVis, accentMode:'album',accent:theme.chip, background: '', cardName: '' });
+    applyLookSettings({ ...now, theme: theme.name, layout, viz: String(viz), ampVis, accentMode:'album',accent:theme.chip, background: '', cardName: '' });
     try { syncLookControls(false); } catch (_) {}   // applyLookSettings already painted this look
   }
   // The shell consumes this on every open, including the first after reload.
   (window.rgTheme = window.rgTheme || {}).randomGuest = randomGuestLook;
   window.dispatchEvent(new Event('rg-theme-ready'));
-  // Spectrum chips on the Dither deck itself: applied and kept at once
-  // (profile when logged in, this browser otherwise).
-  if(window.rgDitherLayout)window.rgDitherLayout.onVisPick=value=>{
-    if(!DITHER_VIS.includes(value))return;
-    appearance.ditherVis=value;paintAppearance();
-    try{localStorage.setItem(LOOK_KEY,JSON.stringify(appearance));}catch(_){}
-    if(window.__mkUnifiedMedia?.getSession())window.__mkUnifiedMedia.change({type:'settings',settings:{ditherVis:value}});
-  };
   // events
   themeBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
