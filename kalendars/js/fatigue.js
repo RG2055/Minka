@@ -809,23 +809,38 @@
   // their shape. Hover reads the numbers from data-fmc (bound once below).
   // The window a curve shows: the whole month, or the shift day (08:00 to
   // 08:00) or seven days around it, cut from the same hourly month series.
+  // The shift day (08:00 to 08:00) of `at`, or the seven days around it, by the wall clock.
+  function windowSpan(range,at){
+    const start=new Date(at);if(start.getHours()<8)start.setDate(start.getDate()-1);start.setHours(8,0,0,0);
+    if(range==='week')start.setDate(start.getDate()-3);
+    const end=new Date(start);end.setDate(end.getDate()+(range==='day'?1:7));
+    return {start,end};
+  }
+  // two months' hourly series as one (the second starts at the first one's last sample)
+  function joinSeries(a,b){
+    return {from:a.from,to:b.to,stepHours:a.stepHours,samples:a.samples.slice(0,-1).concat(b.samples),days:a.days.concat(b.days),duties:a.duties.concat(b.duties.filter(x=>!a.duties.some(y=>y.start===x.start)))};
+  }
   function curveWindow(series,range,anchor){
     const n=series.samples.length-1;
     if(range!=='day'&&range!=='week')return {i0:0,i1:n,range:'month'};
     const at=Math.min(Math.max(+anchor||Date.now(),series.from),series.to-1);
-    const day=new Date(at);if(day.getHours()<8)day.setDate(day.getDate()-1);day.setHours(8,0,0,0);
     // Whole days by the wall clock (08:00 to 08:00): 25 or 23 samples on a DST night.
-    const start=new Date(day);
-    if(range==='week')start.setDate(start.getDate()-3);
-    const end=new Date(start);end.setDate(end.getDate()+(range==='day'?1:7));
+    const {start,end}=windowSpan(range,at);
     const step=series.stepHours*HOUR,len=Math.round((+end-+start)/step);
     let i0=Math.round((+start-series.from)/step);
     i0=Math.max(0,Math.min(n-len,i0));
     return {i0,i1:Math.min(n,i0+len),range};
   }
   function monthCurveHtml(workerName,year,month,opts={}){
-    const series=monthSeries(workerName,year,month,1);
+    let series=monthSeries(workerName,year,month,1);
     if(!series)return '';
+    if(opts.range==='day'||opts.range==='week'){
+      // a shift day or week across the month's edge (after midnight on the 1st the shift began on the 30th): the
+      // neighbouring month's hours joined on, so the window is not cut to the month
+      const {start,end}=windowSpan(opts.range,Math.min(Math.max(+opts.anchor||Date.now(),series.from),series.to-1));
+      if(+start<series.from){const p=monthSeries(workerName,month===1?year-1:year,month===1?12:month-1,1);if(p)series=joinSeries(p,series);}
+      if(+end>series.to){const q=monthSeries(workerName,month===12?year+1:year,month===12?1:month+1,1);if(q)series=joinSeries(series,q);}
+    }
     const now=Date.now(),win=curveWindow(series,opts.range,opts.anchor);
     // the curve with the caffeine still in the body, as the side card's number (the series itself stays the model's)
     const caf=cafOf(workerName),hasCaf=!!(caf&&caf.drinks.length);

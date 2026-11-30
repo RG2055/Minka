@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.402-fx1';
+const CACHE = 'minka-4.7.403-hv1';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
@@ -26,6 +26,27 @@ const safeCachePut = async (request, response) => {
     // Ignore unsupported schemes and transient cache failures.
   }
 };
+
+// A content-hashed file (?v=….1a2b3c4d: the first 8 hex of its SHA-1, scripts/build-pages.mjs) must hash to
+// that. Right after a deploy an edge can still hand out the previous body under the new URL; kept as "final" below
+// it stayed until the next release (the worker window ran without the caffeine). Such a body is fetched once more
+// past the HTTP cache, and never kept if it is still wrong.
+const HASHED = /[?&]v=[\w-]+\.([0-9a-f]{8})$/;
+async function bodyHashIs(response, hex) {
+  try {
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-1', await response.clone().arrayBuffer()));
+    return Array.from(d.slice(0, 4), b => b.toString(16).padStart(2, '0')).join('') === hex;
+  } catch (_e) { return true; }
+}
+async function fetchVersioned(request) {
+  const m = HASHED.exec(request.url), res = await fetch(request);
+  if (!m || !res.ok || await bodyHashIs(res, m[1])) return { res, keep: true };
+  try {
+    const again = await fetch(request, { cache: 'reload' });
+    if (again.ok && await bodyHashIs(again, m[1])) return { res: again, keep: true };
+  } catch (_e) {}
+  return { res, keep: false };
+}
 
 self.addEventListener('install', event => {
   // Precache only the entry shell. Everything else (scripts, css, images,
@@ -268,10 +289,10 @@ self.addEventListener('fetch', event => {
         // drops all cached code on activate: the copy is final. Refreshing it
         // anyway re-downloaded and re-wrote ~170 files on every page load.
         if (cached && isVersioned) return cached;
-        const network = (isVersioned ? fetch(request) : revalidatingFetch(request))
-          .then(response => {
-            event.waitUntil(safeCachePut(request, response.clone()));
-            return response;
+        const network = (isVersioned ? fetchVersioned(request) : revalidatingFetch(request).then(res => ({ res, keep: true })))
+          .then(({ res, keep }) => {
+            if (keep) event.waitUntil(safeCachePut(request, res.clone()));
+            return res;
           })
           .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
         if (cached) {
