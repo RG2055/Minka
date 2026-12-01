@@ -3568,7 +3568,6 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
 .mk-sheet-x:active{border-radius:18px;}
 .mk-sheet-x:focus-visible{outline:2px solid #a8c7fa;outline-offset:2px;}
 .mk-sheet-x svg{width:30px;height:30px;}
-.mk-sheet-x--over{position:absolute;top:6px;right:10px;z-index:2;box-shadow:0 0 0 6px #0E1828;}
 /* RG Music full height, once RG Music draws the way back in its own player bar (rg-music-back-ready): the dock slides
    away under it (only translate and opacity, M3 standard 380 ms, as the radio's dock) and RG Music's bar takes the
    dock's row. Until then the dock stays, and its RG Music key closes the window. */
@@ -4274,9 +4273,8 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radi
      container lets pointer events through, only the panel takes them). -->
 <div id="pusdienasSheet" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:171190;pointer-events:none;background:transparent;">
   <section id="pusdienasSheetPanel" class="mk-frame-sheet" role="dialog" aria-label="Pusdienas" style="background:#0E1828;">
-    <!-- shortcut: our "Aizvērt" pill laid over the page's own small close (pusdieninas.pages.dev is another site);
-         drop it once that page shows the same pill itself -->
-    <button type="button" class="mk-sheet-x mk-sheet-x--over" onclick="closePusdienasSheet()" aria-label="Aizvērt pusdienas" title="Aizvērt (Esc)"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4.47 4.47a.75.75 0 0 1 1.06 0L10 8.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L11.06 10l4.47 4.47a.75.75 0 1 1-1.06 1.06L10 11.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L8.94 10 4.47 5.53a.75.75 0 0 1 0-1.06Z"/></svg><span>Aizvērt</span></button>
+    <!-- no close of our own: the page (pusdieninas.pages.dev, loaded with ?rg=1) shows its own "Aizvērt" pill
+         and asks for the close with {type: 'pusdienas-close'} -->
     <iframe id="pusdienasSheetFrame" title="Pusdienas" style="display:block;width:100%;height:100%;border:0;background:#0E1828;" referrerpolicy="no-referrer"></iframe>
   </section>
 </div>
