@@ -430,7 +430,9 @@
   var monthRadio = { key: '', at: 0, days: [], busy: false };
   function monthRadioFetch(range) {
     var base = String(window.MINKA_RADIO_API_BASE || window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
-    if (!base || monthRadio.busy || (monthRadio.key === range.from && Date.now() - monthRadio.at < 30 * 60000)) return;
+    // a station played on another computer shows here within 30 s, as the coffee (it waited up to 30 min before, the
+    // user saw 7 here and 8 there)
+    if (!base || monthRadio.busy || (monthRadio.key === range.from && Date.now() - monthRadio.at < 29000)) return;
     monthRadio.busy = true;
     fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -533,6 +535,10 @@
     return { range: range, today: today, cups: cups, drinkers: Object.keys(people).length, stations: Object.keys(stations).length, radioDays: Object.keys(radioDay).length, radioPlays: radioPlays, radioToday: radioToday, top: top, bolus: bolus, ge: ge, philips: bolus - ge, geToday: geToday, phToday: phToday };
   }
   var monthFillAt = 0, monthMemo = null;
+  // The month's bars follow the other computers too, all three as the coffee: every 30 s while the page is seen, and
+  // on coming back to it (the radio's stations come from the server here; coffee and bolus refresh their own stores)
+  setInterval(function () { if (!document.hidden) paintMonth(true); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintMonth(true); });
   // Called on every mood repaint (day switches too): the stores are parsed at
   // most every few seconds; fresh data passes fresh=true.
   function paintMonth(fresh) {

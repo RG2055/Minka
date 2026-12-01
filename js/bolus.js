@@ -493,7 +493,7 @@
   function _scheduleSync(delay) {
     if (_syncTimer) { clearTimeout(_syncTimer); _syncTimer = null; }
     if (document.hidden || (window.__minkaHasApiAuth && !window.__minkaHasApiAuth())) return;
-    var wait = typeof delay === 'number' ? delay : (_open ? 30000 : 120000);
+    var wait = typeof delay === 'number' ? delay : 30000;   // as the coffee's: another computer's change shows within 30 s
     _syncTimer = setTimeout(_runSync, wait);
   }
   function _runSync() {
@@ -504,7 +504,7 @@
   }
   function _refreshSync(force) {
     if (document.hidden) return;
-    var maxAge = _open ? 30000 : 120000;
+    var maxAge = 30000;
     if (force || !_lastSyncAt || Date.now() - _lastSyncAt >= maxAge) _runSync();
     else _scheduleSync(maxAge - (Date.now() - _lastSyncAt));
   }
