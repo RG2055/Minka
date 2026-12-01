@@ -935,7 +935,7 @@ function _mkToast(msg, type) {
 <script src="js/sleep-model.js?v=20260907sleep1"></script>
 <script src="js/light-model.js?v=20260908light1"></script>
 <script src="js/recovery-model.js?v=20260908recovery1"></script>
-<script src="js/fatigue.js?v=20261201hv1"></script>
+<script src="js/fatigue.js?v=20261202fc1"></script>
 <link rel="stylesheet" href="css/page/mk-rooms.css?v=20261127r17">
 <link rel="stylesheet" href="css/page/rg-fit.css?v=20261127f1">
 <script src="js/nakts-pets.js?v=20261127np6" defer></script>
@@ -964,7 +964,7 @@ function _mkToast(msg, type) {
 <script src="js/levels.js?v=20261113dk1" defer></script>
 
 <script>
-window.__minkaLocalBuild = '20261127wm1';
+window.__minkaLocalBuild = '20261202fc1';
 (function(){
   // Last-resort sweep for the month boundaries listed in
   // js/known-carryovers.js: a card that survived every filter because its row
@@ -1389,8 +1389,10 @@ window.addEventListener('message', function(e) {
   if (!results || !mainPanel) return;
 
   function isResultsOpen() {
+    // Empty results first: the style read forced a style pass of the freshly built day after every click.
+    if (!results.childElementCount) return false;
     const style = window.getComputedStyle(results);
-    return style.display !== 'none' && style.visibility !== 'hidden' && results.childElementCount > 0;
+    return style.display !== 'none' && style.visibility !== 'hidden';
   }
 
   function syncSearchOverlay() {

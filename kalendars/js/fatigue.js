@@ -1391,7 +1391,9 @@
       contextLabel: viewMode !== 'today' ? 'Prognoze maiņas sākumā' : 'Tagad',
     };
     resultCache.set(cacheKey, result);
-    if (resultCache.size > 200) {
+    // A month of days x everyone on them (~3 KB each): at 200 a few far day jumps pushed out the days
+    // already seen, and going back rebuilt every card's sleep model in the click.
+    if (resultCache.size > 1500) {
       const oldestKey = resultCache.keys().next().value;
       resultCache.delete(oldestKey);
     }
