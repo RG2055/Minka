@@ -3569,6 +3569,12 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
 .mk-sheet-x:focus-visible{outline:2px solid #a8c7fa;outline-offset:2px;}
 .mk-sheet-x svg{width:30px;height:30px;}
 .mk-sheet-x--over{position:absolute;top:6px;right:10px;z-index:2;box-shadow:0 0 0 6px #0E1828;}
+/* RG Music full height, once RG Music draws the way back in its own player bar (rg-music-back-ready): the dock slides
+   away under it (only translate and opacity, M3 standard 380 ms, as the radio's dock) and RG Music's bar takes the
+   dock's row. Until then the dock stays, and its RG Music key closes the window. */
+#dockShelf{transition:translate 380ms cubic-bezier(.2,0,0,1),opacity 240ms cubic-bezier(.2,0,0,1);}
+html.mk-rgm-full #dockShelf{translate:0 calc(100% + 16px);opacity:0;pointer-events:none;}
+@media (prefers-reduced-motion: reduce){#dockShelf{transition:none;}}
 </style>
 <!-- Plānotājs: in the calendar's frame like Kalendārs (6 px in, round corners, ending above the dock,
      which stays usable); its close is the big tinted "Aizvērt" pill, unlike the window's own close on Windows. -->
@@ -3586,11 +3592,7 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
      playing in the background (the dock icon's bars bounce meanwhile); pause it in the player. -->
 <div id="rgMusicSheet" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:171195;pointer-events:none;background:transparent;">
   <section id="rgMusicSheetPanel" class="mk-frame-sheet" aria-label="RG Music" style="background:#141218;">
-    <div class="mk-sheet-head">
-      <span class="mk-sheet-title">RG Music</span>
-      <button type="button" class="mk-sheet-x" onclick="closeRgMusicSheet()" aria-label="Aizvērt RG Music" title="Aizvērt (Esc)"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4.47 4.47a.75.75 0 0 1 1.06 0L10 8.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L11.06 10l4.47 4.47a.75.75 0 1 1-1.06 1.06L10 11.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L8.94 10 4.47 5.53a.75.75 0 0 1 0-1.06Z"/></svg><span>Aizvērt</span></button>
-    </div>
-    <iframe id="rgMusicSheetFrame" title="RG Music" allow="autoplay; encrypted-media; fullscreen" style="display:block;width:100%;height:calc(100% - 72px);border:0;background:#141218;" referrerpolicy="no-referrer"></iframe>
+    <iframe id="rgMusicSheetFrame" title="RG Music" allow="autoplay; encrypted-media; fullscreen" style="display:block;width:100%;height:100%;border:0;background:#141218;" referrerpolicy="no-referrer"></iframe>
   </section>
 </div>
 
@@ -5184,7 +5186,19 @@ window.__mkMiniDock = (function () {
     try { token = sessionStorage.getItem('minka_api_token_v1') || localStorage.getItem('minka_api_token_v1') || ''; } catch (e) {}
     var profile = profileToken();
     f.dataset.loaded = '1';
+    f.addEventListener('load', offerBack);
     f.src = RG_MUSIC_URL + '#' + (token ? 'minka=' + encodeURIComponent(token) : '') + (profile ? '&profile=' + profile : '');
+  }
+  /* The way back to RG, in RG Music's own player bar: RG Music is told it may draw it ({type: 'rg-music-host', back}),
+     answers {type: 'rg-music-back-ready'} when it does (then the window takes the dock's row too) and sends
+     {type: 'rg-music-back'} when it is pressed. */
+  var ownBack = false;
+  function offerBack() {
+    var f = frame();
+    if (!f || !f.contentWindow) return;
+    try {
+      f.contentWindow.postMessage({ type: 'rg-music-host', back: { label: 'Atpakaļ', logo: new URL('data/rg-cal-48.png?v=20260925ic1', document.baseURI).href } }, new URL(RG_MUSIC_URL).origin);
+    } catch (e) {}
   }
   // The signed-in profile (js/media-profile.js) is RG Music's account too: favourites, history, playlists.
   function profileToken() {
@@ -5201,10 +5215,18 @@ window.__mkMiniDock = (function () {
     btn.addEventListener('focus', loadRgMusic);
   })();
 
+  // Where the RG Music key stands with the dock in place: the window grows out of it and goes back into it.
+  var keyRest = null;
   function positionRgMusicSheet() {
-    var sheet = document.getElementById('rgMusicSheet');
-    if (!sheet || sheet.style.display === 'none') return;
-    mkFrameSheet(document.getElementById('rgMusicSheetPanel'));
+    var sheet = document.getElementById('rgMusicSheet'), panel = document.getElementById('rgMusicSheetPanel');
+    if (!sheet || !panel || sheet.style.display === 'none') return;
+    if (document.documentElement.classList.contains('mk-rgm-full')) panel.style.bottom = '6px'; else mkFrameSheet(panel);
+    var btn = document.getElementById('rgMusicDockBtn'), shelf = document.getElementById('dockShelf');
+    if (btn && btn.offsetWidth) {
+      // the key's own place: its x is untouched by the dock's slide, its y is taken back by the slide's current offset
+      var r = btn.getBoundingClientRect(), dy = shelf ? parseFloat(String(getComputedStyle(shelf).translate).split(' ')[1]) || 0 : 0;
+      keyRest = { left: r.left, top: r.top - dy, width: r.width, height: r.height, right: r.right, bottom: r.bottom - dy };
+    }
   }
 
   window.openRgMusic = function openRgMusic() {
@@ -5217,13 +5239,16 @@ window.__mkMiniDock = (function () {
     }
     if (sheet.dataset.closing !== '1') lastRgMusicFocus = document.activeElement;
     miniOn = false;
+    closePip();
     renderMini();
     sheet.style.display = 'block';
     sheet.setAttribute('aria-hidden', 'false');
     if (btn) btn.classList.add('rgmusic-open');
+    if (ownBack) document.documentElement.classList.add('mk-rgm-full');   // the dock slides away; RG Music's bar takes its row
     positionRgMusicSheet();
     loadRgMusic();
-    mkSheetOpen(sheet, document.getElementById('rgMusicSheetPanel'), 'rgmusic', btn);
+    offerBack();
+    mkSheetOpen(sheet, document.getElementById('rgMusicSheetPanel'), 'rgmusic', keyRest || btn);
     if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
   };
 
@@ -5232,20 +5257,39 @@ window.__mkMiniDock = (function () {
     var btn = document.getElementById('rgMusicDockBtn');
     if (!sheet || sheet.dataset.closing === '1' || sheet.style.display === 'none') return;
     sheet.setAttribute('aria-hidden', 'true');
-    mkSheetClose(sheet, document.getElementById('rgMusicSheetPanel'), 'rgmusic', btn, function () {
+    // the dock comes back while the window goes into the RG Music key's place
+    document.documentElement.classList.remove('mk-rgm-full');
+    mkSheetClose(sheet, document.getElementById('rgMusicSheetPanel'), 'rgmusic', keyRest || btn, function () {
       sheet.style.display = 'none';
     });
     if (btn) btn.classList.remove('rgmusic-open');
     if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
     if (lastRgMusicFocus && typeof lastRgMusicFocus.focus === 'function') lastRgMusicFocus.focus({ preventScroll: true });
     lastRgMusicFocus = null;
-    // Closed while it plays: the mini player beside the dock takes over at once.
-    miniOn = !!(state && state.playing);
+    // Closed while it plays: the mini window takes over at once (the close was a click or Esc, so the page may
+    // open it); where the browser has none, or it is refused, the mini player beside the dock.
+    var wasPlaying = !!(state && state.playing);
+    miniOn = false;
+    if (wasPlaying) openPip().then(function (ok) { if (!ok) { miniOn = true; renderMini(); } });
     renderMini();
   };
 
   window.addEventListener('message', function (event) {
     var f = frame();
+    // RG Music's mini button: a page in a frame may not open the window itself, so it asks (the click counts here too)
+    if (f && event.source === f.contentWindow && event.data && event.data.type === 'rg-music-back-ready') {
+      ownBack = true;
+      var sh = document.getElementById('rgMusicSheet');
+      if (sh && sh.style.display !== 'none' && sh.dataset.closing !== '1') { document.documentElement.classList.add('mk-rgm-full'); positionRgMusicSheet(); }
+      return;
+    }
+    // pressed in RG Music's bar (the click counts here too, so the mini window may open)
+    if (f && event.source === f.contentWindow && event.data && event.data.type === 'rg-music-back') { window.closeRgMusicSheet(); return; }
+    if (f && event.source === f.contentWindow && event.data && event.data.type === 'rg-music-mini') {
+      if (pip) { closePip(); return; }
+      openPip().then(function (ok) { if (ok) window.closeRgMusicSheet(); });
+      return;
+    }
     if (!f || event.source !== f.contentWindow || !event.data || event.data.type !== 'rg-music') return;
     var btn = document.getElementById('rgMusicDockBtn');
     if (btn) btn.classList.toggle('rgmusic-playing', !!event.data.playing);
@@ -5261,7 +5305,7 @@ window.__mkMiniDock = (function () {
     state.t = performance.now();
     // Paused for 30 s (time to resume from it), the mini player leaves by itself.
     clearTimeout(idleTimer);
-    if (miniOn && !state.playing) idleTimer = setTimeout(function () { miniOn = false; renderMini(); }, IDLE_MS);
+    if ((miniOn || pip) && !state.playing) idleTimer = setTimeout(function () { miniOn = false; closePip(); renderMini(); }, IDLE_MS);
     renderMini();
   });
 
@@ -5287,11 +5331,10 @@ window.__mkMiniDock = (function () {
     h *= 60; if (h < 0) h += 360;
     return h >= 8 && h <= 50 && (l < .5 || sat < .55);
   }
-  var shownTint = '';
   function paintMini(mini, tint) {
     var key = JSON.stringify(tint || null);
-    if (key === shownTint) return;
-    shownTint = key;
+    if (mini.__tint === key) return;   // per element: the dock's mini and the mini window each keep their own
+    mini.__tint = key;
     var bad = !tint || violet(tint.bg) || violet(tint.accent) || brownish(tint.bg) || brownish(tint.accent);
     Object.keys(TINT).forEach(function (k) {
       if (!bad && tint[k] && !violet(tint[k])) mini.style.setProperty(TINT[k], tint[k]);
@@ -5309,7 +5352,91 @@ window.__mkMiniDock = (function () {
     if (c) btn.style.setProperty('--rgm-dock', c); else btn.style.removeProperty('--rgm-dock');
     // as Spotify's mark: the album's colour made light, the bars always near black (readable on any colour)
   }
+  /* The mini window: RG Music's mini player over everything (Document Picture-in-Picture, Chrome and Edge on a
+     computer; after RG Music's own toggleMini/paintMini). Drawn from the player's reports, its buttons sent back as
+     commands; the cover opens the full window again. A one-second tick only while it is open. */
+  var pip = null, PIP_IC = {
+    play: 'M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z',
+    pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
+    next: 'M6 6.9v10.2a.9.9 0 0 0 1.4.75l7.3-5.1a.9.9 0 0 0 0-1.5L7.4 6.15A.9.9 0 0 0 6 6.9ZM16 6h2v12h-2z',
+    prev: 'M18 6.9v10.2a.9.9 0 0 1-1.4.75l-7.3-5.1a.9.9 0 0 1 0-1.5l7.3-5.1A.9.9 0 0 1 18 6.9ZM6 6h2v12H6z',
+    like: 'M12 20.5 10.6 19.2C5.6 14.7 2.5 11.9 2.5 8.4 2.5 5.6 4.7 3.5 7.4 3.5c1.6 0 3.1.7 4.1 1.9 1-1.2 2.5-1.9 4.1-1.9 2.7 0 4.9 2.1 4.9 4.9 0 3.5-3.1 6.3-8.1 10.8Z',
+    mute: 'M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z',
+    muted: 'M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.45 2.45c.03-.2.05-.42.05-.65ZM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12ZM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a9 9 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3ZM12 4 9.91 6.09 12 8.18V4Z'
+  };
+  function pipSvg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>'; }
+  function openPip() {
+    if (pip) return Promise.resolve(true);
+    if (!('documentPictureInPicture' in window) || !(state && state.song)) return Promise.resolve(false);
+    return documentPictureInPicture.requestWindow({ width: 440, height: 136 }).then(function (w) {
+      pip = w;
+      var d = w.document;
+      d.title = 'RG Music';
+      [].forEach.call(document.querySelectorAll('link[href*="fonts/web/main.css"]'), function (l) {
+        var c = d.createElement('link'); c.rel = 'stylesheet'; c.href = l.href; d.head.append(c);
+      });
+      d.head.insertAdjacentHTML('beforeend', '<style>'
+        + '*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;gap:16px;padding:14px 16px 18px;'
+        + 'font-family:"Google Sans","Google Sans Text",system-ui,sans-serif;color:var(--rgm-ink,#eef2f8);background:var(--rgm-bg,#161a21);transition:background-color .5s,color .5s}'
+        + '.art{all:unset;cursor:pointer;height:100%;aspect-ratio:1;flex:none;border-radius:8px;overflow:hidden;background:rgb(255 255 255/.08)}'
+        + '.art img{width:100%;height:100%;object-fit:cover;display:block}'
+        + '.m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;height:100%}'
+        + '.t{font-size:18px;font-weight:700}.a{font-size:14.5px;color:var(--rgm-sub,#aab4c3)}.t,.a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+        + '.c{display:flex;align-items:center;gap:12px;margin-top:auto}'
+        + 'button{all:unset;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--rgm-ink,#eef2f8)}'
+        + 'button:hover{background:rgb(255 255 255/.1)}button:focus-visible{outline:2px solid #a8c7fa}button svg{width:24px;height:24px}'
+        + '[data-m=play]{width:44px;height:44px;background:var(--rgm-acc,#eef2f8);color:var(--rgm-on,#111418)}[data-m=play]:hover{background:var(--rgm-acc,#eef2f8)}'
+        + '[data-m=like][aria-pressed=true]{color:var(--rgm-acc,#eef2f8)}[data-m=like][aria-pressed=false] path{fill:none;stroke:currentColor;stroke-width:1.8}'
+        + 'i{position:fixed;left:0;bottom:0;height:4px;width:calc(var(--p,0)*100%);background:var(--rgm-acc,#eef2f8)}'
+        + '</style>');
+      d.body.innerHTML = '<button class="art" data-m="open" aria-label="Atvērt RG Music" title="Atvērt RG Music"><img alt=""></button>'
+        + '<div class="m"><div class="t"></div><div class="a"></div><div class="c">'
+        + '<button data-m="like" aria-label="Patīk" title="Patīk">' + pipSvg(PIP_IC.like) + '</button>'
+        + '<button data-m="prev" aria-label="Iepriekšējā" title="Iepriekšējā">' + pipSvg(PIP_IC.prev) + '</button>'
+        + '<button data-m="play" aria-label="Atskaņot" title="Atskaņot">' + pipSvg(PIP_IC.play) + '</button>'
+        + '<button data-m="next" aria-label="Nākamā" title="Nākamā">' + pipSvg(PIP_IC.next) + '</button>'
+        + '<button data-m="mute" aria-label="Izslēgt skaņu" title="Izslēgt skaņu">' + pipSvg(PIP_IC.mute) + '</button></div></div><i></i>';
+      d.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-m]');
+        if (!b) return;
+        var k = b.getAttribute('data-m');
+        if (k === 'open') { window.focus(); window.openRgMusic(); }
+        else send(k === 'play' ? 'play' : k);
+      });
+      var tick = w.setInterval(pipProgress, 1000);
+      w.addEventListener('pagehide', function () { w.clearInterval(tick); if (pip === w) pip = null; });
+      pip.__shown = null;
+      paintPip();
+      return true;
+    }, function () { return false; });
+  }
+  function closePip() { if (pip) { try { pip.close(); } catch (e) {} pip = null; } }
+  function pipProgress() {
+    if (!pip || !state) return;
+    var s = state, dur = +s.dur || 0, at = (+s.at || 0) + (s.playing && !s.loading && s.t ? (performance.now() - s.t) / 1000 * (+s.rate || 1) : 0);
+    pip.document.body.style.setProperty('--p', dur > 0 ? Math.min(1, at / dur).toFixed(4) : 0);
+  }
+  function paintPip() {
+    if (!pip || !state || !state.song) return;
+    var d = pip.document, s = state, song = s.song, q = function (x) { return d.querySelector(x); };
+    if (!q('.t')) return;
+    paintMini(d.body, s.tint);   // the album's colours (never violet or brown), as the dock's mini
+    if (pip.__shown !== song.id) {
+      pip.__shown = song.id;
+      var img = q('.art img');
+      img.onerror = function () { img.onerror = null; img.src = 'https://i.ytimg.com/vi/' + song.id + '/hqdefault.jpg'; };
+      img.src = song.art || ('https://i.ytimg.com/vi/' + song.id + '/hqdefault.jpg');
+      q('.t').textContent = song.title || ''; q('.a').textContent = song.artist || '';
+    }
+    var play = q('[data-m=play]'), on = !!s.playing;
+    if (play.dataset.on !== String(on)) { play.dataset.on = String(on); play.innerHTML = pipSvg(on ? PIP_IC.pause : PIP_IC.play); play.setAttribute('aria-label', on ? 'Pauze' : 'Atskaņot'); play.title = on ? 'Pauze' : 'Atskaņot'; }
+    q('[data-m=like]').setAttribute('aria-pressed', String(!!s.liked));
+    var mute = q('[data-m=mute]'), m = !!s.muted;
+    if (mute.dataset.on !== String(m)) { mute.dataset.on = String(m); mute.innerHTML = pipSvg(m ? PIP_IC.muted : PIP_IC.mute); mute.setAttribute('aria-label', m ? 'Ieslēgt skaņu' : 'Izslēgt skaņu'); mute.title = mute.getAttribute('aria-label'); }
+    pipProgress();
+  }
   function renderMini() {
+    paintPip();
     var mini = document.getElementById('rgMini');
     if (!mini) return;
     window.__mkMiniDock.layout(rgDockMini);
@@ -5354,7 +5481,7 @@ window.__mkMiniDock = (function () {
   new MutationObserver(function () { var c = radioClosed(); if (c !== radioWas) { radioWas = c; window.__mkMiniDock.layout(rgDockMini); } })
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // The radio started: RG Music pauses and its mini player leaves (one source at a time).
-  window.__mkRgMusicPause = function () { if (state && state.playing) send('pause'); miniOn = false; clearTimeout(idleTimer); renderMini(); };
+  window.__mkRgMusicPause = function () { if (state && state.playing) send('pause'); miniOn = false; closePip(); clearTimeout(idleTimer); renderMini(); };
   document.addEventListener('click', function (event) {
     var b = event.target.closest && event.target.closest('#rgMini [data-rgm]');
     if (!b) return;
