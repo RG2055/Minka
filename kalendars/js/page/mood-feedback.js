@@ -427,16 +427,19 @@
         return '<button type="button" class="rg-month-item rg-month-item--' + k + '" data-rg-month-tab="' + k + '"><b><i class="rg-month-ico" aria-hidden="true"></i><em>—</em></b><span></span><small></small></button>';
       }).join('') + '</div>';
   }
-  var monthRadio = { key: '', at: 0, days: [], busy: false };
+  var monthRadio = { key: '', at: 0, days: [], busy: false, localAt: null };
   function monthRadioFetch(range) {
     var base = String(window.MINKA_RADIO_API_BASE || window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
     // a station played on another computer shows here within 30 s, as the coffee (it waited up to 30 min before, the
     // user saw 7 here and 8 there)
     if (!base || monthRadio.busy || (monthRadio.key === range.from && Date.now() - monthRadio.at < 29000)) return;
     monthRadio.busy = true;
+    // this computer's switches as they stood when asking: the answer includes them (each is sent as it happens)
+    var localAtAsk = {}, own = radioLocalPlays();
+    Object.keys(own).forEach(function (dk) { localAtAsk[dk] = own[dk].n; });
     fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.ok) { monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); paintMonth(true); } })
+      .then(function (d) { if (d && d.ok) { monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); monthRadio.localAt = localAtAsk; paintMonth(true); } })
       .catch(function () { monthRadio.at = Date.now(); monthRadio.key = range.from; })
       .then(function () { monthRadio.busy = false; });
   }
@@ -510,23 +513,29 @@
       });
     });
     // Station → days it played this month; the line shows the favourite.
-    var stations = {}, seenDay = {}, radioDay = {}, radioPlays = 0, radioToday = 0;
-    // every switch to a station counts (the user): per day and station the larger of this device's count and the
-    // server's (all devices'), so a switch here shows at once and the others' within the next fetch
-    var addStation = function (day, name, plays) {
-      if (!inMonth(day) || !name) return;
+    var stations = {}, radioDay = {}, radioPlays = 0, radioToday = 0;
+    // Every switch to a station counts (the user). Per day and station: the server's count (all computers) plus this
+    // computer's switches since that count was fetched, so a switch here shows at once on every computer, also on one
+    // whose own count is far below the server's (taking the larger of the two hid those until the next fetch).
+    var local = radioLocalPlays(), fetched = monthRadio.key === range.from, plays = {}, names = {};
+    if (fetched) monthRadio.days.forEach(function (e) {
+      if (!e || !e.station) return;
+      var dk = e.day + '|' + M.norm(e.station);
+      plays[dk] = (plays[dk] || 0) + Math.max(1, Number(e.plays) || 1); names[dk] = e.station;
+    });
+    Object.keys(local).forEach(function (dk) {
+      var more = fetched ? local[dk].n - ((monthRadio.localAt || {})[dk] || 0) : local[dk].n;
+      if (more > 0) plays[dk] = (plays[dk] || 0) + more;
+      if (!names[dk]) names[dk] = local[dk].name;
+    });
+    Object.keys(plays).forEach(function (dk) {
+      var day = dk.slice(0, 10);
+      if (!inMonth(day)) return;
       radioDay[day] = true;                                  // (M3: on how many days of the month the radio played at all)
-      var k = M.norm(name), dk = day + '|' + k, n = Math.max(1, Number(plays) || 1);
-      if (seenDay[dk]) {
-        if (n > seenDay[dk]) { radioPlays += n - seenDay[dk]; if (day === today) radioToday += n - seenDay[dk]; seenDay[dk] = n; }
-        return;
-      }
-      seenDay[dk] = n;
-      radioPlays += n; if (day === today) radioToday += n;
-      (stations[k] || (stations[k] = { name: String(name).trim(), days: 0 })).days++;
-    };
-    (readJson('minkaShiftRadioV1', []) || []).forEach(function (e) { addStation(e && e.day, e && e.name, e && e.plays); });
-    if (monthRadio.key === range.from) monthRadio.days.forEach(function (e) { addStation(e.day, e.station, e.plays); });
+      radioPlays += plays[dk]; if (day === today) radioToday += plays[dk];
+      var k = dk.slice(11);
+      (stations[k] || (stations[k] = { name: String(names[dk]).trim(), days: 0 })).days++;
+    });
     var bolus = 0, ge = 0, geToday = 0, phToday = 0;
     try {
       M.bolus(readJson('minkaBolusHistoryV1', {})).forEach(function (e) {
@@ -538,6 +547,17 @@
     } catch (_e) {}
     var top = Object.keys(stations).map(function (k) { return stations[k]; }).sort(function (a, b) { return b.days - a.days; })[0] || null;
     return { range: range, today: today, cups: cups, drinkers: Object.keys(people).length, stations: Object.keys(stations).length, radioDays: Object.keys(radioDay).length, radioPlays: radioPlays, radioToday: radioToday, top: top, bolus: bolus, ge: ge, philips: bolus - ge, geToday: geToday, phToday: phToday };
+  }
+  // this computer's radio switches per "day|station": { n, name } (js/radio-daybook.js writes them)
+  function radioLocalPlays() {
+    var M = window.MinkaDaybookModel, out = {};
+    if (!M) return out;
+    (readJson('minkaShiftRadioV1', []) || []).forEach(function (e) {
+      if (!e || !e.day || !e.name) return;
+      var dk = e.day + '|' + M.norm(e.name);
+      out[dk] = { n: (out[dk] ? out[dk].n : 0) + Math.max(1, Number(e.plays) || 1), name: e.name };
+    });
+    return out;
   }
   var monthFillAt = 0, monthMemo = null;
   // The month's bars follow the other computers too, all three as the coffee: every 30 s while the page is seen, and
