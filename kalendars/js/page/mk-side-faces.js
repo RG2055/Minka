@@ -152,7 +152,7 @@
   /* A press on the creature: it says the person's name in its own voice (page/mk-say-name.js, loaded on the
      first press; the same law as the squeak: the more tired, the lower and slower). Until the voice is here,
      and for a card with no name to say, the squeak. */
-  var SAY_SRC = 'js/page/mk-say-name.js?v=20261124sn5', sayLoad = 0;
+  var SAY_SRC = 'js/page/mk-say-name.js?v=20261201sn6', sayLoad = 0;
   // voice: the speaker's own settings for this one word (a Dzīvnieks); the creature's own are put back right after
   // (say() reads them when it starts)
   function sayName(card, score, voice) {

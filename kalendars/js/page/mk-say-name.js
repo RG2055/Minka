@@ -111,6 +111,13 @@
     seq.forEach(function (item, i) {
       var p = PH[item[0]], hold = item[1], prev = i ? PH[seq[i - 1][0]] : null, next = seq[i + 1] && PH[seq[i + 1][0]];
       if (p.stop) {
+        if (!i && p.soft) {
+          // a name that starts with b, d, g: a short voiced murmur, then the vowel comes in softly. Starting from
+          // silence with a pop, as p, t, k do, clipped it (the user heard the D of "Darja" chopped)
+          colour([260, 900, 2300], t, 0); loud(.28, t, .012); t += .045 * wc * hold; loud(.12, t, .01); t += .01;
+          pop = false;
+          return;
+        }
         // the squeak is cut; the syllable after it starts at once, from higher up
         var shut = (i ? (p.soft ? .034 : .048) : .004) * wc * hold;
         loud(0, t, .018); t += shut; pop = !p.soft || !i;
