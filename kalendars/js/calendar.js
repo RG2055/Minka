@@ -963,13 +963,30 @@ function filterFullList(btn) {
     return window.MinkaApi.apiFetch('/api/dept-doctors').then(r => (r.ok ? r.json() : null))
       .then(j => { if (j && j.days) deptDays = j.days; else deptFetchedAt = 0; }).catch(() => { deptFetchedAt = 0; });
   }
-  // A department doctor is an ordinary card (timer, mood, window, look editor; no coffee). Without a
-  // look of their own they wear the "Galva un kakls" face (card-faces.js), which anyone can choose.
-  window.__mkDefaultSkin = function (name) {
+  // A department doctor is an ordinary card (timer, mood, window, look editor; no coffee). On the days
+  // shown as a department doctor (native head and neck) they wear the "Galva un kakls" face
+  // (card-faces.js; anyone can choose it): a look saved with another face (their days as a responsible
+  // radiologist keep it) does not replace it there, their own Galva un kakls look does.
+  window.__mkPersonSkin = function (name, own) {
     const key = String(name || '').trim().toUpperCase();
-    const isDept = key && Object.values(deptDays).some(list => list.some(e => String(e.name).toUpperCase() === key));
-    return isDept && window.MinkaCardFaceModel ? { face: window.MinkaCardFaceModel.preset('headneck') } : null;
+    const isDept = key && (deptDays[activeDateStr] || []).some(e => String(e.name).toUpperCase() === key);
+    if (!isDept || !window.MinkaCardFaceModel || (own && own.face && own.face.face === 'headneck')) return own;
+    return { face: window.MinkaCardFaceModel.preset('headneck') };
   };
+  // Their shifts go into the radiologists' days (marked dept), so the window's calendar, the hours,
+  // energy, search and stats count them like everyone's; the card keeps its own look.
+  function mergeDeptDoctors(storeObj) {
+    for (const [date, list] of Object.entries(deptDays)) {
+      const found = g_findDay(storeObj, date);
+      if (!found || !Array.isArray(found.day.workers)) continue;   // shortcut: a day missing from the radiologists' sheet shows none
+      for (const e of list) {
+        const name = String(e.name).toUpperCase();
+        if (found.day.workers.some(w => String(w.name || '').toUpperCase() === name)) continue;
+        const hours = (parseInt(e.end, 10) - parseInt(e.start, 10) + 24) % 24 || 8;
+        found.day.workers.push({ name, shift: String(hours), type: 'DIENA', startTime: e.start, endTime: e.end, dept: true });
+      }
+    }
+  }
   function markDeptCard(card) {
     card.classList.add('mk-dept-card');
     const coffee = card.querySelector('.mk-mid-coffee');
@@ -1691,6 +1708,7 @@ function filterFullList(btn) {
           patchSplitDutyContinuations(storeRad);
           patchNightStartTimes(store);
           patchNightStartTimes(storeRad);
+          mergeDeptDoctors(storeRad);
           window.__grafiksStore = store;
           window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
@@ -1780,6 +1798,7 @@ function filterFullList(btn) {
       patchSplitDutyContinuations(storeRad);
       patchNightStartTimes(store);
       patchNightStartTimes(storeRad);
+      mergeDeptDoctors(storeRad);
 
       window.__grafiksStore = store;
       window.__grafiksStoreRad = storeRad;
@@ -1867,6 +1886,7 @@ function filterFullList(btn) {
           patchSplitDutyContinuations(storeRad);
           patchNightStartTimes(store);
           patchNightStartTimes(storeRad);
+          mergeDeptDoctors(storeRad);
           window.__grafiksStore = store; window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
           const picker = document.getElementById('grafiks-monthPicker');
@@ -7914,10 +7934,7 @@ function filterFullList(btn) {
         const grid = document.createElement('div');
         grid.className = 'cards-subgrid';
         visibleRdWorkers
-          .forEach(w => { grid.appendChild(buildCard(w, true)); });
-        // shortcut: shown only beside radiologists (a day without any has no column), enough while every day has some
-        filterVisibleWorkers((deptDays[activeDateStr] || []).map(e => ({ name: String(e.name).toUpperCase(), shift: '8', type: 'DIENA', startTime: e.start, endTime: e.end, date: activeDateStr })), isToday, now)
-          .forEach(w => { grid.appendChild(markDeptCard(buildCard(w, true))); });
+          .forEach(w => { const c = buildCard(w, true); grid.appendChild(w.dept ? markDeptCard(c) : c); });
         sec.appendChild(grid);
         frag.appendChild(sec);
       } else {

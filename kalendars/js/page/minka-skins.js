@@ -712,8 +712,9 @@ function normName(n) {
   window.mkGetAllSkins = function() { return loadAll(); };
   window.mkGetWorkerSkin = function(name) {
     var all = loadAll();
-    // no look of their own: the app's default for that person (calendar.js: department doctors)
-    return all[normName(name)] || (window.__mkDefaultSkin && window.__mkDefaultSkin(name)) || null;
+    var own = all[normName(name)] || null;
+    // the app may set the look for some people (calendar.js: department doctors wear Galva un kakls)
+    return window.__mkPersonSkin ? window.__mkPersonSkin(name, own) : own;
   };
   window.mkGetRadioSkin = function(name) {
     var skin=window.mkGetWorkerSkin(name);if(!skin)return null;
