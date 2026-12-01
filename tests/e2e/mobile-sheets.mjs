@@ -61,7 +61,11 @@ await sheet('RG Music',()=>p.click('#rgMusicDockBtn'),()=>p.evaluate(()=>documen
 // a frame sheet never opens as a bare black screen: it has its loading line and, until its page is in, our way back
 const bare=await p.evaluate(()=>['rgMusicSheet','planotajsSheet'].filter(id=>{ const s=document.getElementById(id), w=s.querySelector('.mk-msheet-wait'); return !w||!w.querySelector('p')||!w.querySelector('button')||!s.querySelector('.mk-msheet-back'); }));
 if(bare.length) fails.push('no loading state in '+bare.join(', '));
-const src=await p.evaluate(()=>document.getElementById('rgMusicSheetFrame').getAttribute('src')||'');
+const src=await p.evaluate(()=>document.getElementById('rgMusicSheetFrame').dataset.url||'');
+// frames are loaded with location.replace(): a src change adds a history entry in Safari, and our history.back() on
+// close then walked the frame back to its empty page (the sheet reopened black on the iPhone)
+const viaSrc=await p.evaluate(()=>['rgMusicSheetFrame','planotajsSheetFrame'].filter(id=>document.getElementById(id).hasAttribute('src')));
+if(viaSrc.length) fails.push('frame loaded through its src attribute: '+viaSrc.join(', '));
 if(!/^https:\/\/music\.rgapp\.page\/#minka=/.test(src)) fails.push('RG Music: frame src '+src.slice(0,40));
 await sheet('Plānotājs',()=>p.click('#planotajsDockBtn'),()=>p.evaluate(()=>document.getElementById('planotajsSheet').classList.contains('is-open')),()=>p.tap('#planotajsSheet .mk-msheet-back'));
 // the system back closes the top sheet

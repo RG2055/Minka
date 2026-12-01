@@ -61,7 +61,10 @@ html.minka-rad .mobile-dock-grid{grid-template-columns:none!important;grid-auto-
   // frame with the current build. A stale cv in the tag loaded it twice.
   window.__mkStartCalendar = function() {
     var f = document.getElementById('calIframe');
-    if (f && getToken() && !f.getAttribute('src')) f.setAttribute('src', calendarSrc(f));
+    if (!f || !getToken() || f.getAttribute('src')) return;
+    var first = calendarSrc(f);
+    f.dataset.url = new URL(first, window.location.href).href;
+    f.setAttribute('src', first);
   };
 
   function notifyIframeAuth() {
@@ -72,7 +75,12 @@ html.minka-rad .mobile-dock-grid{grid-template-columns:none!important;grid-auto-
       if (!token) return;
       var next = calendarSrc(f);
       var nextAbsolute = new URL(next, window.location.href).href;
-      if (f.src !== nextAbsolute) f.setAttribute('src', next);
+      // After the page has loaded (first pairing): without a history entry. In Safari a src change adds one, and the
+      // history.back() that closes a sheet then walked the calendar back to an empty page.
+      if (f.dataset.url !== nextAbsolute) {
+        f.dataset.url = nextAbsolute;
+        try { f.contentWindow.location.replace(next); } catch (_e) { f.setAttribute('src', next); }
+      }
       if (f.contentWindow) f.contentWindow.postMessage({ type: 'minka_auth_ok', token: token }, window.location.origin);
     }
     var frame = document.getElementById('calIframe');
@@ -968,7 +976,7 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
    leaving the app. Calendar sheets report open/close (kalendars/js/
    mobile-sheets.js); the shell's own sheets call __mkSheetOpened/Closed. */
 (function(){
-  var stack = [], skipPop = 0;
+  var stack = [], skipPop = 0, skipTimer = 0;
   var SHELL = {
     bolus: function(){ if (window.toggleBolus) window.toggleBolus(false); },
     planner: function(){ if (window.closePlanotajsSheet) window.closePlanotajsSheet(); },
@@ -984,7 +992,11 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
     if (i < 0) return;
     stack.splice(i, 1);
     // Closed with its own button: take its history entry back off.
-    if (history.state && history.state.mkSheet === name) { skipPop++; history.back(); }
+    if (history.state && history.state.mkSheet === name) {
+      skipPop++; history.back();
+      // a step that only moved a page inside a frame fires no popstate here: forget it, or the next real back is swallowed
+      clearTimeout(skipTimer); skipTimer = setTimeout(function(){ skipPop = 0; }, 800);
+    }
   }
   window.__mkSheetOpened = opened;
   window.__mkSheetClosed = closed;
@@ -1043,6 +1055,18 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
 /* A frame sheet's loading state: "loading" until the frame's load event, "no answer" with a retry after 12 s.
    shortcut: a frame that loads the browser's own error page still counts as loaded (a page cannot see into
    another site's frame); upgrade to a ready message from the page itself if that turns out to matter. */
+/* Safari keeps a history entry for every change of a frame's src made after the page has loaded. Closing a sheet
+   takes our own entry back off with history.back(), and in Safari that step walked the FRAME back to its empty
+   first page instead: the next time the sheet opened black, because the src attribute still said "loaded"
+   (iPhone only; Chrome replaces the entry). location.replace() loads without an entry, and a frame found on its
+   empty page is loaded again. */
+window.__mkFrameGo = function(frame, url){
+  frame.dataset.url = url;
+  try { frame.contentWindow.location.replace(url); } catch (_e) { frame.setAttribute('src', url); }
+};
+window.__mkFrameBlank = function(frame){
+  try { return frame.contentWindow.location.href === 'about:blank'; } catch (_e) { return false; }   // another site's page: not readable, so not blank
+};
 window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
   var wait = sheet.querySelector('.mk-msheet-wait'), msg = wait.querySelector('p'), retry = wait.querySelector('button'), timer = 0;
   function begin(){
@@ -1052,11 +1076,10 @@ window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
     timer = setTimeout(function(){ if (sheet.classList.contains('is-loaded')) return; sheet.classList.add('is-failed'); msg.textContent = failedText; retry.hidden = false; }, 12000);
   }
   frame.addEventListener('load', function(){
-    var src = frame.getAttribute('src') || '';
-    if (!src || src === 'about:blank') { sheet.classList.remove('is-loaded'); return; }
+    if (window.__mkFrameBlank(frame)) { sheet.classList.remove('is-loaded'); return; }
     clearTimeout(timer); sheet.classList.remove('is-failed'); sheet.classList.add('is-loaded');
   });
-  retry.addEventListener('click', function(){ var src = frame.getAttribute('src'); begin(); frame.setAttribute('src', src); });
+  retry.addEventListener('click', function(){ begin(); window.__mkFrameGo(frame, frame.dataset.url); });
   return begin;
 };
 
@@ -1072,7 +1095,7 @@ window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
   window.openPlanotajsLauncher = function(){
     if (sheet.classList.contains('is-open')) { window.closePlanotajsSheet(); return; }
     clearTimeout(unload);
-    if (frame.src !== PLANNER) { beginWait(); frame.src = PLANNER; }
+    if (frame.dataset.url !== PLANNER || window.__mkFrameBlank(frame)) { beginWait(); window.__mkFrameGo(frame, PLANNER); }
     sheet.classList.remove('is-closing');
     sheet.classList.add('is-open');
     sheet.setAttribute('aria-hidden', 'false');
@@ -1092,7 +1115,7 @@ window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
     }
     if (window.__mkSheetClosed) window.__mkSheetClosed('planner');
     clearTimeout(unload);
-    unload = setTimeout(function(){ if (!sheet.classList.contains('is-open')) frame.src = 'about:blank'; }, IDLE);
+    unload = setTimeout(function(){ if (!sheet.classList.contains('is-open')) window.__mkFrameGo(frame, 'about:blank'); }, IDLE);
   };
 })();
 
@@ -1109,16 +1132,16 @@ window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
   function offerBack(){
     try { frame.contentWindow.postMessage({ type: 'rg-music-host', back: { label: 'Atpakaļ', logo: new URL('data/rg-cal-48.png?v=20260925ic1', document.baseURI).href } }, ORIGIN); } catch (_e) {}
   }
+  // each (re)load: our own top bar is back until RG Music says again that it draws the way back itself
+  frame.addEventListener('load', function(){ sheet.classList.remove('is-own-back'); offerBack(); });
   function load(){
-    if (frame.dataset.loaded === '1') return;
+    if (frame.dataset.loaded === '1' && !window.__mkFrameBlank(frame)) return;
     var token = '', profile = '';
     try { token = sessionStorage.getItem('minka_api_token_v1') || localStorage.getItem('minka_api_token_v1') || ''; } catch (_e) {}
     try { profile = (JSON.parse(sessionStorage.getItem('minka:media-session:v2') || 'null') || {}).sessionToken; if (!/^[a-f0-9]{64}$/.test(profile)) profile = ''; } catch (_e) { profile = ''; }
     frame.dataset.loaded = '1';
-    // each (re)load: our own top bar is back until RG Music says again that it draws the way back itself
-    frame.addEventListener('load', function(){ sheet.classList.remove('is-own-back'); offerBack(); });
     beginWait();
-    frame.src = RG_MUSIC_URL + '#' + (token ? 'minka=' + encodeURIComponent(token) : '') + (profile ? '&profile=' + profile : '');
+    window.__mkFrameGo(frame, RG_MUSIC_URL + '#' + (token ? 'minka=' + encodeURIComponent(token) : '') + (profile ? '&profile=' + profile : ''));
   }
   window.openRgMusic = function(){
     if (sheet.classList.contains('is-open')) { window.closeRgMusicSheet(); return; }
