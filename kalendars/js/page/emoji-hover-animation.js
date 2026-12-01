@@ -24,7 +24,11 @@
      uzejot nekas nespēlē. Agrāk JS glifu paslēpa, bet CSS tajā pašā režīmā paslēpa
      arī bildi — emoji palika tukšs, līdz pele aizgāja prom. */
   var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function stillOnly() { return !!(reduceMotion && reduceMotion.matches); }
+  /* Telefons (nav peles): pieskāriens izšauj mākslīgu mouseover, un emoji elementa pārbūve tajā brīdī iPhone Safari
+     skaitās "uzvedināšana" — pirmais pieskāriens kartīti neatvēra (standarta kartītēm ar teksta emoji; bilžu emoji
+     nekas netiek pārbūvēts, tās atvērās uzreiz). Bez peles uzvedināšanas nav, tāpēc nekas nespēlē. */
+  var noHover = window.matchMedia ? window.matchMedia('(hover: none)') : null;
+  function stillOnly() { return !!((reduceMotion && reduceMotion.matches) || (noHover && noHover.matches)); }
 
   /* Kartītes pārzīmējas reizi sekundē (pulkstenis), un tad animētais elements
      tiek izmests un uzlikts no jauna. Animācija sāktos no nulles katru sekundi,

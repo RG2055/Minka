@@ -20,6 +20,12 @@ async function sheet(name,open,isOpen,close){
   if(await dockHidden()) fails.push(name+': dock did not come back');
 }
 const f=fr();
+// A tap sends a synthetic mouseover first: nothing may rebuild a card's emoji then (iPhone Safari takes that for a
+// hover and the first tap does not open the card).
+const cardBox=await f.locator('#grafiks-list .card:not(.mk-has-skin):not(.rg-feedback-card)').first().boundingBox();
+if(cardBox){ await p.mouse.move(cardBox.x+cardBox.width/2,cardBox.y+cardBox.height-22,{steps:4}); await p.waitForTimeout(400);
+  if(await f.evaluate(()=>!!document.querySelector('#grafiks-list .mk-emoji-nudge-box, #grafiks-list .mk-emoji-film.is-playing'))) fails.push('card emoji rebuilt on a touch device hover');
+  await p.mouse.move(2,2); }
 await sheet('Statistika',()=>p.click('#statsDocBtn'),()=>f.evaluate(()=>document.getElementById('stats-modal').dataset.state==='open'),async()=>{
   const wide=await f.evaluate(()=>[...document.querySelectorAll('#stats-modal .mk-stats-head *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length);
   if(wide) fails.push('Statistika: '+wide+' header elements wider than the screen');
