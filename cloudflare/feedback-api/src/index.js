@@ -444,7 +444,7 @@ async function getRadioDays(request, env, url) {
   const span = (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000;
   if (span > 92) return json(request, { ok: false, error: "range too long" }, 400);
   const result = await env.DB.prepare(
-    "SELECT shift_day, station, first_at FROM radio_days WHERE shift_day BETWEEN ?1 AND ?2 ORDER BY shift_day, first_at"
+    "SELECT shift_day, station, first_at, plays FROM radio_days WHERE shift_day BETWEEN ?1 AND ?2 ORDER BY shift_day, first_at"
   ).bind(from, to).all();
   return json(request, {
     ok: true,
@@ -453,13 +453,14 @@ async function getRadioDays(request, env, url) {
     days: (result.results || []).map((row) => ({
       day: row.shift_day,
       station: row.station,
-      firstAt: Math.max(0, Number(row.first_at) || 0)
+      firstAt: Math.max(0, Number(row.first_at) || 0),
+      plays: Math.max(1, Number(row.plays) || 1)
     }))
   });
 }
 
-// POST /api/radio { date, station } — records that a station played on that
-// shift day. Repeats are ignored; the day may not be in the future.
+// POST /api/radio { date, station } — records that a station was switched on during that shift day: the first
+// time adds its row, each later switch counts one more play. The day may not be in the future.
 async function addRadioDay(request, env) {
   const body = await readLimitedJson(request);
   const date = cleanDay(body?.date);
@@ -470,7 +471,7 @@ async function addRadioDay(request, env) {
   if (date > today) return json(request, { ok: false, error: "date in the future" }, 400);
   const now = Date.now();
   await env.DB.prepare(
-    "INSERT INTO radio_days (shift_day, station, first_at) VALUES (?1, ?2, ?3) ON CONFLICT(shift_day, station) DO NOTHING"
+    "INSERT INTO radio_days (shift_day, station, first_at, plays) VALUES (?1, ?2, ?3, 1) ON CONFLICT(shift_day, station) DO UPDATE SET plays = plays + 1"
   ).bind(date, station, now).run();
   return json(request, { ok: true, date, station });
 }

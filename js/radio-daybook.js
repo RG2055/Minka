@@ -26,17 +26,15 @@
     if (w) w.postMessage({ type: 'minka-shift-radio', state: state }, location.origin);
   }
   var FEEDBACK_BASE = String(window.MINKA_FEEDBACK_API_BASE || 'https://feedback.rgapp.page').replace(/\/$/, '');
-  // Shared history: day + station only, so every device's statistics agree.
-  // Sent once per station and day per page load; the API ignores repeats.
-  var shared = {};
+  // Shared history: day + station and how many times it was switched on, so every device's statistics agree.
+  // Sent once per switch (the API counts each as one play).
   function share(day, name) {
-    var key = day + '|' + M.norm(name);
-    if (shared[key]) return;
-    shared[key] = true;
     fetch(FEEDBACK_BASE + '/api/radio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: day, station: name }), keepalive: true })
-      .then(function (r) { if (!r.ok) delete shared[key]; })
-      .catch(function () { delete shared[key]; });
+      .catch(function () {});
   }
+  // the station last switched on in this tab (kept over a reload, so the same station playing on is no new switch)
+  var lastPlayed = '';
+  try { lastPlayed = sessionStorage.getItem('minkaRadioLastPlayed') || ''; } catch (_e) {}
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(records)); } catch (_e) {}
     if (window.MINKA_LOCAL_DAYBOOK) {
@@ -54,11 +52,16 @@
     if (playing && name) {
       var day = M.dutyDay();
       lastDay = day;
-      share(day, name);
       var key = M.norm(name);
-      var exists = records.some(function (e) { return e.day === day && M.norm(e.name) === key; });
-      if (!exists) {
-        records.push({ day: day, name: name, firstAt: Date.now() });
+      // a switch: another station than the one before (its next track or a resume is none)
+      if (key !== lastPlayed) {
+        lastPlayed = key;
+        try { sessionStorage.setItem('minkaRadioLastPlayed', key); } catch (_e) {}
+        share(day, name);
+        var rec = null;
+        records.forEach(function (e) { if (e.day === day && M.norm(e.name) === key) rec = e; });
+        if (rec) rec.plays = (Number(rec.plays) || 1) + 1;
+        else records.push({ day: day, name: name, firstAt: Date.now(), plays: 1 });
         records = records.slice(-3000);
         persist();
       }

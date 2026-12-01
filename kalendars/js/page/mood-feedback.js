@@ -511,17 +511,22 @@
     });
     // Station → days it played this month; the line shows the favourite.
     var stations = {}, seenDay = {}, radioDay = {}, radioPlays = 0, radioToday = 0;
-    var addStation = function (day, name) {
+    // every switch to a station counts (the user): per day and station the larger of this device's count and the
+    // server's (all devices'), so a switch here shows at once and the others' within the next fetch
+    var addStation = function (day, name, plays) {
       if (!inMonth(day) || !name) return;
       radioDay[day] = true;                                  // (M3: on how many days of the month the radio played at all)
-      var k = M.norm(name), dk = day + '|' + k;
-      if (seenDay[dk]) return;
-      seenDay[dk] = true;
-      radioPlays++; if (day === today) radioToday++;   // stations heard: each counted once a day, as the coffee's cups
+      var k = M.norm(name), dk = day + '|' + k, n = Math.max(1, Number(plays) || 1);
+      if (seenDay[dk]) {
+        if (n > seenDay[dk]) { radioPlays += n - seenDay[dk]; if (day === today) radioToday += n - seenDay[dk]; seenDay[dk] = n; }
+        return;
+      }
+      seenDay[dk] = n;
+      radioPlays += n; if (day === today) radioToday += n;
       (stations[k] || (stations[k] = { name: String(name).trim(), days: 0 })).days++;
     };
-    (readJson('minkaShiftRadioV1', []) || []).forEach(function (e) { addStation(e && e.day, e && e.name); });
-    if (monthRadio.key === range.from) monthRadio.days.forEach(function (e) { addStation(e.day, e.station); });
+    (readJson('minkaShiftRadioV1', []) || []).forEach(function (e) { addStation(e && e.day, e && e.name, e && e.plays); });
+    if (monthRadio.key === range.from) monthRadio.days.forEach(function (e) { addStation(e.day, e.station, e.plays); });
     var bolus = 0, ge = 0, geToday = 0, phToday = 0;
     try {
       M.bolus(readJson('minkaBolusHistoryV1', {})).forEach(function (e) {
@@ -571,7 +576,7 @@
     // beside the glass was one thing too many there); read from the shift's own counter
     var monthHome = row.closest('.rg-feedback-card') || row, shiftCups = M3 ? parseInt((monthHome.querySelector('[data-rg-coffee-num]') || {}).textContent, 10) || 0 : 0;
     set('coffee', n.cups, 'kafijas šomēnes', shiftCups ? '+' + shiftCups : '', 'Šomēnes izdzertas ' + n.cups + ' kafijas' + (shiftCups ? ', šajā maiņā ' + shiftCups : '') + '. Atvērt statistiku');
-    // M3: the stations heard this month (each once a day), and today's under it as "+2", as the coffee (the user)
+    // M3: the radio switched on this month (every switch), and today's under it as "+2", as the coffee (the user)
     set('radio', M3 ? n.radioPlays : n.top ? n.top.name : '', n.top ? 'biežākā stacija' : 'radio šomēnes', M3 && n.radioToday ? '+' + n.radioToday : '', n.top ? 'Šomēnes biežāk skanēja ' + n.top.name + ' (' + n.top.days + ' dienas), kopā ' + n.stations + ' stacijas. Atvērt statistiku' : 'Radio šomēnes nav skanējis');
     // Bolus: GE against Philips as one split bar under the number.
     var share = n.bolus ? (n.ge / n.bolus).toFixed(3) : '0.5';
@@ -595,7 +600,7 @@
       // one back. And each bar says what it is under the pointer
       var tip = function (k, text) { var b = monthCard.querySelector('[data-rg-month-tab="' + k + '"]'); if (b && b.dataset.m3Tip !== text) b.dataset.m3Tip = text; return b; };
       tip('coffee', 'Kafijas šomēnes: ' + n.cups + (shiftCups ? ', šajā maiņā +' + shiftCups : ''));
-      tip('radio', 'Radio šomēnes: ' + n.radioPlays + (n.radioPlays % 10 === 1 && n.radioPlays % 100 !== 11 ? ' stacija' : ' stacijas') + (n.radioToday ? ', šodien +' + n.radioToday : '') + (n.top ? '\nBiežāk ' + n.top.name : ''));
+      tip('radio', 'Radio šomēnes ieslēgts ' + n.radioPlays + (n.radioPlays % 10 === 1 && n.radioPlays % 100 !== 11 ? ' reizi' : ' reizes') + (n.radioToday ? ', šodien +' + n.radioToday : '') + (n.top ? '\nBiežāk ' + n.top.name : ''));
       var bb = tip('bolus', 'Bolus šomēnes: GE ' + n.ge + ', PH ' + n.philips + (n.phToday || n.geToday ? '\nŠodien +' + (n.phToday + n.geToday) + ' (GE ' + n.geToday + ', PH ' + n.phToday + ')' : ''));
       if (bb) bb.style.setProperty('--m3-ge', String(n.bolus ? Math.max(.44, Math.min(.56, n.ge / n.bolus))   /* each part tall enough for its label and number */ : .5));
     }
