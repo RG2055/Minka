@@ -87,10 +87,15 @@
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-chips button { flex: 1 1 0; justify-content: center; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-search { flex: 1 1 100%; min-width: 0; margin-left: 0; }
 
-/* Aizvēršana visos telefona logos viena: 56 px aplis ar krustiņu, kā darbinieka
-   logā. Pille ar uzrakstu aizņēma 40 % platuma un nogrieza virsrakstus. */
+/* Aizvēršana visos telefona logos viena: 48 px aplis ar krustiņu vidū (Bolusam
+   tas pats css/bolus-m3.css). Pille ar uzrakstu aizņēma 40 % platuma un nogrieza
+   virsrakstus. Platums = augstums un bez sānu atkāpēm, citādi krustiņš nav vidū. */
 :root.mk-mobile-shell #stats-modal .mk-stats-close,
-:root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close { width: 56px !important; padding: 0 !important; justify-content: center; }
+:root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close,
+:root.mk-mobile-shell #worker-modal#worker-modal .modal-close { width: 48px !important; height: 48px !important; min-width: 0 !important; padding: 0 !important; gap: 0 !important; justify-content: center; border-radius: 50% !important; }
+:root.mk-mobile-shell #stats-modal .mk-stats-close svg,
+:root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close svg { width: 26px !important; height: 26px !important; }
+:root.mk-mobile-shell #worker-modal#worker-modal .modal-close .material-icons-round { font-size: 28px !important; }
 :root.mk-mobile-shell #stats-modal .mk-stats-close > span,
 :root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close > span { display: none; }
 
@@ -111,3 +116,25 @@ html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .
 :root.mk-mobile-shell #stats-modal .mk-stats-head h2 { font-size: 22px; line-height: 28px; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-top { gap: 6px; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-search { height: 44px; }
+
+/* Nakts vēsture: datora tabula dala kastes augstumu ar rindu skaitu
+   (--ns-rowh = (100cqh - 112px) / --ns-rows) un kolonnas rēķina pēc sava loga.
+   Telefonā kastei bija fiksēti 390 px: pie 7 cilvēkiem rindas bija zemākas par
+   saturu, vārda kolonnai palika 57 px, un teksti gāja pāri stabiņiem un cits
+   pār citu. Te kaste ir tik augsta, lai katrai rindai būtu 60 px, vārdam ir
+   sava kolonna, un vārds stāv virs "Parasti N. daļa". */
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box:has(.ns-stat-row) { flex: none !important; height: calc(112px + var(--ns-rows, 4) * 60px) !important; }
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel :is(.ns-stats-head, .ns-stats-bed-title, .ns-stat-row) { grid-template-columns: 38px minmax(0, 1fr) 104px 76px !important; column-gap: 8px !important; }
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { min-width: 0 !important; flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; gap: 1px !important; }
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel :is(.ns-stat-name, .ns-stat-fav) { max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-fav { font-size: 12px !important; }
+/* stabiņš nepārklāj savu skaitli: 100 % ir visa šūna, arī skaitļa rinda, tāpēc stabiņi saspiesti no apakšas (attiecības paliek) */
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-fill { transform-origin: 50% 100%; scale: 1 .62; }
+/* Nakts aizvēršana peld virs ritināmā satura: necaurspīdīga un apaļa kā citos logos, lai teksts zem tās nespīd cauri */
+:root.mk-mobile-shell.mk-mobile-v2 #nsOverlay #nsCloseBtn { border-radius: 50% !important; border: 0 !important; background: #26364a !important; color: #e8f0fa !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .35) !important; }
+
+/* Darbinieka logs, Izskats: cilņu josla bija platāka par logu (100vw - 40px,
+   bet logs ir šaurāks), tāpēc "Efekti" un "Būvē savu kartīti" bija nogriezti
+   labajā malā. Josla loga platumā, uzraksti ietilpst. */
+:root.mk-mobile-shell #worker-modal#worker-modal .org-tabs-band > .org-tabs { width: calc(100% + 40px) !important; max-width: none !important; margin-inline: -20px !important; padding: 5px !important; gap: 0 !important; }
+:root.mk-mobile-shell #worker-modal#worker-modal .org-tabs-band > .org-tabs button { font-size: 11px !important; padding: 0 !important; }

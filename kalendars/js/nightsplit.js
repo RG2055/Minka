@@ -820,7 +820,9 @@
       nights=Number.isFinite(nights) ? Math.max(0, Math.min(100000, Math.round(nights))) : 0;
       var saved=Date.now()-_nsStatsAt>=NS_STATS_TTL;
       var age=saved?', saglabāta '+new Date(_nsStatsAt).toLocaleString('lv-LV'):'';
-      if(box.style) box.style.setProperty('--ns-rows', String((rows.match(/class="ns-stat-row"/g)||[]).length||4));   // the rows share the column's height (CSS)
+      // the rows share the column's height (CSS reads --ns-rows on .ns-stats-box; set on the body it was never seen and the count stayed 4)
+      var rowsHost=(typeof box.closest==='function' && box.closest('.ns-stats-box')) || box;
+      if(rowsHost.style) rowsHost.style.setProperty('--ns-rows', String((rows.match(/class="ns-stat-row"/g)||[]).length||4));
       box.innerHTML=rows+'<div class="ns-stats-foot">Vēsture: '+nights+' naktis'+escHtml(age)+'</div>';
     }
     // Paint valid local history synchronously, including an older snapshot.
