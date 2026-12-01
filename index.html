@@ -5030,6 +5030,10 @@ window.__mkMiniDock = (function () {
   function layout(caller) {
     var bar = document.getElementById('bottomBtnBar');
     var b = bar && bar.offsetWidth ? bar.getBoundingClientRect() : null;
+    // Where the dock stands at rest: while it slides back from under a full-height RG Music its box is still below
+    // the screen (offsetTop of the fixed shelf leaves its translate out).
+    var shelf = document.getElementById('dockShelf'), dy = b && shelf ? shelf.getBoundingClientRect().top - shelf.offsetTop : 0;
+    if (dy) b = { left: b.left, right: b.right, width: b.width, height: b.height, top: b.top - dy, bottom: b.bottom - dy };
     var free = b ? { right: window.innerWidth - b.right - GAP - EDGE, left: b.left - GAP - EDGE } : null;
     var taken = {}, shown = [];
     list.forEach(function (m) {
@@ -5284,8 +5288,8 @@ window.__mkMiniDock = (function () {
     if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
     if (lastRgMusicFocus && typeof lastRgMusicFocus.focus === 'function') lastRgMusicFocus.focus({ preventScroll: true });
     lastRgMusicFocus = null;
-    // Closed while it plays: the mini player beside the dock takes over at once.
-    miniOn = !!(state && state.playing);
+    // Closed while it plays (or loads the next song): the mini player beside the dock takes over at once.
+    miniOn = !!(state && (state.playing || state.loading));
     renderMini();
   };
 
