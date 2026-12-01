@@ -37,7 +37,15 @@
   // these, and the frame after it measures again (nothing moves unless a size really changed).
   var geo = null;
   // its height settles after the switch (the note, the counts): placed again, measured afresh
-  var moodSeen = null, moodRO = window.ResizeObserver ? new ResizeObserver(function () { geo = null; schedule(); }) : null;
+  var moodSeen = null, moodH0 = 0, moodRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
+    // A day's content made the mood card taller or shorter: it is centred by -50 %, so it jumped by half the change
+    // for a frame or two until place() ran. Its top edge is kept here, before this frame is painted.
+    var e = entries[entries.length - 1], box = e.borderBoxSize && e.borderBoxSize[0], h = box ? box.blockSize : e.contentRect.height;
+    var cy = parseFloat(list.style.getPropertyValue('--cor-mcy'));
+    if (moodH0 && h && cy) list.style.setProperty('--cor-mcy', (cy + (h - moodH0) / 2).toFixed(2) + 'px');
+    moodH0 = h;
+    geo = null; schedule();
+  }) : null;
   function measure() {
     // the strip of the list really seen: under the header, above the dock
     // (the host already ends this frame above its dock, --calendar-bottom: a further 100 px "for the dock" left an
@@ -92,8 +100,9 @@
     if (now.getHours() < 8) now.setDate(now.getDate() - 1);
     var live = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
     var kind = day && day[3] + '-' + day[2] + '-' + day[1] > live ? 'note' : 'plain';
-    if (g.moods[kind] == null) g.moods[kind] = mood ? mood.offsetHeight : 0;
-    if (moodRO && mood && mood !== moodSeen) { if (moodSeen) moodRO.unobserve(moodSeen); moodRO.observe(mood); moodSeen = mood; }
+    // the height its ResizeObserver last reported (offsetHeight here forced the page's layout mid-switch)
+    if (g.moods[kind] == null) g.moods[kind] = mood ? (mood === moodSeen && moodH0 ? Math.round(moodH0) : mood.offsetHeight) : 0;
+    if (moodRO && mood && mood !== moodSeen) { if (moodSeen) moodRO.unobserve(moodSeen); moodRO.observe(mood); moodSeen = mood; moodH0 = 0; }
     // a chosen layout may draw the mood card larger or smaller (one scale), or not at all: the walls
     // then come closer to the middle (card-layout.js)
     var ms = l && l.mood === false ? 0 : (l && l.moodScale || 1);

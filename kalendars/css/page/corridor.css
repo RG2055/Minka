@@ -32,7 +32,8 @@ html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-
   translate: none !important; rotate: none !important; scale: none !important;
   transform-origin: 50% 50%;
   transform: translate3d(var(--cx, 0px), var(--cyo, 0px), var(--cz, 0px)) rotateY(var(--cry, 0deg)) rotateX(var(--crx, 0deg)) rotateZ(var(--crz, 0deg)) scale(var(--csk, 1)) !important;
-  transition: transform 520ms cubic-bezier(.34, 1.4, .5, 1) !important;
+  /* short and without overshoot: the 520 ms bounce made the hover lift feel heavy */
+  transition: transform 220ms cubic-bezier(.2, .8, .2, 1) !important;
 }
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.mk-mid-card:not(.rg-feedback-card):is(.mk-cor-hot, :focus-within) {
   z-index: 60 !important;

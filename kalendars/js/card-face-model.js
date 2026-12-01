@@ -42,8 +42,9 @@
     // clear — the cup leads the bottom row, the emoji sits in the top row between name and hours.
     lines:   [[62,50,90,1],[34,14,78,1],[16,12,100,0],[82,17,60,1],[16,85,70,1],[38,85,66,1],[68,85,68,1],[65,15,60,1],[50,20,100,0]],
     // Biļete: the ticket's main part on the left, the tear-off stub (right of the
-    // perforation at 72 %) holds the month's hours and the shift time; a barcode under them.
-    ticket:  [[37,54,84,1],[37,23,72,1],[16,12,100,0],[83,16,48,1],[13,86,66,1],[40,86,62,1],[83,38,52,1],[62,86,52,1],[62,86,56,0]],
+    // perforation at 72 %) holds the month's hours and the shift time; a barcode under them. The bottom
+    // row keeps room for the coffee's open − / + pill (~32 % wide) beside the fatigue chip.
+    ticket:  [[37,56,84,1],[37,21,100,1],[16,12,100,0],[83,16,48,1],[20,86,52,1],[49,86,56,1],[83,38,52,1],[66,86,52,1],[62,86,56,0]],
     // Žurnāla vāks: the name as the masthead across the top, the subject in front of it (the
     // picture's cut-out); the number and the chips keep to a column on the right.
     cover:   [[83,58,50,1],[50,20,170,1],[16,12,100,0],[83,89,48,1],[87,37,54,1],[61,89,50,1],[83,76,54,1],[41,89,50,1],[62,86,56,0]],

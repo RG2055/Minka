@@ -24,6 +24,8 @@
 .card.mk-watch-face[data-watch-face="ticket"] > .mk-wf-art {z-index: 2 !important; color: var(--wf-tint);}
 .card.mk-watch-face[data-watch-face="ticket"] > .mk-wf-art {border-radius: inherit; overflow: hidden;}
 .card.mk-watch-face[data-watch-face="ticket"] [data-wf-part="name"] .name-main {letter-spacing: .02em !important;}
+/* the surname read faintly on the ticket's photos: full ink, a tight dark edge, no wide tracking */
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="ticket"] [data-wf-part="name"]:not([data-wf-font]) .name-sub {opacity: 1 !important; letter-spacing: .04em !important; text-shadow: 0 0 1px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7) !important;}
 .card.mk-watch-face[data-watch-face="ticket"] .tk-admit {position: absolute; left: 10%; top: 7%; font: 800 3.6cqw/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; opacity: .75;}
 .card.mk-watch-face[data-watch-face="ticket"] .tk-stub {position: absolute; right: 2.6%; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; white-space: pre; font: 800 3.8cqw/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; opacity: .9;}
 .wf-face-thumb :is(.tk-admit,.tk-stub) {display: none;}
@@ -32,9 +34,9 @@
 /* ---------- Žurnāls: the picture is the cover, the name its masthead ---------- */
 .card.mk-watch-face[data-watch-face="cover"] [data-wf-part="name"] {z-index: 2 !important; width: 92% !important;}
 /* the masthead is drawn at 170 %: the surname's size follows its length so even a long one
-   (with its wide letter spacing) stays inside the card */
+   (with its wide letter spacing) ends before the coffee chip under the masthead's right end */
 .card.mk-watch-face[data-watch-face="cover"] [data-wf-part="name"] .name-sub {letter-spacing: .24em !important; text-transform: uppercase !important; opacity: .9 !important;
-  font-size: min(5.2cqw, calc(48cqw / var(--wf-surname-chars, 12))) !important; white-space: nowrap !important;}
+  font-size: min(5.2cqw, calc(36cqw / var(--wf-surname-chars, 12))) !important; white-space: nowrap !important;}
 .card.mk-watch-face[data-watch-face="cover"]::after {border-color: #fff9 !important;}
 
 /* ---------- Pulkstenis: a dark watch dial with hands ---------- */
@@ -237,9 +239,13 @@ html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-wat
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] > svg.m3g .ind {fill: none; stroke: var(--m3-light); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round;}
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value {position: relative;}
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-label {display: none !important;}
-:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value {color: var(--m3-light) !important; -webkit-text-fill-color: currentColor !important; font-size: 6.2cqw !important; line-height: 1 !important; white-space: nowrap !important; display: grid !important; justify-items: center !important; gap: .4cqw !important;}
-.card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .m3g-tr {font-style: normal; font-size: .62em; line-height: 1; opacity: .9;}
-:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value.m3g-long {font-size: 5cqw !important;}
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value {color: var(--m3-light) !important; -webkit-text-fill-color: currentColor !important; display: block !important; width: min-content !important; white-space: normal !important; text-align: center !important; font-size: 3.85cqw !important; line-height: 1.15 !important;}
+/* "79% ↘" wraps at its space: the number on the first line at full size, the arrow under it
+   (the text is plain, rewritten by the fatigue refresh; side by side it overflowed the ring
+   and the ring's clip cut the first digit on Windows' wider hinted font) */
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value::first-line {font-size: 6.2cqw; line-height: 1;}
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value.m3g-long {font-size: 3.1cqw !important;}
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="fatigue"] .mk-mid-meta-value.m3g-long::first-line {font-size: 5cqw;}
 
 /* emoji (or initials) in a light cookie */
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="emoji"]:not([hidden]) {

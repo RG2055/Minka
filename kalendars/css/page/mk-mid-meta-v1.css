@@ -35,8 +35,9 @@
   min-width: 0;
   padding: 0 2px;
 }
+/* Windows' own hinted Segoe UI first (as the header does): Inter unhinted at 5-8 px smears at 100 %; a Mac has no Segoe and keeps Inter */
 #grafiks-list .card.mk-mid-card .mk-mid-meta-label {
-  font: 800 clamp(5.5px, 4cqw, 8.5px)/1 Inter, system-ui, sans-serif;
+  font: 800 clamp(5.5px, 4cqw, 8.5px)/1 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: rgba(239, 247, 250, .70);
@@ -46,11 +47,14 @@
 }
 #grafiks-list .card.mk-mid-card .mk-mid-meta-value {
   margin-top: 2px;
-  font: 800 clamp(8px, 6.4cqw, 13px)/1.1 Inter, system-ui, sans-serif;
+  font: 800 clamp(8px, 6.4cqw, 13px)/1.1 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;
   color: var(--mk-mid-fat-color, #30d158);
   -webkit-text-fill-color: var(--mk-mid-fat-color, #30d158);
   white-space: nowrap;
 }
+#grafiks-list .card.mk-mid-card .mk-mid-meta-arrow { font-style: inherit; }
+/* plain cards: the cell is ~36 px, "79% →" at the 9.5 px floor needs ~50; the arrow drawn smaller fits it */
+#grafiks-list .card.mk-mid-card:not(.mk-watch-face) .mk-mid-meta-arrow { font-size: .6em; }
 #grafiks-list .card.mk-mid-card .mk-mid-meta-time,
 #grafiks-list .card.mk-mid-card .mk-mid-meta-emoji {
   display: flex;
@@ -78,7 +82,7 @@
 }
 /* Kam emoji nav — tur stāv iniciāļi, lai aile nekad nav tukša. */
 #grafiks-list .card.mk-mid-card .mk-mid-meta-emoji.is-initials {
-  font: 900 clamp(8px, 6cqw, 13px)/1 Inter, system-ui, sans-serif;
+  font: 900 clamp(8px, 6cqw, 13px)/1 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;
   letter-spacing: .04em;
   color: rgba(240, 246, 255, .90);
   -webkit-text-fill-color: rgba(240, 246, 255, .90);

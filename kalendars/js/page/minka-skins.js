@@ -103,31 +103,31 @@
     'gnome-fold': 'Siltais zīds', 'gnome-tubes': 'Nakts caurules',
     'gnome-curvaturingster': 'Telpiskā arhitektūra', 'gnome-curvy': 'Baltais reljefs',
     'gnome-dithered-sun': 'Pasteļu saule',
-    'gnome-adwaita-d': 'Zilais dziļums', 'gnome-adwaita-l': 'Zilais dziļums — gaišs',
-    'gnome-amber-d': 'Dzintara plūsma', 'gnome-amber-l': 'Dzintara plūsma — gaiša',
-    'gnome-balls-d': 'Krāsu lodītes — tumšas', 'gnome-balls-l': 'Krāsu lodītes',
-    'gnome-blendpills-d': 'Krāsu lentes', 'gnome-blendpills-l': 'Krāsu lentes — gaišas',
-    'gnome-blobs-d': 'Plūstošās salas — tumšas', 'gnome-blobs-l': 'Plūstošās salas — gaišas',
-    'gnome-curvaturingster-d': 'Telpiskā arhitektūra', 'gnome-curvaturingster-l': 'Telpiskā arhitektūra — gaiša',
-    'gnome-curvy-d': 'Reljefa līnijas', 'gnome-curvy-l': 'Reljefa līnijas — gaišas',
-    'gnome-dithered-sun-d': 'Pasteļu saule — tumša', 'gnome-dithered-sun-l': 'Pasteļu saule',
-    'gnome-drool-d': 'Krāsu pilieni', 'gnome-drool-l': 'Krāsu pilieni — zili',
-    'gnome-fold-d': 'Zīda locījumi — tumši', 'gnome-fold-l': 'Zīda locījumi',
-    'gnome-glass-chip-d': 'Šķidrais stikls', 'gnome-glass-chip-l': 'Šķidrais stikls — gaišs',
-    'gnome-glass-stripes-d': 'Stikla svītras — tumšas', 'gnome-glass-stripes-l': 'Stikla svītras',
-    'gnome-lcd-rainbow-d': 'Pikseļu zīmes', 'gnome-lcd-rainbow-l': 'Pikseļu zīmes — gaišas',
-    'gnome-map-d': 'Metro līnijas', 'gnome-map-l': 'Metro līnijas — gaišas',
-    'gnome-morphogenesis-d': 'Smalka tekstūra', 'gnome-morphogenesis-l': 'Smalka tekstūra — gaiša',
-    'gnome-pills-d': 'Rozā kapsulas', 'gnome-pills-l': 'Rozā kapsulas — gaišas',
-    'gnome-pixel-pusher-d': 'Lavas plūsma', 'gnome-pixel-pusher-l': 'Lavas plūsma — gaiša',
-    'gnome-pixels-d': 'Pikseļu ikonas', 'gnome-pixels-l': 'Pikseļu ikonas — gaišas',
-    'gnome-progress-d': 'Krāsu ceļi', 'gnome-progress-l': 'Krāsu ceļi — gaiši',
-    'gnome-sheet-d': 'Zilais zīds', 'gnome-sheet-l': 'Zilais zīds — gaišs',
-    'gnome-symbolic-d': 'Smalkie punkti', 'gnome-symbolic-l': 'Smalkie punkti — gaiši',
-    'gnome-tarka-d': 'Maigās formas', 'gnome-tarka-l': 'Maigās formas — gaišas',
-    'gnome-tarkov-pills-d': 'Krāsu stienīši — tumši', 'gnome-tarkov-pills-l': 'Krāsu stienīši — gaiši',
-    'gnome-tubes-d': 'Nakts caurules', 'gnome-tubes-l': 'Nakts caurules — gaišas',
-    'gnome-vnc-d': 'Vienkrāsains — tumšs', 'gnome-vnc-l': 'Vienkrāsains — gaišs',
+    'gnome-adwaita-d': 'Zilais dziļums', 'gnome-adwaita-l': 'Zilais dziļums, gaišs',
+    'gnome-amber-d': 'Dzintara plūsma', 'gnome-amber-l': 'Dzintara plūsma, gaiša',
+    'gnome-balls-d': 'Krāsu lodītes, tumšas', 'gnome-balls-l': 'Krāsu lodītes',
+    'gnome-blendpills-d': 'Krāsu lentes', 'gnome-blendpills-l': 'Krāsu lentes, gaišas',
+    'gnome-blobs-d': 'Plūstošās salas, tumšas', 'gnome-blobs-l': 'Plūstošās salas, gaišas',
+    'gnome-curvaturingster-d': 'Telpiskā arhitektūra', 'gnome-curvaturingster-l': 'Telpiskā arhitektūra, gaiša',
+    'gnome-curvy-d': 'Reljefa līnijas', 'gnome-curvy-l': 'Reljefa līnijas, gaišas',
+    'gnome-dithered-sun-d': 'Pasteļu saule, tumša', 'gnome-dithered-sun-l': 'Pasteļu saule',
+    'gnome-drool-d': 'Krāsu pilieni', 'gnome-drool-l': 'Krāsu pilieni, zili',
+    'gnome-fold-d': 'Zīda locījumi, tumši', 'gnome-fold-l': 'Zīda locījumi',
+    'gnome-glass-chip-d': 'Šķidrais stikls', 'gnome-glass-chip-l': 'Šķidrais stikls, gaišs',
+    'gnome-glass-stripes-d': 'Stikla svītras, tumšas', 'gnome-glass-stripes-l': 'Stikla svītras',
+    'gnome-lcd-rainbow-d': 'Pikseļu zīmes', 'gnome-lcd-rainbow-l': 'Pikseļu zīmes, gaišas',
+    'gnome-map-d': 'Metro līnijas', 'gnome-map-l': 'Metro līnijas, gaišas',
+    'gnome-morphogenesis-d': 'Smalka tekstūra', 'gnome-morphogenesis-l': 'Smalka tekstūra, gaiša',
+    'gnome-pills-d': 'Rozā kapsulas', 'gnome-pills-l': 'Rozā kapsulas, gaišas',
+    'gnome-pixel-pusher-d': 'Lavas plūsma', 'gnome-pixel-pusher-l': 'Lavas plūsma, gaiša',
+    'gnome-pixels-d': 'Pikseļu ikonas', 'gnome-pixels-l': 'Pikseļu ikonas, gaišas',
+    'gnome-progress-d': 'Krāsu ceļi', 'gnome-progress-l': 'Krāsu ceļi, gaiši',
+    'gnome-sheet-d': 'Zilais zīds', 'gnome-sheet-l': 'Zilais zīds, gaišs',
+    'gnome-symbolic-d': 'Smalkie punkti', 'gnome-symbolic-l': 'Smalkie punkti, gaiši',
+    'gnome-tarka-d': 'Maigās formas', 'gnome-tarka-l': 'Maigās formas, gaišas',
+    'gnome-tarkov-pills-d': 'Krāsu stienīši, tumši', 'gnome-tarkov-pills-l': 'Krāsu stienīši, gaiši',
+    'gnome-tubes-d': 'Nakts caurules', 'gnome-tubes-l': 'Nakts caurules, gaišas',
+    'gnome-vnc-d': 'Vienkrāsains, tumšs', 'gnome-vnc-l': 'Vienkrāsains, gaišs',
     'vapor-secret': 'Secret_ logs', 'vapor-floral': 'Floral grīda',
     'focus-ribbons': 'Zilās lentes', 'focus-ribbons-teal': 'Tirkīza lentes', 'focus-chrome': 'Hroma formas', 'focus-holo': 'Holo svītras',
     'dither-tors': 'Dither tors', 'dither-lode': 'Dither lode', 'dither-kapas': 'Dither kāpas',
@@ -192,37 +192,31 @@
   var GRADS = [
     { id: 'roza',    label: 'Rozā sapnis',  css: 'linear-gradient(150deg,#ff9a9e 0%,#fad0c4 100%)' },
     { id: 'sakura',  label: 'Sakura',       css: 'linear-gradient(150deg,#fbc2eb 0%,#fed6e3 100%)' },
-    { id: 'konfe',   label: 'Konfektes',    css: 'linear-gradient(150deg,#ffafcc 0%,#cdb4db 100%)' },
+    { id: 'konfe',   label: 'Konfektes',    off: 1, css: 'linear-gradient(150deg,#ffafcc 0%,#cdb4db 100%)' },
     { id: 'flami',   label: 'Flamingo',     css: 'linear-gradient(150deg,#f78ca0 0%,#fe9a8b 100%)' },
     { id: 'persiks', label: 'Persiks',      css: 'linear-gradient(150deg,#ffecd2 0%,#fcb69f 100%)' },
-    { id: 'lavanda', label: 'Lavanda',      css: 'linear-gradient(150deg,#a18cd1 0%,#fbc2eb 100%)' },
+    { id: 'lavanda', label: 'Lavanda',      off: 1, css: 'linear-gradient(150deg,#a18cd1 0%,#fbc2eb 100%)' },
     { id: 'debess',  label: 'Debesis',      css: 'linear-gradient(150deg,#89f7fe 0%,#66a6ff 100%)' },
     { id: 'menta',   label: 'Piparmētra',   css: 'linear-gradient(150deg,#d4fc79 0%,#96e6a1 100%)' },
-    { id: 'naktsr',  label: 'Nakts roze',   css: 'linear-gradient(150deg,#5f0a87 0%,#f80759 100%)' },
+    { id: 'naktsr',  label: 'Nakts roze',   off: 1, css: 'linear-gradient(150deg,#5f0a87 0%,#f80759 100%)' },
     { id: 'zelts',   label: 'Zelta stunda', css: 'linear-gradient(150deg,#f6d365 0%,#fda085 100%)' }
   ];
+  // off: violet, no longer offered (house rule: no violet); kept so a look saved with it still draws
   var GRAD_MAP = {};
   GRADS.forEach(function(g){ GRAD_MAP[g.id] = g.css; });
   var HUES = [
-    { rgb: '100,210,255', hex: '#64d2ff' }, { rgb: '183,123,255', hex: '#b77bff' },
+    { rgb: '100,210,255', hex: '#64d2ff' }, { rgb: '120,170,255', hex: '#78aaff' },
     { rgb: '255,175,204', hex: '#ffafcc' }, { rgb: '51,209,122',  hex: '#33d17a' },
     { rgb: '45,212,191',  hex: '#2dd4bf' }, { rgb: '255,179,64',  hex: '#ffb340' },
     { rgb: '255,107,95',  hex: '#ff6b5f' }, { rgb: '237,147,177', hex: '#ed93b1' }
   ];
   var PRESETS = [
-    { label: 'Barbie',      bg: { t: 'img', id: 'bb1' },      num: '255,255,255', na: '0.95', txt: '255,230,244', fx: 'hearts', sw: 'url(data/skins/skin-bb1.webp)' },
-    { label: 'Sakura',      bg: { t: 'grad', id: 'sakura' },  num: '214,51,132',  na: '0.90', txt: '124,45,86',   fx: 'spark', sw: GRAD_MAP.sakura },
-    { label: 'Flamingo',    bg: { t: 'grad', id: 'flami' },   num: '255,255,255', na: '0.95', txt: '255,240,245', sw: GRAD_MAP.flami },
-    { label: 'Lavanda',     bg: { t: 'grad', id: 'lavanda' }, num: '255,255,255', na: '0.95', txt: '243,232,255', fx: 'spark', sw: GRAD_MAP.lavanda },
-    { label: 'Nakts roze',  bg: { t: 'grad', id: 'naktsr' },  num: '255,214,232', na: '0.95', txt: '255,228,240', fx: 'spark', sw: GRAD_MAP.naktsr },
+    { label: 'Rozā sapnis', bg: { t: 'img', id: 'bb1' },      num: '255,255,255', na: '0.95', txt: '255,230,244', fx: 'hearts', sw: 'url(data/skins/skin-bb1.webp)' },
     { label: 'Zemenes',     bg: { t: 'img', id: '1080' },     num: '255,228,235', na: '0.95', txt: '255,228,235', sw: 'url(data/skins/skin-1080.webp)' },
-    { label: 'Ledus',       bg: { t: 'hue', rgb: '100,210,255' }, num: '220,245,255', na: '0.95', sw: '#64d2ff' },
-    { label: 'Aurora',      bg: { t: 'hue', rgb: '183,123,255' }, num: '221,214,254', na: '0.95', sw: '#b77bff' },
     { label: 'Kalnu ezers', bg: { t: 'img', id: '1018' },     num: '125,211,252', na: '0.95', sw: 'url(data/skins/skin-1018.webp)' },
     { label: 'Zvaigznes',   bg: { t: 'img', id: '1043' },     num: '255,214,10',  na: '0.90', fx: 'spark', sw: 'url(data/skins/skin-1043.webp)' },
     { label: 'Mežs',        bg: { t: 'img', id: '28' },       num: '134,239,172', na: '0.95', sw: 'url(data/skins/skin-28.webp)' },
-    { label: 'Krasts',      bg: { t: 'img', id: '110' },      num: '255,200,120', na: '0.95', sw: 'url(data/skins/skin-110.webp)' },
-    { label: 'Zelta stunda',bg: { t: 'grad', id: 'zelts' },   num: '146,64,14',   na: '0.90', txt: '120,53,15',   sw: GRAD_MAP.zelts }
+    { label: 'Krasts',      bg: { t: 'img', id: '110' },      num: '255,200,120', na: '0.95', sw: 'url(data/skins/skin-110.webp)' }
   ];
 
   PRESETS = MATERIALS.map(function(m){
@@ -234,7 +228,7 @@
     return {label:m.label,group:m.group||'landscape',isNew:!!m.isNew,bg:{t:'img',id:m.id},num:hexToRgb('#'+m.tint),na:'1',txt:'246,247,249',face:face,depth:m.depth,foreground:m.foreground||(m.kind==='depth'?m.path:null),sw:'url('+m.path+')'+(m.background?','+m.background:'')};
   }).concat(PRESETS.map(function(p,i){
     // Legacy bundles now also have a complete, editable arrangement.
-    p.face=window.MinkaCardFaceModel.preset(['classic','photo','modular','photo','classic','photo','modular','classic','photo','orbit','photo','classic','modular'][i]);
+    p.face=window.MinkaCardFaceModel.preset(['classic','photo','photo','orbit','photo','classic'][i]);
     p.face.tint=rgbToHex(p.num).slice(1);
     p.face.parts.hours=[p.face.face==='photo'?62:50,p.face.face==='modular'?35:42, p.face.face==='photo'?80:p.face.face==='modular'?70:86,1];
     if(p.face.face==='classic'||p.face.face==='photo'){
@@ -245,10 +239,10 @@
     delete p.fx;
     p.group='collection';
     return p;
-  }).filter(function(p){return p.bg.t==='img';}));
+  }));
   [
     ['Koraļļu plūsma','ffb7c9',3,'30,13,28'],['Lagūnas plūsma','80eadf',3,'5,23,31'],
-    ['Violetā pērle','c4afff',4,'20,15,33'],['Sudraba pērle','d0e8f4',4,'13,20,29'],
+    ['Sudraba pērle','d0e8f4',4,'13,20,29'],
     ['Zilais neons','70cbff',5,'4,12,24'],['Laima neons','c6f17e',5,'12,20,12']
   ].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic');
@@ -275,7 +269,7 @@
     var face=window.MinkaCardFaceModel.preset('dither');
     face.tint=p[2];face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
     // Light paper art gets the paper look: light chips, dark text (dark chips on it hid the values).
-    PRESETS.push({label:'Dither · '+p[0],group:'dither',isNew:true,bg:{t:'img',id:'dither-'+p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:p[3]?'20,20,20':'241,240,234',fx:p[3],face:face,depth:false,sw:'url(data/skins/skin-dither-'+p[1]+'.webp)'});
+    PRESETS.push({label:'Dither, '+p[0],group:'dither',isNew:true,bg:{t:'img',id:'dither-'+p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:p[3]?'20,20,20':'241,240,234',fx:p[3],face:face,depth:false,sw:'url(data/skins/skin-dither-'+p[1]+'.webp)'});
   });
   // Dither art: pre-dithered prints (scripts/build-dither-art.py) on the Classic face;
   // the Dither face would dither them a second time. The number takes the ink: [label, id, ink, paper].
@@ -288,16 +282,16 @@
     PRESETS.push({label:p[0],group:'dithart',isNew:true,bg:{t:'img',id:'art-'+p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:dark?'244,242,236':'20,20,22',face:face,depth:false,sw:'url(data/skins/skin-art-'+p[1]+'.webp)'});
   });
   // The newer layouts, each on a picture that suits it: [label, face, picture, number, text, depth].
-  [['Biļete','ticket','','196,65,15','28,24,22'],['Biļete · Lapsēns','ticket','mili-lapsens','255,214,170','250,246,240'],
-   ['Žurnāla vāks','cover','photo-fox','244,242,236','250,248,244',1],['Vāks · Magnolija','cover','photo-magnolia','246,214,222','252,246,248',1,{hours:[84,48,44,1],coffee:[87,64,54,1]}],
+  [['Biļete','ticket','','196,65,15','28,24,22'],['Biļete, Lapsēns','ticket','mili-lapsens','255,214,170','250,246,240'],
+   ['Žurnāla vāks','cover','photo-fox','244,242,236','250,248,244',1],['Vāks, Magnolija','cover','photo-magnolia','246,214,222','252,246,248',1,{hours:[84,48,44,1],coffee:[87,64,54,1]}],
    ['Pulkstenis','analog','', '255,159,10','244,244,246'],
-   ['Akmens · Travertīns','stone','akmens-travertins','70,58,46','64,52,40'],['Akmens · Slāneklis','stone','akmens-slaneklis','228,224,216','232,228,220'],
-   ['Akmens · Smilšakmens','stone','akmens-smilsakmens','255,240,224','255,244,232'],
-   ['M3 · Piparmētra','material','','143,217,182','236,248,240'],['M3 · Persiks','material','','242,166,90','250,240,230'],
-   ['M3 · Debess','material','','143,184,255','236,242,255'],['M3 · Citrons','material','','214,224,110','246,248,228'],
-   ['M3 · Rozā','material','','244,160,180','252,238,242'],['M3 · Okeāns','material','grain-okeans','127,200,230','236,248,252'],
-   ['M3 · Lapsa','material','photo-fox','255,190,140','252,244,236'],
-   ['Emoji pulkstenis','emojiclock','','111,211,207','236,250,248'],['Emoji pulkstenis · Persiks','emojiclock','','244,170,120','252,242,234']].forEach(function(p){
+   ['Akmens, Travertīns','stone','akmens-travertins','70,58,46','64,52,40'],['Akmens, Slāneklis','stone','akmens-slaneklis','228,224,216','232,228,220'],
+   ['Akmens, Smilšakmens','stone','akmens-smilsakmens','255,240,224','255,244,232'],
+   ['M3, Piparmētra','material','','143,217,182','236,248,240'],['M3, Persiks','material','','242,166,90','250,240,230'],
+   ['M3, Debess','material','','143,184,255','236,242,255'],['M3, Citrons','material','','214,224,110','246,248,228'],
+   ['M3, Rozā','material','','244,160,180','252,238,242'],['M3, Okeāns','material','grain-okeans','127,200,230','236,248,252'],
+   ['M3, Lapsa','material','photo-fox','255,190,140','252,244,236'],
+   ['Emoji pulkstenis','emojiclock','','111,211,207','236,250,248'],['Emoji pulkstenis, Persiks','emojiclock','','244,170,120','252,242,234']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset(p[1]);
     // A picture whose subject reaches the number's spot moves the number aside.
     if(p[6])Object.keys(p[6]).forEach(function(k){face.parts[k]=p[6][k].slice();});
@@ -321,16 +315,19 @@
    ['Pikseļi','grain-mints','p','20,22,26'],['Elegants','akmens-slaneklis','e','244,242,236']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic');
     // the name is the star: big across the top, the number smaller under it
-    face.parts.name=[50,25,150,1];face.parts.hours=[50,64,66,1];face.parts.month[3]=0;
+    face.parts.name=[50,25,150,1];face.parts.hours=[60,64,66,1];face.parts.month[3]=0;
+    // the coffee to the left of the number, beside it (its − / + pill is ~32 % of the card wide: centred
+    // under the name it ran over the number)
+    face.parts.coffee=[20,52,54,1];
     face.finish=2;   // a solid number in the preset's own colour (glass went pale on light pictures)
     face.tint=p[3].split(',').map(function(v){return ('0'+(+v).toString(16)).slice(-2);}).join('');
     face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
     var light=p[3].split(',').reduce(function(a,v){return a+(+v);},0)<200;
     if(light)window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=4;});
-    PRESETS.push({label:'Vārds · '+p[0],group:'names',isNew:true,keepLayout:true,keepParts:true,nf:p[2],bg:{t:'img',id:p[1]},num:p[3],na:'1',txt:light?'28,24,20':'246,247,249',face:face,depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
+    PRESETS.push({label:'Vārds, '+p[0],group:'names',isNew:true,keepLayout:true,keepParts:true,nf:p[2],bg:{t:'img',id:p[1]},num:p[3],na:'1',txt:light?'28,24,20':'246,247,249',face:face,depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
   });
   // Plakāts: collector-card look — the picture in a window, a big name below it.
-  [['Plakāts · Seja','aesthetic-face','f67a18'],['Plakāts · Kaķis','cat-06','f67a18'],['Plakāts · Ķivere','aesthetic-helmet','64d2ff'],['Plakāts · Kalni','1036','f5b73f']].forEach(function(p){
+  [['Plakāts, Seja','aesthetic-face','f67a18'],['Plakāts, Kaķis','cat-06','f67a18'],['Plakāts, Ķivere','aesthetic-helmet','64d2ff'],['Plakāts, Kalni','1036','f5b73f']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic');
     face.tint='f4f2ec';
     // Every element has its own spot (the person's own shown/hidden choice is kept):
@@ -341,7 +338,7 @@
     PRESETS.push({label:p[0],group:'poster',isNew:true,bg:{t:'img',id:p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:'244,242,236',fx:'poster',face:face,depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
   });
   // Fokuss / Puse: only on pictures where the lens or the split really looks good.
-  [['Fokuss · Seja','aesthetic-face','focus','50,40'],['Fokuss · Kaķis','open-cat','focus',''],['Puse · Kaķis','cat-06','split','52,50'],['Puse · Saulriets','aesthetic-sunset','split','']].forEach(function(p){
+  [['Fokuss, Seja','aesthetic-face','focus','50,40'],['Fokuss, Kaķis','open-cat','focus',''],['Puse, Kaķis','cat-06','split','52,50'],['Puse, Saulriets','aesthetic-sunset','split','']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic');
     face.tint='f4f2ec';face.parts.hours=[50,45,112,1];
     face.parts.name=[50,73,80,1];face.parts.coffee=[22,15,85,1];face.parts.emoji=[81,15,90,1];
@@ -352,12 +349,12 @@
   /* Efekti: whole looks built around one picture effect, each on a picture that
      suits it (colour tiles on colourful photos, line and dot screens on a clear
      subject). The numeral takes a finish that stands off the pattern under it. */
-  [['Kluči · Margrietiņa','user-daisy','bricks','ffffff',2,'1.55'],['Mozaīka · Zemenes','1080','mosaic','ffffff',2,'1.55'],
-   ['LED · Kiborgs','aesthetic-cyborg','led','c4ff5a',5,'1.55'],['Termināls','aesthetic-face','ascii','7be6a0',5,'1.55'],
-   ['Līnijas · Putns','aesthetic-bird','lines','3a4bff',2,'1.55'],['Kluči · Kosmejas','user-pink-cosmos','bricks','ffffff',2,'1.45'],
-   ['CMYK · Kaķis','cat-06','cmyk','141414',2,'1.55'],['Siltums · Ķivere','aesthetic-helmet','heatmap','ffffff',2,'1.55'],
-   ['Riso · Saulriets','aesthetic-sunset','riso','2554a0',2,'1.55'],['Rastrs · Seja','aesthetic-face','halftone','eceae4',0,'1.55'],
-   ['Kontūra · Putns','aesthetic-bird','outline','141414',2,'1.55']].forEach(function(p){
+  [['Kluči, Margrietiņa','user-daisy','bricks','ffffff',2,'1.55'],['Mozaīka, Zemenes','1080','mosaic','ffffff',2,'1.55'],
+   ['LED, Kiborgs','aesthetic-cyborg','led','c4ff5a',5,'1.55'],['Termināls','aesthetic-face','ascii','7be6a0',5,'1.55'],
+   ['Līnijas, Putns','aesthetic-bird','lines','3a4bff',2,'1.55'],['Kluči, Kosmejas','user-pink-cosmos','bricks','ffffff',2,'1.45'],
+   ['CMYK, Kaķis','cat-06','cmyk','141414',2,'1.55'],['Siltums, Ķivere','aesthetic-helmet','heatmap','ffffff',2,'1.55'],
+   ['Riso, Saulriets','aesthetic-sunset','riso','2554a0',2,'1.55'],['Rastrs, Seja','aesthetic-face','halftone','eceae4',0,'1.55'],
+   ['Kontūra, Putns','aesthetic-bird','outline','141414',2,'1.55']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic'), light=/^(cmyk|riso|outline)$/.test(p[2]);
     face.tint=p[3];face.finish=p[4];face.parts.hours=[50,45,112,1];
     face.parts.name=[50,73,80,1];face.parts.coffee=[22,15,85,1];face.parts.emoji=[81,15,90,1];
@@ -1244,7 +1241,7 @@ function normName(n) {
     return unpackAppearance(v).skin;
   }
   function warnLocalOnly() {
-    if (typeof _mkToast === 'function') _mkToast('Mākonis vēl nav gatavs — izskats pagaidām tikai šajā ierīcē', 'error');
+    if (typeof _mkToast === 'function') _mkToast('Mākonis vēl nav gatavs, izskats pagaidām tikai šajā ierīcē', 'error');
   }
   /* Local preview server (scripts/local-daybook-server.mjs sets MINKA_LOCAL_DAYBOOK):
      trying looks out must never change a colleague's card for everyone. Edits stay
@@ -1286,7 +1283,7 @@ function normName(n) {
       .then(function(r) {
         // PIN-protected card (card-lock.js): the next pull brings the saved look back.
         if (r.status === 423) { if (window.MinkaCardLock) window.MinkaCardLock.refused(name); scheduleCloudPull(800, 0); return; }
-        if (!r.ok) throw 0; if (!silent && revision===cloudRevision && typeof _mkToast === 'function') _mkToast('Izskats saglabāts — redzēs visi', 'ok'); })
+        if (!r.ok) throw 0; if (!silent && revision===cloudRevision && typeof _mkToast === 'function') _mkToast('Izskats saglabāts, redzēs visi', 'ok'); })
       .catch(warnLocalOnly)
       .finally(function(){ cloudWrites--; if (cloudChain[chainKey] === run) delete cloudChain[chainKey]; });
     cloudChain[chainKey] = run;
@@ -1682,7 +1679,7 @@ function normName(n) {
     var html = '<div class="mk-skin-shell"><aside class="mk-skin-aside"><div class="mk-skin-preview-slot">'
       + '<div id="grafiks-list" class="grid-view mk-skin-preview-list" aria-hidden="true"></div></div>'
       + '<div class="mk-skin-quick">'
-      + '<button type="button" class="mk-remix" title="Jauns, saskaņots izskats — katru reizi citāds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2.8 4.3 2.4l2.4 3.6c1.1 1.6 2.3 2.4 4.3 2.4H21M3 17h3.5c2 0 3.2-.8 4.3-2.4M13.2 11l.4-.6C14.7 8.8 15.9 8 17.9 8H21M18 5l3 3-3 3M18 13l3 3-3 3"/></svg><span>Remix</span></button>'
+      + '<button type="button" class="mk-remix" title="Jauns, saskaņots izskats, katru reizi citāds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2.8 4.3 2.4l2.4 3.6c1.1 1.6 2.3 2.4 4.3 2.4H21M3 17h3.5c2 0 3.2-.8 4.3-2.4M13.2 11l.4-.6C14.7 8.8 15.9 8 17.9 8H21M18 5l3 3-3 3M18 13l3 3-3 3"/></svg><span>Remix</span></button>'
       + '<button type="button" class="mk-skin-undo" aria-label="Atsaukt pēdējo izmaiņu" title="Atsaukt"' + (undoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
       + '<button type="button" class="mk-contrast-btn" aria-expanded="' + contrastOpen + '" aria-label="Kontrasts: vai viss labi salasāms" title="Kontrasts"><b>Aa</b><i class="mk-contrast-dot" aria-hidden="true"></i></button>'
       + '</div>'
@@ -1743,7 +1740,7 @@ function normName(n) {
       + '<input type="range" class="mk-fx-size" min="50" max="300" step="10" value="' + Math.round((draft.fxs != null ? +draft.fxs : 1) * 100) + '"' + (draft.fx ? '' : ' disabled') + '>'
       + '<b class="mk-fx-size-val">' + Math.round((draft.fxs != null ? +draft.fxs : 1) * 100) + '%</b>'
       + '</div></div><div class="mk-fx-row">';
-    [['','Nav'],['spark','✨ Zvaigznītes'],['mirdz','🌟 Mirdzums'],['hearts','💗 Sirsniņas'],['ziedi','🌸 Ziedlapiņas'],['taur','🦋 Tauriņi'],['burb','🫧 Burbuļi']].forEach(function(fx) {
+    [['','Nav'],['spark','Zvaigznītes'],['mirdz','Mirdzums'],['hearts','Sirsniņas'],['ziedi','Ziedlapiņas'],['taur','Tauriņi'],['burb','Burbuļi']].forEach(function(fx) {
       var act = (draft.fx || '') === fx[0];
       html += '<button type="button" class="mk-skin-fx' + (act ? ' is-on' : '') + '" data-fx="' + fx[0] + '" aria-pressed="' + act + '">' + fx[1] + '</button>';
     });
@@ -1779,6 +1776,7 @@ function normName(n) {
     html += '<div class="mk-bg-panel mk-bg-colors' + (activeBgMode === 'color' ? ' is-active' : '') + '" data-bg-panel="color"><div class="mk-skin-grads">';
     GRADS.forEach(function(g) {
       var act = draft.t === 'grad' && draft.id === g.id;
+      if (g.off && !act) return;
       html += '<button type="button" class="mk-skin-grad-sw' + (act ? ' is-active' : '') + '" data-grad="' + g.id + '" title="' + g.label + '" aria-label="' + g.label + '" aria-pressed="' + act + '" style="background:' + g.css + '"></button>';
     });
     HUES.forEach(function(h) {
@@ -2361,10 +2359,12 @@ function normName(n) {
       });
     });
 
+    // A ready look keeps the person's coffee as "always − / +" only when they chose it themselves: the open pill
+    // (~32 % of the card) ran over the number in layouts made for the compact cup (− / + open on hover).
     function bundleSkin(p) {
       var skin=JSON.parse(JSON.stringify(p.bg));
       skin.face=JSON.parse(JSON.stringify(p.face));
-      if(draft.face){skin.face.coffeeMode=draft.face.coffeeMode;skin.face.coffeeContrast=draft.face.coffeeContrast;skin.face.colors=draft.face.colors;skin.face.fullTintMode=draft.face.fullTintMode;skin.face.fullTintHue=draft.face.fullTintHue;skin.face.fullTintIntensity=draft.face.fullTintIntensity;skin.face.fullTintAuto=draft.face.fullTintAuto;skin.face.fullTintScheme=draft.face.fullTintScheme;}
+      if(draft.face){skin.face.coffeeMode=draft.face.coffeeExplicit?draft.face.coffeeMode:0;skin.face.coffeeExplicit=draft.face.coffeeExplicit?1:0;skin.face.coffeeContrast=draft.face.coffeeContrast;skin.face.colors=draft.face.colors;skin.face.fullTintMode=draft.face.fullTintMode;skin.face.fullTintHue=draft.face.fullTintHue;skin.face.fullTintIntensity=draft.face.fullTintIntensity;skin.face.fullTintAuto=draft.face.fullTintAuto;skin.face.fullTintScheme=draft.face.fullTintScheme;}
       // The new layouts come exactly as drawn: no whole-card tint (a "Tumšs" left from the
       // old look greyed the picture) and no per-element colours from before.
       if(p.keepLayout&&draft.face){skin.face.fullTintMode=0;skin.face.colors={};}

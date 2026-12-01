@@ -153,6 +153,14 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
   padding:4px 6px !important;border:1px solid #ffffff17 !important;border-radius:12px !important;background:#0d152785 !important;
 }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-meta-label {font-size:3.8cqw !important;line-height:1 !important;color:var(--wf-tint) !important;opacity:.65;}
+/* the chip label ENERĢIJA is 3.8cqw: under ~7 px on a card narrower than 200 px (the corridor), a smear on
+   Windows; there the value stands alone, a big card (the window, the editor) keeps it */
+@container (max-width: 200px) {
+  html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-meta-label {display:none !important;}
+}
+/* "MĒNESĪ" under the month's hours: never (the user: "156h" already says it). The first-declared layer, so its
+   !important wins over every face's own (mk-fx, mk-nf) */
+@layer mk-ua { .card.mk-mid-card .mk-mid-month-label {display:none !important;} }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-meta-value {font-size:8cqw !important;line-height:1 !important;color:var(--wf-tint) !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="remaining"],
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="clock"] {
@@ -747,6 +755,10 @@ html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch
 @container (max-width: 110px) {
   .mk-wf-dial:not(.sk-f):not(.sk-g):not(.sk-h) .l {display:none;}
   .mk-wf-dial:not(.sk-f):not(.sk-g):not(.sk-h) .v:not(.s) {font-size:19px;transform:translateY(-3px);transform-box:fill-box;}
+  /* a card-sized dial: the hands ran over the time left and neither read; the rim's arc
+     still shows the shift's progress, the time sits alone in the middle */
+  .mk-wf-dial:not(.sk-f):not(.sk-g):not(.sk-h) :is(.hand,.pin,.knob:not(.now)) {display:none;}
+  .mk-wf-dial:not(.sk-f):not(.sk-g):not(.sk-h) .v:not(.s):not(.xl) {font-size:25px;transform:translateY(-12px);}
 }
 /* Digital: the timer text stays (screen readers), the readout is drawn beside it. */
 .mk-watch-face [data-wf-part="remaining"].wf-m3d > :not(.mk-m3d):not(.wf-resize) {display:none !important;}
@@ -812,3 +824,12 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 .wf-number-sample {position:relative;}
 .wf-number-sample .wf-bit-sample {visibility:hidden;}
 .wf-number-sample .mk-bitnum {fill:var(--wf-tint,#d5e6ef);}
+
+/* Initials in the emoji's place (no emoji chosen): a monogram, not a grey avatar disc (the user: it read as
+   filler). Its plate stays when the person chose one; M3 keeps its cookie (layer mk-fx). */
+html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="emoji"].is-initials:not([data-wf-plate]) {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+}
+html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="emoji"].is-initials:not([data-wf-plate]) .mk-mid-meta-emoji-fly {
+  font-weight: 800 !important; letter-spacing: .02em !important; text-shadow: 0 0 1px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7) !important;
+}

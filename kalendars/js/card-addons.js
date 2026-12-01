@@ -554,6 +554,15 @@
       surface.style.setProperty('clip-path', 'inset(0 round ' + v.borderRadius + ')', 'important');
       surface.dataset.surfaceSignature = job[3];
     });
+    if (geometryRO) {
+      b.geometry.forEach(function(image) {
+        var card = image.parentElement;
+        if (!card) return;
+        (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
+        geometryRO.observe(card);
+      });
+      return;
+    }
     var sizes = b.geometry.map(function(image) {
       var card = image.parentElement;
       return card ? [card.clientWidth, card.clientHeight] : null;
@@ -562,6 +571,19 @@
       if (sizes[i]) writeAddonGeometry(image, sizes[i][0], sizes[i][1]);
     });
   }
+  /* The cards' sizes for a batch's new add-ons come from a ResizeObserver: it reports right after the frame's own
+     layout and before paint, where reading clientWidth costs nothing. Read in flushBatch it forced the fresh roster's
+     whole style and layout in the middle of a day switch (its largest such read). The offsets are translate/scale
+     only (no layout), written in the same frame, so nothing moves. */
+  var geometryRO = typeof ResizeObserver === 'function' ? new ResizeObserver(function(entries) {
+    var cards = entries.map(function(entry) { geometryRO.unobserve(entry.target); return entry.target; });
+    var sizes = cards.map(function(card) { return [card.clientWidth, card.clientHeight]; });   // read all, then write
+    cards.forEach(function(card, i) {
+      var images = card.__addonGeometry || [];
+      card.__addonGeometry = null;
+      images.forEach(function(image) { if (image.parentElement === card) writeAddonGeometry(image, sizes[i][0], sizes[i][1]); });
+    });
+  }) : null;
   // Card size for a new add-on: now, or with the batch's single layout.
   function placeGeometry(image, card) {
     if (batch) batch.geometry.push(image);
@@ -1050,7 +1072,15 @@
         applyToCard(card, all[normName(card.getAttribute('data-worker'))] || null);
       });
     } finally { flushBatch(); }
-    syncSectionClearance(true);
+    // measured right after this frame's own layout, before paint (read now it forced the fresh roster's layout)
+    afterLayout(function() { syncSectionClearance(true); });
+  }
+  // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
+  // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.
+  function afterLayout(fn) {
+    if (typeof ResizeObserver !== 'function') { fn(); return; }
+    var ro = new ResizeObserver(function() { ro.disconnect(); fn(); });
+    ro.observe(document.documentElement);
   }
 
   function nodeTouchesCards(node) {

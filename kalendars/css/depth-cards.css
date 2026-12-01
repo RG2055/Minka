@@ -51,9 +51,8 @@
     transition: opacity 155ms ease-out !important;
   }
 
-  /* Hover story: the small worker emoji flies from its real metadata slot to
-     the central value. The existing Fluent Emoji system animates its child;
-     this layer only changes transform/opacity and performs no layout reads. */
+  /* The worker emoji stays in its own slot (it no longer flies to the centre on
+     hover); the Fluent Emoji system animates its child in place. */
   html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):has(.mk-mid-meta-emoji:not(.is-initials)) .mk-mid-meta {
     overflow: visible !important;
   }
@@ -61,28 +60,6 @@
   html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card) .mk-mid-meta-emoji:not(.is-initials) {
     position: relative !important;
     overflow: visible !important;
-  }
-
-  /* The source cell keeps a quiet imprint while its real emoji is visiting
-     the centre. This is a static pseudo-element: no DOM clone and no loop. */
-  html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card) .mk-mid-meta-emoji:not(.is-initials)::after {
-    content: attr(data-mk-emoji-home);
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    font: inherit;
-    line-height: 1;
-    opacity: 0;
-    transition: opacity 80ms ease-out;
-  }
-
-  html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover .mk-mid-meta-emoji:not(.is-initials)::after {
-    opacity: .16;
-    transition-delay: 95ms;
   }
 
   html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card) .mk-mid-meta-emoji-fly {
@@ -106,17 +83,6 @@
     transform-origin: 50% 50% !important;
     transition: transform 310ms cubic-bezier(.22, 1, .36, 1) !important;
     backface-visibility: hidden;
-  }
-
-  html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover:has(.mk-mid-meta-emoji:not(.is-initials)) .mk-mid-hours.card-shift,
-  html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover:has(.mk-mid-meta-emoji:not(.is-initials)) .mk-mid-bg-emoji {
-    opacity: 0 !important;
-  }
-
-  html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover .mk-mid-meta-emoji:not(.is-initials) .mk-mid-meta-emoji-fly {
-    /* Container units keep the flight proportional on every card size.
-       Destination: the same 50%/47% point used by .mk-mid-hours. */
-    transform: translate3d(-29cqw, -38cqw, 0) scale(1) !important;
   }
 
   html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face).mk-depth-live .mk-mid-name-wrap {
@@ -160,21 +126,3 @@
   }
 }
 
-/* In compact radio cards the existing background emoji takes over on hover.
-   It stays behind the controls instead of flying across their hit targets. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html.host-radio-open:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover:has(.mk-mid-meta-emoji:not(.is-initials)) .mk-mid-bg-emoji {
-    left: 50% !important;
-    top: 47% !important;
-    font-size: clamp(72px, 64cqw, 148px) !important;
-    transform: translate(-50%, -50%) !important;
-    opacity: .28 !important;
-    filter: none !important;
-    z-index: 0 !important;
-    pointer-events: none !important;
-  }
-  html.host-radio-open:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face):not(.rg-feedback-card):hover .mk-mid-meta-emoji:not(.is-initials) .mk-mid-meta-emoji-fly {
-    transform: translate3d(0, 0, 0) scale(.465116) !important;
-    opacity: 0 !important;
-  }
-}

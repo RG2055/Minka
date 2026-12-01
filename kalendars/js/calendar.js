@@ -6165,7 +6165,8 @@ function filterFullList(btn) {
             const arrow = metaVal.dataset.arrow || (metaVal.textContent.match(/[↗↘→]/) || [''])[0];
             const midNow = shownFatigue(Math.round(score), 'x', '');
             metaVal.dataset.fat = String(Math.round(score)); if (arrow) metaVal.dataset.arrow = arrow;
-            metaVal.textContent = midNow.num + '%' + (arrow ? ' ' + shownArrow(arrow) : '');
+            metaVal.textContent = midNow.num + '%';
+            if (arrow) { const i = document.createElement('i'); i.className = 'mk-mid-meta-arrow'; i.textContent = ' ' + shownArrow(arrow); metaVal.append(i); }
             const metaLabel = card.querySelector('.mk-mid-meta-label');
             if (metaLabel && metaLabel.textContent !== midNow.what) metaLabel.textContent = midNow.what;
             const meta = card.querySelector('.mk-mid-meta');
@@ -7698,7 +7699,8 @@ function filterFullList(btn) {
       const shortTime = t => /^\d{1,2}:00$/.test(t) ? t.slice(0, t.indexOf(':')) : t;
       const timeLabel = (start && end) ? (shortTime(start) + '–' + shortTime(end)) : (dutyHours ? dutyHours + 'h' : '—');
       const midShown = shownFatigue(fatigueScore, hasFatigueScore ? 'x' : '', '');
-      const fatText = hasFatigueScore ? (midShown.num + '% ' + shownArrow(trend.icon)) : '—';
+      // the trend arrow in its own element: on a narrow plain card it is drawn smaller so "79% →" fits its cell
+      const fatHtml = hasFatigueScore ? escapeHtml(midShown.num + '%') + '<i class="mk-mid-meta-arrow"> ' + escapeHtml(shownArrow(trend.icon)) + '</i>' : '—';
 
       /* Vidū — tā paša cilvēka taimeris, kas agrāk tikšķēja sānu panelī.
          Elementam paliek klase .duty-timer, tāpēc to atjauno tas pats
@@ -7724,7 +7726,7 @@ function filterFullList(btn) {
             <div class="mk-mid-meta ${trend.cls}" style="--mk-mid-fat-color:${fatigueColor}">
               <span class="mk-mid-meta-fat">
                 <span class="mk-mid-meta-label" title="${escapeHtml(window.__fatigue?.calculateFatigue(w.name)?.contextLabel || 'Tagad')}">${midShown.what}</span>
-                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${fatigueScore}" data-arrow="${trend.icon}"` : ''}>${escapeHtml(fatText)}</span>
+                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${fatigueScore}" data-arrow="${trend.icon}"` : ''}>${fatHtml}</span>
               </span>
               ${timeCell}
               <span class="mk-mid-meta-emoji${personEmoji ? '' : ' is-initials'}" data-mk-emoji-click="1" data-mk-emoji-home="${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}" title="Mainīt emoji"><span class="mk-mid-meta-emoji-fly">${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}</span></span>

@@ -14,10 +14,13 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / 'kalendars' / 'css' / 'name-styles.css'
 
-# Texts other than the first name (the effect stays on the name; small text only
-# takes the font, in its own colour, so it stays readable).
-OTHERS = ('.name-sub,.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-value,.mk-mid-meta-label,'
-          '.mk-mid-meta-time,.mk-mid-timer,.mk-mid-initials,.mk-coffee-num,[data-wf-part="remaining"] .val')
+# Texts other than the first name that take the style's font (in their own colour): the surname and
+# the initials. The chips' readings (fatigue, hours, time, coffee) keep the face's reading font: a display
+# face there (Playfair italic, Monoton) made "87% ↗" and "08-08" hard to read (the user).
+OTHERS = '.name-sub,.mk-mid-initials'
+# An element given its own font (data-wf-font) in the inspector keeps it, chips included: the person chose it.
+OWN = ('.name-sub,.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-value,.mk-mid-meta-label,'
+       '.mk-mid-meta-time,.mk-mid-timer,.mk-mid-initials,.mk-coffee-num,[data-wf-part="remaining"] .val')
 
 # letter: font (all texts), extra for small text, name effect, watch-face size, plain-card size, sample size
 S = {
@@ -38,7 +41,9 @@ S = {
   -webkit-text-stroke:.02em rgba(60,34,4,.75) !important;text-shadow:none !important;
   filter:drop-shadow(0 .04em 0 #2b1a03) drop-shadow(0 0 .08em rgba(0,0,0,.5)) !important;""",
        "min(11cqw,calc(82cqw / var(--wf-name-chars,10)))", "clamp(13px,8.5cqw,24px)", 22),
- 'r': ("font-family:'Monoton',sans-serif !important;font-weight:400 !important;font-style:normal !important;", "zoom:.72;",
+ # Monoton's inline neon strokes merge below ~20px: the small texts take the app's own reading fonts, as the
+ # header does (Windows' hinted Segoe UI, a Mac has none and gets Google Sans)
+ 'r': ("font-family:'Monoton',sans-serif !important;font-weight:400 !important;font-style:normal !important;", "font-family:'Segoe UI Variable Text','Segoe UI','Google Sans',system-ui,sans-serif !important;font-weight:600 !important;",
        """background:linear-gradient(180deg,#7ff6ff 0%,#2fb8ff 45%,#ff7a59 55%,#ffd08a 100%) !important;
   -webkit-background-clip:text !important;background-clip:text !important;color:transparent !important;-webkit-text-fill-color:transparent !important;
   text-shadow:none !important;filter:drop-shadow(0 0 .05em rgba(0,0,0,.95)) drop-shadow(0 0 .14em rgba(47,184,255,.6)) !important;""",
@@ -80,7 +85,7 @@ def names(l):
 
 def others(l):
     return (f'{C}.mk-nf-{l}:not(.mk-nf-only) :is({OTHERS}){NOT_OWN}',
-            f'{C} [data-wf-font="{l}"]:is({OTHERS})', f'{C} [data-wf-font="{l}"] :is({OTHERS})')
+            f'{C} [data-wf-font="{l}"]:is({OWN})', f'{C} [data-wf-font="{l}"] :is({OWN})')
 
 
 def main():
@@ -112,7 +117,11 @@ def main():
         o.append(f".mk-nf-sample.mk-nf-{l} {{ font-size: {sample}px; }}\n")
     # The surname in a styled font (wider letters): sized by its length so it never runs out.
     o.append(f"{C}.mk-watch-face.mk-nf:not(.mk-nf-only) [data-wf-part=\"name\"]{NOT_OWN} .name-sub {{ font-size: min(5.4cqw, calc(52cqw / var(--wf-surname-chars, 12))) !important; white-space: nowrap !important; }}\n")
-    o.append(f"{C}.mk-watch-face:is(.mk-nf-c,.mk-nf-r,.mk-nf-b,.mk-nf-p,.mk-nf-l):not(.mk-nf-only) [data-wf-part=\"name\"]{NOT_OWN} .name-sub {{ font-size: min(4.4cqw, calc(42cqw / var(--wf-surname-chars, 12))) !important; }}\n")
+    o.append(f"{C}.mk-watch-face:is(.mk-nf-c,.mk-nf-r,.mk-nf-b,.mk-nf-p,.mk-nf-l):not(.mk-nf-only) [data-wf-part=\"name\"]{NOT_OWN} .name-sub {{ font-size: min(5cqw, calc(46cqw / var(--wf-surname-chars, 12))) !important; }}\n")
+    # The surname read badly on pictures (82 % ink at 80 % opacity, a faint shadow): full ink and a tight
+    # dark edge (light on dark ink), no glow.
+    o.append(f"{C}.mk-nf:not(.mk-nf-only) [data-wf-part=\"name\"] .name-sub{NOT_OWN} {{ opacity: 1 !important; color: rgb(var(--mk-txt-color, 246, 247, 249)) !important; -webkit-text-fill-color: rgb(var(--mk-txt-color, 246, 247, 249)) !important; text-shadow: 0 0 1px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.75) !important; }}\n")
+    o.append(f"{C}.mk-nf.mk-txt-dark:not(.mk-nf-only) [data-wf-part=\"name\"] .name-sub{NOT_OWN} {{ text-shadow: 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(255,255,255,.7) !important; }}\n")
     # Chrome glints
     glint = ', '.join(f'{n}::{p}' for n in names('c') for p in ('before', 'after'))
     o.append(f"""{glint} {{

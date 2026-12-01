@@ -307,14 +307,25 @@
     }
     count.hidden = false;
     wing.title = groups.map(function (g) { return g.label + ': ' + g.list.map(function (p) { return p.first; }).join(', '); }).join('\n');
-    fitWing(wing, crew, groups, s);
+    // drawn as is now; whether every name fits is measured right after this frame's own layout, before its paint
+    // (measured now it forced the whole page's style and layout in the middle of a day switch)
+    paintCrew(crew, groups, s);
+    var token = wing.__fitToken = (wing.__fitToken || 0) + 1;
+    afterLayout(function () { if (wing.__fitToken === token) fitWing(wing, crew, groups, s, groups); });
+  }
+  // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
+  // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.
+  function afterLayout(fn) {
+    if (typeof ResizeObserver !== 'function') { fn(); return; }
+    var ro = new ResizeObserver(function () { ro.disconnect(); fn(); });
+    ro.observe(document.documentElement);
   }
   /* Many people on many shifts (a big /rad day): the wing keeps its height (the header
      never grows). Tried in order, the first that shows every name wins: as drawn, smaller
      type, then (3+ shifts) day / night / 24 h rows (times in the tooltip), smaller, three
      lines each. None does: the last that still fits, else one line per shift. */
-  function fitWing(wing, crew, groups, s) {
-    var merged = groups.length > 2 ? mergeShifts(groups) : null, painted = null, keep = null;
+  function fitWing(wing, crew, groups, s, drawn) {
+    var merged = groups.length > 2 ? mergeShifts(groups) : null, painted = drawn || null, keep = null;
     function paint(list, cls) {
       if (painted !== list) { paintCrew(crew, list, s); painted = list; }
       crew.classList.toggle('is-dense', cls !== ''); wing.classList.toggle('is-dense', cls !== '');

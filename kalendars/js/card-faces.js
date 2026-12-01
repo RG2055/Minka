@@ -15,11 +15,12 @@
     ['Balts','#f5f5f2'],['Ogļu melns','#141518'],['Kā akcents','var(--wf-tint)'],['Neona zils','#4cc9ff'],['Laima','#b9f26a'],
     ['Koraļļu','#ff8a80'],['Rozā','#f7a8c8'],['Saulgrieze','#ffc94d'],['Tirkīzs','#3dd6c6'],['Mētra','#9be3c1'],['Sarkans','#e5484d']
   ];
+  // accent swatches, never violet (house rule)
   var colors = [
-    ['Ledus','#d5e6ef'],['Rozā','#f4cec7'],['Ceriņi','#c8b5eb'],['Ultramarīns','#718aff'],['Debeszils','#a5cbea'],
+    ['Ledus','#d5e6ef'],['Rozā','#f4cec7'],['Ultramarīns','#718aff'],['Debeszils','#a5cbea'],
     ['Tirkīzs','#73e2de'],['Salvija','#bacb98'],['Laima','#c8e69f'],['Dzintars','#f0c180'],['Oranžs','#ef9260'],
     ['Koraļļu','#ee9aa0'],['Sarkans','#e67579'],['Balts','#f1f0ec'],['Grafīts','#9da4af'],
-    ['Kosmiski oranžs','#e98b50'],['Dziļi zils','#64799b'],['Miglas zils','#cadbea'],['Lavanda','#c9c2df'],['Salvijas zaļš','#c2cab4'],['Mākoņu balts','#eeeae4'],['Gaišs zelts','#e5d8bb'],['Nakts melns','#62666d']
+    ['Kosmiski oranžs','#e98b50'],['Dziļi zils','#64799b'],['Miglas zils','#cadbea'],['Salvijas zaļš','#c2cab4'],['Mākoņu balts','#eeeae4'],['Gaišs zelts','#e5d8bb'],['Nakts melns','#62666d']
   ];
   var clockTimer = 0;
   var masks = new Map();
@@ -513,9 +514,9 @@
     var old = el.querySelector(':scope > svg.m3g');
     if (!on) { if (old) old.remove(); return; }
     var m = /(\d{1,3})\s*%/.exec(el.textContent || ''), v = m ? Math.min(100, +m[1]) : 0;
-    // the trend arrow goes under the number, inside the ring (side by side they ran into it)
-    var val = el.querySelector('.mk-mid-meta-value'), tm = val && !val.querySelector('.m3g-tr') && /^\s*(\d{1,3}\s*%)\s*(\S+)\s*$/.exec(val.textContent || '');
-    if (tm) val.innerHTML = tm[1].replace(/\s+/g, '') + '<i class="m3g-tr">' + tm[2] + '</i>';
+    // the trend arrow goes under the number by CSS alone (card-faces-more.css): the text is rewritten
+    // by the fatigue refresh and RG Engine, so markup put in here would not last
+    var val = el.querySelector('.mk-mid-meta-value');
     if (val) val.setAttribute('data-rg-live', '');   // the number and its arrow are redrawn here (js/rg-engine.js)
     if (val) val.classList.toggle('m3g-long', v >= 100);
     if (old && old.getAttribute('data-v') === String(v)) return;
@@ -606,7 +607,7 @@
       var bars = [1, .4, .7, 1.3, .4, .8, .4, 1.1, .6, .4, .9, .5, 1.2, .4, .7, .5, 1, .4], by = 66;
       bars.forEach(function (h, i) { if (by + h < 93) a += '<rect x="76" y="' + by.toFixed(2) + '" width="11" height="' + h + '" fill="currentColor" fill-opacity=".85"/>'; by += h + (i % 3 ? .55 : .9); });
       // the printed words are HTML (sized in cqw with the card; SVG text does not follow a zoomed preview)
-      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + a + '</svg><span class="tk-stub">BIĻETE Nº 024</span>';
+      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + a + '</svg><span class="tk-stub">DEŽŪRA</span>';
     }
     if (face === 'analog') {
       // the dial: sixty minute ticks, the hour ticks long and bright
@@ -1194,7 +1195,7 @@
       + '<div class="wf-part-head"><strong class="wf-part-name"></strong><button type="button" class="wf-remove">Noņemt</button></div>'
       + '<div class="wf-part-color"><span>Šī elementa krāsa</span><input type="color" class="wf-part-color-input" aria-label="Šī elementa krāsa"><button type="button" class="wf-part-color-clear">Kā akcenta krāsa</button></div>'
       // The element's plate, in the card tone's own words (and a light one, as on a watch).
-      + '<div class="wf-part-font"><span>Fonts</span><div class="mk-nf-grid wf-font-modes" role="group" aria-label="Fonts">'+[['','Kā kartītei'],['x','Parasts'],['c','Hroms'],['n','Neons'],['z','Zelts'],['r','80-tie'],['b','3D bloks'],['k','Komikss'],['a','Plakāts'],['d','Rakstīts'],['l','Izkārtne'],['p','Pikseļi'],['e','Elegants']].map(function(m){return '<button type="button" data-part-font="'+m[0]+'"><i class="mk-nf-sample'+(m[0]&&m[0]!=='x'?' mk-nf-'+m[0]:'')+'" aria-hidden="true">'+(m[0]?'Aa':'·')+'</i><b>'+m[1]+'</b></button>';}).join('')+'</div></div>'
+      + '<div class="wf-part-font"><span>Fonts</span><div class="mk-nf-grid wf-font-modes" role="group" aria-label="Fonts">'+[['','Kā kartītei'],['x','Parasts'],['c','Hroms'],['n','Neons'],['z','Zelts'],['r','80-tie'],['b','3D bloks'],['k','Komikss'],['a','Plakāts'],['d','Rakstīts'],['l','Izkārtne'],['p','Pikseļi'],['e','Elegants']].map(function(m){return '<button type="button" data-part-font="'+m[0]+'"><i class="mk-nf-sample'+(m[0]&&m[0]!=='x'?' mk-nf-'+m[0]:'')+'" aria-hidden="true">'+'Aa'+'</i><b>'+m[1]+'</b></button>';}).join('')+'</div></div>'
       + '<div class="wf-part-plate"><span>Plāksne</span><div class="wf-plate-modes" role="group" aria-label="Plāksne">'+[['0','Kā kartītei'],['1','Tumšs'],['2','Caurspīdīgs'],['3','Tonēts'],['4','Gaišs']].map(function(m){return '<button type="button" data-part-plate="'+m[0]+'"><i class="wf-plate-sample p'+m[0]+'" aria-hidden="true">9</i><span>'+m[1]+'</span></button>';}).join('')+'</div></div>'
       + '<div class="wf-timer-options" hidden><div class="wf-segment" aria-label="Taimeris"><button type="button" data-timer-style="">Cipari</button><button type="button" data-timer-style="a">Analogs</button></div>'
       + '<div class="wf-timer-digital"><div class="wf-digit-skins" role="group" aria-label="Ciparu izskats"><button type="button" data-timer-digit=""><span class="wf-digit-mini"><span class="mk-m3d m3-plain">7:42:10</span></span><b>Parasti</b></button>' + DIGIT_SKINS.map(function(k){return '<button type="button" data-timer-digit="'+k[0]+'"><span class="wf-digit-mini">'+digitPreview(k[0]+'11')+'</span><b>'+k[1]+'</b></button>';}).join('') + '</div></div>'
@@ -1934,7 +1935,7 @@
       config=M.preset('classic',null);
       if(/^\d{1,3},\d{1,3},\d{1,3}$/.test(num))config.tint=num.split(',').map(function(n){return Math.min(255,+n).toString(16).padStart(2,'0');}).join('');
       selectedPart=key;save('all');
-      if(typeof window._mkToast==='function')window._mkToast('Kartīte pārslēgta uz rediģējamu izkārtojumu — “Atcelt pēdējo” to atgriež','ok');
+      if(typeof window._mkToast==='function')window._mkToast('Kartīte pārslēgta uz rediģējamu izkārtojumu; “Atcelt pēdējo” to atgriež','ok');
       return preview.querySelector('[data-wf-part="'+key+'"]');
     }
     // A decoration chosen in the Dekori panel becomes the chosen element here.
