@@ -1368,17 +1368,8 @@
     font-variant-numeric: tabular-nums !important;
   }
   :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap #grafiks-scroller .pill:is(.weekend-pill, .holiday-pill):not(.active) { color: #ffab9e !important; }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap #grafiks-scroller .pill.holiday-pill { position: relative !important; }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap #grafiks-scroller .pill.holiday-pill::before {
-    content: "" !important;
-    position: absolute !important;
-    top: 5px !important;
-    right: 6px !important;
-    width: 4px !important;
-    height: 4px !important;
-    border-radius: 50% !important;
-    background: currentColor !important;
-  }
+  /* a holiday: a quiet tonal pill in its own colour (the dot beside the weekday read as noise, the user) */
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap #grafiks-scroller .pill.holiday-pill:not(.active) { background: rgba(255, 171, 158, .13) !important; }
   /* Šodiena = šīs dežūras diena (maiņa mainās 08:00): akcenta aplis. Otrs
      "ŠODIEN" uzraksts pēc kalendāra datuma naktī rādīja uz citu dienu. */
   :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap #grafiks-scroller .pill.is-calendar-today::after { content: none !important; display: none !important; }
@@ -2041,7 +2032,7 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:hover { background: rgba(255, 255, 255, .1) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 10px !important; font-weight: 600 !important; line-height: 12px !important; opacity: .62 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span:last-child { font-size: 14px !important; font-weight: 600 !important; line-height: 16px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.holiday-pill::before { top: 3px !important; right: 5px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.holiday-pill:not(.active) { background: rgba(255, 171, 158, .13) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.today-pill:not(.active) { box-shadow: inset 0 0 0 1.5px var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active { background: var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active > span.weekday { opacity: .7 !important; }

@@ -106,11 +106,17 @@
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-scape-own.is-none { filter: grayscale(1) !important; opacity: .3 !important; }
   /* the shift's coffee is no longer a line of its own beside the glass: it stands under the month's coffee bar as "+6" */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-side--right { display: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--coffee small {
+  /* the radio's today stands under its bar the same way ("+2", in its own green), and the bolus's (GE and Philips
+     together) under its bar, in the bar's two colours mixed (the user) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top :is(.rg-month-item--coffee, .rg-month-item--radio) small,
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small .rg-month-today {
     display: block !important; position: absolute; left: 50%; top: calc(100% + 4px); translate: -50% 0; margin: 0 !important; padding: 0 !important;
     color: var(--tint) !important; -webkit-text-fill-color: var(--tint) !important; font: 700 11.5px/1 'Geist Sans', system-ui, sans-serif !important; font-variant-numeric: tabular-nums; white-space: nowrap;
+    font-size: min(11.5px, calc(40px / var(--m3-slen, 1))) !important;   /* "+1234" still within its 32 px pitch */
   }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--coffee small:empty { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top :is(.rg-month-item--coffee, .rg-month-item--radio) small:empty { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small .rg-month-today {
+    --tint: color-mix(in oklab, #7db8ff 50%, #6fdc9c); text-decoration: none; }
 
   /* --- the month, top right, all at once (B turned through its facts one at a time): three small upright bars
      (the user: as the phone's brightness and volume bars): the bolus changes as two full parts (below), and the
@@ -190,6 +196,7 @@
     color: var(--tint) !important;
     -webkit-text-fill-color: var(--tint) !important;
     font: 700 17px/1 'M3 Digits', 'Geist Sans', system-ui, sans-serif !important;
+    font-size: min(17px, calc(52px / var(--m3-len, 1))) !important;   /* four digits still inside the 28 px bar */
     font-stretch: 62% !important;
     font-variant-numeric: tabular-nums !important;
   }
@@ -207,6 +214,8 @@
     transition: height .6s cubic-bezier(.38, 1.21, .22, 1);
   }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item .rg-month-ico { width: 14px !important; height: 14px !important; color: var(--tint) !important; }
+  /* the cup's drawing fills less of its box (10.7 x 9.6 of 14) than the radio's (14 x 12.5): drawn as large (the user) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--coffee .rg-month-ico { scale: 1.3; }
   /* the radio's icon comes from the dock in its own colours: one tint here, so the fill turns all of it dark */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--radio .rg-month-ico :is(path, rect, circle, line, polyline, ellipse) { fill: currentColor !important; stroke: none !important; }
   /* the bolus bar: two full parts of one bar, GE below in blue and Philips above in green, by their share, each
@@ -219,12 +228,20 @@
     display: flex !important;
     flex-direction: column-reverse !important;
     align-items: stretch !important;
-    gap: 2px !important;
+    gap: 0 !important;
     width: 28px !important;
     height: 50px !important;                /* (left to itself it was only as tall as its two numbers) */
+    isolation: isolate;
+  }
+  /* one bar for both parts, the radio's and the coffee's shape (the user): GE's blue flows into Philips' mint
+     where they meet, as in the statistics. Drawn behind the numbers */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small::before {
+    --cut: calc((1 - var(--m3-ge, .5)) * 100%);
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 10px;
+    background: linear-gradient(to top, #5b8ef5 0, #5b8ef5 calc(100% - var(--cut) - 9px), #86e3b0 calc(100% - var(--cut) + 9px), #86e3b0 100%);
   }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em {
-    --seg: #7db8ff;
+    --seg: transparent;   /* the shape is the bar's ::before */
     position: relative;
     flex: var(--m3-ge, .5) 1 0 !important;   /* (an older rule kept the parts at their numbers' height) */
     display: grid !important;
@@ -242,17 +259,26 @@
     font-variant-numeric: tabular-nums;
     font-style: normal;
   }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em + em { --seg: #6fdc9c; flex-grow: calc(1 - var(--m3-ge, .5)) !important; border-radius: 10px 10px 4px 4px; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em + em { --seg: transparent; flex-grow: calc(1 - var(--m3-ge, .5)) !important; border-radius: 10px 10px 4px 4px; }
+  /* GE / Ph inside their own parts, over the number in the same dark ink (the user); a low part draws its number
+     smaller (the part is a size container) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em {
+    container-type: size; align-content: center; gap: 0;
+  }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em > span {
+    /* the same figures as the coffee's and the radio's numbers (the user); smaller only when its part is low */
+    font: 700 min(17px, calc(100cqh - 10px))/1 'M3 Digits', 'Geist Sans', system-ui, sans-serif !important;
+    font-stretch: 62% !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important;
+  }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em i {
-    position: absolute;
-    right: calc(100% + 5px);
-    top: 50%;
-    translate: 0 -50%;
+    position: static;
     margin: 0 !important;
-    color: var(--seg) !important;
-    -webkit-text-fill-color: var(--seg) !important;
-    font: 700 10px/1 'Geist Sans', system-ui, sans-serif !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: .72;
+    font: 700 7.5px/1 'Geist Sans', system-ui, sans-serif !important;
     font-stretch: 100%;
+    font-style: normal;
   }
 
   /* --- the shift's coffee left of the month's bars: the cup, the number, the word; coffee's own amber, no chip --- */

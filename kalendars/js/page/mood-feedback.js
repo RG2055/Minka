@@ -508,27 +508,29 @@
       });
     });
     // Station → days it played this month; the line shows the favourite.
-    var stations = {}, seenDay = {}, radioDay = {};
+    var stations = {}, seenDay = {}, radioDay = {}, radioPlays = 0, radioToday = 0;
     var addStation = function (day, name) {
       if (!inMonth(day) || !name) return;
       radioDay[day] = true;                                  // (M3: on how many days of the month the radio played at all)
       var k = M.norm(name), dk = day + '|' + k;
       if (seenDay[dk]) return;
       seenDay[dk] = true;
+      radioPlays++; if (day === today) radioToday++;   // stations heard: each counted once a day, as the coffee's cups
       (stations[k] || (stations[k] = { name: String(name).trim(), days: 0 })).days++;
     };
     (readJson('minkaShiftRadioV1', []) || []).forEach(function (e) { addStation(e && e.day, e && e.name); });
     if (monthRadio.key === range.from) monthRadio.days.forEach(function (e) { addStation(e.day, e.station); });
-    var bolus = 0, ge = 0;
+    var bolus = 0, ge = 0, geToday = 0, phToday = 0;
     try {
       M.bolus(readJson('minkaBolusHistoryV1', {})).forEach(function (e) {
         if (!inMonth(e.day)) return;
         bolus++;
         if (e.room === 'ge') ge++;
+        if (e.day === today) { if (e.room === 'ge') geToday++; else phToday++; }
       });
     } catch (_e) {}
     var top = Object.keys(stations).map(function (k) { return stations[k]; }).sort(function (a, b) { return b.days - a.days; })[0] || null;
-    return { range: range, today: today, cups: cups, drinkers: Object.keys(people).length, stations: Object.keys(stations).length, radioDays: Object.keys(radioDay).length, top: top, bolus: bolus, ge: ge, philips: bolus - ge };
+    return { range: range, today: today, cups: cups, drinkers: Object.keys(people).length, stations: Object.keys(stations).length, radioDays: Object.keys(radioDay).length, radioPlays: radioPlays, radioToday: radioToday, top: top, bolus: bolus, ge: ge, philips: bolus - ge, geToday: geToday, phToday: phToday };
   }
   var monthFillAt = 0, monthMemo = null;
   // Called on every mood repaint (day switches too): the stores are parsed at
@@ -548,8 +550,10 @@
       if (!b) return;
       var num = String(value || '—'), slot = b.children[0].lastElementChild || b.children[0];
       if (slot.textContent !== num) slot.textContent = num;
+      b.style.setProperty('--m3-len', num.length);   // M3: a longer number is drawn smaller, so it stays in its bar
       if (b.children[1].textContent !== label) b.children[1].textContent = label;
       if (b.children[2].innerHTML !== detail) b.children[2].innerHTML = detail;
+      b.style.setProperty('--m3-slen', String(detail).replace(/<[^>]*>/g, '').length || 1);
       if (MX) { b.removeAttribute('title'); b.setAttribute('aria-label', title); } else b.title = title;   // no hover tips on the stage
       b.classList.toggle('is-empty', !value);
     };
@@ -561,10 +565,13 @@
     // beside the glass was one thing too many there); read from the shift's own counter
     var monthHome = row.closest('.rg-feedback-card') || row, shiftCups = M3 ? parseInt((monthHome.querySelector('[data-rg-coffee-num]') || {}).textContent, 10) || 0 : 0;
     set('coffee', n.cups, 'kafijas šomēnes', shiftCups ? '+' + shiftCups : '', 'Šomēnes izdzertas ' + n.cups + ' kafijas' + (shiftCups ? ', šajā maiņā ' + shiftCups : '') + '. Atvērt statistiku');
-    set('radio', M3 ? n.radioDays : n.top ? n.top.name : '', n.top ? 'biežākā stacija' : 'radio šomēnes', '', n.top ? 'Šomēnes biežāk skanēja ' + n.top.name + ' (' + n.top.days + ' dienas), kopā ' + n.stations + ' stacijas. Atvērt statistiku' : 'Radio šomēnes nav skanējis');
+    // M3: the stations heard this month (each once a day), and today's under it as "+2", as the coffee (the user)
+    set('radio', M3 ? n.radioPlays : n.top ? n.top.name : '', n.top ? 'biežākā stacija' : 'radio šomēnes', M3 && n.radioToday ? '+' + n.radioToday : '', n.top ? 'Šomēnes biežāk skanēja ' + n.top.name + ' (' + n.top.days + ' dienas), kopā ' + n.stations + ' stacijas. Atvērt statistiku' : 'Radio šomēnes nav skanējis');
     // Bolus: GE against Philips as one split bar under the number.
     var share = n.bolus ? (n.ge / n.bolus).toFixed(3) : '0.5';
-    set('bolus', n.bolus, 'bolusa maiņas', n.bolus ? '<i class="rg-month-split" style="--ge:' + share + '" aria-hidden="true"></i>' + (MB ? '<em><i>GE</i>' + n.ge + '</em><em><i>Ph</i>' + n.philips + '</em>' : '<em>GE ' + n.ge + '</em><em>Ph ' + n.philips + '</em>') : '', 'Šomēnes ' + n.bolus + ' bolusa maiņas: GE ' + n.ge + ', Philips ' + n.philips + '. Atvērt statistiku');
+    // M3: today's boluses (GE and Philips together) under the bar as "+2", as the coffee's "+6" (the user)
+    var bolusToday = M3 && (n.phToday || n.geToday) ? '<u class="rg-month-today" style="--m3-slen:' + (String(n.phToday + n.geToday).length + 1) + '">+' + (n.phToday + n.geToday) + '</u>' : '';
+    set('bolus', n.bolus, 'bolusa maiņas', n.bolus ? '<i class="rg-month-split" style="--ge:' + share + '" aria-hidden="true"></i>' + (MB ? '<em><i>GE</i><span>' + n.ge + '</span></em><em><i>PH</i><span>' + n.philips + '</span></em>' : '<em>GE ' + n.ge + '</em><em>Ph ' + n.philips + '</em>') + bolusToday : '', 'Šomēnes ' + n.bolus + ' bolusa maiņas: GE ' + n.ge + ', Philips ' + n.philips + '. Atvērt statistiku');
     if (M3) {
       // M3: the month's coffee and radio are two small upright bars that fill from the bottom, each with its
       // number (the user: both at once, as the phone's brightness and volume bars). Coffee fills towards the next
@@ -576,15 +583,15 @@
         b.style.setProperty('--m3-fill', pct + '%');
       };
       fill('coffee', n.cups / Math.max(100, Math.ceil(n.cups / 100) * 100));
-      fill('radio', n.radioDays / dayNo);
+      fill('radio', n.radioPlays / Math.max(100, Math.ceil(n.radioPlays / 100) * 100));   // as the coffee's
       // the bolus bar is one bar of two full parts, GE below in blue and Philips above in green, by their share
       // (neither thinner than its number). The user tried it as a filling bar like the other two and took this
       // one back. And each bar says what it is under the pointer
       var tip = function (k, text) { var b = monthCard.querySelector('[data-rg-month-tab="' + k + '"]'); if (b && b.dataset.m3Tip !== text) b.dataset.m3Tip = text; return b; };
       tip('coffee', 'Kafijas šomēnes: ' + n.cups + (shiftCups ? ', šajā maiņā +' + shiftCups : ''));
-      tip('radio', 'Radio šomēnes: ' + n.radioDays + (n.radioDays % 10 === 1 && n.radioDays % 100 !== 11 ? ' diena' : ' dienas') + (n.top ? ', biežāk ' + n.top.name : ''));
-      var bb = tip('bolus', 'Bolus šomēnes: GE ' + n.ge + ', Philips ' + n.philips);
-      if (bb) bb.style.setProperty('--m3-ge', String(n.bolus ? Math.max(.38, Math.min(.62, n.ge / n.bolus)) : .5));
+      tip('radio', 'Radio šomēnes: ' + n.radioPlays + (n.radioPlays % 10 === 1 && n.radioPlays % 100 !== 11 ? ' stacija' : ' stacijas') + (n.radioToday ? ', šodien +' + n.radioToday : '') + (n.top ? ', biežāk ' + n.top.name : ''));
+      var bb = tip('bolus', 'Bolus šomēnes: GE ' + n.ge + ', Philips ' + n.philips + (n.phToday || n.geToday ? '; šodien GE +' + n.geToday + ', Philips +' + n.phToday : ''));
+      if (bb) bb.style.setProperty('--m3-ge', String(n.bolus ? Math.max(.44, Math.min(.56, n.ge / n.bolus))   /* each part tall enough for its label and number */ : .5));
     }
     monthRadioFetch(n.range);
     // Past days rarely change, but corrections from another device should

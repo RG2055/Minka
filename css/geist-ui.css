@@ -17,10 +17,15 @@
   }
 }
 @layer minka-time {
-  #minkaBarWrap :is(.sl-rn-clock, .sl-rn-remaining, .sl-ruler-pct, .sl-rtick, .sl-ts-val),
-  #minkaBarWrap :is(.sl-rn-clock, .sl-rn-remaining, .sl-ruler-pct, .sl-rtick, .sl-ts-val) *,
   #radioWindow :is(.radio-time, .pioneer-time, .time-display, #currentTime, #duration) {
     font-family: var(--font-time) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  /* the shift strip's times and percent in the header's reading face, figures of one width (the monospace read
+     as odd there, the user); Windows' own hinted Segoe UI first, as the header's small text */
+  #minkaBarWrap :is(.sl-rn-clock, .sl-rn-remaining, .sl-ruler-pct, .sl-rtick, .sl-ts-val),
+  #minkaBarWrap :is(.sl-rn-clock, .sl-rn-remaining, .sl-ruler-pct, .sl-rtick, .sl-ts-val) * {
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', var(--font-ui) !important;
     font-variant-numeric: tabular-nums !important;
   }
 }
