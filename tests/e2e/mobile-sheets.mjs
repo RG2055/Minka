@@ -1,5 +1,6 @@
-// Phone shell: every sheet opens and closes with its own control, the dock steps aside while one is open,
-// the calendar loads once, and nothing in the Statistika header is wider than the screen.
+// Phone shell: every sheet opens and closes with its own control, the dock never lies over the calendar frame
+// (on the iPhone a fixed bar over the scrolling frame stopped taking taps), the calendar loads once, and nothing
+// in the Statistika header is wider than the screen.
 // usage: node mobile-sheets.mjs <baseUrl>
 import {chromium} from 'playwright';
 const base=process.argv[2]; const b=await chromium.launch(); const fails=[];
@@ -11,14 +12,13 @@ const fr=()=>p.frames().find(f=>/kalendars\/index\.html/.test(f.url()));
 await p.waitForFunction(()=>{ try{ return !!document.getElementById('calIframe').contentDocument.querySelector('#grafiks-list .card'); }catch(_){ return false; } },null,{timeout:30000});
 await p.waitForTimeout(2500);
 if(navs!==1) fails.push('calendar loaded '+navs+' times');
-const dockHidden=()=>p.evaluate(()=>document.documentElement.classList.contains('mk-sheet-open'));
+const overFrame=await p.evaluate(()=>Math.round(document.getElementById('calendarEmbed').getBoundingClientRect().bottom-document.getElementById('dockShelf').getBoundingClientRect().top));
+if(overFrame>0) fails.push('the dock lies '+overFrame+' px over the calendar frame');
 async function sheet(name,open,isOpen,close){
   await open(); await p.waitForTimeout(1200);
   if(!await isOpen()){ fails.push(name+': did not open'); return; }
-  if(!await dockHidden()) fails.push(name+': dock stayed over the open sheet');
   await close(); await p.waitForTimeout(1200);
   if(await isOpen()) fails.push(name+': did not close');
-  if(await dockHidden()) fails.push(name+': dock did not come back');
 }
 const f=fr();
 // a close button is a circle with its cross in the middle (a pill with its label hidden came out lopsided)
@@ -56,7 +56,7 @@ await sheet('Darbinieks',()=>f.tap('#grafiks-list .card'),()=>f.evaluate(()=>doc
   const wide=await f.evaluate(()=>{ const m=document.getElementById('worker-modal').getBoundingClientRect(); return [...document.querySelectorAll('#worker-modal .org-tabs-band > .org-tabs button')].filter(e=>e.getBoundingClientRect().right>m.right+1).length; });
   if(wide) fails.push('Darbinieks Izskats: '+wide+' tabs past the window edge');
   await f.tap('#worker-modal .modal-close'); });
-await sheet('Bolus',()=>p.click('#bolusDocBtn'),()=>p.evaluate(()=>{ const s=document.getElementById('bolus-sheet'); return !!s&&s.getBoundingClientRect().top<innerHeight-40&&getComputedStyle(document.getElementById('bolus-overlay')).visibility!=='hidden'&&getComputedStyle(document.getElementById('bolus-overlay')).display!=='none'&&document.documentElement.classList.contains('mk-sheet-open'); }),async()=>{ await round(p,'#bolus-close-btn','Bolus'); await p.tap('#bolus-close-btn'); });
+await sheet('Bolus',()=>p.click('#bolusDocBtn'),()=>p.evaluate(()=>{ const s=document.getElementById('bolus-sheet'); return !!s&&s.getBoundingClientRect().top<innerHeight-40&&getComputedStyle(document.getElementById('bolus-overlay')).visibility!=='hidden'&&getComputedStyle(document.getElementById('bolus-overlay')).display!=='none'&&+getComputedStyle(document.getElementById('bolus-overlay')).opacity>.5; }),async()=>{ await round(p,'#bolus-close-btn','Bolus'); await p.tap('#bolus-close-btn'); });
 await sheet('RG Music',()=>p.click('#rgMusicDockBtn'),()=>p.evaluate(()=>document.getElementById('rgMusicSheet').classList.contains('is-open')),()=>p.tap('#rgMusicSheet .mk-msheet-back'));
 const src=await p.evaluate(()=>document.getElementById('rgMusicSheetFrame').getAttribute('src')||'');
 if(!/^https:\/\/music\.rgapp\.page\/#minka=/.test(src)) fails.push('RG Music: frame src '+src.slice(0,40));
@@ -64,4 +64,4 @@ await sheet('Plānotājs',()=>p.click('#planotajsDockBtn'),()=>p.evaluate(()=>do
 // the system back closes the top sheet
 await p.click('#statsDocBtn'); await p.waitForTimeout(1000); await p.goBack().catch(()=>{}); await p.waitForTimeout(1200);
 if(await f.evaluate(()=>document.getElementById('stats-modal').dataset.state==='open')) fails.push('back did not close Statistika');
-await b.close(); console.log(fails.length?'FAIL mobile-sheets: '+fails.join('; '):'PASS mobile-sheets: 6 sheets open and close, dock steps aside, one calendar load'); process.exit(fails.length?1:0);
+await b.close(); console.log(fails.length?'FAIL mobile-sheets: '+fails.join('; '):'PASS mobile-sheets: 6 sheets open and close, dock clear of the calendar frame, one calendar load'); process.exit(fails.length?1:0);

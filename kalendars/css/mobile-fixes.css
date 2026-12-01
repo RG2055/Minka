@@ -53,7 +53,7 @@
 :root.mk-mobile-shell [contenteditable="true"] { font-size: max(16px, 1em) !important; }
 
 /* Apakša: pēdējais saturs virs doka (iframe beidzas virs doka, bet lai ir gaiss) */
-:root.mk-mobile-shell .main-panel { padding-bottom: calc(28px + var(--mk-dock-clear, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
+:root.mk-mobile-shell .main-panel { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; }
 :root.mk-mobile-shell #nsOverlay #nsPanelContent { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; }
 
 /* Mood sejiņa: bez Fluent fonta glifs ir sistēmas emoji (Apple/Noto), kam tinte

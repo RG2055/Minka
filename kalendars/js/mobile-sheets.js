@@ -35,13 +35,6 @@
     try { if (window.parent !== window) window.parent.postMessage(msg, location.origin); } catch (_e) {}
   }
 
-  /* The shell's dock floats over the calendar: the page's end clears it. */
-  var main = document.querySelector('.main-panel');
-  window.addEventListener('message', function (e) {
-    if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== 'hostLayoutChanged' || !main) return;
-    main.style.setProperty('--mk-dock-clear', Math.max(0, +e.data.dockClear || 0) + 'px');
-  });
-
   /* ── open state → shell history ─────────────────────────────────────── */
   var watched = {};
   function watch(sheet) {
