@@ -954,6 +954,28 @@ function filterFullList(btn) {
   function readCachedSchedule(){ try{ const raw = localStorage.getItem(API_CACHE_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; } }
   function writeCachedSchedule(data){ try{ localStorage.setItem(API_CACHE_KEY, JSON.stringify(data)); localStorage.setItem(API_CACHE_TS_KEY, String(Date.now())); }catch(e){} }
   let store = {}, storeRad = {}, activeMonth = "", activeDateStr = "", isGridView = true;
+  // Department doctors (native head and neck, /api/dept-doctors): their own card in the
+  // radiologists' column, not counted as radiologists anywhere else. Refreshed every 15 min.
+  let deptDays = {}, deptFetchedAt = 0;
+  function fetchDeptDoctors() {
+    if (IS_RAD || !window.MinkaApi || Date.now() - deptFetchedAt < 15 * 60 * 1000) return Promise.resolve();
+    deptFetchedAt = Date.now();
+    return window.MinkaApi.apiFetch('/api/dept-doctors').then(r => (r.ok ? r.json() : null))
+      .then(j => { if (j && j.days) deptDays = j.days; else deptFetchedAt = 0; }).catch(() => { deptFetchedAt = 0; });
+  }
+  // A department doctor is an ordinary card (timer, mood, window, look editor; no coffee). Without a
+  // look of their own they wear the "Galva un kakls" face (card-faces.js), which anyone can choose.
+  window.__mkDefaultSkin = function (name) {
+    const key = String(name || '').trim().toUpperCase();
+    const isDept = key && Object.values(deptDays).some(list => list.some(e => String(e.name).toUpperCase() === key));
+    return isDept && window.MinkaCardFaceModel ? { face: window.MinkaCardFaceModel.preset('headneck') } : null;
+  };
+  function markDeptCard(card) {
+    card.classList.add('mk-dept-card');
+    const coffee = card.querySelector('.mk-mid-coffee');
+    if (coffee) coffee.remove();
+    return card;
+  }
   let g_todayStr = null;
   let _nsBarOn = false;
   let _nsDragMoveHandler = null, _nsDragUpHandler = null; // single global drag handlers
@@ -1700,6 +1722,7 @@ function filterFullList(btn) {
         }
       }
 
+      const deptLoad = fetchDeptDoctors();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const requestTimeoutMs = 60000;
       timeoutId = controller ? setTimeout(() => controller.abort(), requestTimeoutMs) : null;
@@ -1711,7 +1734,8 @@ function filterFullList(btn) {
       // a stalled body used to leave the refresh "busy" until a reload.
       const d = await r.json();
       if (!d.knownCarryovers || typeof d.knownCarryovers !== 'object' || Array.isArray(d.knownCarryovers)) throw new Error('Schedule exceptions unavailable');
-      const remoteFingerprint = __gScheduleFingerprint(d);
+      await deptLoad;
+      const remoteFingerprint = __gScheduleFingerprint(d) + '|' + JSON.stringify(deptDays);
       // Background freshness checks are intentionally cheap. Waiting for a
       // small fetch is asynchronous and does not block painting; the expensive
       // part was rebuilding every card even when the response was identical.
@@ -7891,6 +7915,9 @@ function filterFullList(btn) {
         grid.className = 'cards-subgrid';
         visibleRdWorkers
           .forEach(w => { grid.appendChild(buildCard(w, true)); });
+        // shortcut: shown only beside radiologists (a day without any has no column), enough while every day has some
+        filterVisibleWorkers((deptDays[activeDateStr] || []).map(e => ({ name: String(e.name).toUpperCase(), shift: '8', type: 'DIENA', startTime: e.start, endTime: e.end, date: activeDateStr })), isToday, now)
+          .forEach(w => { grid.appendChild(markDeptCard(buildCard(w, true))); });
         sec.appendChild(grid);
         frag.appendChild(sec);
       } else {

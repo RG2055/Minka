@@ -525,6 +525,26 @@ export function buildRota(docGrid, techGrid) {
   };
 }
 
+/* ── department doctors (native head and neck), for the radiographer calendar ──
+   Day by day: name and working hours. The hours come from the row's "9-17"
+   note; without it they start at 09:00 and last as many hours as written. */
+export function deptDoctors(rota) {
+  const days = {};
+  const hh = (h) => String(h % 24).padStart(2, "0") + ":00";
+  for (const m of rota.months || []) {
+    for (const [date, sections] of Object.entries(m.days)) {
+      const list = (sections.nodalu_arsti || []).map((e) => {
+        const note = /^(\d{1,2})[-–](\d{1,2})$/.exec(e.hoursNote || "");
+        const from = note ? Number(note[1]) : 9;
+        const to = note ? Number(note[2]) : 9 + Number(e.shift || 8);
+        return { name: e.name, start: hh(from), end: hh(to) };
+      });
+      if (list.length) days[date] = list;
+    }
+  }
+  return { ok: true, days };
+}
+
 /* ── /rad: the rota in the shape of /api/schedule ──
    The radiologist/resident app reuses the radiographer app, which reads
    { radiographers, radiologists } month maps. In it the left column

@@ -228,7 +228,7 @@ function validCardFacePart(part) {
   const fonted = a.length === 24 && a[0] === "6";
   const plated = (a.length === 23 && a[0] === "5") || fonted;
   const colored = (a.length === 22 && a[0] === "4") || plated;
-  if (!((a.length === 17 && a[0] === "1") || (a.length === 18 && a[0] === "2") || coffee || colored) || !/^[0-9a-f]$/.test(a[1]) || !/^[a-f0-9]{6}$/.test(a[2])) return false;
+  if (!((a.length === 17 && a[0] === "1") || (a.length === 18 && a[0] === "2") || coffee || colored) || !/^[0-9a-g]$/.test(a[1]) || !/^[a-f0-9]{6}$/.test(a[2])) return false;
   if ((coffee || colored) && (!/^[01]$/.test(a[18]) || !/^[0-2]$/.test(a[19]))) return false;
   if (plated && !/^[0-4]{10}$/.test(a[22])) return false;
   if (fonted && !/^[0xcnzrbkadlpe]{10}$/.test(a[23])) return false;
@@ -768,7 +768,7 @@ async function authKind(request, env) {
    read from it here, not in the sheet script. Kept in KV (the replies are
    too large for a D1 row), rewritten only when the content changes. */
 const GRID_SOURCES = ["doc", "tech"];
-const ROTA_CACHE = { key: "", body: "", absences: "", rad: "" };
+const ROTA_CACHE = { key: "", body: "", absences: "", rad: "", dept: "" };
 
 async function refreshGrid(env, src) {
   if (!env.SOURCE_URL || !env.MINKA_EMOJI) return false;
@@ -1478,20 +1478,22 @@ async function route(request, env, ctx) {
     // grids (see ./rota.js); rebuilt only when a grid changes. /api/absences
     // is the small part the radiographer calendar needs; /api/rad/schedule
     // is the rota in /api/schedule's shape for the /rad app.
-    if ((url.pathname === "/api/rota" || url.pathname === "/api/absences" || url.pathname === "/api/rad/schedule") && method === "GET") {
+    if ((url.pathname === "/api/rota" || url.pathname === "/api/absences" || url.pathname === "/api/rad/schedule" || url.pathname === "/api/dept-doctors") && method === "GET") {
       const [doc, tech] = await Promise.all(GRID_SOURCES.map((src) => env.MINKA_EMOJI.getWithMetadata("grid:" + src, { type: "text" })));
       if (!doc || !doc.value) return json(request, { ok: false, error: "Rota unavailable" }, 503);
       const key = (doc.metadata?.hash || "") + "|" + (tech?.metadata?.hash || "");
       if (ROTA_CACHE.key !== key) {
-        const { buildRota, radSchedule } = await import("./rota.js");
+        const { buildRota, radSchedule, deptDoctors } = await import("./rota.js");
         const rota = buildRota(JSON.parse(doc.value), tech && tech.value ? JSON.parse(tech.value) : null);
         const sourceFetchedAt = { doc: doc.metadata?.fetchedAt || null, tech: tech?.metadata?.fetchedAt || null };
         ROTA_CACHE.key = key;
         ROTA_CACHE.body = JSON.stringify({ ...rota, sourceFetchedAt });
         ROTA_CACHE.absences = JSON.stringify({ ok: true, absences: rota.absences, leavePlan: rota.leavePlan, techMonths: rota.techMonths, sourceFetchedAt });
         ROTA_CACHE.rad = JSON.stringify({ ...radSchedule(rota), serverTime: new Date().toISOString(), sourceFetchedAt });
+        ROTA_CACHE.dept = JSON.stringify(deptDoctors(rota));
       }
-      const body = url.pathname === "/api/absences" ? ROTA_CACHE.absences : url.pathname === "/api/rad/schedule" ? ROTA_CACHE.rad : ROTA_CACHE.body;
+      const body = url.pathname === "/api/absences" ? ROTA_CACHE.absences : url.pathname === "/api/rad/schedule" ? ROTA_CACHE.rad
+        : url.pathname === "/api/dept-doctors" ? ROTA_CACHE.dept : ROTA_CACHE.body;
       return new Response(body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
 

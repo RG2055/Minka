@@ -712,7 +712,8 @@ function normName(n) {
   window.mkGetAllSkins = function() { return loadAll(); };
   window.mkGetWorkerSkin = function(name) {
     var all = loadAll();
-    return all[normName(name)] || null;
+    // no look of their own: the app's default for that person (calendar.js: department doctors)
+    return all[normName(name)] || (window.__mkDefaultSkin && window.__mkDefaultSkin(name)) || null;
   };
   window.mkGetRadioSkin = function(name) {
     var skin=window.mkGetWorkerSkin(name);if(!skin)return null;

@@ -5,7 +5,7 @@
   var M = window.MinkaCardFaceModel;
   var labels = { hours: 'Maiņas stundas', name: 'Vārds', initials: 'Iniciāļi', month: 'Stundas mēnesī', coffee: 'Kafija', fatigue: 'Nogurums', remaining: 'Maiņas laiks', emoji: 'Emoji', clock: 'Pulkstenis', moon: 'Saule / mēness' };
   var selectors = { hours: '.mk-mid-hours', name: '.mk-mid-name-wrap', initials: '.mk-mid-initials', month: '.mk-mid-month', coffee: '.mk-mid-coffee', fatigue: '.mk-mid-meta-fat', remaining: '.mk-mid-meta-time', emoji: '.mk-mid-meta-emoji', clock: '.mk-wf-clock', moon: '.mk-wf-moon' };
-  var titles = ['Klasika', 'Foto stikls', 'Loks', 'Moduļi', 'Winamp', 'Dither', 'Gameboy', 'Termostats', 'Punkti', 'Līnijas', 'Biļete', 'Žurnāls', 'Pulkstenis', 'Akmens', 'M3', 'Emoji pulkstenis'];
+  var titles = ['Klasika', 'Foto stikls', 'Loks', 'Moduļi', 'Winamp', 'Dither', 'Gameboy', 'Termostats', 'Punkti', 'Līnijas', 'Biļete', 'Žurnāls', 'Pulkstenis', 'Akmens', 'M3', 'Emoji pulkstenis', 'Galva un kakls'];
   var metals = [
     ['Sudrabs','#d7d9de'],['Dabiskais titāns','#b7afa0'],['Melnais titāns','#484a50'],['Rozā zelts','#d9b3a7'],
     ['Zelts','#c7ac7c'],['Slānekļa titāns','#71747a'],['Tuksneša titāns','#c4a98d'],['Baltais titāns','#e7e5de'],
@@ -623,6 +623,11 @@
       a += '<circle class="ec-dial" cx="50" cy="50" r="47.5"/>';
       for (var q = 0; q < 12; q++) a += emojiFace(q, 50 + 38 * Math.sin(q * Math.PI / 6), 50 - 38 * Math.cos(q * Math.PI / 6));
       return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + a + '</svg>';
+    }
+    if (face === 'headneck') {
+      // the picture and its words are HTML, sized in cqw with the card
+      return '<img class="hn-pic" src="data/dept-head.webp" alt="" width="400" height="338" decoding="async">'
+        + '<span class="hn-what">Galva un kakls</span><span class="hn-how">Natīvi</span>';
     }
     if (face === 'gameboy') {
       // the handheld: a dark frame round the LCD, the power light, the speaker slots

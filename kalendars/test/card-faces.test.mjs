@@ -46,7 +46,13 @@ test('invalid local values are bounded without overriding chosen visibility', ()
 });
 
 test('every default style includes the person emoji', () => {
-  for (const face of M.faces) assert.equal(M.preset(face).parts.emoji[3], 1);
+  // Galva un kakls is a picture card: the emoji is off there by choice (it can be switched on)
+  for (const face of M.faces) assert.equal(M.preset(face).parts.emoji[3], face === 'headneck' ? 0 : 1);
+});
+
+test('Galva un kakls packs and unpacks (face index past f)', () => {
+  const v = M.preset('headneck');
+  assert.equal(M.unpack(M.pack(v)).face, 'headneck');
 });
 
 test('old symbol defaults move beside the numeral while custom positions and visibility survive', () => {

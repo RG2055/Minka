@@ -1,0 +1,42 @@
+/* Galva un kakls (card-face-model.js face 16): a light tonal M3 card in the picture's own tone,
+   the head-and-neck picture in the middle with "Galva un kakls, Natīvi" under it (card-faces.js
+   faceArt), the name and the time left on top. Anyone can choose it; department doctors wear it
+   until they have a look of their own (calendar.js). In layer mk-fx like the other faces. */
+@layer mk-fx {
+.card.mk-watch-face[data-watch-face="headneck"] {
+  --hn-bg: #bde6e9; --hn-ink: #0b3f46; --hn-soft: #1f6673; --hn-pill: #0e4a52; --hn-on-pill: #dff5f6;
+  border-radius: 22% !important;
+}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] {
+  background: var(--hn-bg) !important; background-image: none !important; box-shadow: none !important;
+  --mk-card-accent: 189, 230, 233; --mk-txt-color: 11, 63, 70;
+}
+.card.mk-watch-face[data-watch-face="headneck"]:not(.mk-has-skin) > .mk-wf-background {display: none !important;}
+.card.mk-watch-face[data-watch-face="headneck"]::before {background: none !important;}
+.card.mk-watch-face[data-watch-face="headneck"].mk-has-skin::before {background: color-mix(in oklab, var(--hn-bg) 70%, transparent) !important; opacity: 1 !important; z-index: 1 !important;}
+.card.mk-watch-face[data-watch-face="headneck"]::after {background: none !important; border: 0 !important; box-shadow: none !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] > .mk-wf-art {z-index: 1 !important; display: flex !important; flex-direction: column !important; align-items: center !important; padding: 27% 6% 7% !important; box-sizing: border-box !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] > .mk-wf-art .hn-pic {flex: 1 1 0 !important; min-height: 0 !important; width: 100% !important; height: auto !important; object-fit: contain !important;}
+.card.mk-watch-face[data-watch-face="headneck"].mk-has-skin > .mk-wf-art .hn-pic {mix-blend-mode: multiply;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] > .mk-wf-art .hn-what {margin-top: 1.5cqw; font: 700 8.4cqw/1.05 'Google Sans', system-ui, sans-serif; color: var(--hn-ink); white-space: nowrap;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] > .mk-wf-art .hn-how {margin-top: .8cqw; font: 500 4.8cqw/1.1 'Google Sans', system-ui, sans-serif; color: var(--hn-soft); white-space: nowrap;}
+.card.mk-watch-face[data-watch-face="headneck"] [data-wf-part], .card.mk-watch-face[data-watch-face="headneck"] [data-wf-part] * {text-shadow: none !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="name"] {text-align: left !important; align-items: flex-start !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="name"]:not(.wf-colored) .name-main {color: var(--hn-ink) !important; -webkit-text-fill-color: var(--hn-ink) !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="name"] .name-main {font-size: 11cqw !important; font-weight: 750 !important; line-height: 1 !important; letter-spacing: -.02em !important; text-transform: none !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="name"] .name-sub {font-size: 7.2cqw !important; font-weight: 600 !important; line-height: 1.05 !important; letter-spacing: 0 !important; text-transform: none !important; margin-top: .4cqw !important;}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="name"]:not(.wf-colored) .name-sub {color: var(--hn-soft) !important; -webkit-text-fill-color: var(--hn-soft) !important;}
+/* the time left as a dark tonal pill (no LCD glow, no blinking) */
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="remaining"]:not([data-wf-plate]) {
+  background: var(--hn-pill) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important;
+}
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.card.card.mk-mid-card.mk-watch-face[data-watch-face="headneck"][data-watch-face] [data-wf-part="remaining"]:not([data-wf-plate]) :is(.val, span) {
+  color: var(--hn-on-pill) !important; -webkit-text-fill-color: var(--hn-on-pill) !important; animation: none !important;
+}
+/* the face picker's thumbnail */
+.wf-face-thumb.wf-thumb-headneck {background: #bde6e9 !important;}
+.wf-face-thumb.wf-thumb-headneck i {position: absolute; inset: 8% 10% 22%; border: 0; border-radius: 0; transform: none; opacity: 1; display: flex; justify-content: center;}
+.wf-face-thumb.wf-thumb-headneck i .hn-pic {height: 100%; width: auto;}
+.wf-face-thumb.wf-thumb-headneck i :is(.hn-what, .hn-how) {display: none;}
+.wf-face-thumb.wf-thumb-headneck :is(b, small) {display: none;}
+}
