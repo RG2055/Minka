@@ -53,7 +53,7 @@
 :root.mk-mobile-shell [contenteditable="true"] { font-size: max(16px, 1em) !important; }
 
 /* Apakša: pēdējais saturs virs doka (iframe beidzas virs doka, bet lai ir gaiss) */
-:root.mk-mobile-shell .main-panel { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; }
+:root.mk-mobile-shell .main-panel { padding-bottom: calc(28px + var(--mk-dock-clear, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
 :root.mk-mobile-shell #nsOverlay #nsPanelContent { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important; }
 
 /* Mood sejiņa: bez Fluent fonta glifs ir sistēmas emoji (Apple/Noto), kam tinte
@@ -72,3 +72,42 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Telefons, 2026-12-01 ─────────────────────────────────────────────── */
+/* Statistika: datorā galvene ir viena rinda (stats-m3.css). Telefonā tā bija
+   platāka par ekrānu: mēneša pogas gūlās virs "Aizvērt" un paņēma tās
+   pieskārienus, logu nevarēja aizvērt. Virsraksts un aizvēršana pirmajā rindā,
+   mēnesis un filtri zem tiem. */
+:root.mk-mobile-shell #stats-modal .mk-stats-head { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px 8px 16px; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head > .mk-stats-close { order: 1; margin-left: auto !important; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head > .db-chrome { order: 2; flex: 1 1 100%; margin: 0; padding: 0; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-top { flex-wrap: wrap; gap: 8px; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-monthnav { flex: 1 1 100%; justify-content: space-between; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-chips { flex: 1 1 100%; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-chips button { flex: 1 1 0; justify-content: center; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-search { flex: 1 1 100%; min-width: 0; margin-left: 0; }
+
+/* Aizvēršana visos telefona logos viena: 56 px aplis ar krustiņu, kā darbinieka
+   logā. Pille ar uzrakstu aizņēma 40 % platuma un nogrieza virsrakstus. */
+:root.mk-mobile-shell #stats-modal .mk-stats-close,
+:root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close { width: 56px !important; padding: 0 !important; justify-content: center; }
+:root.mk-mobile-shell #stats-modal .mk-stats-close > span,
+:root.mk-mobile-shell #rgFeedbackModal .rg-comms .rg-feedback-close > span { display: none; }
+
+/* Saziņa: anonīmā autora dzīvnieks galvenē bez vārda ir nesaprotams aplis. */
+:root.mk-mobile-shell #rgFeedbackModal .rg-comms-me { display: none; }
+
+/* Nakts: gaismiņu kanva sedz tikai kartītes attēlu (nightsplit.js --led-span),
+   nevis izstiepta pa visu kartīti zem teksta. */
+html:root.mk-mobile-shell:not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card > canvas.nsc-led { inset: 0 auto 0 0 !important; width: var(--led-span, 100%) !important; }
+
+/* Statistikas kartītes ir zīmētas savam izmēram (--cw × --ch) un mērogojas ar
+   --k. Telefonā tām bija fiksēts augstums ar citu malu attiecību: teksti gāja
+   pāri malām un cits pār citu. Katra kartīte savā attiecībā = datora zīmējums,
+   tikai mazāks. */
+:root.mk-mobile-shell #stats-modal .db-card { height: auto; aspect-ratio: var(--cw) / var(--ch); }
+
+/* Statistikas galvene telefonā kompaktāka: četras rindas aizņēma trešdaļu ekrāna. */
+:root.mk-mobile-shell #stats-modal .mk-stats-head h2 { font-size: 22px; line-height: 28px; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-top { gap: 6px; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-search { height: 44px; }

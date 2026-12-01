@@ -38,7 +38,7 @@ html.minka-rad .mobile-dock-grid{grid-template-columns:none!important;grid-auto-
     } catch (_e) {}
   }
 
-  var CALENDAR_BUILD = '20261127wm1';
+  var CALENDAR_BUILD = '20261201mb1';
 
   function withCalendarBuild(url) {
     try {
@@ -52,15 +52,25 @@ html.minka-rad .mobile-dock-grid{grid-template-columns:none!important;grid-auto-
     }
   }
 
+  function calendarSrc(f) {
+    var base = withCalendarBuild(f.getAttribute('data-base-src') || 'kalendars/index.html');
+    try { if (new URLSearchParams(window.location.search).get('mv2') === '0') base += '&mv2=0'; } catch (_e) {}
+    return base;
+  }
+  // One calendar load: the tag has no src, the script right after it starts the
+  // frame with the current build. A stale cv in the tag loaded it twice.
+  window.__mkStartCalendar = function() {
+    var f = document.getElementById('calIframe');
+    if (f && getToken() && !f.getAttribute('src')) f.setAttribute('src', calendarSrc(f));
+  };
+
   function notifyIframeAuth() {
     function sendAuth() {
       var f = document.getElementById('calIframe');
       if (!f) return;
       var token = getToken();
       if (!token) return;
-      var base = withCalendarBuild(f.getAttribute('data-base-src') || 'kalendars/index.html');
-      try { if (new URLSearchParams(window.location.search).get('mv2') === '0') base += '&mv2=0'; } catch (_e) {}
-      var next = base;
+      var next = calendarSrc(f);
       var nextAbsolute = new URL(next, window.location.href).href;
       if (f.src !== nextAbsolute) f.setAttribute('src', next);
       if (f.contentWindow) f.contentWindow.postMessage({ type: 'minka_auth_ok', token: token }, window.location.origin);
@@ -268,7 +278,6 @@ html.minka-rad .mobile-dock-grid{grid-template-columns:none!important;grid-auto-
   --dock-h: 60px;
   --dock-btn-h: clamp(36px, 6.8svh, 42px);
   --dock-icon-size: clamp(16px, 3.2svh, 20px);
-  --dock-seg-h: clamp(17px, 3.2svh, 21px);
   --calendar-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 4px);
   --page-pad: 0px;
   --accent: #00c8ff;
@@ -437,88 +446,14 @@ html.mk-low-spec #calendarEmbed {
   display: none;
 }
 
-#bolusDocBtn {
-  position: relative;
-  overflow: visible;
-  gap: 5px;
-  padding: 5px 4px 5px 7px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: stretch;
-  background:
-    linear-gradient(180deg, rgba(20,27,40,.88), rgba(12,18,28,.92)),
-    rgba(8,16,28,.68);
-}
-
-#bolusDocBtn::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 99px 99px 0;
-  display: none;
-}
-
-#bolusDocBtn .bolus-dock-title {
-  display: inline-flex;
-  align-items: center;
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 9px;
-  line-height: 1;
-  font-weight: 900;
-  letter-spacing: .10em;
-  text-transform: uppercase;
-  color: rgba(255,255,255,.96);
-  text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 0 10px rgba(255,255,255,.14);
-}
 
 
-#bolusDocBtn .bolus-room-row {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 4px;
-  width: 56px;
-  flex: 0 0 56px;
-}
 
-#bolusDocBtn .bolus-room-seg {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  height: 30px;
-  border-radius: 9px;
-  border: 1px solid rgba(74,95,122,.32);
-  background: rgba(6,10,17,.72);
-  color: rgba(197,207,220,.72);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: .10em;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.38), 0 2px 7px rgba(0,0,0,.26);
-}
 
-#bolusDocBtn .bolus-room-seg.is-fresh {
-  border-color: rgba(52,215,191,.78);
-  background: linear-gradient(180deg,rgba(56,214,187,.94),rgba(37,194,169,.90));
-  color: #031b1a;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 0 0 1px rgba(52,215,191,.14), 0 0 13px rgba(52,215,191,.36);
-}
 
-#bolusDocBtn .bolus-room-seg.is-stale {
-  border-color: rgba(255,76,96,.86);
-  background: linear-gradient(180deg,rgba(129,32,42,.92),rgba(90,22,30,.92));
-  color: #ffe8eb;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,76,96,.16), 0 0 13px rgba(255,76,96,.42);
-  animation: bolusRoomBlink 1.15s ease-in-out infinite;
-}
 
-@keyframes bolusRoomBlink {
-  0%,100% { filter: brightness(1); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,76,96,.16), 0 0 12px rgba(255,76,96,.34); }
-  50% { filter: brightness(1.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 1px rgba(255,76,96,.28), 0 0 22px rgba(255,76,96,.70); }
-}
+
+
 
 @media (max-width: 390px) {
   :root {
@@ -536,26 +471,9 @@ html.mk-low-spec #calendarEmbed {
     font-size: 8px;
   }
 
-  #bolusDocBtn {
-    gap: 5px;
-    padding-left: 7px;
-  }
 
-  #bolusDocBtn .bolus-dock-title {
-    font-size: 9px;
-    letter-spacing: .10em;
-  }
 
-  #bolusDocBtn .bolus-room-row {
-    width: 52px;
-    flex-basis: 52px;
-    gap: 3px;
-  }
 
-  #bolusDocBtn .bolus-room-seg {
-    height: 28px;
-    font-size: 8px;
-  }
 
   .dock-icon {
     width: 22px;
@@ -611,39 +529,10 @@ html.mk-low-spec #calendarEmbed {
   font-size: 12px;
 }
 
-#bolusDocBtn {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 4px 3px;
-}
 
-#bolusDocBtn::after {
-  top: 7px;
-  bottom: 7px;
-  box-shadow: none;
-}
 
-#bolusDocBtn .bolus-dock-title {
-  flex: 0 0 auto;
-  justify-content: center;
-  font-size: 8px;
-  text-shadow: none;
-}
 
-#bolusDocBtn .bolus-room-row {
-  width: auto;
-  flex: 0 0 auto;
-  gap: 3px;
-}
 
-#bolusDocBtn .bolus-room-seg {
-  width: 24px;
-  height: var(--dock-seg-h);
-  border-radius: 8px;
-  font-size: 8px;
-}
 
 @media (max-width: 390px) {
   .mobile-dock {
@@ -661,11 +550,6 @@ html.mk-low-spec #calendarEmbed {
     font-size: 8px;
   }
 
-  #bolusDocBtn .bolus-room-seg {
-    width: 22px;
-    height: 20px;
-    font-size: 8px;
-  }
 }
 
 /* ── Mobile v2 doks: 11 px etiķetes, 24 px ikonas, ≥52 px pieskāriena mērķi ── */
@@ -673,7 +557,6 @@ html.mk-low-spec #calendarEmbed {
   --dock-h: 66px;
   --dock-btn-h: 52px;
   --dock-icon-size: 24px;
-  --dock-seg-h: 22px;
 }
 .mobile-dock {
   left: 8px;
@@ -692,20 +575,16 @@ html.mk-low-spec #calendarEmbed {
   letter-spacing: .06em;
 }
 .dock-icon.dock-px { width: 24px !important; }
-#bolusDocBtn .bolus-dock-title { font-size: 10.5px; letter-spacing: .08em; }
-#bolusDocBtn .bolus-room-seg { width: 28px; height: var(--dock-seg-h); font-size: 10px; border-radius: 8px; }
 @media (max-width: 390px) {
   .mobile-dock { left: 8px; right: 8px; }
   .mobile-dock-grid { gap: 5px; }
   .dock-btn { min-height: 50px; font-size: 10px; }
-  #bolusDocBtn .bolus-room-seg { width: 26px; height: 21px; font-size: 9.5px; }
 }
 @media (max-height: 700px) {
   :root {
     --dock-h: 58px;
     --dock-btn-h: 44px;
     --dock-icon-size: 20px;
-    --dock-seg-h: 19px;
   }
 
   .mobile-dock {
@@ -724,8 +603,7 @@ html.mk-low-spec #calendarEmbed {
 <body>
   <div id="calendarEmbed">
     <iframe
-      src="kalendars/index.html?mobile=1&cv=20261012ld2"
-      data-base-src="kalendars/index.html?mobile=1&cv=20261012ld2"
+      data-base-src="kalendars/index.html?mobile=1"
       id="calIframe"
       title="Mobilais dežūru grafiks"
       allow="fullscreen"
@@ -733,6 +611,7 @@ html.mk-low-spec #calendarEmbed {
       loading="eager"
       allowtransparency="true"
       fetchpriority="high"></iframe>
+    <script>window.__mkStartCalendar();</script>
     <div id="mobileDataLoader" role="status" aria-label="Ielādē grafiku">
       <img class="mkl-bg" alt="" width="270" height="480" decoding="async">
       <img class="mkl-scrim" alt="" width="270" height="480" aria-hidden="true">
@@ -750,31 +629,36 @@ html.mk-low-spec #calendarEmbed {
         <span>Nakts</span>
       </button>
       <button id="bolusDocBtn" class="dock-btn" onclick="toggleBolus()" title="Bolusa maiņa">
-        <span class="bolus-top" aria-hidden="true"><svg class="dock-px" width="17" height="17" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="1.04" height="1.04" fill="#2dd4bf"/><rect x="3" y="1" width="3.04" height="1.04" fill="#2dd4bf"/><rect x="3" y="2" width="3.04" height="1.04" fill="#2dd4bf"/><rect x="2" y="3" width="5.04" height="1.04" fill="#2dd4bf"/><rect x="1" y="4" width="7.04" height="1.04" fill="#2dd4bf"/><rect x="1" y="5" width="1.04" height="1.04" fill="#2dd4bf"/><rect x="2" y="5" width="1.04" height="1.04" fill="#99f6e4"/><rect x="3" y="5" width="5.04" height="1.04" fill="#2dd4bf"/><rect x="1" y="6" width="1.04" height="1.04" fill="#2dd4bf"/><rect x="2" y="6" width="1.04" height="1.04" fill="#99f6e4"/><rect x="3" y="6" width="5.04" height="1.04" fill="#2dd4bf"/><rect x="2" y="7" width="5.04" height="1.04" fill="#2dd4bf"/><rect x="3" y="8" width="3.04" height="1.04" fill="#2dd4bf"/></svg>
-          <span class="bolus-room-row">
-            <span id="bolusSegGe" class="bolus-room-seg" data-room="ge">GE</span>
-            <span id="bolusSegPh" class="bolus-room-seg" data-room="philips">PH</span>
-          </span>
-        </span>
-        <span class="bolus-dock-title">BOLUS</span>
-        <span id="bolusCrownTag" class="bolus-crown" aria-hidden="true"></span>
+        <svg class="bolus-ring" viewBox="0 0 104 56" aria-hidden="true"><path class="br-t" d="M49 53H24A21 21 0 0 1 3 32V24A21 21 0 0 1 24 3H49"/><path class="br-t" d="M55 53H80A21 21 0 0 0 101 32V24A21 21 0 0 0 80 3H55"/><path class="br-l br-ge" d="M49 53H24A21 21 0 0 1 3 32V24A21 21 0 0 1 24 3H49" pathLength="100"/><path class="br-l br-ph" d="M55 53H80A21 21 0 0 0 101 32V24A21 21 0 0 0 80 3H55" pathLength="100"/><text class="br-k br-ge" x="26" y="28">GE</text><text class="br-k br-ph" x="78" y="28">PH</text></svg>
+      <span class="bolus-top" aria-hidden="true"><svg class="dock-px" width="26" height="30" viewBox="0 0 13 15" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="7.04" height="1.04" fill="#1560b8"/><rect x="3" y="1" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="1" width="1.04" height="1.04" fill="#dff4ff"/><rect x="5" y="1" width="4.04" height="1.04" fill="#8fd8f7"/><rect x="9" y="1" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="2" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="2" width="1.04" height="1.04" fill="#dff4ff"/><rect x="5" y="2" width="4.04" height="1.04" fill="#8fd8f7"/><rect x="9" y="2" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="3" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="3" width="5.04" height="1.04" fill="#ffe08a"/><rect x="9" y="3" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="4" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="4" width="1.04" height="1.04" fill="#ffe08a"/><rect x="5" y="4" width="4.04" height="1.04" fill="#f7b923"/><rect x="9" y="4" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="5" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="5" width="1.04" height="1.04" fill="#ffe08a"/><rect x="5" y="5" width="4.04" height="1.04" fill="#f7b923"/><rect x="9" y="5" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="6" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="6" width="5.04" height="1.04" fill="#f7b923"/><rect x="9" y="6" width="1.04" height="1.04" fill="#1560b8"/><rect x="3" y="7" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="7" width="5.04" height="1.04" fill="#f7b923"/><rect x="9" y="7" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="8" width="1.04" height="1.04" fill="#1560b8"/><rect x="5" y="8" width="3.04" height="1.04" fill="#f7b923"/><rect x="8" y="8" width="1.04" height="1.04" fill="#1560b8"/><rect x="5" y="9" width="1.04" height="1.04" fill="#1560b8"/><rect x="6" y="9" width="1.04" height="1.04" fill="#f7b923"/><rect x="7" y="9" width="1.04" height="1.04" fill="#1560b8"/><rect x="4" y="10" width="5.04" height="1.04" fill="#0f3f7a"/><rect x="6" y="11" width="1.04" height="1.04" fill="#2fb0e8"/><rect x="5" y="12" width="3.04" height="1.04" fill="#2fb0e8"/><rect x="6" y="13" width="1.04" height="1.04" fill="#2fb0e8"/><rect x="6" y="14" width="1.04" height="1.04" fill="#dff4ff"/></svg></span>
+      <span class="bolus-dock-title">Bolus</span>
       </button>
       <button id="statsDocBtn" class="dock-btn" onclick="openStatsFromDock()" title="Statistika">
         <svg class="dock-icon dock-px" width="20" height="18" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="0" width="2.04" height="1.04" fill="#1fe091"/><rect x="6" y="1" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="2" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="2" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="3" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="3" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="4" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="4" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="4" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="5" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="5" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="5" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="6" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="6" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="6" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="7" width="9.04" height="1.04" fill="#475569"/></svg>
         <span>Statistika</span>
       </button>
-      <button id="planotajsDockBtn" class="dock-btn" onclick="openPlanotajsLauncher()" title="Grafika plānotājs">
-        <svg class="dock-icon dock-px" width="20" height="20" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"> <rect x="5" y="0" width="3.04" height="1.04" fill="#7dd3fc"/> <rect x="0" y="2" width="9.04" height="7.04" fill="#101c2b"/> <rect x="1" y="3" width="4.04" height="1.04" fill="#34d399"/> <rect x="2" y="5" width="5.04" height="1.04" fill="#fbbf24"/> <rect x="1" y="7" width="3.04" height="1.04" fill="#38bdf8"/> <rect x="5" y="7" width="3.04" height="1.04" fill="#22344a"/> </svg>
-        <span>Plānotājs</span>
+      <button id="rgMusicDockBtn" class="dock-btn" onclick="openRgMusic()" title="RG Music">
+        <svg class="dock-icon rgm-logo" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#ff0000"/><g fill="#ffffff"><rect x="5.25" y="10.5" width="1.5" height="3"/><rect x="8.25" y="7.5" width="1.5" height="9"/><rect x="11.25" y="4.5" width="1.5" height="15"/><rect x="14.25" y="7.5" width="1.5" height="9"/><rect x="17.25" y="10.5" width="1.5" height="3"/></g></svg>
+        <span>RG Music</span>
       </button>
-      <button id="settingsDockBtn" class="dock-btn" onclick="openSettingsFromDock()" title="Iestatījumi">
-        <svg class="dock-icon dock-px" width="20" height="20" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="1.04" height="1.04" fill="#fbbf24"/><rect x="1" y="1" width="1.04" height="1.04" fill="#fbbf24"/><rect x="3" y="1" width="3.04" height="1.04" fill="#fbbf24"/><rect x="7" y="1" width="1.04" height="1.04" fill="#fbbf24"/><rect x="2" y="2" width="5.04" height="1.04" fill="#fbbf24"/><rect x="1" y="3" width="2.04" height="1.04" fill="#fbbf24"/><rect x="6" y="3" width="2.04" height="1.04" fill="#fbbf24"/><rect x="0" y="4" width="3.04" height="1.04" fill="#fbbf24"/><rect x="4" y="4" width="1.04" height="1.04" fill="#fde68a"/><rect x="6" y="4" width="3.04" height="1.04" fill="#fbbf24"/><rect x="1" y="5" width="2.04" height="1.04" fill="#fbbf24"/><rect x="6" y="5" width="2.04" height="1.04" fill="#fbbf24"/><rect x="2" y="6" width="5.04" height="1.04" fill="#fbbf24"/><rect x="1" y="7" width="1.04" height="1.04" fill="#fbbf24"/><rect x="3" y="7" width="3.04" height="1.04" fill="#fbbf24"/><rect x="7" y="7" width="1.04" height="1.04" fill="#fbbf24"/><rect x="4" y="8" width="1.04" height="1.04" fill="#fbbf24"/></svg>
-        <span>Iestatījumi</span>
+      <button id="planotajsDockBtn" class="dock-btn" onclick="openPlanotajsLauncher()" title="Grafika plānotājs">
+        <svg class="dock-icon dock-px" width="17" height="17" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="0" y="1" width="7.04" height="8.04" fill="#101c2b"/>
+        <rect x="1" y="2" width="4.04" height="1.04" fill="#34d399"/>
+        <rect x="1" y="4" width="3.04" height="1.04" fill="#38bdf8"/>
+        <rect x="1" y="6" width="2.04" height="1.04" fill="#7dd3fc"/>
+        <rect x="8" y="2" width="1.04" height="1.04" fill="#fca5a5"/>
+        <rect x="7" y="3" width="1.04" height="1.04" fill="#fbbf24"/>
+        <rect x="6" y="4" width="1.04" height="1.04" fill="#fbbf24"/>
+        <rect x="5" y="5" width="1.04" height="1.04" fill="#fbbf24"/>
+        <rect x="4" y="6" width="1.04" height="1.04" fill="#fde9b0"/>
+      </svg>
+        <span>Plānotājs</span>
       </button>
     </div>
   </div>
 
-  <script src="js/bolus.js?v=20261126xl2"></script>
+  <script src="js/bolus.js?v=20261201mb1"></script>
 
   <script>
   let _syncRaf = 0;
@@ -806,7 +690,9 @@ html.mk-low-spec #calendarEmbed {
             type: 'hostLayoutChanged',
             radioVisible: false,
             radioHeight: 0,
-            buttonBarHeight: Math.round(document.getElementById('dockShelf').getBoundingClientRect().height || 76)
+            buttonBarHeight: Math.round(document.getElementById('dockShelf').getBoundingClientRect().height || 76),
+            // the dock floats over the calendar (glass): the list ends this far above the frame's end
+            dockClear: Math.max(0, Math.round(document.getElementById('calendarEmbed').getBoundingClientRect().bottom - document.getElementById('dockShelf').getBoundingClientRect().top)) + 8
           }, '*');
         } catch (_e) {}
       }
@@ -833,11 +719,6 @@ html.mk-low-spec #calendarEmbed {
     } catch (_e) {}
   }
 
-  function openSettingsFromDock() {
-    const iframe = document.getElementById('calIframe');
-    if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'mk_open_settings' }, '*');
-  }
-
   var _nsToggleAt = 0;
   function toggleNsFromParent() {
     // iOS var izšaut touchend + ghost click pēc ~300ms — bez šī sarga poga
@@ -861,8 +742,6 @@ html.mk-low-spec #calendarEmbed {
     if (!e.data) return;
     if (e.data.type === 'mk_stats_closed') document.getElementById('statsDocBtn').classList.remove('is-active');
     if (e.data.type === 'mk_stats_opened') document.getElementById('statsDocBtn').classList.add('is-active');
-    if (e.data.type === 'mk_settings_closed') document.getElementById('settingsDockBtn').classList.remove('is-active');
-    if (e.data.type === 'mk_settings_opened') document.getElementById('settingsDockBtn').classList.add('is-active');
     if (e.data.type === 'nsClosed') {
       _nsOpen = false;
       document.getElementById('nsToggleBtnParent').classList.remove('is-active');
@@ -893,10 +772,10 @@ html.mk-low-spec #calendarEmbed {
 
   document.addEventListener('DOMContentLoaded', function() {
     const iframe = document.getElementById('calIframe');
-    if (iframe) iframe.addEventListener('load', function() {
-      setTimeout(syncShellLayout, 90);
-      watchMobileCards(0);
-    });
+    if (iframe) iframe.addEventListener('load', function() { setTimeout(syncShellLayout, 90); });
+    // From the start, not from the frame's load event: the cards are on screen
+    // well before the last picture arrives, and the loader stayed over them.
+    watchMobileCards(0);
     syncShellLayout();
     setTimeout(hideMobileDataLoader, 10000);
   });
@@ -1037,6 +916,13 @@ window.__mkDockIcon=function(btnId){
   </header>
   <iframe id="planotajsSheetFrame" title="Grafika plānotājs" referrerpolicy="no-referrer"></iframe>
 </section>
+<section id="rgMusicSheet" aria-label="RG Music" aria-hidden="true">
+  <header class="mk-msheet-bar">
+    <button type="button" class="mk-msheet-back" onclick="closeRgMusicSheet()" aria-label="Aizvērt RG Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
+    <h2>RG Music</h2>
+  </header>
+  <iframe id="rgMusicSheetFrame" title="RG Music" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>
+</section>
 <style id="mk-phone-nav">
 /* iOS 27: a solid strip under the status bar. Without it Safari lays a
    progressive blur over whatever scrolls there and the clock area goes
@@ -1052,18 +938,18 @@ window.__mkDockIcon=function(btnId){
 .mk-msheet-back:active{background:rgba(255,255,255,.1)}
 .mk-msheet-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #planotajsSheetFrame{flex:1 1 auto;width:100%;border:0;background:#0c0f14}
-/* Bolus dock button: the desktop's parts (drop, GE/PH, BOLUS, crown) in a
-   narrow phone cell; js/bolus.js keeps them and the progress ring current. */
-.mobile-dock-grid{grid-template-columns:1fr 1.35fr 1fr 1fr 1fr !important}
-#bolusDocBtn{flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:2px !important;padding:4px 4px 3px !important}
-#bolusDocBtn .bolus-top{display:flex;align-items:center;gap:4px}
-#bolusDocBtn .bolus-top .dock-px{width:14px;height:14px;flex:0 0 14px}
-#bolusDocBtn .bolus-room-row{display:flex !important;gap:3px !important;width:auto !important;flex:0 0 auto !important}
-#bolusDocBtn .bolus-room-seg{width:22px;height:18px !important;border-radius:6px !important;font-size:7.5px !important;letter-spacing:.04em !important}
-#bolusDocBtn .bolus-dock-title{flex:0 0 auto !important;font-size:9px !important;letter-spacing:.08em !important}
-#bolusDocBtn .bolus-crown{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 7.5px/1 var(--font-ui,system-ui);letter-spacing:.04em;color:#f5b73f}
-#bolusDocBtn .bolus-crown:empty{display:none}
-#bolusDocBtn::before{border-radius:16px !important}
+/* RG Music: the same full page. Hidden, not unloaded, when closed: the music plays on.
+   Once RG Music draws its own way back (rg-music-back-ready) the top bar goes. */
+#rgMusicSheet{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;z-index:5000;display:none;flex-direction:column;background:#141218}
+#rgMusicSheet.is-open,#rgMusicSheet.is-closing{display:flex}
+#rgMusicSheet.is-closing{pointer-events:none}
+#rgMusicSheet .mk-msheet-bar{background:#141218;border-bottom-color:#2b2930}
+#rgMusicSheet.is-own-back .mk-msheet-bar{display:none}
+#rgMusicSheetFrame{flex:1 1 auto;width:100%;border:0;background:#141218}
+html.minka-rad #rgMusicDockBtn{display:none !important}
+/* Close is one control on the phone: a 56 px round X, as in the calendar's sheets. */
+#bolus-overlay #bolus-close-btn{width:56px !important;padding:0 !important;justify-content:center !important}
+#bolus-overlay #bolus-close-btn>span{display:none !important}
 </style>
 <script>
 /* Phone navigation. Every open sheet gets one history entry, so the system
@@ -1074,17 +960,22 @@ window.__mkDockIcon=function(btnId){
   var stack = [], skipPop = 0;
   var SHELL = {
     bolus: function(){ if (window.toggleBolus) window.toggleBolus(false); },
-    planner: function(){ if (window.closePlanotajsSheet) window.closePlanotajsSheet(); }
+    planner: function(){ if (window.closePlanotajsSheet) window.closePlanotajsSheet(); },
+    music: function(){ if (window.closeRgMusicSheet) window.closeRgMusicSheet(); }
   };
+  // An open sheet has the whole screen, as Bolus and Plānotājs always had: the dock steps aside.
+  function dock(){ document.documentElement.classList.toggle('mk-sheet-open', stack.length > 0); }
   function opened(name){
     if (stack.indexOf(name) >= 0) return;
     stack.push(name);
+    dock();
     try { history.pushState({ mkSheet: name }, ''); } catch (_e) {}
   }
   function closed(name){
     var i = stack.lastIndexOf(name);
     if (i < 0) return;
     stack.splice(i, 1);
+    dock();
     // Closed with its own button: take its history entry back off.
     if (history.state && history.state.mkSheet === name) { skipPop++; history.back(); }
   }
@@ -1097,6 +988,7 @@ window.__mkDockIcon=function(btnId){
   window.addEventListener('popstate', function(){
     if (skipPop) { skipPop--; return; }
     var name = stack.pop();
+    dock();
     if (!name) return;
     if (SHELL[name]) { SHELL[name](); return; }
     var f = document.getElementById('calIframe');
@@ -1175,6 +1067,58 @@ window.__mkDockIcon=function(btnId){
     unload = setTimeout(function(){ if (!sheet.classList.contains('is-open')) frame.src = 'about:blank'; }, IDLE);
   };
 })();
+
+/* RG Music on the phone: the same page and sign-in as on the computer (index.html,
+   loadRgMusic): this device's Minka token rides in the frame's #hash, never in a
+   request. Loaded on first open and kept while hidden, so the music plays on.
+   shortcut: no mini player at the dock, the dock button only shows that it plays;
+   add one if people ask to pause without opening RG Music. */
+(function(){
+  var RG_MUSIC_URL = 'https://music.rgapp.page/', ORIGIN = 'https://music.rgapp.page';
+  var sheet = document.getElementById('rgMusicSheet'), frame = document.getElementById('rgMusicSheetFrame');
+  var btn = document.getElementById('rgMusicDockBtn');
+  function offerBack(){
+    try { frame.contentWindow.postMessage({ type: 'rg-music-host', back: { label: 'Atpakaļ', logo: new URL('data/rg-cal-48.png?v=20260925ic1', document.baseURI).href } }, ORIGIN); } catch (_e) {}
+  }
+  function load(){
+    if (frame.dataset.loaded === '1') return;
+    var token = '', profile = '';
+    try { token = sessionStorage.getItem('minka_api_token_v1') || localStorage.getItem('minka_api_token_v1') || ''; } catch (_e) {}
+    try { profile = (JSON.parse(sessionStorage.getItem('minka:media-session:v2') || 'null') || {}).sessionToken; if (!/^[a-f0-9]{64}$/.test(profile)) profile = ''; } catch (_e) { profile = ''; }
+    frame.dataset.loaded = '1';
+    frame.addEventListener('load', offerBack);
+    frame.src = RG_MUSIC_URL + '#' + (token ? 'minka=' + encodeURIComponent(token) : '') + (profile ? '&profile=' + profile : '');
+  }
+  window.openRgMusic = function(){
+    if (sheet.classList.contains('is-open')) { window.closeRgMusicSheet(); return; }
+    load();
+    offerBack();
+    sheet.classList.remove('is-closing');
+    sheet.classList.add('is-open');
+    sheet.setAttribute('aria-hidden', 'false');
+    btn.classList.add('is-active');
+    if (window.MinkaMotion) window.MinkaMotion.openSurface(sheet, { key: 'rgmusic', origin: btn });
+    if (window.__mkSheetOpened) window.__mkSheetOpened('music');
+  };
+  window.closeRgMusicSheet = function(){
+    if (!sheet.classList.contains('is-open')) return;
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden', 'true');
+    btn.classList.remove('is-active');
+    if (window.MinkaMotion) {
+      sheet.classList.add('is-closing');
+      window.MinkaMotion.closeSurface(sheet, { key: 'rgmusic', origin: btn }, function(){ sheet.classList.remove('is-closing'); });
+    }
+    if (window.__mkSheetClosed) window.__mkSheetClosed('music');
+  };
+  window.addEventListener('message', function(e){
+    if (e.origin !== ORIGIN || e.source !== frame.contentWindow || !e.data) return;
+    var t = e.data.type;
+    if (t === 'rg-music-back-ready') sheet.classList.add('is-own-back');
+    else if (t === 'rg-music-back' || t === 'rg-music-mini') window.closeRgMusicSheet();
+    else if (t === 'rg-music') btn.classList.toggle('rgmusic-playing', !!e.data.playing);
+  });
+})();
 </script>
 <style id="mk-dock-tinted">
 /* ═══ Phone dock = the computer's tinted M3 toolbar (index.html "Dock M3"):
@@ -1189,16 +1133,13 @@ window.__mkDockIcon=function(btnId){
    only its own two-button layout (the 5-column grid stays RG's). */
 html:not(.mk-dock-plain){--dock-off:max(8px,calc(env(safe-area-inset-bottom,0px) - 6px));--calendar-bottom:calc(var(--dock-h) + var(--dock-off) + 4px)}
 html:not(.mk-dock-plain) body #dockShelf#dockShelf{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:var(--dock-off);padding:5px!important;border-radius:32px!important;border:1px solid rgba(255,255,255,.07)!important;background:color-mix(in srgb,var(--hxr-surface,#141922) 78%,#0b0e13)!important;box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.045)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background-color 400ms cubic-bezier(.2,0,0,1)}
-html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{gap:2px!important;grid-template-columns:1fr 1.25fr 1fr 1fr 1fr!important}
+html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{gap:2px!important}
 /* the longest label (IESTATĪJUMI) fits its cell down to 320 px wide phones */
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn{min-height:56px!important;border-radius:26px!important;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important;font:750 10.5px/1 'Space Grotesk',system-ui,sans-serif!important;font-size:clamp(8px,calc((100vw - 32px) / 34),10.5px)!important;letter-spacing:.04em!important;color:color-mix(in srgb,var(--hxr-accent,#a7b1c0) 80%,#fff)!important;transition:background-color 200ms cubic-bezier(.2,0,0,1),color 200ms cubic-bezier(.2,0,0,1)!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{background:color-mix(in srgb,var(--hxr-accent,#fff) 12%,transparent)!important;color:#fff!important;transition-duration:50ms!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn.is-active:not(#bolusDocBtn){background:color-mix(in srgb,var(--hxr-surface,#141922) 30%,#12151b)!important;color:#fff!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn.is-active::before{display:none!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:focus-visible{outline:2px solid rgba(125,211,252,.55)!important;outline-offset:-2px!important}
-/* BOLUS keeps its frame and warning colours (js/bolus.js); only its surface follows the bar */
-html:not(.mk-dock-plain) #dockShelf#dockShelf #bolusDocBtn{border-radius:22px!important}
-html:not(.mk-dock-plain) #dockShelf#dockShelf #bolusDocBtn .bolus-dock-title{color:inherit!important;text-shadow:none!important}
 /* Themed icons: each pixel takes a tone by its own lightness (data-t, script below) */
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-px rect{transition:fill 200ms cubic-bezier(.2,0,0,1)}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:not(:active):not(.is-active) .dock-px rect[data-t="l"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
@@ -1206,6 +1147,47 @@ html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:not(:active):not(.is-act
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:not(:active):not(.is-active) .dock-px rect[data-t="d"]{fill:color-mix(in oklab,var(--hxr-surface,#2a2f36) 72%,#000)!important}
 /* The page: the same tinted surface as on the computer, and the strip under the status bar with it */
 html:not(.mk-dock-plain):not(.has-wallpaper-bg),html:not(.mk-dock-plain):not(.has-wallpaper-bg) body,html:not(.mk-dock-plain) #mkStatusStrip{background-color:color-mix(in srgb,var(--hxr-surface,#06101f) 24%,#030405)!important}
+</style>
+<style id="mk-dock-glass">
+/* ═══ Glass dock (2026-12-01): the bar is a control layer, so it may be glass.
+   The calendar now runs to the end of the screen and scrolls under it; the bar
+   is translucent in the header picture's tone, blurs and saturates what passes
+   behind, with a light rim on top. Labels in normal case as on the computer.
+   Five items: Nakts, Bolus, Statistika, RG Music, Plānotājs (settings left the bar). While a sheet is open the bar steps aside. */
+html:not(.mk-dock-plain){--calendar-bottom:0px}
+#calendarEmbed{transition:none}
+html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 46%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 10px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05)!important;transition:background-color 400ms cubic-bezier(.2,0,0,1),transform 320ms cubic-bezier(.32,.72,0,1),opacity 200ms cubic-bezier(.23,1,.32,1)!important}
+html.mk-sheet-open:not(.mk-dock-plain) body #dockShelf#dockShelf{transform:translateY(calc(100% + var(--dock-off,8px) + 12px));opacity:0;pointer-events:none}
+html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{grid-template-columns:minmax(0,1fr) 104px repeat(3,minmax(0,1fr))!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn{font:600 10px/1.15 var(--font-ui,'Geist Sans',system-ui,sans-serif)!important;font-size:clamp(10px,2.9vw,11.5px)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;white-space:nowrap!important;padding-inline:1px!important;min-width:0!important;transition:background-color 200ms cubic-bezier(.2,0,0,1),transform 160ms cubic-bezier(.23,1,.32,1)!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:scale(.96)!important;background:rgba(255,255,255,.14)!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn.is-active:not(#bolusDocBtn){background:rgba(255,255,255,.16)!important}
+/* Bolus: the computer's item (index.html "Dock M3"). The two rooms' 24 h are the two halves of its outline, GE the
+   left in blue, PH the right in green, shrinking and going redder as the hours pass (js/bolus.js sets --bo-ge,
+   --bo-philips and the bo-* steps); a room past its 24 h tints the item red. The bottle and the name inside. */
+#bolusDocBtn{position:relative;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:0!important;--br-ge:#5aa9ff;--br-ph:#4fd18b}
+#bolusDocBtn::before,#bolusDocBtn::after{display:none!important}
+#bolusDocBtn .bolus-top{display:flex;line-height:0}
+#bolusDocBtn .bolus-top .dock-px{width:21px;height:24px}
+#bolusDocBtn .bolus-ring{position:absolute;left:50%;top:50%;width:104px;height:56px;translate:-50% -50%;overflow:visible;pointer-events:none}
+#bolusDocBtn .bolus-ring .br-t{fill:none;stroke:rgba(255,255,255,.12);stroke-width:4;stroke-linecap:round}
+#bolusDocBtn .bolus-ring .br-l{fill:none;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray 600ms cubic-bezier(.2,0,0,1),stroke 600ms cubic-bezier(.2,0,0,1)}
+#bolusDocBtn.bo-amber-ge{--br-ge:#f5b642}#bolusDocBtn.bo-amber-philips{--br-ph:#f5b642}
+#bolusDocBtn.bo-warn-ge{--br-ge:#ff7a45}#bolusDocBtn.bo-warn-philips{--br-ph:#ff7a45}
+#bolusDocBtn:is(.bo-low-ge,.bo-end-ge){--br-ge:#ff4d4f}#bolusDocBtn:is(.bo-low-philips,.bo-end-philips){--br-ph:#ff4d4f}
+#bolusDocBtn .bolus-ring path.br-ge{stroke:var(--br-ge);stroke-dasharray:var(--bo-ge,0) 100}
+#bolusDocBtn .bolus-ring path.br-ph{stroke:var(--br-ph);stroke-dasharray:var(--bo-philips,0) 100}
+#bolusDocBtn.bo-out-ge .bolus-ring path.br-ge,#bolusDocBtn.bo-out-philips .bolus-ring path.br-ph{opacity:0}
+#bolusDocBtn .bolus-ring .br-k{font:800 10.5px/1 'Geist Sans',system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+#bolusDocBtn .bolus-ring text.br-ge{fill:var(--br-ge)}
+#bolusDocBtn .bolus-ring text.br-ph{fill:var(--br-ph)}
+html:not(.mk-dock-plain) #dockShelf#dockShelf #bolusDocBtn:is(.bo-end-ge,.bo-end-philips){background:color-mix(in srgb,#ff4d4f 18%,transparent)!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf #bolusDocBtn.bo-end-ge.bo-end-philips{background:color-mix(in srgb,#ff4d4f 30%,transparent)!important}
+@media (prefers-reduced-motion:reduce){#bolusDocBtn .bolus-ring .br-l{transition:none}}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .rgm-logo{width:24px;height:24px;border-radius:7px}
+html:not(.mk-dock-plain) #dockShelf#dockShelf #rgMusicDockBtn.rgmusic-playing .rgm-logo{box-shadow:0 0 0 2px #fff}
+@media (prefers-reduced-transparency: reduce){html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 78%,#0b0e13)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media (prefers-reduced-motion: reduce){html:not(.mk-dock-plain) body #dockShelf#dockShelf{transition:opacity 200ms linear!important}html.mk-sheet-open:not(.mk-dock-plain) body #dockShelf#dockShelf{transform:none}html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:none!important}}
 </style>
 <script>
 (function(){

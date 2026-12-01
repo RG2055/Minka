@@ -2022,6 +2022,7 @@
       if(deco && deco.nextSibling) card.insertBefore(cv,deco.nextSibling); else card.insertBefore(cv,card.firstChild);
     }
     var dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.style.setProperty('--led-span',(span*100)+'%');   // the phone sizes the canvas by it (mobile-fixes.css); the computer's sheet has its own width
     if(cv.__key!==key){
       cv.__key=key; cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
       cv.__st={ cols:cols, rows:rows, dpr:dpr, span:span, lit:new Uint8Array(cols*rows), band:[], spark:[], colours:null, noise:ledNoise(cols,rows,index*7919+cols*31+rows), shown:0 };

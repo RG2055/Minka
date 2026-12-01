@@ -406,6 +406,8 @@
   var warmed = {}, warmTimer = 0;
   function warm() {
     warmTimer = 0;
+    // The phone has no side panels (display: none): nothing there to fetch ahead for.
+    if (document.documentElement.classList.contains('mk-mobile-shell')) return;
     var urls = [];
     DRINKS.forEach(function (s) { ['low', 'crit', 'exh'].forEach(function (p) { urls.push('assets/butnes/dz-' + s + '-' + p + '.webp'); }); });
     document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf="b"]').forEach(function (card) {

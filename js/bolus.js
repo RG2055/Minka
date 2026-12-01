@@ -1832,27 +1832,27 @@
             '<p class="bolus-guide-intro">Turi taisni. Mērķē centrā. Tad spied.</p>'+
             '<div class="bolus-guide-compare">'+
               '<section class="bolus-guide-case is-wrong">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-target-photo"><img src="assets/bolus-guide-target-square.jpg?v=20260824" alt="Kvadrāts norāda nepareizu dūriena vietu blakus membrānas centram"><strong class="bolus-guide-badge">1 ✕ GARĀM</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-target-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-target-square.jpg?v=20260824" alt="Kvadrāts norāda nepareizu dūriena vietu blakus membrānas centram"><strong class="bolus-guide-badge">1 ✕ GARĀM</strong></div>'+
                 '<div class="bolus-guide-result"><b>NĒ</b><span>Nav trāpīts <strong>centrā.</strong></span></div>'+
               '</section>'+
               '<section class="bolus-guide-case is-wrong">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-angle-photo"><img src="assets/bolus-guide-wrong-angle.jpg?v=20260824" alt="Savienotājs ievietots šķībi, nevis taisni membrānas centrā"><strong class="bolus-guide-badge">2 ✕ ŠĶĪBI</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-angle-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-wrong-angle.jpg?v=20260824" alt="Savienotājs ievietots šķībi, nevis taisni membrānas centrā"><strong class="bolus-guide-badge">2 ✕ ŠĶĪBI</strong></div>'+
                 '<div class="bolus-guide-result"><b>NĒ</b><span>Savienotājs ir <strong>šķībs.</strong></span></div>'+
               '</section>'+
               '<section class="bolus-guide-case is-wrong">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-leak-photo"><img src="assets/bolus-guide-wrong-leak.jpg?v=20260824" alt="Gar šķībi ievietotu savienotāju iztecējusi kontrastviela"><strong class="bolus-guide-badge">3 ✕ TEK</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-leak-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-wrong-leak.jpg?v=20260824" alt="Gar šķībi ievietotu savienotāju iztecējusi kontrastviela"><strong class="bolus-guide-badge">3 ✕ TEK</strong></div>'+
                 '<div class="bolus-guide-result"><b>NĒ</b><span>Gar savienojumu tek <strong>kontrastviela.</strong></span></div>'+
               '</section>'+
               '<section class="bolus-guide-case is-wrong">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-microgap-photo"><img src="assets/bolus-guide-microgap-leak.jpg?v=20260824" alt="Tuvplānā redzama mikrosprauga gar šķībi ievadīta spika ārpusi"><strong class="bolus-guide-badge">4 ✕ MIKROSPRAUGA</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-microgap-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-microgap-leak.jpg?v=20260824" alt="Tuvplānā redzama mikrosprauga gar šķībi ievadīta spika ārpusi"><strong class="bolus-guide-badge">4 ✕ MIKROSPRAUGA</strong></div>'+
                 '<div class="bolus-guide-result"><b>NĒ</b><span>Šķībi ievadīts spiks atstāj <strong>mikrospraugu.</strong> Pa to kontrastviela tek gar spika ārpusi.</span></div>'+
               '</section>'+
               '<section class="bolus-guide-case is-right">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-center-photo"><img src="assets/bolus-guide-target-center.jpg?v=20260824" alt="Kvadrāts norāda pareizo mērķi membrānas centrā"><strong class="bolus-guide-badge">5 ✓ CENTRĀ</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-center-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-target-center.jpg?v=20260824" alt="Kvadrāts norāda pareizo mērķi membrānas centrā"><strong class="bolus-guide-badge">5 ✓ CENTRĀ</strong></div>'+
                 '<div class="bolus-guide-result"><b>JĀ</b><span>Trāpi <strong>centrā.</strong></span></div>'+
               '</section>'+
               '<section class="bolus-guide-case is-right">'+
-                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-straight-photo"><img src="assets/bolus-guide-straight-center.jpg?v=20260824" alt="Savienotājs iet taisni pa centra līniju membrānas centrā"><span class="bolus-guide-photo-angle">90°</span><strong class="bolus-guide-badge">6 ✓ TAISNI</strong></div>'+
+                '<div class="bolus-guide-visual bolus-guide-photo bolus-guide-straight-photo"><img loading="lazy" decoding="async" src="assets/bolus-guide-straight-center.jpg?v=20260824" alt="Savienotājs iet taisni pa centra līniju membrānas centrā"><span class="bolus-guide-photo-angle">90°</span><strong class="bolus-guide-badge">6 ✓ TAISNI</strong></div>'+
                 '<div class="bolus-guide-result"><b>JĀ</b><span>Ievieto <strong>taisni.</strong></span></div>'+
               '</section>'+
             '</div>'+

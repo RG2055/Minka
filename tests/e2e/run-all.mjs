@@ -11,6 +11,7 @@ const steps=[
   ['shift assertions',['shift-assert.mjs','out/shift-states.json']],
   ['hidden polling',['hidden-polling.mjs',audit]],
   ['mobile badge',['mobile-badge.mjs',audit]],
+  ['mobile sheets',['mobile-sheets.mjs',audit]],
   ...(live?[['offline',['offline.mjs',live]]]:[]),
 ];
 let failed=0;
