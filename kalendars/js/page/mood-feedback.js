@@ -589,8 +589,8 @@
       // one back. And each bar says what it is under the pointer
       var tip = function (k, text) { var b = monthCard.querySelector('[data-rg-month-tab="' + k + '"]'); if (b && b.dataset.m3Tip !== text) b.dataset.m3Tip = text; return b; };
       tip('coffee', 'Kafijas šomēnes: ' + n.cups + (shiftCups ? ', šajā maiņā +' + shiftCups : ''));
-      tip('radio', 'Radio šomēnes: ' + n.radioPlays + (n.radioPlays % 10 === 1 && n.radioPlays % 100 !== 11 ? ' stacija' : ' stacijas') + (n.radioToday ? ', šodien +' + n.radioToday : '') + (n.top ? ', biežāk ' + n.top.name : ''));
-      var bb = tip('bolus', 'Bolus šomēnes: GE ' + n.ge + ', Philips ' + n.philips + (n.phToday || n.geToday ? '; šodien GE +' + n.geToday + ', Philips +' + n.phToday : ''));
+      tip('radio', 'Radio šomēnes: ' + n.radioPlays + (n.radioPlays % 10 === 1 && n.radioPlays % 100 !== 11 ? ' stacija' : ' stacijas') + (n.radioToday ? ', šodien +' + n.radioToday : '') + (n.top ? '\nBiežāk ' + n.top.name : ''));
+      var bb = tip('bolus', 'Bolus šomēnes: GE ' + n.ge + ', PH ' + n.philips + (n.phToday || n.geToday ? '\nŠodien +' + (n.phToday + n.geToday) + ' (GE ' + n.geToday + ', PH ' + n.phToday + ')' : ''));
       if (bb) bb.style.setProperty('--m3-ge', String(n.bolus ? Math.max(.44, Math.min(.56, n.ge / n.bolus))   /* each part tall enough for its label and number */ : .5));
     }
     monthRadioFetch(n.range);
