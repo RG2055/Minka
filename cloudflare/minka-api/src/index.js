@@ -428,6 +428,16 @@ function validSchedule(data) {
   return docs === undefined || (docs && typeof docs === "object" && !Array.isArray(docs));
 }
 
+// A sheet tab duplicated in Google ("Copy of Decembris 26", "Kopija …") parses
+// as the same month and its stale days were merged in front of the real ones.
+const SHEET_COPY = /^\s*(copy of|kopija|kopēt)\b/i;
+function dropSheetCopies(data) {
+  const clean = (months) => months && typeof months === "object" && !Array.isArray(months)
+    ? Object.fromEntries(Object.entries(months).filter(([name]) => !SHEET_COPY.test(name)))
+    : months;
+  return { ...data, radiographers: clean(data.radiographers), radiologists: clean(data.radiologists) };
+}
+
 async function scheduleHash(data) {
   const text = JSON.stringify([data.radiographers, data.radiologists ?? null]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -494,7 +504,7 @@ async function serveScheduleSnapshot(env, ctx, knownCarryovers) {
     } else if (Date.now() - snap.fetchedAt > SCHEDULE_REFRESH_MS) {
       ctx.waitUntil(refreshSchedule(env));
     }
-    return { body: { ...snap.data, knownCarryovers }, age: snap.age };
+    return { body: { ...dropSheetCopies(snap.data), knownCarryovers }, age: snap.age };
   } catch (error) {
     console.error(JSON.stringify({ message: "Schedule copy unavailable", error: String(error) }));
     return null;
@@ -1450,7 +1460,7 @@ async function route(request, env, ctx) {
         return json(request, { ok: false, error: "Upstream schedule fetch failed", status: upstream.status }, 502);
       }
       const data = await upstream.json();
-      return json(request, { ...data, knownCarryovers }, 200, upgrade);
+      return json(request, { ...dropSheetCopies(data), knownCarryovers }, 200, upgrade);
     }
 
     if (url.pathname === "/api/bolus" && method === "GET") {

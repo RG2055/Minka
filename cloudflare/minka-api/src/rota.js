@@ -492,7 +492,8 @@ function applyAliases(m, alias) {
 }
 
 export function buildRota(docGrid, techGrid) {
-  const docMonths = (docGrid?.sheets || []).filter((s) => s.month && s.year)
+  // A duplicated tab ("Copy of Decembris 26") would be a second, stale copy of that month.
+  const docMonths = (docGrid?.sheets || []).filter((s) => s.month && s.year && !/^\s*(copy of|kopija|kopēt)\b/i.test(s.name || ""))
     .map(parseDocMonth).filter(Boolean)
     .sort((a, b) => a.year - b.year || a.month - b.month);
   const alias = nameAliases(docMonths);
@@ -509,7 +510,7 @@ export function buildRota(docGrid, techGrid) {
       }
     }
   }
-  const techSheets = techGrid?.sheets || [];
+  const techSheets = (techGrid?.sheets || []).filter((s) => !/^\s*(copy of|kopija|kopēt)\b/i.test(s.name || ""));
   const techAbsences = techSheets.filter((s) => s.month && s.year && !s.leave).flatMap(parseTechAbsences);
   const leavePlan = techSheets.filter((s) => s.leave).flatMap(parseTechLeave);
   return {
