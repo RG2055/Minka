@@ -58,6 +58,9 @@ await sheet('Darbinieks',()=>f.tap('#grafiks-list .card'),()=>f.evaluate(()=>doc
   await f.tap('#worker-modal .modal-close'); });
 await sheet('Bolus',()=>p.click('#bolusDocBtn'),()=>p.evaluate(()=>{ const s=document.getElementById('bolus-sheet'); return !!s&&s.getBoundingClientRect().top<innerHeight-40&&getComputedStyle(document.getElementById('bolus-overlay')).visibility!=='hidden'&&getComputedStyle(document.getElementById('bolus-overlay')).display!=='none'&&+getComputedStyle(document.getElementById('bolus-overlay')).opacity>.5; }),async()=>{ await round(p,'#bolus-close-btn','Bolus'); await p.tap('#bolus-close-btn'); });
 await sheet('RG Music',()=>p.click('#rgMusicDockBtn'),()=>p.evaluate(()=>document.getElementById('rgMusicSheet').classList.contains('is-open')),()=>p.tap('#rgMusicSheet .mk-msheet-back'));
+// a frame sheet never opens as a bare black screen: it has its loading line and, until its page is in, our way back
+const bare=await p.evaluate(()=>['rgMusicSheet','planotajsSheet'].filter(id=>{ const s=document.getElementById(id), w=s.querySelector('.mk-msheet-wait'); return !w||!w.querySelector('p')||!w.querySelector('button')||!s.querySelector('.mk-msheet-back'); }));
+if(bare.length) fails.push('no loading state in '+bare.join(', '));
 const src=await p.evaluate(()=>document.getElementById('rgMusicSheetFrame').getAttribute('src')||'');
 if(!/^https:\/\/music\.rgapp\.page\/#minka=/.test(src)) fails.push('RG Music: frame src '+src.slice(0,40));
 await sheet('Plānotājs',()=>p.click('#planotajsDockBtn'),()=>p.evaluate(()=>document.getElementById('planotajsSheet').classList.contains('is-open')),()=>p.tap('#planotajsSheet .mk-msheet-back'));

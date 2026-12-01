@@ -912,6 +912,7 @@ window.__mkDockIcon=function(btnId){
     <button type="button" class="mk-msheet-back" onclick="closePlanotajsSheet()" aria-label="Aizvērt plānotāju"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <h2>Plānotājs</h2>
   </header>
+  <div class="mk-msheet-wait" role="status"><span class="mk-msheet-spin" aria-hidden="true"></span><p></p><button type="button" hidden>Mēģināt vēlreiz</button></div>
   <iframe id="planotajsSheetFrame" title="Grafika plānotājs" referrerpolicy="no-referrer"></iframe>
 </section>
 <section id="rgMusicSheet" aria-label="RG Music" aria-hidden="true">
@@ -919,6 +920,7 @@ window.__mkDockIcon=function(btnId){
     <button type="button" class="mk-msheet-back" onclick="closeRgMusicSheet()" aria-label="Aizvērt RG Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <h2>RG Music</h2>
   </header>
+  <div class="mk-msheet-wait" role="status"><span class="mk-msheet-spin" aria-hidden="true"></span><p></p><button type="button" hidden>Mēģināt vēlreiz</button></div>
   <iframe id="rgMusicSheetFrame" title="RG Music" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>
 </section>
 <style id="mk-phone-nav">
@@ -942,9 +944,23 @@ window.__mkDockIcon=function(btnId){
 #rgMusicSheet.is-open,#rgMusicSheet.is-closing{display:flex}
 #rgMusicSheet.is-closing{pointer-events:none}
 #rgMusicSheet .mk-msheet-bar{background:#141218;border-bottom-color:#2b2930}
-#rgMusicSheet.is-own-back .mk-msheet-bar{display:none}
+#rgMusicSheet.is-own-back.is-loaded .mk-msheet-bar{display:none}
+#rgMusicSheet.is-own-back.is-loaded .mk-msheet-wait{inset:0}
 #rgMusicSheetFrame{flex:1 1 auto;width:100%;border:0;background:#141218}
 html.minka-rad #rgMusicDockBtn{display:none !important}
+/* Both pages come from another server. Until the frame has loaded the sheet says so (it was an empty black screen,
+   in RG Music even without a way back); after 12 s without an answer it offers to try again. */
+#planotajsSheet,#rgMusicSheet{isolation:isolate}
+.mk-msheet-wait{position:absolute;inset:56px 0 0 0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#c9d1dc;font:500 15px/1.4 var(--font-ui,'Geist Sans',system-ui,sans-serif)}
+.mk-msheet-wait p{margin:0}
+.mk-msheet-spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:#e6ebf2;animation:mk-msheet-spin .8s linear infinite}
+.is-failed>.mk-msheet-wait .mk-msheet-spin{display:none}
+.mk-msheet-wait button{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#e6ebf2;color:#0c0f14;font:600 15px/1 var(--font-ui,'Geist Sans',system-ui,sans-serif);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mk-msheet-wait button:active{transform:scale(.97)}
+#planotajsSheetFrame,#rgMusicSheetFrame{position:relative;z-index:1;opacity:0;transition:opacity 150ms cubic-bezier(.23,1,.32,1)}
+.is-loaded>#planotajsSheetFrame,.is-loaded>#rgMusicSheetFrame{opacity:1}
+@keyframes mk-msheet-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.mk-msheet-spin{animation:none}}
 </style>
 <script>
 /* Phone navigation. Every open sheet gets one history entry, so the system
@@ -1024,23 +1040,45 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
   document.addEventListener('pointercancel', end, true);
 })();
 
+/* A frame sheet's loading state: "loading" until the frame's load event, "no answer" with a retry after 12 s.
+   shortcut: a frame that loads the browser's own error page still counts as loaded (a page cannot see into
+   another site's frame); upgrade to a ready message from the page itself if that turns out to matter. */
+window.__mkFrameWait = function(sheet, frame, loadingText, failedText){
+  var wait = sheet.querySelector('.mk-msheet-wait'), msg = wait.querySelector('p'), retry = wait.querySelector('button'), timer = 0;
+  function begin(){
+    sheet.classList.remove('is-loaded', 'is-failed');
+    msg.textContent = loadingText; retry.hidden = true;
+    clearTimeout(timer);
+    timer = setTimeout(function(){ if (sheet.classList.contains('is-loaded')) return; sheet.classList.add('is-failed'); msg.textContent = failedText; retry.hidden = false; }, 12000);
+  }
+  frame.addEventListener('load', function(){
+    var src = frame.getAttribute('src') || '';
+    if (!src || src === 'about:blank') { sheet.classList.remove('is-loaded'); return; }
+    clearTimeout(timer); sheet.classList.remove('is-failed'); sheet.classList.add('is-loaded');
+  });
+  retry.addEventListener('click', function(){ var src = frame.getAttribute('src'); begin(); frame.setAttribute('src', src); });
+  return begin;
+};
+
 /* Plānotājs on the phone: the same planner app as on the desktop, as a full
    page under the status bar. Loaded on first open, kept for a few idle
-   minutes after closing. */
+   minutes after closing. Slides up a little and fades: a frame that grows out of the dock
+   button while it loads was the heaviest thing to draw on a phone. */
 (function(){
   var PLANNER = 'https://grafika-planotajs.pages.dev/', IDLE = 5 * 60 * 1000, unload = 0;
   var sheet = document.getElementById('planotajsSheet'), frame = document.getElementById('planotajsSheetFrame');
   function dockBtn(on){ var b = document.getElementById('planotajsDockBtn'); if (b) b.classList.toggle('is-active', on); }
+  var beginWait = window.__mkFrameWait(sheet, frame, 'Ielādē plānotāju…', 'Plānotājs neatbild. Pārbaudi savienojumu.');
   window.openPlanotajsLauncher = function(){
     if (sheet.classList.contains('is-open')) { window.closePlanotajsSheet(); return; }
     clearTimeout(unload);
-    if (frame.src !== PLANNER) frame.src = PLANNER;
+    if (frame.src !== PLANNER) { beginWait(); frame.src = PLANNER; }
     sheet.classList.remove('is-closing');
     sheet.classList.add('is-open');
     sheet.setAttribute('aria-hidden', 'false');
     dockBtn(true);
     // Grows out of its dock button and returns into it (js/mk-motion.js).
-    if (window.MinkaMotion) window.MinkaMotion.openSurface(sheet, { key: 'planner', origin: document.getElementById('planotajsDockBtn') });
+    if (window.MinkaMotion) window.MinkaMotion.openSurface(sheet, { key: 'planner', from: 'bottom' });
     if (window.__mkSheetOpened) window.__mkSheetOpened('planner');
   };
   window.closePlanotajsSheet = function(){
@@ -1050,7 +1088,7 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
     dockBtn(false);
     if (window.MinkaMotion) {
       sheet.classList.add('is-closing');
-      window.MinkaMotion.closeSurface(sheet, { key: 'planner', origin: document.getElementById('planotajsDockBtn') }, function(){ sheet.classList.remove('is-closing'); });
+      window.MinkaMotion.closeSurface(sheet, { key: 'planner', from: 'bottom' }, function(){ sheet.classList.remove('is-closing'); });
     }
     if (window.__mkSheetClosed) window.__mkSheetClosed('planner');
     clearTimeout(unload);
@@ -1067,6 +1105,7 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
   var RG_MUSIC_URL = 'https://music.rgapp.page/', ORIGIN = 'https://music.rgapp.page';
   var sheet = document.getElementById('rgMusicSheet'), frame = document.getElementById('rgMusicSheetFrame');
   var btn = document.getElementById('rgMusicDockBtn');
+  var beginWait = window.__mkFrameWait(sheet, frame, 'Ielādē RG Music…', 'RG Music neatbild. Pārbaudi savienojumu.');
   function offerBack(){
     try { frame.contentWindow.postMessage({ type: 'rg-music-host', back: { label: 'Atpakaļ', logo: new URL('data/rg-cal-48.png?v=20260925ic1', document.baseURI).href } }, ORIGIN); } catch (_e) {}
   }
@@ -1076,7 +1115,9 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
     try { token = sessionStorage.getItem('minka_api_token_v1') || localStorage.getItem('minka_api_token_v1') || ''; } catch (_e) {}
     try { profile = (JSON.parse(sessionStorage.getItem('minka:media-session:v2') || 'null') || {}).sessionToken; if (!/^[a-f0-9]{64}$/.test(profile)) profile = ''; } catch (_e) { profile = ''; }
     frame.dataset.loaded = '1';
-    frame.addEventListener('load', offerBack);
+    // each (re)load: our own top bar is back until RG Music says again that it draws the way back itself
+    frame.addEventListener('load', function(){ sheet.classList.remove('is-own-back'); offerBack(); });
+    beginWait();
     frame.src = RG_MUSIC_URL + '#' + (token ? 'minka=' + encodeURIComponent(token) : '') + (profile ? '&profile=' + profile : '');
   }
   window.openRgMusic = function(){
@@ -1087,7 +1128,7 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
     sheet.classList.add('is-open');
     sheet.setAttribute('aria-hidden', 'false');
     btn.classList.add('is-active');
-    if (window.MinkaMotion) window.MinkaMotion.openSurface(sheet, { key: 'rgmusic', origin: btn });
+    if (window.MinkaMotion) window.MinkaMotion.openSurface(sheet, { key: 'rgmusic', from: 'bottom' });
     if (window.__mkSheetOpened) window.__mkSheetOpened('music');
   };
   window.closeRgMusicSheet = function(){
@@ -1097,7 +1138,7 @@ html.minka-rad #rgMusicDockBtn{display:none !important}
     btn.classList.remove('is-active');
     if (window.MinkaMotion) {
       sheet.classList.add('is-closing');
-      window.MinkaMotion.closeSurface(sheet, { key: 'rgmusic', origin: btn }, function(){ sheet.classList.remove('is-closing'); });
+      window.MinkaMotion.closeSurface(sheet, { key: 'rgmusic', from: 'bottom' }, function(){ sheet.classList.remove('is-closing'); });
     }
     if (window.__mkSheetClosed) window.__mkSheetClosed('music');
   };
@@ -1140,7 +1181,8 @@ html:not(.mk-dock-plain):not(.has-wallpaper-bg),html:not(.mk-dock-plain):not(.ha
 </style>
 <style id="mk-dock-glass">
 /* ═══ Glass dock (2026-12-01): the bar is a control layer, so it may be glass:
-   translucent in the header picture's tone with a light rim on top. Labels in
+   the header picture's tone with a light rim on top, no blur: nothing passes
+   behind the bar, so a backdrop filter would only cost frames. Labels in
    normal case as on the computer. Five items: Nakts, Bolus, Statistika, RG
    Music, Plānotājs (settings left the bar).
    The calendar frame ends ABOVE the bar, as it always did. For three releases
@@ -1148,7 +1190,7 @@ html:not(.mk-dock-plain):not(.has-wallpaper-bg),html:not(.mk-dock-plain):not(.ha
    glass, and the bar stepped aside while a sheet was open: on the iPhone the
    bar's buttons then stopped taking taps (a fixed bar over a scrolling frame).
    Do not put the bar over the frame again without trying it on a real iPhone. */
-html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 46%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 10px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05)!important;transition:background-color 400ms cubic-bezier(.2,0,0,1)!important}
+html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 62%,#0d1016)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 10px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05)!important;transition:background-color 400ms cubic-bezier(.2,0,0,1)!important}
 html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{grid-template-columns:minmax(0,1fr) 104px repeat(3,minmax(0,1fr))!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn{font:600 10px/1.15 var(--font-ui,'Geist Sans',system-ui,sans-serif)!important;font-size:clamp(10px,2.9vw,11.5px)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;white-space:nowrap!important;padding-inline:1px!important;min-width:0!important;transition:background-color 200ms cubic-bezier(.2,0,0,1),transform 160ms cubic-bezier(.23,1,.32,1)!important}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:scale(.96)!important;background:rgba(255,255,255,.14)!important}
@@ -1177,7 +1219,6 @@ html:not(.mk-dock-plain) #dockShelf#dockShelf #bolusDocBtn.bo-end-ge.bo-end-phil
 @media (prefers-reduced-motion:reduce){#bolusDocBtn .bolus-ring .br-l{transition:none}}
 html:not(.mk-dock-plain) #dockShelf#dockShelf .rgm-logo{width:24px;height:24px;border-radius:7px}
 html:not(.mk-dock-plain) #dockShelf#dockShelf #rgMusicDockBtn.rgmusic-playing .rgm-logo{box-shadow:0 0 0 2px #fff}
-@media (prefers-reduced-transparency: reduce){html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 78%,#0b0e13)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @media (prefers-reduced-motion: reduce){html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:none!important}}
 </style>
 <script>
