@@ -43,9 +43,10 @@ async function open(v) {
     channel: 'chrome', headless: false, viewport: { width: 1920, height: 1080 }, timezoneId: 'Europe/Riga',
     args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] });
   await ctx.addInitScript(RECORDER);
-  // The worker scenario clicks a real card, and a miss within 10 px of its coffee "minus" presses it:
-  // a run must never change real data, so coffee writes are dropped and any other outside write is shown.
-  await ctx.route("https://coffee.rgapp.page/**", r => r.request().method() === "GET" ? r.continue() : r.abort());
+  // A run must never change real data: the worker scenario clicks a real card (a miss within 10 px of its coffee
+  // "minus" presses it) and the radio scenario counts a play in RG's shared radio history. Writes to RG's APIs are
+  // dropped; any other outside write is shown.
+  await ctx.route(/^https:\/\/[^/]*rgapp\.page\//, r => /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) ? r.continue() : r.abort());
   ctx.on("request", q => { if (!/^(GET|HEAD|OPTIONS)$/.test(q.method()) && !/^https?:\/\/(127\.0\.0\.1|localhost)/.test(q.url())) console.log("EXTERNAL WRITE", q.method(), q.url().split("?")[0]); });
   const p = ctx.pages()[0] || await ctx.newPage();
   p.__errs = []; p.on('pageerror', e => p.__errs.push(e.message.slice(0, 160)));
