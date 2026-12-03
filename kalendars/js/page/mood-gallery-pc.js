@@ -1494,7 +1494,8 @@
       }
       function sheet(html, onClick) {
         var old = w.el.querySelector('.sw-over'); if (old) old.remove();
-        var o = el('div', 'sw-over', '<div class="sw-card">' + html + '</div>');
+        // one card for another (Rekordi, Karte from the door): no fade in, the game was seen through it for a moment
+        var o = el('div', 'sw-over' + (old ? ' is-swap' : ''), '<div class="sw-card">' + html + '</div>');
         // leaving: a short fade and settle, then gone (the board was not reachable under it)
         o.addEventListener('click', function (e) {
           var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
