@@ -1121,16 +1121,18 @@
           o.querySelectorAll('.sw-plist .sw-prow:not(.is-anon)').forEach(function (b) { var p = boardOf(b.dataset.x.slice(2)); if (p) b.querySelector('small').textContent = 'Līmenis ' + p.level; });
         });
       }
+      // an anonymous animal is listed by the animal alone ("Flamingo"): the row's picture already says it is anonymous
+      function shortName(n) { var t = String(n).replace(/^Anonīm(ā|ais) /, ''); return t.charAt(0).toLocaleUpperCase('lv') + t.slice(1); }
       // Rekordi: everyone's level and points
       function boardSheet() {
         armBoost(null);
         var o = sheet('<span class="sw-eyebrow">Visu laiku</span><b class="sw-head">Rekordi</b><ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol>'
-          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Līmeņu karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) { if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
+          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) { if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
         o.querySelector('.sw-card').classList.add('sw-wide');
         loadBoard().then(function (list) {
           var ol = o.querySelector('.sw-board'); if (!ol) return;
           ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
-            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span>' + esc(p.name) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
+            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
           }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
           var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
         });
