@@ -1253,7 +1253,16 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .pc98-embed .sw-candy.sw-hud .sw-row2 .sw-go { --bh: 42px; min-width: 120px; padding: 0 28px; }
 .pc98-embed .sw-candy.sw-hud .sw-row2 .sw-ghost { height: 42px; min-height: 0; padding: 0 20px; border-radius: 99px; background: #FFD9C6; color: var(--c-ink); }
 .pc98-embed .sw-candy.sw-hud .sw-row2 .sw-ghost:hover { background: #FFCBB0; }
-/* the games played, on the sweet's corner: the comments' own count badge (the same orange, size and place) */
-.mk-cl-candy-n { position: absolute; top: -6px; right: -4px; z-index: 2; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: rgb(247, 164, 58); color: #281a09; -webkit-text-fill-color: #281a09;
+/* the games played, on the sweet's corner: one badge style with the comments' count beside it (the same size, height
+   and type), the sweet's in candy pink, the comments' in their orange */
+.mk-cl-candy-n { position: absolute; top: -6px; right: -4px; z-index: 2; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #F4478C; color: #fff; -webkit-text-fill-color: #fff;
   font: 800 10.5px/16px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; pointer-events: none; }
 .mk-cl-candy-n[hidden] { display: none; }
+/* the comments' button in the row under the centre: its bubble larger, its count the same badge as the sweet's and at
+   the same height (it stood 6 px lower). In the mood's own layer: its rules are !important there, and an unlayered
+   !important loses to a layered one. */
+@layer mk-mx {
+  :root.mk-mx.mk-mb.mk-m3 .mk-cl-moodrow.mk-cl-moodrow .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { width: 24px !important; height: 19px !important; }
+  :root.mk-mx.mk-mb.mk-m3 .mk-cl-moodrow.mk-cl-moodrow .rg-pulse-taps .rg-pulse-write--comment .rg-feedback-action-count { top: -6px !important; min-width: 16px !important; height: 16px !important; padding: 0 4px !important; border: 0 !important; border-radius: 8px !important;
+    font: 800 10.5px/16px Inter, system-ui, sans-serif !important; font-variant-numeric: tabular-nums !important; }
+}
