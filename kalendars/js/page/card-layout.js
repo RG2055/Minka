@@ -270,14 +270,15 @@
      shows one and keeps it, as Saglabāt does) and "⋯" opening all of them. */
   // a wrapped sweet in gold: glossy body with a twist, pleated wrapper ends, a highlight;
   // the glow and the sparks round it are the button's own (card-layout.css)
-  var CANDY_ICON = '<i class="mk-cl-candy-halo" aria-hidden="true"></i><svg viewBox="0 0 44 26" aria-hidden="true">' +
-    '<defs><radialGradient id="kcA" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#b9780c"/></radialGradient>' +
-    '<linearGradient id="kcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#c88a14"/></linearGradient></defs>' +
-    '<path fill="url(#kcB)" d="M13.5 13 3 4.2c-1-.8-2.4 0-2.2 1.3l1 7.5-1 7.5c-.2 1.3 1.2 2.1 2.2 1.3Z M30.5 13 41 4.2c1-.8 2.4 0 2.2 1.3l-1 7.5 1 7.5c.2 1.3-1.2 2.1-2.2 1.3Z"/>' +
-    '<path fill="none" stroke="#9a6406" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round" d="M5 8.5l6 4.5-6 4.5M39 8.5l-6 4.5 6 4.5"/>' +
-    '<circle cx="22" cy="13" r="9.6" fill="url(#kcA)"/>' +
-    '<path fill="none" stroke="#a86a06" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" d="M15.6 9.6c3.4 2.6 9.4 2.6 12.8 0M14.5 14.6c4 2.8 11 2.8 15 0"/>' +
-    '<ellipse cx="18.6" cy="8.4" rx="3.6" ry="1.9" fill="#fff" fill-opacity=".8" transform="rotate(-24 18.6 8.4)"/></svg>' +
+  // the sweet in the layered look of the comments' bubble beside it (two wings behind, the body in a pink ramp, a lighter
+  // sheet over its top, two white stripes): assets/candy/ico-chat.svg is its pair
+  var CANDY_ICON = '<i class="mk-cl-candy-halo" aria-hidden="true"></i><svg viewBox="0 0 48 32" aria-hidden="true">' +
+    '<defs><linearGradient id="kcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9DBD"/><stop offset=".5" stop-color="#F2437F"/><stop offset="1" stop-color="#D21C61"/></linearGradient>' +
+    '<linearGradient id="kcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD0DF"/><stop offset="1" stop-color="#FF8FB4"/></linearGradient></defs>' +
+    '<path fill="url(#kcB)" d="M17 16 4 5.6C2.6 4.5.8 5.6 1.1 7.300L2.600 16l-1.500 8.700c-.3 1.700 1.500 2.800 2.900 1.700ZM31 16l13-10.400c1.400-1.100 3.200 0 2.900 1.700L45.400 16l1.500 8.700c.3 1.700-1.500 2.800-2.900 1.700Z"/>' +
+    '<circle cx="24" cy="16" r="12" fill="url(#kcA)"/>' +
+    '<path fill="#fff" fill-opacity=".34" d="M12.300 13.300a12 12 0 0 1 23.400 0c-7 3.400-16.400 3.400-23.400 0Z"/>' +
+    '<path fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" d="M16.500 18.200c4.600 3 10.400 3 15 0"/></svg>' +
     '<i class="mk-cl-candy-spark" aria-hidden="true"></i><i class="mk-cl-candy-spark" aria-hidden="true"></i>';
   var bar = document.createElement('div');
   bar.className = 'mk-cl-bar';
@@ -960,7 +961,7 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203kz4', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203kz7', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');

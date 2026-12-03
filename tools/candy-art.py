@@ -295,6 +295,15 @@ def scene():
 
 
 scene()
+# the comments' bubble of the toolbar under the centre, in the layered look (a darker sheet behind, the bubble in a green
+# ramp with a lighter top, a white smile); the sweet's icon beside it is drawn the same way in card-layout.js
+save('ico-chat.svg', 48, 44,
+     '<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB866"/><stop offset="1" stop-color="#0C8F49"/></linearGradient>'
+     + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9F5CB"/><stop offset=".45" stop-color="#3FD184"/><stop offset="1" stop-color="#12A455"/></linearGradient></defs>'
+     + '<path d="%s" fill="url(#a)"/>' % rr(7, 2, 34, 24, 11)
+     + '<path d="M11 31L10 40.500Q10 43 12.200 41.600L25 33Z" fill="#12A455"/>'
+     + '<path d="%s" fill="url(#b)"/>' % rr(2, 8, 44, 26, 13)
+     + '<path d="M16 19Q24 26.500 32 19" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round"/>')
 # M3 Expressive shapes behind the faces at the door (masks: the page gives each its own colour): a squircle, a
 # twelve-lobed cookie, a rounded diamond, a rounded hexagon, a four-leaf clover, a six-petal flower
 def poly(n, R, rot):
