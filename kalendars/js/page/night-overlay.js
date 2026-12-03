@@ -201,6 +201,7 @@
       // Pre-open warm-up (parent hover): let the parked panel compute its
       // style/layout and decode its pictures now, off the click. It re-parks
       // on its own if the click does not follow.
+      try { if(window.__ns && typeof window.__ns.warmStale==='function') window.__ns.warmStale(); } catch(_e) {}
       if(!_nsOpen && overlay.classList.contains('ns-parked')){
         overlay.classList.remove('ns-parked');
         clearTimeout(_nsParkTimer);

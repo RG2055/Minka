@@ -3319,7 +3319,6 @@
       _nsLastRenderKey=renderKey;
       render();
       warmImages();
-      if(typeof window.__nsWarmLayout==='function') window.__nsWarmLayout();
     };
     _nsIdleRender=window.requestIdleCallback
       ? window.requestIdleCallback(run,{timeout:1400})
@@ -4279,10 +4278,10 @@
       return;
     }
     if(window.__nsOverlayOpen!==true){
-      // RG Engine: a closed panel is not rebuilt in the day switch itself (617 elements nobody sees), but once the
-      // page is idle after it (the last of quick switches only), and laid out unseen: opened after a day switch, it
-      // was rebuilt, styled and laid out between the click and its first frame (~250 ms at CPU x4). An open before
-      // that idle build still builds first (night-overlay.js asks isStale()).
+      // RG Engine: a closed panel is not rebuilt on every day switch (617 elements nobody sees);
+      // it is built once while idle after the start, and again when it opens (night-overlay.js
+      // asks isStale() and builds before the panel grows).
+      if(panel && panel.querySelector('.ns-panel-head')){ _nsPendingRenderKey=nextKey; return; }
       scheduleIdleRender(nextKey);
       return;
     }
@@ -4339,6 +4338,14 @@
     _update: update,
     // the panel shows another day than the one picked (it was closed while days changed)
     isStale: function(){ return !!_nsPendingRenderKey && _nsPendingRenderKey!==_nsLastRenderKey; },
+    // the dock button's hover (night-overlay.js nsWarm): a closed panel left on another day is rebuilt the way the
+    // idle build does it, so the click after a day switch does not build it first (~250 ms at CPU x4)
+    warmStale: function(){
+      if(window.__nsOverlayOpen===true || !st || !_nsPendingRenderKey || _nsPendingRenderKey===_nsLastRenderKey) return;
+      _nsLastRenderKey=_nsPendingRenderKey;
+      render();
+      warmImages();
+    },
     getPlan:getPublicPlan,
     // Read only, for the mood gallery's night room: who sleeps in which bed
     // (ROOM_BED_KEYS order, as the room picture shows them) and each one's colour.
