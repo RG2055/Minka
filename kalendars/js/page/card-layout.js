@@ -293,6 +293,27 @@
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
   candyBtn.addEventListener('click', function () { setCenter(centerNow() === 'candy' ? 'mood' : 'candy'); });
+  /* How many games were played to a score, on the sweet's corner as the comments' count is on theirs: this computer's
+     own at once (the game's records, minkaCandyBoardV1), everyone's when the server has answered (one request when the
+     bar is made); the game says when another one is made (minkaCandyPlayed). Nothing runs in between. */
+  var candyN = document.createElement('small'), candyServer = {};
+  candyN.className = 'mk-cl-candy-n'; candyN.hidden = true; candyBtn.appendChild(candyN);
+  function candyCount() {
+    var by = {}, k, n = 0;
+    for (k in candyServer) by[k] = candyServer[k];
+    try { var loc = JSON.parse(localStorage.getItem('minkaCandyBoardV1') || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, +(loc[k] && loc[k].games) || 0); } catch (_e) {}
+    for (k in by) n += by[k];
+    candyN.textContent = n > 999 ? '999+' : n; candyN.hidden = !n;
+    candyBtn.setAttribute('aria-label', 'Konfektes: spēle noskaņas vietā' + (n ? ', nospēlētas ' + n + ' spēles' : ''));
+  }
+  window.addEventListener('minkaCandyPlayed', candyCount);
+  candyCount();
+  try {
+    var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
+    if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) return; (d.players || []).forEach(function (pl) { candyServer[pl.name] = +pl.games || 0; }); candyCount();
+    }).catch(function () {});
+  } catch (_e) {}
   var runBtn = bar.querySelector('.mk-cl-run');
   runBtn.addEventListener('click', function () { setCenter(centerNow() === 'runner' ? 'mood' : 'runner'); });
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
@@ -939,7 +960,7 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203kz2', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203kz3', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');

@@ -1048,6 +1048,7 @@
         if (!player) return;
         var b = store(BOARD_KEY), r = b[player] || { level: 1, points: 0, games: 0 };
         r.level = Math.max(r.level, levelsBest().level || 1); r.points += add; r.games = (r.games || 0) + 1; b[player] = r; keep(BOARD_KEY, b);
+        try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}   // the count on the sweet's button (card-layout.js)
         var mine = boardOf(player); if (mine) { mine.level = Math.max(mine.level, r.level); mine.points = Math.max(mine.points + add, r.points); }
         var a = api(); if (!a) return;
         a.apiFetch('/api/candy/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: player, level: r.level, add: add }) }).catch(function () {});

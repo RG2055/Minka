@@ -59,8 +59,7 @@ save('card-cream.svg', 120, 108,
      + '<path d="%s" fill="url(#g)"/>' % rr(3, 3, 114, 92, 27)
      + '<path d="M27 91.500H93" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7" fill="none"/>'
      + '<path d="%s" fill="#fff" opacity=".85"/>' % rr(15, 7, 90, 8, 4))
-for n, p in (('pill-yellow.svg', YELL), ('pill-pink.svg', PINK), ('pill-cream.svg', CREAM)):
-    save(n, 128, 80, body(128, 80, 40, p, lip=7))
+# (the dialogs' buttons are flat fills in the page's own CSS: no pill pictures)
 
 
 # ── the round and the square button (fixed shapes: used whole) ──
