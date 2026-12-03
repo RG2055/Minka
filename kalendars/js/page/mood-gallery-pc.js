@@ -1063,7 +1063,7 @@
       function whoSheet() {
         choosing = true; armBoost(null);
         var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '';
-        // today's radiographers on duty, each with the picture from their own card on a tinted M3 shape (a different shape each)
+        // today's radiographers on duty, each with the picture from their own card on an M3 shape of its own, in its own colour (the user's picture)
         // and their first name: one tap and it is them
         var duty = [], onDuty = false;
         // anonymous play goes on under the animal this computer already played as (its level stays), else the day's one
@@ -1076,11 +1076,11 @@
           // a 3D emoji is kept as the emoji with its picture's name in invisible tag characters: shown as that picture
           var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
           var pic = id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(n));
-          return '<button type="button" class="sw-face' + (n === player ? ' is-me' : '') + '" data-s="' + (fi % 5) + '" data-x="p:' + esc(n) + '" title="' + esc(n) + '"><i' + (e ? '' : ' class="sw-ava"') + '>' + pic + '</i><span>' + esc(n.split(' ')[0]) + '</span></button>';
+          return '<button type="button" class="sw-face' + (n === player ? ' is-me' : '') + '" data-s="' + (fi % 6) + '" data-x="p:' + esc(n) + '" title="' + esc(n) + '"><i' + (e ? '' : ' class="sw-ava"') + '>' + pic + '</i><span>' + esc(n.split(' ')[0]) + '</span></button>';
         }).join('');
         var o = sheet('<div class="sw-doortools"><button type="button" class="sw-chipb" data-x="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg>Rekordi</button>'
           + '<button type="button" class="sw-chipb" data-x="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z"/></svg>Karte</button></div>'
-          + '<b class="sw-head">Kas spēlē?</b>'
+          + '<b class="sw-head">Konfektes</b>'
           + (faces ? '<div class="sw-faces" data-rows="' + (duty.length <= 4 ? 1 : 2) + '" style="--n:' + (duty.length <= 4 ? duty.length : Math.ceil(duty.length / 2)) + '">' + faces + '</div>' : '')
           + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i><span>' + esc(player) + '</span></button>' : '')
           + (anon ? '<button type="button" class="sw-anonb' + (anon === player ? ' is-me' : '') + '" data-x="p:' + esc(anon) + '" title="' + esc(anon) + '"><i aria-hidden="true"></i>Anonīmi</button>' : '')

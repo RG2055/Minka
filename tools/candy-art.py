@@ -296,10 +296,18 @@ def scene():
 
 
 scene()
-# M3 Expressive shapes behind the faces at the door (masks: the page gives them their tint): a nine-lobed cookie, a
-# four-leaf clover, a six-petal flower, a soft eight-point sun, a twelve-lobed burst
-for n, e in ((9, .07), (4, .15), (6, .11), (8, .09), (12, .05)):
-    save('shape-%d.svg' % n, 128, 128, '<path d="%s"/>' % scallop(58 / (1 + e), e, n=n))
+# M3 Expressive shapes behind the faces at the door (masks: the page gives each its own colour): a squircle, a
+# twelve-lobed cookie, a rounded diamond, a rounded hexagon, a four-leaf clover, a six-petal flower
+def poly(n, R, rot):
+    return 'M' + 'L'.join('%.1f %.1f' % (64 + R * math.cos(math.radians(rot + 360 * i / n)), 64 + R * math.sin(math.radians(rot + 360 * i / n))) for i in range(n)) + 'Z'
+
+
+save('shape-0.svg', 128, 128, '<path d="%s"/>' % rr(6, 6, 116, 116, 36))
+save('shape-1.svg', 128, 128, '<path d="%s"/>' % scallop(58 / 1.06, .06, n=12))
+save('shape-2.svg', 128, 128, '<path d="%s" stroke="#000" stroke-width="30" stroke-linejoin="round"/>' % poly(4, 46, 0))
+save('shape-3.svg', 128, 128, '<path d="%s" stroke="#000" stroke-width="26" stroke-linejoin="round"/>' % poly(6, 48, 0))
+save('shape-4.svg', 128, 128, '<path d="%s"/>' % scallop(58 / 1.15, .15, n=4))
+save('shape-5.svg', 128, 128, '<path d="%s"/>' % scallop(58 / 1.11, .11, n=6))
 # a pin over the stop to play: the player stands in it
 save('pin.svg', 96, 120,
      '<defs><linearGradient id="g" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#74EED4"/><stop offset=".5" stop-color="#24C6B4"/><stop offset="1" stop-color="#109C9E"/></linearGradient></defs>'
