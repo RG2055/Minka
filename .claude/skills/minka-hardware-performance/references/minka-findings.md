@@ -214,3 +214,19 @@ One redraw at 20 different levels: median 4-5 ms, max 23-27 ms (CPU x4). Script 
 GPU process and frames (the old slosh was a 720 ms transform animation per level change, the new one composites a
 single frame), the dancers standing in the liquid (a second canvas, redraw on the wrap's class/style changes), the
 hospital PC. Probe: session scratchpad `tools/liquid-probe.js` (patches createImageData/putImageData for 250x250).
+
+## 2026-12-03: perf/rg-fast (real data, perf lab profiles, CPU x4 unless said)
+
+- `<html>` class toggles restyle the whole calendar (~2,445 el). Nakts put `ns-motion-active` there on every open; now only on
+  the overlay. Nakts open: style 219/192 -> 98/137 ms, jank 300/132 -> 34/83 ms.
+- A running SMIL `<animate>` (even with a rest inside its values) asks for every frame: the coffee cup shine made the idle
+  page restyle/layout/paint 60x/s. Use a short animate with `begin="0s;id.end+Ns"`. Idle x1: main 157 -> 79 ms/s.
+- `showModal()` makes the rest of the document inert: a whole-page restyle (~75 ms x4). Not removable without losing the
+  modal; draw the content before showModal so it is styled once (month calendar: layout ~59 -> ~34 ms).
+- `new Intl.DateTimeFormat` per call is expensive: cache it (dutyDay; person window task 735 -> ~595 ms).
+- Rebuilding/warming a closed Nakts after every day switch made every switch heavier (jank ~225 -> ~275 ms); warm on
+  the dock button's hover instead (nsWarm + __ns.warmStale). Measure the day switch with the panel closed too.
+- Leak check (30x day + Nakts open/close) and 1 h soak (day switch + dock window a minute): no growth difference old/new.
+- Open Nakts idle ~126 ms/s x1 is many small stepped animations (pets 12/s, Zzz, dreams, dancers); JS ~3 ms/s.
+- Real-data runs must never write: a card click within 10 px of coffee "minus" presses it, the radio scenario counts a
+  play. tools/perf-lab drops writes to *.rgapp.page.
