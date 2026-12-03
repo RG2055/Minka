@@ -14,8 +14,10 @@ function day(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';
  const d=new Date(s+'T12:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s?s:'';
 }
+// Made once: a new formatter per call was most of a person window's open (one per Bolus history entry).
+const RIGA=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Riga',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
 function dutyDay(ts=Date.now()){
- const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Riga',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const p=Object.fromEntries(RIGA.formatToParts(new Date(ts)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
  const d=new Date(`${p.year}-${p.month}-${p.day}T12:00:00Z`);if(+p.hour<8)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);
 }
 function cleanEntry(input){
