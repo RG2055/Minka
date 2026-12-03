@@ -127,38 +127,66 @@
 }
 #rgFeedbackModal .rg-comms-day { align-self: center; margin: 14px 0 7px; color: var(--m3x-on-variant); font-size: 13px; font-weight: 500; }
 #rgFeedbackModal .rg-comms-day:first-child { margin-top: 4px; }
+/* Ziņas kā burbuļi (M3 Expressive, lietotāja attēls): katram rakstītājam sava tonēta krāsa (data-tone, 7 pāri pēc
+   vārda, bez violeta), savas ziņas labajā pusē primārajā tonī. Viena rakstītāja ziņas pēc kārtas ir grupa: vārds virs
+   pirmā burbuļa, bildīte pie pēdējā, stūri starp grupas burbuļiem mazi. */
 #rgFeedbackModal .rg-comms-message {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 14px 18px;
-  border-radius: 4px; background: var(--m3x-container);
+  --bb: #0f4a44; --bo: #b9f3e7;
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; align-items: end; margin-top: 12px; padding: 0;
+  border-radius: 0; background: none;
 }
-#rgFeedbackModal .rg-comms-message.is-first { border-top-left-radius: 24px; border-top-right-radius: 24px; }
-#rgFeedbackModal .rg-comms-message.is-last { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
-#rgFeedbackModal .rg-comms-message.is-own { background: var(--m3x-own); }
+#rgFeedbackModal .rg-comms-message[data-tone="1"] { --bb: #0b4a78; --bo: #cfe6ff; }
+#rgFeedbackModal .rg-comms-message[data-tone="2"] { --bb: #6b1f3d; --bo: #ffd9e3; }
+#rgFeedbackModal .rg-comms-message[data-tone="3"] { --bb: #5a3d00; --bo: #ffe2a6; }
+#rgFeedbackModal .rg-comms-message[data-tone="4"] { --bb: #1f4d22; --bo: #c8f0c4; }
+#rgFeedbackModal .rg-comms-message[data-tone="5"] { --bb: #6a2a17; --bo: #ffdbcf; }
+#rgFeedbackModal .rg-comms-message[data-tone="6"] { --bb: #06495a; --bo: #bfefff; }
+#rgFeedbackModal .rg-comms-message.is-own { --bb: var(--m3x-primary-container); --bo: var(--m3x-on-primary-container); grid-template-columns: minmax(0, 1fr); }
+#rgFeedbackModal .rg-comms-message.is-cont { margin-top: 2px; }
+#rgFeedbackModal .rg-comms-day + .rg-comms-message { margin-top: 0; }
 #rgFeedbackModal .rg-comms-avatar {
-  display: grid; place-items: center; width: 44px; height: 44px;
-  clip-path: var(--m3x-cookie); background: var(--m3x-container-highest); color: var(--m3x-on-surface);
-  font: 600 15px/1 'Google Sans', system-ui, sans-serif;
+  display: grid; place-items: center; width: 40px; height: 40px;
+  clip-path: var(--m3x-cookie); background: var(--bb, var(--m3x-container-highest)); color: var(--bo, var(--m3x-on-surface));
+  font: 600 14px/1 'Google Sans', system-ui, sans-serif;
 }
+#rgFeedbackModal .rg-comms-message:not(.is-end) > .rg-comms-avatar { visibility: hidden; height: 0; }
+#rgFeedbackModal .rg-comms-message.is-own > .rg-comms-avatar { display: none; }
 /* Fluent dzīvnieku glifi sēž ~2–3 px zem līnijas centra: pacelti, lai stāv formas vidū */
-#rgFeedbackModal .rg-comms-avatar.is-animal { padding-bottom: 4px; font: 26px/1 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
-#rgFeedbackModal .rg-comms-message-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; min-width: 0; }
-#rgFeedbackModal .rg-comms-message-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; min-height: 28px; }
-#rgFeedbackModal .rg-comms-message-head strong { font-size: 14.5px; font-weight: 600; white-space: nowrap; }
-#rgFeedbackModal .rg-comms-message-head time { order: 2; margin-left: auto; color: var(--m3x-on-variant); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#rgFeedbackModal .rg-comms-topic-chip { min-width: 0; padding: 0; border: 0; background: none; color: var(--m3x-on-variant); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rgFeedbackModal .rg-comms-avatar.is-animal { padding-bottom: 4px; font: 24px/1 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+#rgFeedbackModal .rg-comms-message-main { display: grid; grid-template-columns: fit-content(min(78%, 640px)) auto; justify-content: start; align-items: center; column-gap: 4px; min-width: 0; }
+#rgFeedbackModal .rg-comms-message.is-own .rg-comms-message-main { grid-template-columns: auto fit-content(min(78%, 640px)); justify-content: end; }
+#rgFeedbackModal .rg-comms-message-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: 0; padding: 0 14px 3px; }
+#rgFeedbackModal .rg-comms-message.is-cont .rg-comms-message-head { display: none; }
+#rgFeedbackModal .rg-comms-message.is-own .rg-comms-message-head { justify-content: flex-end; }
+#rgFeedbackModal .rg-comms-message.is-own .rg-comms-message-head strong { display: none; }
+#rgFeedbackModal .rg-comms-message-head strong { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+#rgFeedbackModal .rg-comms-message-head time { color: var(--m3x-on-variant); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#rgFeedbackModal .rg-comms-topic-chip { min-width: 0; padding: 0; border: 0; background: none; color: var(--m3x-on-variant); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #rgFeedbackModal .rg-comms-topic-chip:hover { color: var(--m3x-primary); }
-#rgFeedbackModal .rg-comms-bubble { grid-column: 1 / -1; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-#rgFeedbackModal .rg-comms-reply-quote {
-  display: block; width: fit-content; max-width: 100%; margin: 4px 0 6px; padding: 6px 12px; border-radius: 12px;
-  background: var(--m3x-container-highest); color: var(--m3x-on-variant); font-size: 13.5px; white-space: normal;
+#rgFeedbackModal .rg-comms-bubble {
+  grid-column: 1; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 9px 16px; border-radius: 22px 22px 22px 6px;
+  background: var(--bb); color: var(--bo); font-size: 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
 }
+#rgFeedbackModal .rg-comms-message.is-cont .rg-comms-bubble { border-top-left-radius: 6px; }
+#rgFeedbackModal .rg-comms-message.is-end .rg-comms-bubble { border-bottom-left-radius: 22px; }
+#rgFeedbackModal .rg-comms-message.is-own .rg-comms-bubble { grid-column: 2; justify-self: end; border-radius: 22px 22px 6px 22px; }
+#rgFeedbackModal .rg-comms-message.is-own.is-cont .rg-comms-bubble { border-top-left-radius: 22px; border-top-right-radius: 6px; }
+#rgFeedbackModal .rg-comms-message.is-own.is-end .rg-comms-bubble { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
+#rgFeedbackModal .rg-comms-bubble:is(.is-art, .is-emoji-only) { padding: 0; background: none; }
+#rgFeedbackModal .rg-comms-reply-quote {
+  display: block; width: fit-content; max-width: 100%; margin: 0 0 6px -4px; padding: 5px 12px; border-radius: 14px;
+  background: rgba(0, 0, 0, .24); color: inherit; opacity: .9; font-size: 13.5px; white-space: normal;
+}
+#rgFeedbackModal .rg-comms-bubble:is(.is-art, .is-emoji-only) .rg-comms-reply-quote { margin-left: 0; background: var(--bb); color: var(--bo); }
 #rgFeedbackModal .rg-comms-emoji-body { display: block; font: 40px/1.15 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; letter-spacing: .04em; }
 #rgFeedbackModal .rg-comms-bubble[data-emoji-count="many"] .rg-comms-emoji-body { font-size: 30px; }
-#rgFeedbackModal .rg-comms-art { display: block; width: 192px; height: auto; aspect-ratio: 1; margin-top: 4px; border-radius: 20px; background: #0b1418; cursor: zoom-in; }
-#rgFeedbackModal .rg-comms-message-actions { grid-column: 2; grid-row: 1; display: flex; gap: 2px; margin: -4px -8px 0 0; }
+#rgFeedbackModal .rg-comms-art { display: block; width: 192px; height: auto; aspect-ratio: 1; border-radius: 22px; background: #0b1418; cursor: zoom-in; }
+#rgFeedbackModal .rg-comms-message-actions { grid-column: 2; grid-row: 2; display: flex; gap: 2px; margin: 0; }
+#rgFeedbackModal .rg-comms-message.is-cont .rg-comms-message-actions { grid-row: 1; }
+#rgFeedbackModal .rg-comms-message.is-own .rg-comms-message-actions { grid-column: 1; justify-content: flex-end; }
 #rgFeedbackModal .rg-comms-message-actions button {
-  height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent;
-  color: var(--m3x-on-variant); font-size: 13px; font-weight: 500;
+  height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: transparent;
+  color: var(--m3x-on-variant); font-size: 12.5px; font-weight: 500; white-space: nowrap;
 }
 #rgFeedbackModal .rg-comms-message-actions button:hover { background: rgba(227, 227, 227, .08); color: var(--m3x-on-surface); }
 @media (hover: hover) {

@@ -5357,7 +5357,10 @@
     var owned = communityOwnedIds();
     var yesterday = new Date(today + 'T12:00:00'); yesterday.setDate(yesterday.getDate() - 1);
     yesterday = yesterday.toISOString().slice(0, 10);
-    var lastDay = null, lastArticle = null;
+    var lastDay = null, lastArticle = null, lastGroup = '';
+    // each writer's bubbles in a colour of their own: one of seven tonal pairs, dealt in the order the writers first
+    // appear, so two writers after one another never share one (a hash of the name gave three neighbours the same)
+    var tones = {}, toneN = 0, toneOf = function (name) { if (!(name in tones)) tones[name] = toneN++ % 7; return tones[name]; };
     items.forEach(function (item) {
       var day = item.date || item.shiftDay || '';
       if (day !== lastDay) {
@@ -5377,6 +5380,10 @@
       var article = document.createElement('article');
       article.className = 'rg-comms-message' + (own ? ' is-own' : '') + (lastArticle && lastArticle.dataset.day === day ? '' : ' is-first');
       article.dataset.day = day;
+      // messages of one writer in a row are one group: the name over its first bubble, the picture beside its last
+      var group = day + '|' + (own ? '*' : authorName);
+      if (group === lastGroup) article.classList.add('is-cont'); else { if (lastArticle) lastArticle.classList.add('is-end'); lastGroup = group; }
+      if (!own) article.dataset.tone = toneOf(authorName);
       lastArticle = article;
       article.dataset.rgMessageKey = item.key;
       var avatar = document.createElement('span');
@@ -5459,7 +5466,7 @@
       article.append(avatar, main);
       messageList.appendChild(article);
     });
-    if (lastArticle) lastArticle.classList.add('is-last');
+    if (lastArticle) lastArticle.classList.add('is-last', 'is-end');
     var toEnd = function () { messageList.scrollTop = messageList.scrollHeight; };
     window.requestAnimationFrame(toEnd);
     // the first open also loads the emoji font chunks, which makes the messages taller after this frame
