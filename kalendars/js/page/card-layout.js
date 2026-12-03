@@ -140,6 +140,7 @@
     root.classList.toggle('mk-cl-nomood', l.mood === false);
     var s = l.mood === false ? 1 : (l.moodScale || 1);
     if (s === 1) list.style.removeProperty('--mk-mood-s'); else list.style.setProperty('--mk-mood-s', String(s));
+    window.__mkMoodScale = s;   // the mood's canvases draw at this size (mood-trend.js / mood-feedback.js moodDpr)
     window.dispatchEvent(new Event('mk-card-layout'));
     if (isOpen) paint();   // the menu's own state and pictures: only while it is shown (open() paints it)
     paintBtn(l);

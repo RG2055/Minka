@@ -403,9 +403,12 @@
     wrap.style.webkitMaskSize = '100% 100%, auto'; wrap.style.maskSize = '100% 100%, auto';
     wrap.style.webkitMaskRepeat = 'no-repeat'; wrap.style.maskRepeat = 'no-repeat';
   }
+  // Canvas pixels per css px: the screen's ratio times the mood card's own size (the layout's slider scales the
+  // card, card-layout.js __mkMoodScale). Sized by the screen alone, an enlarged mood on a 1x Windows monitor was blurred.
+  function moodDpr() { return Math.min(3, (window.devicePixelRatio || 1) * (window.__mkMoodScale || 1)); }
   function buildSky(plot, geo) {
     if (!geo || sky.state !== 'ready') return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = geo.W, H = geo.H;
+    var dpr = moodDpr(), W = geo.W, H = geo.H;
     var wrap = skyDom(plot);
     var key = [W, H, geo.faceY, geo.ground, dpr].join(',');
     if (key === sky.key && sky.wrap === wrap) return;
@@ -660,7 +663,7 @@
   // The curve, above the sky: drawn once per data or size change.
   function drawScape(card, plot, m, geo) {
     var cv = layerCanvas(plot, 'rg-scape');
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = geo.W, H = geo.H, n = m.rows.length;
+    var dpr = moodDpr(), W = geo.W, H = geo.H, n = m.rows.length;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     var ctx = cv.getContext('2d');
@@ -783,7 +786,8 @@
     var store = readJson('minkaCoffeeCountsV1'), out = {};
     days.forEach(function (day) {
       var key = day.slice(8) + '.' + day.slice(5, 7) + '.' + day.slice(0, 4), counts = store[key];
-      if (!counts) return;
+      // Not on this device (history cleared, a new PC): the server has every month; the beans follow when it answers.
+      if (!counts) { if (window.MkCoffeeMonthFill) setTimeout(window.MkCoffeeMonthFill, 0, day.slice(0, 7)); return; }
       var cups = 0;
       Object.keys(counts).forEach(function (name) { cups += Math.max(0, Number(counts[name]) || 0); });
       if (cups) out[day] = cups;
@@ -1089,7 +1093,7 @@
     if (!geo) return;
     if (scape.plot !== plot) { scape.plot = plot; scape.sig = ''; wireScape(plot); }
     var owns = readJson(OWN_KEY);
-    var sig = m.selected + '|' + m.live + '|' + [geo.W, geo.H, geo.faceY, geo.faceR, window.devicePixelRatio || 1].join(',')
+    var sig = m.selected + '|' + m.live + '|' + [geo.W, geo.H, geo.faceY, geo.faceR, moodDpr()].join(',')
       + '|' + m.rows.map(function (r) { return owns[r.day] && owns[r.day].emoji || ''; }).join(',')
       + '|' + m.rows.map(function (r) { return r.mood ? r.mood.score.toFixed(3) + ':' + r.mood.total : '-'; }).join(',')
       + '|' + JSON.stringify(coffeeByDay(m.rows.map(function (r) { return r.day; })))
@@ -1241,6 +1245,7 @@
   var coffeeRepaint = 0;
   function repaintSoon() { clearTimeout(coffeeRepaint); coffeeRepaint = setTimeout(function () { paint(); }, 950); }   // a saved coffee's icon lands on the curve at ~0.9 s (calendar.js flyCoffeeToCurve)
   document.addEventListener('minka:coffee-changed', repaintSoon);
+  window.addEventListener('mk-card-layout', function () { paint(); });   // the mood's size may have changed: its canvases follow (moodDpr)
   window.addEventListener('minka:coffee-store-written', repaintSoon);   // the month's cups arrived (mood-feedback.js, Statistics)
   // the switch over the team's number (energy or fatigue) turns the curve's line too; a fatigue model that changed redraws it
   window.addEventListener('mk-energy-view', function () { scape.sig = ''; paint(); });

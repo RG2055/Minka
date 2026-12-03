@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261202fc1';
+  var CALENDAR_BUILD = '20261203tn32';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -737,7 +737,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
 </noscript>
 <!-- Radio polish overrides — must load after all other radio CSS -->
 <link rel="stylesheet" href="css/radio_polish_v1.css?v=20261112nw1">
-<link rel="stylesheet" href="css/radio_lacitis_v2.css?v=20260926mo2">
+<link rel="stylesheet" href="css/radio_lacitis_v2.css?v=20261203tn4">
 <link rel="stylesheet" href="css/radio-source.css?v=20261130nd1">
 <link rel="stylesheet" href="css/radio-equalizer.css?v=20260919pixel2">
 <link rel="stylesheet" href="css/radio-pixel.css?v=20261112nw1">
@@ -1686,8 +1686,8 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261130nd1']);
-  await loadAny(['js/radio-max.js?v=20261130nd1']);
+  await loadAny(['js/radio.js?v=20261203tn4']);
+  await loadAny(['js/radio-max.js?v=20261203tn4']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
   await loadAny(['js/radio-motion.js?v=20261130nd1']);
   _radioScriptsLoaded = true;

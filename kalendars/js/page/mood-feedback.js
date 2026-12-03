@@ -474,6 +474,14 @@
       })
       .catch(function () {});
   }
+  // Another month on demand (the curve reaches back into last month): one request a page load.
+  var monthCoffeeAsked = {};
+  window.MkCoffeeMonthFill = function (ym) {
+    var M = window.MinkaDaybookModel;
+    if (!M || !M.monthRange || monthCoffeeAsked[ym]) return;
+    monthCoffeeAsked[ym] = true;
+    monthCoffeeFill(M.monthRange(ym), M.dutyDay());
+  };
   function monthCoffeeFillDays(range, today, base) {
     var M = window.MinkaDaybookModel, C = window.MinkaCoffeeStore;
     var store = readJson('minkaCoffeeCountsV1', {});
@@ -629,7 +637,7 @@
     // still arrive: one month request per page load, then every 15 minutes.
     if (!monthFillAt || Date.now() - monthFillAt > 15 * 60000) {
       monthFillAt = Date.now();
-      var go = function () { monthCoffeeFill(n.range, n.today); };
+      var go = function () { monthCoffeeAsked[n.range.from.slice(0, 7)] = true; monthCoffeeFill(n.range, n.today); };
       if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 4000);
     }
   }
@@ -1221,7 +1229,7 @@
       return;
     }
     if (!mxSpec.w) {                                          // sized once per bubble
-      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var dpr = moodDpr();
       var w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
       if (!w || !h) return;
       cv.width = mxSpec.w = w; cv.height = mxSpec.h = h;
@@ -1339,8 +1347,11 @@
     ctx.fillText(g.text, x, y);
     return { cv: cv, w: w, h: h, pad: pad, cw: cw, ch: ch };
   }
+  // Canvas pixels per css px: the screen's ratio times the mood card's own size (the layout's slider scales the
+  // card, card-layout.js __mkMoodScale). Sized by the screen alone, an enlarged mood on a 1x Windows monitor was blurred.
+  function moodDpr() { return Math.min(3, (window.devicePixelRatio || 1) * (window.__mkMoodScale || 1)); }
   function mxGlyphs(people) {
-    var dpr = Math.min(2, window.devicePixelRatio || 1), jobs = [];
+    var dpr = moodDpr(), jobs = [];
     people.forEach(function (person) {                     // read everything first, then write
       var span = person.querySelector('.rg-mood-person-emoji');
       if (!span) return;
@@ -1406,6 +1417,8 @@
     }
     return el.__mxSize != null ? el.__mxSize : (el.classList.contains('rg-mood-glass-lens') ? el.offsetWidth : el.clientWidth);
   }
+  // the layout slider resized the mood: the faces and the spectrum redraw at its new size (moodDpr)
+  window.addEventListener('mk-card-layout', function () { mxSpec.w = 0; if (mxRing && mxRing.isConnected) placeMoodStaffMx(mxRing); });
   function placeMoodStaffMx(ring) {
     var card = ring && ring.closest('.rg-feedback-card');
     var stage = card && card.querySelector('.rg-mood-stage');
@@ -2065,7 +2078,7 @@
     jar.cv.className = 'mx-jar';
     jar.cv.setAttribute('aria-hidden', 'true');
     jar.D = Math.round(w * .84);
-    jar.dpr = Math.min(2, window.devicePixelRatio || 1);
+    jar.dpr = moodDpr();
     jar.cv.width = jar.cv.height = Math.round(jar.D * jar.dpr);
     jar.cv.style.width = jar.cv.style.height = jar.D + 'px';
     if (lens) refs.wrap.insertBefore(jar.cv, lens); else refs.wrap.appendChild(jar.cv);

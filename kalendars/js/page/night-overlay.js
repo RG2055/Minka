@@ -79,7 +79,7 @@
   function loadM3Css(){
     if(_m3Css) return _m3Css;
     _m3Css=new Promise(function(resolve){
-      var l=document.createElement('link'); l.rel='stylesheet'; l.href='css/page/ns-m3.css?v=20261130m6';
+      var l=document.createElement('link'); l.rel='stylesheet'; l.href='css/page/ns-m3.css?v=20261203tn32';
       l.onload=resolve; l.onerror=resolve;   // without it the panel still works, in the older look
       var brand=document.querySelector('link[href*="nightsplit-brand.css"]');
       if(brand) brand.after(l); else document.head.append(l);
@@ -117,10 +117,13 @@
         window.__nsOverlayOpen = true;   // update() builds at once only for an open panel
         try { window.__ns._update(); } catch(_e) {}
         window.__nsOverlayOpen = false;
+        // the cards' lights and liquid go on unseen too (nightsplit ledCards, a frame after the build): lit mid-growth,
+        // every card changed at once and the panel seemed to open a second time (another day, 2026-12-03)
+        window.__nsOpening = true;
         // and it opens once the new content has been laid out and painted unseen (its first frame froze the growth)
         _nsOpen = wasOpen;
         var go = _nsDeferOpen = {};
-        requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(_nsDeferOpen===go) toggleNsOverlay(true, Object.assign({}, opts, {_nsBuilt:true})); }); });   // built once: open even if it still looks stale
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ window.__nsOpening = false; if(_nsDeferOpen===go) toggleNsOverlay(true, Object.assign({}, opts, {_nsBuilt:true})); }); });   // built once: open even if it still looks stale
         return;
       }
     }

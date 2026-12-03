@@ -44,7 +44,7 @@
     const [r, g, b] = v, mx_ = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (mx_ - mn < 8) return false;   // a true grey stays grey
     const h = mx_ === r ? (60 * (g - b) / (mx_ - mn) + 360) % 360 : mx_ === g ? 60 * (b - r) / (mx_ - mn) + 120 : 60 * (r - g) / (mx_ - mn) + 240;
-    return h < 50 || h >= 345;
+    return h < 100 || h >= 345;   // amber and olive too: khaki in the dark (the user)
   }
   function render() {
     const playing = state === 'playing' || state === 'loading';
@@ -64,7 +64,7 @@
     const rgb = getComputedStyle(rw).getPropertyValue('--radio-accent-rgb').trim();
     const violet = !!rgb && window.__mkMiniDock && window.__mkMiniDock.violet(rgb);
     if (violet !== (mx.dataset.violet === '1')) { mx.dataset.violet = violet ? '1' : ''; if (violet) mx.style.setProperty('--radio-accent-rgb', '200,222,238'); else mx.style.removeProperty('--radio-accent-rgb'); }
-    // House rule: no brown. A warm accent (red, orange, amber, brown: hue under 50 or from 345) mixed into the dark
+    // House rule: no brown. A warm accent (red, orange, amber, brown, olive: hue under 100 or from 345) mixed into the dark
     // surfaces reads as brown, so those tones take a cool grey (index.html --rmx-tsrc); the wave, play key and volume keep it.
     const warm = isWarm(getComputedStyle(mx).getPropertyValue('--rmx-src'));
     if (warm !== (mx.dataset.warm === '1')) { mx.dataset.warm = warm ? '1' : ''; if (warm) mx.style.setProperty('--rmx-tsrc', '#8c9aa8'); else mx.style.removeProperty('--rmx-tsrc'); }

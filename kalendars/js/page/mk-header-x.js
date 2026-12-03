@@ -386,22 +386,62 @@
     paintCalMonth();
     paintMoon();
     var today = shiftToday(), isToday = ds === today;
-    if (els.dateNum.textContent !== ds) els.dateNum.textContent = ds;
-    els.dateWd.textContent = cap(CORE.WEEKDAYS[d.getDay()]);
-    var rel = isToday ? 'Šodien' : CORE.relativeLabel(d, parseDMY(today) || new Date());
+    // 00:00–08:00 the shift on duty began yesterday: the header names the calendar day, "Tagad"
+    var night = isToday ? nightCal() : '', shown = night || ds;
+    if (els.dateNum.textContent !== shown) els.dateNum.textContent = shown;
+    els.dateWd.textContent = cap(CORE.WEEKDAYS[(parseDMY(shown) || d).getDay()]);
+    var rel = night ? 'Tagad' : isToday ? 'Šodien' : CORE.relativeLabel(d, parseDMY(today) || new Date());
     if (els.rel.textContent !== rel) els.rel.textContent = rel;
     els.rel.classList.toggle('is-today', isToday);
     els.today.hidden = isToday;
     top.classList.toggle('is-other-day', !isToday);
     syncMoonTuck();
     if (popKind === 'moon' || popKind === 'weather') fillPop(popKind);
+    paintBridge(isToday && wasToday === false);
     if (wasToday !== isToday) {
-      if (isToday) {
-        if (wasToday === false) rulerEnter();
-        ledShow(true);
-      } else ledHide();
+      if (isToday && wasToday === false) rulerEnter();
+      ledSoon(isToday);
       wasToday = isToday;
     }
+  }
+
+  /* ── Nakts kapsula dienu joslā ───────────────────────────────────────────
+     00:00–08:00 the shift on duty and the next day share one capsule
+     (css/page/mk-header-x.css .hx-shiftpill.hx-bridge): the people on duty are
+     already in tomorrow's date, the next shift starts at 08:00. Its two tints flow into
+     each other a few times when it appears (opacity only), then it stands still. */
+  function nowDate() { return typeof window.__minkaNow === 'function' ? window.__minkaNow() : new Date(); }
+  function nightCal() { var n = nowDate(); return n.getHours() < 8 ? dmy(n) : ''; }
+  // for the name days under the date (assistant-feed.js mkBarNameday)
+  window.mkShownDate = function (ds) { var n = nightCal(); return n && ds === shiftToday() ? n : ds; };
+  var bridge = { a: null, b: null, midnight: 0 };
+  function pillOf(ds) { return ds ? $('p-' + ds.replace(/\./g, '-')) : null; }
+  function paintBridge(replay) {
+    // only 00:00–08:00; by day the days are the strip's usual buttons in the theme's colour
+    var night = nightCal(), a = night ? pillOf(shiftToday()) : null, b = a ? pillOf(night) : null;
+    if (!b) a = null;
+    if (bridge.a && bridge.a !== a) { bridge.a.classList.remove('hx-shiftpill', 'hx-bridge'); bridge.a.removeAttribute('data-hue'); }
+    if (bridge.b && bridge.b !== b) bridge.b.classList.remove('hx-bridge-next');
+    bridge.a = a; bridge.b = b;
+    if (!a) return;
+    a.dataset.hue = String((parseDMY(shiftToday()) || new Date()).getDate() % 4);   // another of the four colours every night
+    a.classList.add('hx-shiftpill', 'hx-bridge');
+    b.classList.add('hx-bridge-next');
+    // the gap between the days varies (they are spread over the strip): measured
+    var w = (b.offsetLeft + b.offsetWidth - a.offsetLeft) + 'px';
+    if (a.style.getPropertyValue('--hx-bridge-w') !== w) a.style.setProperty('--hx-bridge-w', w);
+    if (replay && a.getAnimations) a.getAnimations({ subtree: true }).forEach(function (an) { an.currentTime = 0; an.play(); });
+  }
+  // Midnight turns the header to the calendar day and opens the capsule; 08:00 is the rollover event.
+  function armMidnight() {
+    clearTimeout(bridge.midnight);
+    var n = nowDate(), m = new Date(n);
+    m.setHours(24, 0, 2, 0);
+    bridge.midnight = setTimeout(function () {
+      renderDate();
+      if (typeof window.mkBarNameday === 'function') window.mkBarNameday(activeDate());
+      armMidnight();
+    }, Math.min(m - n, 36e5));
   }
 
   /* ── Citas dienas: galvene nemaina augstumu ──────────────────────────────
@@ -579,8 +619,21 @@
       ledCell(ctx, i, level / LED_LEVELS);
     }
   }
+  /* A day switch only shows or hides the drawn matrix (no layout, nothing drawn); reading the
+     picture, the light's step and the text tone wait for an idle moment after the new day is
+     painted. Before, every return to today cleared the matrix and swept it in again for 0.9 s,
+     with forced layouts, right inside the day's heaviest frames. */
+  var idleCb = window.requestIdleCallback ? function (cb) { requestIdleCallback(cb, { timeout: 800 }); } : function (cb) { setTimeout(cb, 250); };
+  function ledSoon(on) {
+    var seq = led.seq = (led.seq || 0) + 1;
+    led.on = on;
+    if (led.cv) led.cv.hidden = !(on && led.last);
+    if (!on) { cancelAnimationFrame(led.anim); clearTimeout(led.timer); }
+    idleCb(function () { if (seq === led.seq) { if (on) ledShow(true); else ledHide(); } });
+  }
   function ledShow(sweep) {
     led.on = true;
+    sweep = sweep && !led.last;   // the sweep only when nothing is drawn yet (the first time, a new picture)
     cancelAnimationFrame(led.anim);
     if (!ledEnsure()) { ledSchedule(); return; }
     led.cv.hidden = false;
@@ -606,7 +659,7 @@
     led.on = false;
     cancelAnimationFrame(led.anim);
     clearTimeout(led.timer);
-    if (led.cv) { led.cv.hidden = true; ledReset(); }
+    if (led.cv) led.cv.hidden = true;   // kept drawn: back on today it is only shown again
     applyTone();
   }
   function ledSchedule() {
@@ -681,10 +734,14 @@
     var A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, B = .0259040371 * l + .7827717662 * m - .808675766 * q;
     var C = Math.sqrt(A * A + B * B), H = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, grey = C < .02;
     if (grey) H = 250; else C = Math.max(C, .06);
-    var tone = function (L, k, cap, g, a) { return 'oklch(' + L + ' ' + (grey ? g : Math.min(C * k, cap)).toFixed(3) + ' ' + H.toFixed(1) + (a ? ' / ' + a : '') + ')'; };
+    var tone = function (L, k, cap, g, a, h) { return 'oklch(' + L + ' ' + (grey ? g : Math.min(C * k, cap)).toFixed(3) + ' ' + (h == null ? H : h).toFixed(1) + (a ? ' / ' + a : '') + ')'; };
+    // House rule: no brown, no mustard. Orange to olive (hue 40-120) is only a colour in light tones; dark it is
+    // brown or khaki. Those seeds keep their light tones (primary), the dark ones go neutral (surfaces) or move to
+    // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
+    var warm = !grey && H >= 40 && H <= 120, Hd = warm ? (H < 75 ? 28 : 150) : H, Cs = warm ? .3 : 1;
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
-      surface: tone(.22, .25, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2, .025, .02),
-      progress: tone(.56, 1.6, .14, .05), 'progress-track': tone(.24, .2, .018, .014, .88) };
+      surface: tone(.22, .25 * Cs, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Cs, .025, .02),
+      progress: tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Cs, .018, .014, .88) };
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
@@ -2043,7 +2100,7 @@
   }
   window.addEventListener('resize', function () {
     clearTimeout(syncMoonTuck.t);
-    syncMoonTuck.t = setTimeout(function () { fitTiles(); syncMoonTuck(); renderWing('rg'); renderWing('rd'); }, 200);
+    syncMoonTuck.t = setTimeout(function () { fitTiles(); syncMoonTuck(); renderWing('rg'); renderWing('rd'); paintBridge(false); }, 200);
   });
 
   window.addEventListener('minka:duty-summary', function (e) { renderWing(e.detail && e.detail.role); });
@@ -2271,6 +2328,7 @@
     adopt();
     ['rg', 'rd'].forEach(renderWing);
     renderDate();
+    armMidnight();
     // The tone reads the wings' boxes: in the next frame, before it is painted,
     // where the header's layout is computed once instead of again here.
     requestAnimationFrame(applyTone);

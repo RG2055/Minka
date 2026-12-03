@@ -924,6 +924,9 @@
 
 /* Atgriežoties uz šodienu, progress ieslīd no kreisās (viena atspere). */
 @keyframes hx-fill-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes hx-shift-flow { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #grafiks-scroller .pill.hx-shiftpill::after { animation: none !important; opacity: .5 !important; } }
+:root[data-motion="reduced"] #grafiks-scroller .pill.hx-shiftpill::after { animation: none !important; opacity: .5 !important; }
 @keyframes hx-pill-in { from { transform: translateY(3px) scale(.94); } to { transform: none; } }
 @keyframes hx-rl-fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -2036,6 +2039,45 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.today-pill:not(.active) { box-shadow: inset 0 0 0 1.5px var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active { background: var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active > span.weekday { opacity: .7 !important; }
+  /* 00:00–08:00 only: the shift on duty and the next day in one luminous capsule (.hx-bridge, mk-header-x.js
+     paintBridge), Google's four colours (blue → periwinkle, red → pink, yellow → pink, green → sky, the user's
+     reference), another each night; the shift on duty in the first colour → the one starting at 08:00 in the
+     second. By day the strip keeps its one theme-coloured button. Two layers whose colours meet at different places cross-fade slowly for half a minute when it appears,
+     so the meeting line drifts, then it stands still: only opacity moves, on the compositor; no glow, nothing in idle.
+     Classic layout: shortcut, not drawn. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill { --hb-a: #3388ff; --hb-b: #a9a6ff; --hb-ink: #fff; position: relative !important; isolation: isolate; overflow: visible !important; background: none !important; box-shadow: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="1"] { --hb-a: #ff4545; --hb-b: #ff6699; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="2"] { --hb-a: #ffc800; --hb-b: #ffb8e6; --hb-ink: #2a1d00; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="3"] { --hb-a: #00b050; --hb-b: #7dd0ff; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::before,
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::after {
+    content: '' !important;
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto 0 0 !important;
+    width: var(--hx-bridge-w, 100%) !important;
+    border-radius: 11px !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+    box-shadow: none !important;
+    background: linear-gradient(90deg, var(--hb-a) 0%, var(--hb-a) 38%, var(--hb-b) 88%) !important;
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::after {
+    background: linear-gradient(90deg, var(--hb-a) 0%, var(--hb-b) 52%, var(--hb-b) 100%) !important;
+    opacity: 0;
+    animation: hx-shift-flow 8s cubic-bezier(.45, 0, .55, 1) 4 alternate both;
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:is(.hx-shiftpill, .hx-bridge-next):not(:hover) { background: none !important; }
+  /* the capsule is painted in the positioned layer: the next day must stand above it */
+  /* the next day stands on the light end of the gradient: dark ink */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-bridge-next { --hb-ink: #14182a; position: relative !important; z-index: 1 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:is(.hx-shiftpill, .hx-bridge-next) > span { color: var(--hb-ink) !important; -webkit-text-fill-color: var(--hb-ink) !important; text-shadow: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:is(.hx-shiftpill, .hx-bridge-next) > span.weekday { opacity: .8 !important; }
+  /* the chosen day inside the capsule: a ring of the capsule's ink */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-bridge-next.active,
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill.hx-bridge.active { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--hb-ink) 70%, transparent) !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill:not(.active) { opacity: .85; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-bridge-next:hover { background: color-mix(in oklab, var(--hb-ink) 10%, transparent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row :is(.arrow, #miniCalBtn) {
     width: 32px !important;
     min-width: 32px !important;

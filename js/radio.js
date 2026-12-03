@@ -4185,7 +4185,7 @@ function focusRadio(){
     rw.style.setProperty('border-color',edge,'important');
     rw.style.setProperty('border-top-color',edge,'important');
     rw.style.setProperty('--radio-edge',edge);
-    rw.style.setProperty('box-shadow',`inset 0 ${glass*2}px ${glass*12}px rgba(224,243,255,${glass*.22}),0 8px 24px rgba(0,0,0,.16)`,'important');
+    rw.style.setProperty('box-shadow','none','important');   // no glass rim or shadow: round the corners they showed as a coloured edge and a dark square on a light page (css/radio_lacitis_v2.css)
     }
     // A restrained text fallback keeps names legible on the dark overlay.
     const text=safeColor(appearance.text),v=parseColorToRGBStr(text).split(',').map(Number);

@@ -14,9 +14,11 @@
 /* ── Main radio dock ─────────────────────────────────────────── */
 #radioWindow {
   background: var(--radio-lac-surface) !important;
-  border: 1px solid rgba(30, 215, 96, 0.18) !important;
+  /* no ring and no shadow: on a light, tinted page the green ring and the 42 px dark shadow showed as a
+     muddy square and a coloured rim round the player's corners (the user, Windows) */
+  border: 0 !important;
   border-radius: 22px !important;
-  box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.52) !important;
+  box-shadow: none !important;
 }
 
 #radioWindow::before,

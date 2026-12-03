@@ -825,6 +825,7 @@ function nextNews(){
 
   /* Nameday for a date string DD.MM.YYYY */
   window.mkBarNameday = function(dateStr) {
+    if (typeof window.mkShownDate === 'function') dateStr = window.mkShownDate(dateStr);   // after midnight: the calendar day's names
     try { window.mkBarSvinama(dateStr); } catch (_svErr) {}
     var chip = document.getElementById('mkNamedayBar');
     if (!chip) return;

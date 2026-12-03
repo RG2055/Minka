@@ -1936,8 +1936,9 @@
      emoji and the moon stay on top. Cheap: the picture is read once as a small
      grid of colours, and once a second only the cells whose time has come
      (and the thin flickering front) are drawn. */
-  var LED_CELL=5, _led={ grids:{}, timer:0, openedAt:0 };
+  var LED_CELL=5, _led={ grids:{}, timer:0, openedAt:0, kept:{}, keptN:0, surf:{} };
   function ledProgress(slot){
+    if(slot.__demoP!=null) return slot.__demoP;   // ?nsdemo=1 only (nsDemo sets it): the demo's own clock
     // The night's own clock: its date, and the next day once the parts start after midnight.
     if(!st || !Array.isArray(st.sl) || !st.sl.length || !slot) return 0;
     var parts=activeDateKey().match(/^(\d{2})\.(\d{2})\.(\d{4})$/); if(!parts) return 0;
@@ -1979,7 +1980,9 @@
     var pc=colourRgb(cs.getPropertyValue('--ns-pc'))||[169,242,213];
     function edgeAt(f){ var Y=[0,.22,.4,.55,.72,.88,1], X=[12,4.5,3.5,7,9.5,7,2]; for(var j=1;j<Y.length;j++) if(f<=Y[j]){ var t=(f-Y[j-1])/(Y[j]-Y[j-1]); return .26+.74*(X[j-1]+(X[j]-X[j-1])*t)/100; } return .28; }
     function m3Cells(d){
-      for(var r=0;r<rows;r++){ var e=Math.ceil(edgeAt((r+.5)/rows)/span*cols);
+      // two cells past the curve: the surface (::after, above the lights on the computer) cuts them along its smooth edge,
+      // stepped cells stopping short of it left a jagged strip of photo (2026-12-03)
+      for(var r=0;r<rows;r++){ var e=Math.ceil(edgeAt((r+.5)/rows)/span*cols)+2;
         for(var c0=e;c0<cols;c0++){ var q=(r*cols+c0)*4; d[q]=pc[0]; d[q+1]=pc[1]; d[q+2]=pc[2]; d[q+3]=1; } }
     }
     // cropped as the picture window crops it (--ns-pic-pos, the middle by default)
@@ -2007,8 +2010,8 @@
   }
   // Lit like an LED: the colour more saturated and a little brighter, dark stays dark.
   function ledLight(v,m){ return Math.max(0,Math.min(255,Math.round((m+(v-m)*1.45)*1.12))); }
-  // The square lights cover the picture (its window where the card has one); the info zone beyond the S edge has the
-  // M3 Shape Dither instead (a cached SVG mask in CSS, revealed by --m3-reveal from ledDraw: no canvas there).
+  // The square lights cover the picture (its window where the card has one); the info zone beyond the S edge has only
+  // the tint (CSS, --m3-p): no canvas there.
   function ledBox(card){ var d=card.querySelector('.nsc-deco'); return (d && d.clientWidth>=40 && d.clientWidth<card.clientWidth-8) ? d : card; }
   function ledSetup(card,slot,index,size){
     // size: measured by the caller for all cards at once (measuring here, between the canvases
@@ -2019,10 +2022,15 @@
     var key=(card.getAttribute('data-worker')||'')+'|'+(card.style.getPropertyValue('--mk-skin-img')||card.className)+'|'+cols+'x'+rows;
     var cv=card.querySelector('canvas.nsc-led');
     if(!cv){
-      cv=document.createElement('canvas'); cv.className='nsc-led'; cv.setAttribute('aria-hidden','true');
+      // The same picture from before a re-render (the day's data arriving soon after opening) moves over as it is:
+      // a new canvas swept in again from dark, a flicker by the emoji (2026-12-03).
+      // shortcut: the kept canvases are dropped all at once past 32 pictures, enough for a night's cards across resizes.
+      var kept=_led.kept[key];
+      cv=(kept && !kept.isConnected) ? kept : document.createElement('canvas'); cv.className='nsc-led'; cv.setAttribute('aria-hidden','true');
       var deco=card.querySelector('.nsc-deco');
       if(deco && deco.nextSibling) card.insertBefore(cv,deco.nextSibling); else card.insertBefore(cv,card.firstChild);
     }
+    if(_led.kept[key]!==cv){ if(++_led.keptN>32){ _led.kept={}; _led.keptN=1; } _led.kept[key]=cv; }
     var dpr=Math.min(2,window.devicePixelRatio||1);
     cv.style.setProperty('--led-span',(span*100)+'%');   // the phone sizes the canvas by it (mobile-fixes.css); the computer's sheet has its own width
     if(cv.__key!==key){
@@ -2031,7 +2039,7 @@
       var grid=_led.grids[key];
       (grid?Promise.resolve(grid):ledSourceColours(card,cols,rows,span)).then(function(data){
         if(!data || cv.__key!==key) return;
-        _led.grids[key]=data; cv.__st.colours=data;
+        _led.grids[key]=data; cv.__st.colours=data; cv.__st.done=ledDoneAt(cv.__st);
         // Opening the panel: the light sweeps in to where the night is now.
         var target=ledProgress(slot), lvl=document.documentElement.getAttribute('data-motion')||'full';
         if(target>0 && lvl==='full' && performance.now()-_led.openedAt<2500){
@@ -2054,7 +2062,7 @@
     function cell(i,a,boost){
       var x=(i%cols)*c, y=Math.floor(i/cols)*c, q=i*4, r=col[q], g=col[q+1], b=col[q+2];
       ctx.clearRect(x,y,c,c);
-      if(col[q+3]===1) return;   // past the picture's S edge: the M3 Shape Dither (CSS) is there
+      if(col[q+3]===1) return;   // past the picture's S edge: the info zone
       if(a<1){ ctx.globalAlpha=a; }
       ctx.fillStyle='#03060a'; ctx.fillRect(x,y,c,c);
       var m=(r+g+b)/3, lr=ledLight(r*boost,m*boost), lg=ledLight(g*boost,m*boost), lb=ledLight(b*boost,m*boost), gap=Math.max(1,Math.round(c*.2)), sz=c-gap;
@@ -2074,41 +2082,101 @@
       if(p>=1 || t<p){ lit[i]=1; if(flicker){ cell(i,1,1.35); S.spark.push(i); } else cell(i,1,1); }
       else if(flicker && t<p+.035 && Math.random()<.55){ cell(i,.18+Math.random()*.32,1); S.band.push(i); }
     }
-    // the info zone's M3 Shape Dither: not during the opening sweep (flicker false), written there every frame it
+    // the info zone's tint: not during the opening sweep (flicker false), written there every frame it
     // restyled the whole card for over a second; ledCards writes it once with the cards
     if(flicker && cv.parentElement) m3Snake(cv.parentElement,p);
   }
-  // The info zone's M3 Shape Dither fills as a snake by its own cells (the SVG's 54 columns of square cells, rows by the
-  // card's height): down the first column, up the next, with the part's time past 26 %. Written only when a whole cell
-  // is added (every few seconds), one restyle of that card; the clip itself is CSS (ns-m3.css, --m3k/--m3j/--m3u).
+  // The info zone's luminous gradient (ns-m3.css .nsc-full-inner::before) reaches the part's time, written only on a new step;
+  // nsc-now: the part still running, its edge pulses.
+  // ?nsdemo=1 (on the page or its parent): every part runs 0 -> 100 % in 12 s, staggered, to watch the gradient follow time
+  var NS_DEMO=/[?&]nsdemo=1/.test(location.search+(function(){ try{ return parent.location.search; }catch(e){ return ''; } })()), _demoRaf=0, _demoDrawn=0;
+  function nsDemo(){
+    if(!window.__nsOverlayOpen){ _demoRaf=0; return; }
+    var t=performance.now()/12000, now=performance.now(), draw=now-(_demoDrawn||0)>100;
+    if(draw) _demoDrawn=now;
+    document.querySelectorAll('#nsPanel .nsc-full-card[data-i]').forEach(function(card,n){
+      var p=(t+n*.25)%1, slot=st&&st.sl&&st.sl[+card.getAttribute('data-i')];
+      nsLiquid(card); card.style.setProperty('--m3-p',liquidLevel(card,p).toFixed(3)); card.classList.add('nsc-lit','nsc-now');
+      if(!slot) return;
+      slot.__demoP=p;
+      // the picture's lights follow the same clock: they go dark when a lap starts again and light up with it
+      var cv=card.querySelector('canvas.nsc-led');
+      if(!cv){ ledSetup(card,slot,+card.getAttribute('data-i')); return; }
+      if(!draw || !cv.__st || !cv.__st.colours) return;
+      if(p<(cv.__demoP||0)){ cv.__st.lit.fill(0); cv.__st.spark=[]; cv.__st.band=[]; cv.getContext('2d').clearRect(0,0,cv.width,cv.height); }
+      cv.__demoP=p; ledDraw(cv,p,true);
+    });
+    _demoRaf=requestAnimationFrame(nsDemo);
+  }
+  // the liquid's vessel (ns-m3.css), one per card
+  function nsLiquid(card){
+    var v=card.querySelector(':scope > .nsc-liquid');
+    if(v){ if(card.__surf && v.style.getPropertyValue('--ns-surf')!==card.__surf) v.style.setProperty('--ns-surf',card.__surf); return; }
+    v=document.createElement('div'); if(card.__surf) v.style.setProperty('--ns-surf',card.__surf); v.className='nsc-liquid'; v.setAttribute('aria-hidden','true');
+    v.appendChild(document.createElement('span')).className='nsc-liquid-fill'; card.insertBefore(v,card.firstChild);
+  }
+  // The part's time at which the picture's last light comes on (ledDraw: a cell is lit once its column, nudged by
+  // its noise times amp = .38 - .34 p, is behind p; solved for p). The wave starts only then.
+  function ledDoneAt(S){
+    var d=0, cols=S.cols, col=S.colours;
+    for(var i=0;i<S.lit.length;i++){
+      if(col && col[i*4+3]===1) continue;   // the info zone's cells never light
+      var t=((i%cols)+.5)/cols*(S.span||1), k=S.noise[i]-.5, q=(t+.38*k)/(1+.34*k);
+      if(q>d) d=q;
+    }
+    return Math.min(.95,d);
+  }
+  // the liquid's level: 0 until the dither has finished, then the rest of the part's time
+  function liquidLevel(card,p){
+    var cv=card.querySelector('canvas.nsc-led'), d=(cv && cv.__st && cv.__st.done) || .48;
+    return Math.max(0,Math.min(1,(p-d)/(1-d)));
+  }
   function m3Snake(card,p){
-    var R=card.__m3R||1, N=54*R, n=Math.min(N,Math.floor(Math.max(0,Math.min(1,(p-.26)/.74))*N+1e-9)), k=Math.floor(n/R), j=n-k*R, cs=card.style;
-    if(cs.getPropertyValue('--m3k')===String(k) && cs.getPropertyValue('--m3j')===String(j)) return;
-    cs.setProperty('--m3k',k); cs.setProperty('--m3j',j); cs.setProperty('--m3u',k%2);
-    cs.setProperty('--m3-reveal',(k*100/54)+'%');   // the surface's tint (::after) follows the full columns
+    if(NS_DEMO) return;
+    nsLiquid(card);
+    var v=String(Math.floor(liquidLevel(card,p)*100+1e-9)/100), cs=card.style;
+    if(cs.getPropertyValue('--m3-p')!==v) cs.setProperty('--m3-p',v);
+    if(card.classList.contains('nsc-now')!==(p<1)) card.classList.toggle('nsc-now',p<1);
+  }
+  // The cheap part of ledCards (lit, the liquid) at once with a re-render, no measuring: re-rendered inside a frame,
+  // the cards were painted once without it, a flicker by the emoji. The surface colour comes from the last measure.
+  function litNow(scope){
+    if(!st || !st.sl || !(window.__nsOverlayOpen || window.__nsOpening)) return;
+    (scope||document).querySelectorAll('#nsPanel .nsc-full-card[data-i]').forEach(function(card){
+      var slot=st.sl[+card.getAttribute('data-i')], p=slot?ledProgress(slot):0;
+      if(p<=0) return;
+      var who=card.getAttribute('data-worker')||'';
+      if(!card.__surf) card.__surf=_led.surf[who];
+      card.classList.add('nsc-lit'); m3Snake(card,p);
+      // the person's lights from before the re-render go in at once too (ledSetup checks their size next frame)
+      if(!card.querySelector('canvas.nsc-led')) for(var k in _led.kept){
+        var cv=_led.kept[k];
+        if(k.indexOf(who+'|')===0 && !cv.isConnected){ var deco=card.querySelector('.nsc-deco'); card.insertBefore(cv,deco?deco.nextSibling:card.firstChild); break; }
+      }
+    });
   }
   function ledCards(scope){
     if(!st || !st.sl) return;
     // Closed panel: nothing to light. Each day switch re-renders the night plan
     // and this measured every card and drew its picture into a canvas (~45 ms of
     // forced layout and canvas work a click); opening renders again and lights it.
-    if(!window.__nsOverlayOpen) return;
+    if(!window.__nsOverlayOpen && !window.__nsOpening) return;   // __nsOpening: built unseen just before it grows (night-overlay.js)
     if(!_led.timer){ _led.openedAt=performance.now(); dressCareBed(document,true); }   // the panel has just opened: sweep in, a new duvet
     nsClockTick();
     // all the cards are measured first, then lit (reads before writes)
     var ledCards=[].slice.call((scope||document).querySelectorAll('#nsPanel .nsc-full-card[data-i]'));
-    var ledSizes=ledCards.map(function(card){ var b=ledBox(card); return [b.clientWidth,b.clientHeight,card.clientWidth,card.clientHeight]; });
+    var ledSizes=ledCards.map(function(card){ var b=ledBox(card); card.__surf=_led.surf[card.getAttribute('data-worker')||'']=getComputedStyle(card).backgroundColor; return [b.clientWidth,b.clientHeight,card.clientWidth,card.clientHeight]; });   // __surf: the liquid's base (nsLiquid)
     // the snake's rows: the card's height in M3 cells (74 % of its width / 54); shortcut: kept until the next render, a resize alone does not recount
-    ledCards.forEach(function(card,n){ var s=ledSizes[n]; card.__m3R=Math.max(1,Math.ceil(s[3]/Math.max(1,s[2]*.74/54))); });
     ledCards.forEach(function(card,n){
       var i=+card.getAttribute('data-i'), slot=st.sl[i];
       if(!slot) return;
-      if(ledProgress(slot)<=0){ var old=card.querySelector('canvas.nsc-led'); if(old) old.remove(); ['--m3-reveal','--m3k','--m3j','--m3u'].forEach(function(v){ card.style.removeProperty(v); }); card.classList.remove('nsc-lit'); return; }
+      if(ledProgress(slot)<=0){ var old=card.querySelector('canvas.nsc-led'); if(old) old.remove(); card.style.removeProperty('--m3-p'); card.classList.remove('nsc-lit','nsc-now'); return; }
       if(!card.classList.contains('nsc-lit')) card.classList.add('nsc-lit');   // a part that has begun: its emoji goes tinted (CSS)
-      // the M3 Shape Dither needs no picture: shown with the cards, not after the lights' decode and opening sweep (1.1-1.6 s later)
+      // the tint needs no picture: shown with the cards, not after the lights' decode and opening sweep (1.1-1.6 s later)
       m3Snake(card,ledProgress(slot));
       ledSetup(card,slot,i,ledSizes[n]);
     });
+    if(NS_DEMO && !_demoRaf) _demoRaf=requestAnimationFrame(nsDemo);
     if(!_led.timer) _led.timer=setInterval(function(){
       if(!window.__nsOverlayOpen){ clearInterval(_led.timer); _led.timer=0; return; }
       if(document.hidden) return;
@@ -2135,6 +2203,7 @@
       }
     });
     dressCareBed(scope);
+    litNow(scope);
     requestAnimationFrame(function(){ ledCards(scope); if(window.NaktsPets) window.NaktsPets.sync(); });
   }
   function balancedOrder(workers){
@@ -3427,6 +3496,9 @@
     // picture), or, for someone without an emoji, their initials.
     function nscEmojiCell(name, em){
       var pic=em&&window.MinkaEmoji3D?window.MinkaEmoji3D.html(em,false,'nsc-duration-pic'):null;
+      // drawn at once: the night plan re-renders when the day's data arrives, and a lazy, async picture
+      // left the emoji blank for a few frames each time (a flicker by the emoji, 2026-12-03)
+      if(pic) pic=pic.replace(' loading="lazy"','').replace('decoding="async"','decoding="sync"');
       if(em) return '<span class="nsc-duration-emoji" aria-hidden="true"><i class="nsc-em-glyph">'+(pic||escHtml(em))+'</i></span>';
       var parts=String(name||'').trim().split(/\s+/).filter(Boolean);
       var ini=((parts[0]||'').charAt(0)+(parts.length>1?parts[parts.length-1].charAt(0):'')).toUpperCase();

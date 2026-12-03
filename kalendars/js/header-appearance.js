@@ -62,11 +62,21 @@
   function rgb(hex) { return hex.match(/[a-f\d]{2}/gi).map(n => parseInt(n, 16)); }
   function hex(values) { return '#' + values.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
   function mix(a, b, weight) { const next = rgb(b); return hex(rgb(a).map((v, i) => v * (1 - weight) + next[i] * weight)); }
+  // House rule: no brown. Red, orange, amber and olive mixed into the dark surfaces read as brown or khaki
+  // (album covers, radio logos, the sunset), so those seeds tint the surfaces from a cool slate with only a
+  // trace of themselves, as Google's dark themes do: the colour stays in the accent, light on a calm ground.
+  function warmHue(c) {
+    const [r, g, b] = rgb(c), hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    if (hi - lo < 12) return false;   // a grey stays grey
+    const h = hi === r ? (60 * (g - b) / (hi - lo) + 360) % 360 : hi === g ? 60 * (b - r) / (hi - lo) + 120 : 60 * (r - g) / (hi - lo) + 240;
+    return h < 100 || h >= 345;
+  }
   function palette(seed) {
     if (!/^#[a-f\d]{6}$/i.test(seed || '')) seed = seeds.mint;
     let accent = mix(seed, '#ffffff', .38);
     while (contrast('#101b19', accent) < 7) accent = mix(accent, '#ffffff', .15);
-    return { surface: mix(seed, '#0c1418', .78), raised: mix(seed, '#182025', .73),
+    const ground = warmHue(seed) ? mix(seed, '#8c9aa8', .8) : seed;
+    return { surface: mix(ground, '#0c1418', .78), raised: mix(ground, '#182025', .73),
       text: mix(seed, '#ffffff', .9), muted: mix(seed, '#ffffff', .58),
       accent, ink: '#101b19' };
   }
