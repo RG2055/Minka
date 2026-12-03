@@ -92,8 +92,8 @@
     // The night scene and the expanded radio never animate at the same time.
     const nightActive = visible && !expanded && !!overlay?.classList.contains('open');
     const nightMotion = nightActive && !motion.matches && !modestDevice;
-    root.classList.toggle('ns-motion-active', nightMotion);
-    // The pause rules key off the overlay: a class change on <html> restyled the whole calendar (~5× slower).
+    // Only on the overlay, never on <html>: a class change there restyled the whole calendar on every
+    // Nakts open (2,445 elements, ~87 ms at CPU x4) and no rule reads it.
     overlay?.classList.toggle('ns-motion-active', nightMotion);
     dreams.forEach(updateDream);
     if (typeof window.__nsSyncWalkerMotion === 'function') window.__nsSyncWalkerMotion(nightActive);

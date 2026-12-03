@@ -72,7 +72,7 @@ test('a radio flip no longer restyles the whole document through :root', () => {
 test('the closed night overlay is parked out of style and layout', () => {
   assert.match(calendarPage, /#nsOverlay\.ns-parked:not\(\.open\) \{ content-visibility: hidden; \}/);
   const toggle = calendarPage.slice(calendarPage.indexOf('window.toggleNsOverlay=function'), calendarPage.indexOf('function setNightRoomLight'));
-  assert.match(toggle, /overlay\.classList\.remove\('ns-parked'\);\s*void overlay\.offsetWidth;/, 'unparked a style pass before .open so the slide-in transitions');
+  assert.match(toggle, /overlay\.classList\.remove\('ns-parked'\);[\s\S]{0,240}if\(!document\.documentElement\.matches\('\[data-motion\]:not\(\.mk-no-motion\)'\)\) void overlay\.offsetWidth;/, 'a style pass before .open only where CSS transitions run (MinkaMotion turns them off)');
   assert.match(toggle, /overlay\.classList\.add\('ns-parked'\)/, 'parked again after the close transition');
 });
 

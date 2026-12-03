@@ -104,9 +104,10 @@
     if(_nsOpen){
       _nsOrigin=(opts && opts.origin) || (MM && MM.recentLauncher()) || null;
       if(overlay.classList.contains('ns-parked')){
-        // Unpark first and let the closed styles compute, so .open transitions.
         overlay.classList.remove('ns-parked');
-        void overlay.offsetWidth;
+        // Only CSS transitions need the closed styles computed first; under MinkaMotion they are off
+        // (css/page/m3-surfaces.css), and this read was one more style pass of the whole panel per open.
+        if(!document.documentElement.matches('[data-motion]:not(.mk-no-motion)')) void overlay.offsetWidth;
       }
       overlay.classList.remove('ns-closing');
       // Opened before its idle build (soon after a load): build it now, before it grows. Built during the
@@ -128,6 +129,7 @@
       }
     }
     overlay.classList.toggle('open',_nsOpen);
+    setNightWalkerMotion(_nsOpen);   // before openSurface measures, so the panel is styled once, not twice
     if(_nsOpen) catOut(true);
     var opened = (_nsOpen && MM && panel) ? MM.openSurface(panel, nsSurfaceOpts()) : Promise.resolve();
     if(!_nsOpen){
@@ -141,7 +143,6 @@
       _nsParkTimer=setTimeout(function(){ if(!_nsOpen) overlay.classList.add('ns-parked'); }, 450);
     }
     window.__nsOverlayOpen = _nsOpen;
-    setNightWalkerMotion(_nsOpen);
     // the rooms' cats wake up once the panel has settled (and again if it was slow)
     if(_nsOpen && window.NaktsPets){ setTimeout(function(){ if(_nsOpen) window.NaktsPets.sync(); }, 700); setTimeout(function(){ if(_nsOpen) window.NaktsPets.sync(); }, 2200); }
     if(_nsOpen && window.__ns) {
@@ -222,16 +223,24 @@
     }
   });
 
+  // Unparked for a moment while closed (opacity 0): the browser styles and lays out the panel in an idle frame and
+  // keeps that once it is parked again, so the click finds it ready. Also after nightsplit rebuilds it while idle.
+  function warmLayout(){
+    if(_nsOpen || !overlay.classList.contains('ns-parked')) return false;
+    overlay.classList.remove('ns-parked');
+    clearTimeout(_nsParkTimer);
+    _nsParkTimer=setTimeout(function(){ if(!_nsOpen) overlay.classList.add('ns-parked'); }, 1500);
+    return true;
+  }
+  window.__nsWarmLayout = warmLayout;
+
   // The parked panel (content-visibility: hidden) has never been laid out, so the first open paid for
   // that layout on the click (~80 ms frame, more on a weak PC). Do it once while the page is idle, the
   // same way the dock button's hover warm-up does; the browser keeps it, so every open is a cheap one.
   setTimeout(function(){
     var idle = window.requestIdleCallback || function(fn){ return setTimeout(fn, 1); };
     idle(function(){
-      if(_nsOpen || !overlay.classList.contains('ns-parked')) return;
-      overlay.classList.remove('ns-parked');
-      clearTimeout(_nsParkTimer);
-      _nsParkTimer=setTimeout(function(){ if(!_nsOpen) overlay.classList.add('ns-parked'); }, 1500);
+      if(!warmLayout()) return;
       try { if(window.__ns && typeof window.__ns.warmImages==='function') window.__ns.warmImages(); } catch(_e) {}
       // Fit the rooms and beds once too (the open does it again, cheaply, at the panel's final size).
       requestAnimationFrame(function(){

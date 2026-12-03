@@ -37,6 +37,7 @@ function harness({child=false,cores=8,reduced=false}={}) {
     host(expanded,visible=true){this.receive({type:'minka-radio-ambient',expanded,visible,color:'83,201,232'});}};
 }
 const has=(h,c)=>h.root.classList.contains(c);
+const nsm=h=>h.overlay.classList.contains('ns-motion-active');
 
 test('radio ambience follows open/minimized/closed state and sends only changes',()=>{
   const h=harness();assert.equal(has(h,'minka-ambient-active'),false);
@@ -81,20 +82,21 @@ test('calendar accepts only its own parent and validates message shape',()=>{
 });
 test('dreams animate only in an open visible night panel with the radio minimized',()=>{
   const h=harness({child:true});h.overlay.classList.add('open');h.changed(h.overlay);
-  assert.equal(has(h,'ns-motion-active'),true);
-  h.host(true);assert.equal(has(h,'ns-motion-active'),false);
-  h.host(false);assert.equal(has(h,'ns-motion-active'),true);
-  h.host(false,false);assert.equal(has(h,'ns-motion-active'),false);
-  h.host(false);h.visibility(true);assert.equal(has(h,'ns-motion-active'),false);
-  h.visibility(false);assert.equal(has(h,'ns-motion-active'),true);
-  h.overlay.classList.toggle('open',false);h.changed(h.overlay);assert.equal(has(h,'ns-motion-active'),false);
+  assert.equal(nsm(h),true);
+  h.host(true);assert.equal(nsm(h),false);
+  h.host(false);assert.equal(nsm(h),true);
+  h.host(false,false);assert.equal(nsm(h),false);
+  h.host(false);h.visibility(true);assert.equal(nsm(h),false);
+  h.visibility(false);assert.equal(nsm(h),true);
+  h.overlay.classList.toggle('open',false);h.changed(h.overlay);assert.equal(nsm(h),false);
+  assert.equal(has(h,'ns-motion-active'),false,'never on <html>: a class there restyled the whole calendar on every open');
 });
 test('modest devices and reduced-motion preferences retain static visuals',()=>{
   for(const options of [{cores:2},{reduced:true}]){
     const h=harness(options);h.body.classList.toggle('radio-idle',false);h.changed(h.body);
     assert.equal(has(h,'minka-ambient-active'),true);assert.equal(has(h,'minka-ambient-moving'),false);
     const child=harness({...options,child:true});child.overlay.classList.add('open');child.changed(child.overlay);
-    assert.equal(has(child,'ns-motion-active'),false);
+    assert.equal(nsm(child),false);
   }
   const h=harness();h.body.classList.toggle('radio-idle',false);h.changed(h.body);
   h.media.matches=true;h.media.change();assert.equal(has(h,'minka-ambient-moving'),false);

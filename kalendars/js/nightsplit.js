@@ -3319,6 +3319,7 @@
       _nsLastRenderKey=renderKey;
       render();
       warmImages();
+      if(typeof window.__nsWarmLayout==='function') window.__nsWarmLayout();
     };
     _nsIdleRender=window.requestIdleCallback
       ? window.requestIdleCallback(run,{timeout:1400})
@@ -4278,10 +4279,10 @@
       return;
     }
     if(window.__nsOverlayOpen!==true){
-      // RG Engine: a closed panel is not rebuilt on every day switch (617 elements nobody sees);
-      // it is built once while idle after the start, and again when it opens (night-overlay.js
-      // asks isStale() and builds before the panel grows).
-      if(panel && panel.querySelector('.ns-panel-head')){ _nsPendingRenderKey=nextKey; return; }
+      // RG Engine: a closed panel is not rebuilt in the day switch itself (617 elements nobody sees), but once the
+      // page is idle after it (the last of quick switches only), and laid out unseen: opened after a day switch, it
+      // was rebuilt, styled and laid out between the click and its first frame (~250 ms at CPU x4). An open before
+      // that idle build still builds first (night-overlay.js asks isStale()).
       scheduleIdleRender(nextKey);
       return;
     }

@@ -224,7 +224,9 @@
       + '<clipPath id="' + n + 'c"><rect x="3" y="4" width="8" height="8"/><rect x="4" y="12" width="6" height="1"/></clipPath></defs>'
       + r(3, 4, 8, 8, body) + r(4, 12, 6, 1, body) + r(11, 5, 2, 1, c[2]) + r(13, 5, 1, 4, c[2]) + r(11, 8, 2, 1, c[2]) + r(4, 5, 6, 1, c[0]);
     if (!still && !cupStill) art += '<g clip-path="url(#' + n + 'c)"><rect x="-6" y="3" width="4" height="11" transform="skewX(-16)" style="fill:rgba(255,255,255,.45) !important">'
-      + '<animate attributeName="x" values="-6;16;16" keyTimes="0;.3;1" dur="6s" repeatCount="indefinite"/></rect></g>';
+      // the same pass as values -6;16;16 over 6 s, but inactive while it rests outside the clip: a SMIL animation
+      // that is running asks for every frame, and the whole page was restyled, laid out and painted 60 times a second
+      + '<animate id="' + n + 's" attributeName="x" from="-6" to="16" dur="1.8s" begin="0s;' + n + 's.end+4.2s" fill="freeze"/></rect></g>';
     return svg('0 0 16 16', art);
   }
   MARK.lofbergs = tintCup('bronze', true);   // the vending machine's coffee: a bronze cup, still
