@@ -1039,13 +1039,43 @@
         a.apiFetch('/api/candy/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: player, level: r.level, add: add }) }).catch(function () {});
       }
       function choose(name) {
-        player = name; keep(PLAYER_KEY, { name: name }); choosing = false;
+        player = name; keep(PLAYER_KEY, { name: name }); choosing = false; pickOff();
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
         if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
         paintWho(); paintBoost(); newLevel(); if (w.refit) w.refit(); kick();
       }
-      // "Kas spēlē?": the day's radiographers on duty first, then everyone, then the anonymous names of Saziņa
+      /* "Kas spēlē?" at the door: the colleagues' own cards round the game are the choice (radiographers to the left,
+         radiologists to the right), a tap on one picks that person; the arrows here point at them. The whole list
+         (search) and the anonymous play are two buttons under it. */
+      var pickList = null;
+      function onPick(e) {
+        if (!w.el.isConnected) { pickOff(); return; }
+        var c = e.target.closest('.card.mk-mid-card[data-worker]:not(.rg-feedback-card)'); if (!c || c.closest('.mk-skin-preview-list')) return;
+        e.preventDefault(); e.stopPropagation();
+        var o = w.el.querySelector('.sw-over'); if (o) o.remove();
+        choose(nice(c.getAttribute('data-worker')));
+      }
+      function pickOn() {
+        pickList = document.getElementById('grafiks-list'); if (!pickList) return;
+        pickList.addEventListener('click', onPick, true); document.documentElement.classList.add('mk-candy-pick');
+      }
+      function pickOff() {
+        if (pickList) pickList.removeEventListener('click', onPick, true); pickList = null;
+        document.documentElement.classList.remove('mk-candy-pick');
+      }
       function whoSheet() {
+        choosing = true; armBoost(null);
+        var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '';
+        sheet('<b class="sw-head sw-pickhead"><i aria-hidden="true">←</i>Kas spēlē?<i aria-hidden="true">→</i></b>'
+          + '<span class="sw-pickhint">Pieskaries savai kartītei</span>'
+          + (player ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i><span>Turpināt: ' + esc(player) + '</span></button>' : '')
+          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="find">Meklēt kolēģi</button>'
+          + (day && day !== player ? '<button type="button" class="sw-ghost" data-x="p:' + esc(day) + '">Spēlēt anonīmi</button>' : '') + '</div>',
+          function (x) { if (x === 'find') findSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); });
+        pickOn(); loadBoard();
+      }
+      // "Meklēt kolēģi": the day's radiographers on duty first, then everyone, then the anonymous names of Saziņa
+      function findSheet() {
         choosing = true; armBoost(null);
         var duty = [], all = [], seen = {};
         try { duty = (window.__minkaGetDutyRosterForDate() || []).filter(function (p) { return p.role === 'rg'; }).map(function (p) { return p.name; }); } catch (_e) {}
@@ -2169,7 +2199,7 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); };
+      w.onClose = function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); if (SW) pickOff(); };
       if (SW && !SIM && !window.__candyTest) choosing = true;   // the door first: the level is laid once the player is known
       newGame(); kick();
       if (SW) { social.load(); paintWho(); paintBoost(); if (choosing) whoSheet(); }

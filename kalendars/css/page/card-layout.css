@@ -1085,3 +1085,11 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .pc98-embed .sw-candy.sw-hud .sw-node .sw-me { background: var(--c-teal); color: #fff; box-shadow: 0 0 0 2px #fff3df; }
 .pc98-embed .sw-candy.sw-hud .sw-node s u { background: rgba(255, 243, 223, .3); }
 .pc98-embed .sw-candy.sw-hud .sw-node s u.on { background: #ffbe1f; }
+
+/* "Kas spēlē?" at the door: the arrows point at the colleagues' own cards round the game, which pick the player */
+.pc98-embed .sw-candy.sw-hud .sw-card .sw-pickhead { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 26px; }
+.pc98-embed .sw-candy.sw-hud .sw-card .sw-pickhead i { font-style: normal; font-size: 30px; color: var(--c-yellow, #ffd54a); }
+.pc98-embed .sw-card .sw-pickhint { font: 600 13px/1.2 Inter, system-ui, sans-serif; color: #ffd9e6; }
+html.mk-candy-pick #grafiks-list .card.mk-mid-card[data-worker]:not(.rg-feedback-card) { cursor: pointer; }
+.pc98-embed .sw-card .sw-pickhead ~ .sw-go { max-width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; }
+.pc98-embed .sw-card .sw-pickhead ~ .sw-go > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
