@@ -1045,8 +1045,14 @@
     if (!wasOpen) _origin = (opts && opts.origin) || (MM && MM.recentLauncher()) || null;
     _overlay.classList.remove('is-closing');
     _overlay.classList.add('is-open');
-    if (!_overlay.open) _overlay.showModal();
+    // The month first: showModal() restyles the whole page, and before it did so with the old month, only to drop it.
     render(month || window.__activeMonth || _curMonth);
+    if (!_overlay.open) {
+      _overlay.showModal();
+      // It would now focus the first arrow with a ring; before, the render dropped that focus, as here.
+      var fa = document.activeElement;
+      if (fa && fa !== _overlay && _overlay.contains(fa)) fa.blur();
+    }
     if (!wasOpen) loadAbsences();
     if (MM && !wasOpen) MM.openSurface(_overlay, { key: 'monthcal', origin: _origin });
     notifyParent(true);
