@@ -294,27 +294,35 @@
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
   candyBtn.addEventListener('click', function () { setCenter(centerNow() === 'candy' ? 'mood' : 'candy'); });
-  /* How many games were played to a score, on the sweet's corner as the comments' count is on theirs: this computer's
-     own at once (the game's records, minkaCandyBoardV1), everyone's when the server has answered (one request when the
-     bar is made); the game says when another one is made (minkaCandyPlayed). Nothing runs in between. */
-  var candyN = document.createElement('small'), candyServer = {};
+  /* News on the sweet's corner, as a notification (the user: not a count of games): how many players have a result
+     this computer has not seen yet. "Seen" is what the records showed when they were last opened here
+     (minkaCandySeenV1: each name's points, written by the game's Rekordi); a player whose points are higher than that,
+     or who is not in it, is news. Opening Rekordi clears it. This computer's own records count at once, everyone's
+     when the server has answered: one request when the bar is made, and again on coming back to the tab after ten
+     minutes. Nothing runs in between. */
+  var candyN = document.createElement('small'), candyServer = {}, candyAt = 0;
   candyN.className = 'mk-cl-candy-n'; candyN.hidden = true; candyBtn.appendChild(candyN);
   function candyCount() {
-    var by = {}, k, n = 0;
+    var by = {}, seen = {}, k, n = 0;
     for (k in candyServer) by[k] = candyServer[k];
-    try { var loc = JSON.parse(localStorage.getItem('minkaCandyBoardV1') || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, +(loc[k] && loc[k].games) || 0); } catch (_e) {}
-    for (k in by) n += by[k];
-    candyN.textContent = n > 999 ? '999+' : n; candyN.hidden = !n;
-    candyBtn.setAttribute('aria-label', 'Konfektes: spēle noskaņas vietā' + (n ? ', nospēlētas ' + n + ' spēles' : ''));
+    try { var loc = JSON.parse(localStorage.getItem('minkaCandyBoardV1') || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, +(loc[k] && loc[k].points) || 0); } catch (_e) {}
+    try { seen = JSON.parse(localStorage.getItem('minkaCandySeenV1') || '{}') || {}; } catch (_e) {}
+    for (k in by) if (by[k] > (+seen[k] || 0)) n++;
+    candyN.textContent = n > 99 ? '99+' : n; candyN.hidden = !n;
+    candyBtn.setAttribute('aria-label', 'Konfektes: spēle noskaņas vietā' + (n ? ', jauni rezultāti: ' + n : ''));
   }
-  window.addEventListener('minkaCandyPlayed', candyCount);
-  candyCount();
-  try {
-    var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
-    if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) {
-      if (!d || !d.ok) return; (d.players || []).forEach(function (pl) { candyServer[pl.name] = +pl.games || 0; }); candyCount();
-    }).catch(function () {});
-  } catch (_e) {}
+  function candyFetch() {
+    candyAt = Date.now();
+    try {
+      var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
+      if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) return; candyServer = {}; (d.players || []).forEach(function (pl) { candyServer[pl.name] = +pl.points || 0; }); candyCount();
+      }).catch(function () {});
+    } catch (_e) {}
+  }
+  window.addEventListener('minkaCandyPlayed', candyCount);   // (the game: a level made, or the records looked at)
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - candyAt > 600000) candyFetch(); });
+  candyCount(); candyFetch();
   var runBtn = bar.querySelector('.mk-cl-run');
   runBtn.addEventListener('click', function () { setCenter(centerNow() === 'runner' ? 'mood' : 'runner'); });
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
@@ -961,7 +969,7 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203lb2', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203lb3', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -983,7 +991,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261203lb2', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261203lb3', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;

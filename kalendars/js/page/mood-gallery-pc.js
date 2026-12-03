@@ -1131,6 +1131,9 @@
           + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) { if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
         o.querySelector('.sw-card').classList.add('sw-wide');
         loadBoard().then(function (list) {
+          // looked at: what the records show now is "seen" on this computer, so the sweet's button stops saying "new"
+          var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
+          try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
           var ol = o.querySelector('.sw-board'); if (!ol) return;
           ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
             return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
