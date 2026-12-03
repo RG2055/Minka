@@ -1259,14 +1259,15 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   font: 800 10.5px/16px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; pointer-events: none; }
 .mk-cl-candy-n[hidden] { display: none; }
 /* The toolbar under the centre, as the user's picture (2026-12-03): ONE container, no line and no gap in it, tinted
-   with the theme's own colour (a dark tone of --ink); the faces above, the tools below. The layout switch with its
+   with the theme's own colour (a dark tone of --header-primary, the colour the header, the dock and the radio follow, so
+   it turns with them when the radio's picture changes the theme); the faces above, the tools below. The layout switch with its
    "more" is one light pill in the theme's colour with dark marks, the chosen layout a darker rounded square in it. The
    comments' bubble and the sweet are the drawn layered icons; each count is one badge on its icon's upper right corner
    (compact, see below), the comments' orange, the
    sweet's pink. Only while the switch is the row's second row (:has on a direct child: the row's own class is rewritten
    when the mood is painted). In the mood's layer: its rules are layered !important, which outrank unlayered ones. */
 @layer mk-mx {
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) { --tb-seg: oklch(from var(--ink, #83e2ae) .36 calc(c * .45) h); --tb-pill: var(--ink, #83e2ae); --tb-chosen: oklch(from var(--ink, #83e2ae) .70 calc(c * .8) h); --tb-on-pill: oklch(from var(--ink, #83e2ae) .22 calc(c * .4) h);
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) { --tb-pill: var(--header-primary, var(--ink, #83e2ae)); --tb-seg: oklch(from var(--tb-pill) .35 calc(c * .38) h); --tb-chosen: oklch(from var(--tb-pill) .70 calc(c * .8) h); --tb-on-pill: oklch(from var(--tb-pill) .22 calc(c * .4) h);
     background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; }   /* 6 px to the sides, as the picture (it was 1) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { background: transparent !important; }
   /* the sweet and the runner never stand "pressed" (their game being open is seen in the middle) */
