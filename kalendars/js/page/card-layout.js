@@ -961,7 +961,7 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203la7', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261203lb2', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -981,12 +981,21 @@
     }, function () {});
   }
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
+  // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
+  // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
+  var PC_CSS = 'css/page/candy-game.css?v=20261203lb2', pcCss = null;
   function loadPC() {
+    if (!pcCss) pcCss = new Promise(function (ok) {
+      var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;
+      // right after card-layout.css, where these rules stood: sheets linked later (the mood's) must not come before them
+      var base = document.querySelector('link[href*="css/page/card-layout.css"]');
+      if (base && base.parentNode) base.parentNode.insertBefore(ln, base.nextSibling); else document.head.appendChild(ln);
+    });
     if (!pcLoad) pcLoad = new Promise(function (ok, no) {
       if (window.MinkaGalleryPC) { ok(); return; }
       var sc = document.createElement('script'); sc.src = PC_SRC; sc.onload = ok; sc.onerror = function () { pcLoad = null; no(); }; document.head.appendChild(sc);
     });
-    return pcLoad;
+    return Promise.all([pcLoad, pcCss]);
   }
 
   /* Widgets in the mood's place: a big emoji of one's choice (still, or with a quiet movement),
