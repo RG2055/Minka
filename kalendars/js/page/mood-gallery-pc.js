@@ -505,8 +505,11 @@
         + '<div class="pc98-jelly" title="Želeja: saliec konfektes virs tās"><i class="pc98-jico"></i><b class="pc98-jnum">0</b></div>'
         + '<div class="sw-icechip" title="Ledus kubi: saliec konfektes blakus tiem"><i class="sw-iico"></i><b class="sw-inum">0</b></div></div>'
         + '<p class="sw-rank"></p><ol class="sw-top"></ol><p class="sw-streak" hidden></p>'
-        + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" title="Sākt līmeni no jauna" aria-label="Sākt līmeni no jauna"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-restart"/></svg></button>'
-        + '<button type="button" class="pc98-btn" data-c="table" title="Dienas tabula" aria-label="Dienas tabula"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
+        + '<div class="sw-boost" hidden></div>'
+        + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" hidden></button>'
+        + '<button type="button" class="pc98-btn" data-c="boost" title="Palīgi" aria-label="Palīgi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg><em class="sw-badge"></em></button>'
+        + '<button type="button" class="pc98-btn" data-c="table" title="Rekordi" aria-label="Rekordi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
+        + '<button type="button" class="pc98-btn" data-c="who" title="Kas spēlē?" aria-label="Kas spēlē?"><i class="sw-ava"></i></button>'
         + '<button type="button" class="pc98-btn" data-c="help" hidden></button><button type="button" class="pc98-btn pc98-mbtn" data-c="music" hidden></button></div>'
         + '<div class="pc98-cstat" hidden>' + STAT + '</div></aside>'
         + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div></div>',
@@ -518,7 +521,7 @@
         + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div>'
         + '<div class="pc98-cfoot">' + BTNS + '</div><div class="pc98-cstat">' + STAT + '</div></div>',
         size + 34, Math.max(100, (rr0.width - size - 34) / 2), Math.max(6, (rr0.height - size - 216) / 2));
-      if (SW && !document.getElementById('rg-arcade')) document.body.insertAdjacentHTML('afterbegin', '<svg id="rg-arcade" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><linearGradient id=\'rg-aqua\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#B9FFF4\'/><stop offset=\'.31\' stop-color=\'#39E1E5\'/><stop offset=\'1\' stop-color=\'#068CB9\'/></linearGradient><linearGradient id=\'rg-pink\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFCCF0\'/><stop offset=\'.34\' stop-color=\'#FF69C3\'/><stop offset=\'1\' stop-color=\'#DA247C\'/></linearGradient><linearGradient id=\'rg-gold\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFF4AE\'/><stop offset=\'.42\' stop-color=\'#FFD55B\'/><stop offset=\'1\' stop-color=\'#EFA531\'/></linearGradient><linearGradient id=\'rg-plum\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#5835A1\'/><stop offset=\'1\' stop-color=\'#26134C\'/></linearGradient><pattern id=\'rg-dither\' width=\'4\' height=\'4\' patternUnits=\'userSpaceOnUse\'><path d=\'M0 0h1v1H0zM2 2h1v1H2z\' fill=\'currentColor\' opacity=\'.25\'/></pattern><symbol id=\'rg-flower\' viewBox=\'0 0 100 100\'><path d=\'M50 5C60 5 64 15 70 18C78 20 88 16 93 25C98 34 91 41 92 47C92 54 100 61 94 70C89 79 80 75 73 80C66 85 65 95 55 96C45 97 41 89 34 86C27 82 16 86 10 78C4 69 11 62 10 54C9 47 1 42 6 33C11 24 21 27 28 23C35 19 39 5 50 5Z\' fill=\'url(#rg-aqua)\' stroke=\'#AFFCF2\' stroke-width=\'2\'/><path d=\'M17 34C22 28 31 32 39 23C43 17 47 13 51 13\' fill=\'none\' stroke=\'#DAFFF9\' stroke-width=\'2.5\' stroke-linecap=\'round\' opacity=\'.85\'/></symbol><symbol id=\'rg-star\' viewBox=\'0 0 32 32\'><path d=\'M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z\' fill=\'currentColor\' stroke=\'#8D5420\' stroke-width=\'1.5\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-restart\' viewBox=\'0 0 24 24\'><path d=\'M20 4v6h-6M20 10A8 8 0 1 0 20 15\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.7\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-stats\' viewBox=\'0 0 24 24\'><path d=\'M3 20h18\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\'/><rect x=\'4\' y=\'11\' width=\'4\' height=\'7\' rx=\'1\' fill=\'currentColor\'/><rect x=\'10\' y=\'3\' width=\'4\' height=\'15\' rx=\'1\' fill=\'currentColor\'/><rect x=\'16\' y=\'8\' width=\'4\' height=\'10\' rx=\'1\' fill=\'currentColor\'/></symbol><symbol id=\'rg-spark\' viewBox=\'0 0 24 24\'><path d=\'M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-twinkle\' viewBox=\'0 0 40 40\'><path d=\'M20 0Q22 17 40 20Q22 23 20 40Q18 23 0 20Q18 17 20 0Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-combo\' viewBox=\'0 0 240 80\'><path d=\'M15 6H225V12H233V20H239V62H231V70H223V77H15V71H7V63H1V20H9V12H15Z\' fill=\'#35174F\'/><path d=\'M15 1H225V7H233V15H239V57H231V65H223V72H15V66H7V58H1V15H9V7H15Z\' fill=\'#74E9D4\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M19 7H219V13H227V20H231V53H223V61H15V54H9V20H15Z\' fill=\'#FFF0AA\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M15 56H225V61H219V67H21V62H15Z\' fill=\'url(#rg-dither)\' color=\'#AD2277\'/></symbol><symbol id=\'rg-wave\' viewBox=\'0 0 320 80\'><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#F85AB7\' stroke-width=\'12\' stroke-linecap=\'round\' opacity=\'.8\'/><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#FFF2AD\' stroke-width=\'4\' stroke-linecap=\'round\'/></symbol></defs></svg>');   // the RG Match-3 spec's own symbols (RG-Match3-SVG-preview.svg), once
+      if (SW && !document.getElementById('rg-arcade')) document.body.insertAdjacentHTML('afterbegin', '<svg id="rg-arcade" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><linearGradient id=\'rg-aqua\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#B9FFF4\'/><stop offset=\'.31\' stop-color=\'#39E1E5\'/><stop offset=\'1\' stop-color=\'#068CB9\'/></linearGradient><linearGradient id=\'rg-pink\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFCCF0\'/><stop offset=\'.34\' stop-color=\'#FF69C3\'/><stop offset=\'1\' stop-color=\'#DA247C\'/></linearGradient><linearGradient id=\'rg-gold\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFF4AE\'/><stop offset=\'.42\' stop-color=\'#FFD55B\'/><stop offset=\'1\' stop-color=\'#EFA531\'/></linearGradient><linearGradient id=\'rg-plum\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#5835A1\'/><stop offset=\'1\' stop-color=\'#26134C\'/></linearGradient><pattern id=\'rg-dither\' width=\'4\' height=\'4\' patternUnits=\'userSpaceOnUse\'><path d=\'M0 0h1v1H0zM2 2h1v1H2z\' fill=\'currentColor\' opacity=\'.25\'/></pattern><symbol id=\'rg-flower\' viewBox=\'0 0 100 100\'><path d=\'M50 5C60 5 64 15 70 18C78 20 88 16 93 25C98 34 91 41 92 47C92 54 100 61 94 70C89 79 80 75 73 80C66 85 65 95 55 96C45 97 41 89 34 86C27 82 16 86 10 78C4 69 11 62 10 54C9 47 1 42 6 33C11 24 21 27 28 23C35 19 39 5 50 5Z\' fill=\'url(#rg-aqua)\' stroke=\'#AFFCF2\' stroke-width=\'2\'/><path d=\'M17 34C22 28 31 32 39 23C43 17 47 13 51 13\' fill=\'none\' stroke=\'#DAFFF9\' stroke-width=\'2.5\' stroke-linecap=\'round\' opacity=\'.85\'/></symbol><symbol id=\'rg-star\' viewBox=\'0 0 32 32\'><path d=\'M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z\' fill=\'currentColor\' stroke=\'#8D5420\' stroke-width=\'1.5\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-restart\' viewBox=\'0 0 24 24\'><path d=\'M20 4v6h-6M20 10A8 8 0 1 0 20 15\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.7\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-stats\' viewBox=\'0 0 24 24\'><path d=\'M3 20h18\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\'/><rect x=\'4\' y=\'11\' width=\'4\' height=\'7\' rx=\'1\' fill=\'currentColor\'/><rect x=\'10\' y=\'3\' width=\'4\' height=\'15\' rx=\'1\' fill=\'currentColor\'/><rect x=\'16\' y=\'8\' width=\'4\' height=\'10\' rx=\'1\' fill=\'currentColor\'/></symbol><symbol id=\'rg-lolly\' viewBox=\'0 0 24 24\'><path d=\'M12 15.5v7\' stroke=\'#2bbfae\' stroke-width=\'2.6\' stroke-linecap=\'round\'/><circle cx=\'12\' cy=\'9\' r=\'7.4\' fill=\'#ff4f93\' stroke=\'#c2306a\' stroke-width=\'1\'/><path d=\'M12 9.2a1.4 1.4 0 0 1-1.4-1.4 2.6 2.6 0 0 1 2.8-2.6 3.9 3.9 0 0 1 3.7 4.1 5.2 5.2 0 0 1-5.4 5 6.4 6.4 0 0 1-6.2-6.6\' fill=\'none\' stroke=\'#fff\' stroke-width=\'1.7\' stroke-linecap=\'round\'/></symbol><symbol id=\'rg-xray\' viewBox=\'0 0 24 24\'><rect x=\'3\' y=\'7\' width=\'18\' height=\'10\' rx=\'5\' fill=\'currentColor\'/><path d=\'M7 7l-2 10M11 7l-2 10M15 7l-2 10M19 7l-2 10\' stroke=\'#fff\' stroke-opacity=\'.6\' stroke-width=\'1.6\'/></symbol><symbol id=\'rg-hand\' viewBox=\'0 0 24 24\'><path d=\'M8 11V5a1.5 1.5 0 0 1 3 0v5V3.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6.5V8a1.5 1.5 0 0 1 3 0v6c0 4.4-3 8-7.5 8-3 0-4.6-1.4-6.2-3.6L3.6 14.2a1.6 1.6 0 0 1 2.6-1.9Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-spark\' viewBox=\'0 0 24 24\'><path d=\'M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-twinkle\' viewBox=\'0 0 40 40\'><path d=\'M20 0Q22 17 40 20Q22 23 20 40Q18 23 0 20Q18 17 20 0Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-combo\' viewBox=\'0 0 240 80\'><path d=\'M15 6H225V12H233V20H239V62H231V70H223V77H15V71H7V63H1V20H9V12H15Z\' fill=\'#35174F\'/><path d=\'M15 1H225V7H233V15H239V57H231V65H223V72H15V66H7V58H1V15H9V7H15Z\' fill=\'#74E9D4\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M19 7H219V13H227V20H231V53H223V61H15V54H9V20H15Z\' fill=\'#FFF0AA\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M15 56H225V61H219V67H21V62H15Z\' fill=\'url(#rg-dither)\' color=\'#AD2277\'/></symbol><symbol id=\'rg-wave\' viewBox=\'0 0 320 80\'><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#F85AB7\' stroke-width=\'12\' stroke-linecap=\'round\' opacity=\'.8\'/><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#FFF2AD\' stroke-width=\'4\' stroke-linecap=\'round\'/></symbol></defs></svg>');   // the RG Match-3 spec's own symbols (RG-Match3-SVG-preview.svg), once
       if (SW) { w.el.classList.add('sw-win'); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.querySelector('.sw-candy').classList.add('sw-hud'); w.el.style.setProperty('--sw-cell', CELL + 'px'); w.el.style.setProperty('--sw-n', NX); }
       // SW: the box the game sits in grows with the walls making room: the board is laid out again for it
       // (the cells are counted in CELL, so nothing else moves)
@@ -921,7 +924,9 @@
         if (!hasMove()) { shuffle(); fx.flash = 0.4; kick(); }
         if (G.rushing) { G.rushing = false; if (G.def) levelDone(); else levelUp(); return; }
         if (G.def) {
+          var free = G.free; G.free = false;
           if (levelMet()) { if (SIM) { G.over = true; G.result = 'win'; return; } if (G.moves > 0) sugarRush(); else levelDone(); return; }
+          if (free) return;
           if (tickTimers()) { G.over = true; if (SIM) { G.result = 'bomb'; return; } swOver('bomb'); return; }
           spreadChoc();
           if (G.moves <= 0) { if (SIM) { G.over = true; G.result = 'lose'; return; } swOver(); }
@@ -987,9 +992,182 @@
         };
         setTimeout(step, 450);
       }
-      function levelsBest() { try { return JSON.parse(localStorage.getItem(LV_KEY) || 'null') || { level: 0, score: 0 }; } catch (_e) { return { level: 0, score: 0 }; } }
+      function levelsBest() { try { return JSON.parse(localStorage.getItem(lvKey()) || 'null') || { level: 0, score: 0 }; } catch (_e) { return { level: 0, score: 0 }; } }
       function saveLevels() {
-        if (G.level > levelsBest().level) { try { localStorage.setItem(LV_KEY, JSON.stringify({ level: G.level })); } catch (_e) {} }
+        if (G.level > levelsBest().level) { try { localStorage.setItem(lvKey(), JSON.stringify({ level: G.level })); } catch (_e) {} }
+      }
+      /* ── SW: who plays, the shared records, the levels' map, the boosters (design/gdd/konfektes-speletaji.md) ──
+         The PC at work is shared: the player is chosen at the door ("Kas spēlē?"), and each player keeps their own level,
+         stars and boosters on this computer; the level and the points also go to minka-api (/api/candy/players), so the
+         records are everyone's. The levels are a known number (MAX_LV), in five episodes, drawn as a map. */
+      var MAX_LV = 100, PLAYER_KEY = 'minkaCandyPlayerV1', BOARD_KEY = 'minkaCandyBoardV1', BOOST_KEY = 'minkaCandyBoostV1';
+      var EPISODES = ['Uzņemšana', 'Rentgens', 'Datortomogrāfija', 'Magnētiskā rezonanse', 'Nakts dežūra'];
+      var player = nice(store(PLAYER_KEY).name), choosing = false, boardCache = null, armed = null;
+      // the roster's names come in capitals: shown (and kept) as a name is written, "Alfa Tests"
+      function nice(n) { n = String(n || '').trim(); return n === n.toLocaleUpperCase('lv') ? n.toLocaleLowerCase('lv').replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('lv'); }) : n; }
+      function lvKey() { return LV_KEY + (player ? '|' + player : ''); }
+      function animals() { try { return (window.MinkaAnimals || window.parent.MinkaAnimals)() || []; } catch (_e) { return []; } }
+      function ava(name) {
+        var a = animals().filter(function (x) { return x.name === name; })[0]; if (a) return a.emoji;
+        var p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase();
+      }
+      function paintWho() {
+        var b = w.el.querySelector('[data-c="who"]'); if (!b) return;
+        b.querySelector('.sw-ava').textContent = player ? ava(player) : '?';
+        b.title = b.ariaLabel = player ? 'Spēlē ' + player + '. Mainīt spēlētāju' : 'Kas spēlē?';
+      }
+      // the records: the server's list with this computer's own entries over it (higher wins), best level first
+      function loadBoard() {
+        var local = store(BOARD_KEY), a = api();
+        var merge = function (list) {
+          var by = {};
+          (list || []).forEach(function (p) { if (p && p.name) by[p.name] = { name: p.name, level: +p.level || 1, points: +p.points || 0 }; });
+          Object.keys(local).forEach(function (n) { var l = local[n], s0 = by[n]; by[n] = { name: n, level: Math.max(s0 ? s0.level : 1, +l.level || 1), points: Math.max(s0 ? s0.points : 0, +l.points || 0) }; });
+          return (boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.level - x.level || y.points - x.points; }));
+        };
+        if (!a) return Promise.resolve(merge([]));
+        return a.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) { return merge(d && d.ok ? d.players : []); }, function () { return merge([]); });
+      }
+      function boardOf(name) { return (boardCache || []).filter(function (p) { return p.name === name; })[0] || null; }
+      // a level made: the player's level and points to this computer and to everyone's records
+      function recordPlay(add) {
+        if (!player) return;
+        var b = store(BOARD_KEY), r = b[player] || { level: 1, points: 0, games: 0 };
+        r.level = Math.max(r.level, levelsBest().level || 1); r.points += add; r.games = (r.games || 0) + 1; b[player] = r; keep(BOARD_KEY, b);
+        var mine = boardOf(player); if (mine) { mine.level = Math.max(mine.level, r.level); mine.points = Math.max(mine.points + add, r.points); }
+        var a = api(); if (!a) return;
+        a.apiFetch('/api/candy/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: player, level: r.level, add: add }) }).catch(function () {});
+      }
+      function choose(name) {
+        player = name; keep(PLAYER_KEY, { name: name }); choosing = false;
+        var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
+        if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
+        paintWho(); paintBoost(); newLevel(); if (w.refit) w.refit(); kick();
+      }
+      // "Kas spēlē?": the day's radiographers on duty first, then everyone, then the anonymous names of Saziņa
+      function whoSheet() {
+        choosing = true; armBoost(null);
+        var duty = [], all = [], seen = {};
+        try { duty = (window.__minkaGetDutyRosterForDate() || []).filter(function (p) { return p.role === 'rg'; }).map(function (p) { return p.name; }); } catch (_e) {}
+        try { var aw = window.__minkaGetAllWorkers(); all = (aw.rg || []).concat(aw.rd || []); } catch (_e) {}
+        duty = duty.map(nice); all = all.map(nice);
+        duty.forEach(function (n) { seen[n] = 1; });
+        all = all.filter(function (n) { if (seen[n]) return false; seen[n] = 1; return true; }).sort(function (x, y) { return x.localeCompare(y, 'lv'); });
+        var row = function (n) { var b = boardOf(n); return '<button type="button" class="sw-prow" data-x="p:' + esc(n) + '" data-n="' + esc(n.toLocaleLowerCase('lv')) + '"><i class="sw-ava">' + esc(ava(n)) + '</i><span>' + esc(n) + '</span><small>' + (b ? 'Līmenis ' + b.level : '') + '</small></button>'; };
+        var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '', an = animals();
+        an.sort(function (x, y) { return (y.name === day) - (x.name === day); });
+        var o = sheet('<img class="sw-logo" alt="Konfektes" src="' + new URL('../../assets/butnes/candy-logo.webp', SELF || location.href).href + '"><b class="sw-head">Kas spēlē?</b>'
+          + (player ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i>Turpināt: ' + esc(player) + '</button>' : '')
+          + '<input class="sw-find" type="search" placeholder="Meklēt vārdu" aria-label="Meklēt vārdu" autocomplete="off">'
+          + '<div class="sw-plist">'
+          + (duty.length ? '<h4>Šodien dežūrā</h4>' + duty.map(row).join('') : '')
+          + (all.length ? '<h4>Visi</h4>' + all.map(row).join('') : '')
+          + (an.length ? '<h4>Anonīmi</h4><div class="sw-anon">' + an.map(function (a) { return '<button type="button" class="sw-prow is-anon" data-x="p:' + esc(a.name) + '" data-n="' + esc(a.name.toLocaleLowerCase('lv')) + '" title="' + esc(a.name) + '"><i class="sw-ava">' + a.emoji + '</i><span>' + esc(a.name.replace(/^Anonīm(ā|ais) /, '')) + '</span></button>'; }).join('') + '</div>' : '')
+          + '</div>', function (x) { if (x.indexOf('p:') === 0) choose(x.slice(2)); });
+        o.querySelector('.sw-card').classList.add('sw-wide');
+        o.querySelector('.sw-logo').addEventListener('error', function () { this.replaceWith(el('span', 'sw-eyebrow', 'Konfektes')); });   // the game's logo, once its file is there
+        var find = o.querySelector('.sw-find');
+        find.addEventListener('input', function () {
+          var q = find.value.trim().toLocaleLowerCase('lv');
+          o.querySelectorAll('.sw-plist .sw-prow').forEach(function (b) { b.hidden = !!q && b.dataset.n.indexOf(q) < 0; });
+          o.querySelectorAll('.sw-plist h4').forEach(function (h) { var n = h.nextElementSibling, any = false; while (n && n.tagName !== 'H4') { if (n.classList.contains('sw-anon') ? n.querySelector('.sw-prow:not([hidden])') : !n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; });
+        });
+        // the levels come with the records: filled in where the list already stands
+        loadBoard().then(function (list) {
+          o.querySelectorAll('.sw-plist .sw-prow:not(.is-anon)').forEach(function (b) { var p = boardOf(b.dataset.x.slice(2)); if (p) b.querySelector('small').textContent = 'Līmenis ' + p.level; });
+        });
+      }
+      // Rekordi: everyone's level and points
+      function boardSheet() {
+        armBoost(null);
+        var o = sheet('<span class="sw-eyebrow">Visu laiku</span><b class="sw-head">Rekordi</b><ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol>'
+          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Līmeņu karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) { if (x === 'map') mapSheet(); });
+        o.querySelector('.sw-card').classList.add('sw-wide');
+        loadBoard().then(function (list) {
+          var ol = o.querySelector('.sw-board'); if (!ol) return;
+          ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
+            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span>' + esc(p.name) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
+          }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
+          var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      // the map: every level as a stop on one winding road, bottom to top, an episode every twenty; the player's own
+      // stars under the made ones, colleagues' faces at the level they are on. A made level or the current one plays.
+      function mapSheet() {
+        armBoost(null);
+        var now = Math.min(MAX_LV, Math.max(1, levelsBest().level || 1)), st = starsOf(), STEP = 64, H = MAX_LV * STEP + 40;
+        var xOf = function (n) { return 50 + Math.sin(n * 0.8) * 28; }, yOf = function (n) { return H - 20 - (n - 0.5) * STEP; };
+        var pts = [], nodes = '', eps = '';
+        for (var n = 1; n <= MAX_LV; n++) {
+          pts.push(xOf(n).toFixed(1) + ',' + yOf(n).toFixed(0));
+          var k = n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock', s2 = st[n] || 0;
+          nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + xOf(n).toFixed(1) + '%;top:' + yOf(n).toFixed(0) + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="Līmenis ' + n + (n < now ? ', ' + (s2 || 1) + ' no 3 zvaigznēm' : n === now ? ', tagad' : '') + '"><b>' + n + '</b>'
+            + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+            + (n === now && player ? '<i class="sw-ava sw-me">' + esc(ava(player)) + '</i>' : '') + '<span class="sw-pals"></span></button>';
+          if (n % 20 === 1) eps += '<div class="sw-ep' + ((n - 1) / 20 % 2 ? ' is-alt' : '') + '" style="top:' + (yOf(n + 19) - STEP / 2).toFixed(0) + 'px;height:' + (STEP * 20) + 'px"><span>' + ((n - 1) / 20 + 1) + '. ' + EPISODES[(n - 1) / 20] + '<small>' + n + '–' + (n + 19) + '</small></span></div>';
+        }
+        var o = sheet('<div class="sw-maphead"><span><b class="sw-head">Līmeņu karte</b><small>' + (player ? esc(player) + ': ' : '') + 'līmenis ' + now + ' no ' + MAX_LV + '</small></span>'
+          + '<button type="button" class="sw-ib" data-x="board" title="Rekordi" aria-label="Rekordi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
+          + '<button type="button" class="sw-ib" data-x="close" title="Aizvērt" aria-label="Aizvērt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
+          + '<div class="sw-map"><div class="sw-road" style="height:' + H + 'px">' + eps
+          + '<svg class="sw-path2" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/></svg>' + nodes + '</div></div>', function (x) {
+            if (x === 'board') boardSheet();
+            else if (x.indexOf('lv:') === 0) { newLevel({ level: +x.slice(3) }); if (w.refit) w.refit(); kick(); }
+          });
+        o.querySelector('.sw-card').classList.add('sw-mapcard');
+        var map = o.querySelector('.sw-map'), cur = o.querySelector('.sw-node.is-now');
+        map.scrollTop = yOf(now) - map.clientHeight / 2;
+        if (cur) setTimeout(function () { try { cur.focus({ preventScroll: true }); } catch (_e) {} }, 0);
+        loadBoard().then(function (list) {   // colleagues' faces: two at a stop, then "+n"
+          var at = {}; list.forEach(function (p) { if (p.name !== player) (at[Math.min(MAX_LV, p.level)] = at[Math.min(MAX_LV, p.level)] || []).push(p.name); });
+          Object.keys(at).forEach(function (lv) {
+            var host = o.querySelector('.sw-node[data-x="lv:' + lv + '"] .sw-pals'); if (!host) return;
+            var who = at[lv]; host.innerHTML = who.slice(0, 2).map(function (nm) { return '<i class="sw-ava" title="' + esc(nm) + '">' + esc(ava(nm)) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '');
+            host.title = who.join(', ');
+          });
+        });
+      }
+      // Boosters (as Candy Crush's lollipop hammer, striped brush and free switch): none costs a move. Each player starts
+      // with three of each; three stars, or the day's puzzle made, gives one more (at most nine of a kind).
+      var BOOSTS = [['hammer', 'Āmurs', 'rg-lolly', 'Pieskaries konfektei: tā pazūd'], ['row', 'Rentgens', 'rg-xray', 'Pieskaries rindai: visa rinda pazūd'], ['hand', 'Roka', 'rg-hand', 'Samaini jebkuras divas blakus konfektes']];
+      function boosts() { var all = store(BOOST_KEY), b = all[player || '?']; return b && typeof b === 'object' ? b : { hammer: 3, row: 3, hand: 3 }; }
+      function saveBoosts(b) { var all = store(BOOST_KEY); all[player || '?'] = b; keep(BOOST_KEY, all); paintBoost(); }
+      function giveBoost() { var b = boosts(), k = BOOSTS[(Math.random() * 3) | 0]; b[k[0]] = Math.min(9, (b[k[0]] || 0) + 1); saveBoosts(b); return k[1]; }
+      function paintBoost() {
+        if (!SW) return;
+        var b = boosts(), sum = (b.hammer || 0) + (b.row || 0) + (b.hand || 0), tray = w.el.querySelector('.sw-boost');
+        var badge = w.el.querySelector('[data-c="boost"] .sw-badge'); if (badge) badge.textContent = sum || '';
+        tray.innerHTML = BOOSTS.map(function (k) { var n = b[k[0]] || 0; return '<button type="button" class="sw-bb' + (armed === k[0] ? ' is-armed' : '') + '" data-b="' + k[0] + '"' + (n ? '' : ' disabled') + ' title="' + k[1] + ': ' + k[3] + '" aria-pressed="' + (armed === k[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + k[2] + '"/></svg><em class="sw-badge">' + n + '</em></button>'; }).join('')
+          + '<span class="sw-bhint">' + (armed ? BOOSTS.filter(function (k) { return k[0] === armed; })[0][3] : 'Palīgi netērē gājienus') + '</span>'
+          + '<button type="button" class="sw-bb is-x" data-b="x" title="Aizvērt" aria-label="Aizvērt palīgus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
+      }
+      function armBoost(k) { armed = k; sel = null; if (!SW) return; paintBoost(); kick(); }
+      function openTray(on) { var side = w.el.querySelector('.sw-side'); side.classList.toggle('is-boost', on); w.el.querySelector('.sw-boost').hidden = !on; if (!on) armBoost(null); else paintBoost(); }
+      function spend(k) { var b = boosts(); b[k] = Math.max(0, (b[k] || 0) - 1); armed = null; sel = null; saveBoosts(b); if (!b.hammer && !b.row && !b.hand) openTray(false); }
+      // a booster on the board: the hammer and the X-ray clear at once; the hand takes a first and a second tap
+      function useBoost(c) {
+        var x = c[0], y = c[1], p = at(x, y), no = function () { blip(140, 0.08, 'square', 0.03); };
+        if (!p) return no();
+        if (armed === 'hand') {
+          if (!sel || Math.abs(sel[0] - x) + Math.abs(sel[1] - y) !== 1) { if (fixed(p)) return no(); sel = c; blip(520, 0.03, 'square', 0.02); kick(); return; }
+          var s0 = sel, A = G.board[s0[1]][s0[0]];
+          if (fixed(A) || fixed(p)) { sel = null; kick(); return no(); }
+          spend('hand'); G.free = true; G.chain = 0; busy = true;
+          var combo = (special(A) && special(p)) || A.t === -1 || p.t === -1;
+          swapIn(s0[0], s0[1], x, y);
+          var so = swapOff = { x1: x, y1: y, x2: s0[0], y2: s0[1], k: 1 };
+          tween(150, function (k) { so.k = 1 - swapEase(k); swapOff = so; }, function () {
+            if (swapOff === so) swapOff = null;
+            if (combo) comboBlast(x, y, s0[0], s0[1]); else if (runs().length) resolve([x, y]); else { busy = false; G.free = false; }
+          });
+          return;
+        }
+        if (p.t === HOLE || p.t === BEAN) return no();
+        var kind = armed; spend(kind); G.free = true; G.chain = 0; busy = true;
+        var list = [], fxs = [];
+        if (kind === 'row') { for (var i = 0; i < NX; i++) list.push([i, y]); fxs.push({ beam: 'row', i: y }); } else list.push([x, y]);
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (_e) {}
+        clearCells(list, null, fxs, kind === 'row' ? 'large' : 'medium', function () { resolve(null); });
       }
       // "Saldais finālis": the moves are spent; every special still on the board goes off for a bonus
       function finale() {
@@ -1127,7 +1305,7 @@
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
         o = o || {};
-        var daily = !!o.daily, lv = daily ? 0 : o.level || Math.max(1, levelsBest().level), d = daily ? dailyDef() : levelDef(lv);
+        var daily = !!o.daily, lv = daily ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
         var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv);
         G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
@@ -1173,9 +1351,9 @@
         }
         G.def = d; buildChips();
         fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.pix = []; fx.chunks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
-        var old = w.el.querySelector('.sw-over'); if (old) old.remove();
+        var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
-        busy = false; paintBar(); draw(); swIntro();
+        busy = false; paintBar(); draw(); if (!choosing) swIntro();
       }
       // what is left of a goal (0: done)
       function leftOf(k) {
@@ -1264,12 +1442,15 @@
           var word = k === 'collect' ? 'Savāc ' + G.goal.need : k === 'ice' ? 'Salauz ' + G.iceLeft + ' kubus' : SHORT[k] || '';
           return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
-        sheet('<div class="sw-cardtools">' + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
+        sheet((SW ? '<button type="button" class="sw-who" data-x="who" title="Mainīt spēlētāju"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(player || 'Kas spēlē?') + '</span></button>' : '')
+          + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
           + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
           + '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span>'
           + '<div class="sw-goalset" data-n="' + G.def.goals.length + '">' + goals + '</div>'
           + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Saliec bumbas laikā</p>' : '')
           + '<button type="button" class="sw-go" data-x="go">Sākt</button>', function (x) {
+            if (x === 'who') { whoSheet(); return; }
+            if (x === 'map') { mapSheet(); return; }
             if (x === 'sfx') { sfxOff = !sfxOff; try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {} swIntro(); return; }
             if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); } kick(); });
       }
@@ -1282,14 +1463,19 @@
         fails(false);
         if (!G.daily) {
           saveStars(G.level, n);
-          if (levelsBest().level <= G.level) { try { localStorage.setItem(LV_KEY, JSON.stringify({ level: G.level + 1 })); } catch (_e) {} }
+          if (levelsBest().level <= G.level) { try { localStorage.setItem(lvKey(), JSON.stringify({ level: Math.min(MAX_LV, G.level + 1) })); } catch (_e) {} }
         }
         social.post(total);
+        var prize = SW && (n === 3 || G.daily) ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
+        if (SW) recordPlay(G.score);
         blip(659, 0.1, 'triangle', 0.06); setTimeout(function () { blip(880, 0.1, 'triangle', 0.06); }, 110); setTimeout(function () { blip(1175, 0.2, 'triangle', 0.06); }, 220);
         if (SW) confetti();
         if (rec && was) sticker('JAUNS REKORDS!', 'rose', true, true);
         setTimeout(function () { if (wins.candy) sheet('<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Izdevās!</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
-          + '<span class="sw-note">' + G.score + ' punkti' + (rec && was ? ': jauns rekords!' : !rec ? ' (rekords ' + was + ')' : '') + '</span><button type="button" class="sw-go" data-x="next">' + (G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button>', function () { newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
+          + '<span class="sw-note">' + G.score + ' punkti' + (rec && was ? ': jauns rekords!' : !rec ? ' (rekords ' + was + ')' : '') + '</span>'
+          + (prize ? '<span class="sw-prize"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + BOOSTS.filter(function (k) { return k[1] === prize; })[0][2] + '"/></svg>Balva: ' + prize + ' +1</span>' : '')
+          + (last ? '<span class="sw-note">Visi ' + MAX_LV + ' līmeņi izieti! Zvaigznes var uzlabot kartē.</span>' : '')
+          + '<button type="button" class="sw-go" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button>', function () { if (last) { mapSheet(); return; } newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
         for (var i = 0; i < (gone ? 12 : 6) * QMUL[Q] && fx.parts.length < QCAP[Q]; i++) { var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3, p = part(); p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2; p.life = 1; p.fade = 1.6; p.col = '#e8f8ff'; p.s = 2 + (Math.random() * 3 | 0); p.star = false; }
@@ -1297,8 +1483,8 @@
       }
       // SW: each level's stars, the levels' path, the days in a row, the day's place among colleagues
       var STARS_KEY = 'minkaCandyStarsV1', STREAK_KEY = 'minkaCandyStreakV1';
-      function starsOf() { try { return JSON.parse(localStorage.getItem(STARS_KEY) || '{}') || {}; } catch (_e) { return {}; } }
-      function saveStars(lv, n) { var st = starsOf(); if ((st[lv] || 0) >= n) return; st[lv] = n; try { localStorage.setItem(STARS_KEY, JSON.stringify(st)); } catch (_e) {} }
+      function starsOf() { try { return JSON.parse(localStorage.getItem(STARS_KEY + (player ? '|' + player : '')) || '{}') || {}; } catch (_e) { return {}; } }
+      function saveStars(lv, n) { var st = starsOf(); if ((st[lv] || 0) >= n) return; st[lv] = n; try { localStorage.setItem(STARS_KEY + (player ? '|' + player : ''), JSON.stringify(st)); } catch (_e) {} }
       function paintPath() {
         var host = w.el.querySelector('.sw-path'); if (!host) return;
         var st = starsOf(), html = '';
@@ -1323,7 +1509,7 @@
         },
         load: function () {
           var a = api(); if (!a) return;
-          a.apiFetch('/api/candy?day=' + today).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); } }).catch(function () {});
+          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); } }).catch(function () {});
         },
         paint: function () {
           var host = w.el.querySelector('.sw-rank'); if (!host || !social.top) return;
@@ -1341,7 +1527,7 @@
       };
       function submit(score) {
         var a = api(); if (!a || !score) return Promise.reject();
-        return a.apiFetch('/api/candy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: today, score: score, name: me.name || 'Anonīms' }) });
+        return a.apiFetch('/api/candy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: today, score: score, name: (SW && player) || me.name || 'Anonīms' }) });
       }
       function table(head) {
         var a = api(), id = 'table';
@@ -1350,7 +1536,7 @@
         var list = t.el.querySelector('.pc98-top');
         if (head) t.el.querySelector('p').textContent = head;
         if (!a) { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; return; }
-        a.apiFetch('/api/candy?day=' + today).then(function (r) { return r.json(); }).then(function (d) {
+        a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
           if (!d || !d.ok) throw new Error();
           list.innerHTML = d.top.length ? d.top.map(function (e) { return '<li' + (e.me ? ' class="is-me"' : '') + '><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('') : '<li>Šodien vēl neviens nav spēlējis. Esi pirmais!</li>';
         }).catch(function () { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
@@ -1498,7 +1684,7 @@
           // the cell's own edge (the tile: 1 px in, 7 px round, swBoard): a 2 px border on it, inside it, as a selected cell's border
           var ring = function (cx, cy, col, lw) { g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.roundRect(cx * CELL + 1 + lw / 2, cy * CELL + 1 + lw / 2, CELL - 2 - lw, CELL - 2 - lw, Math.max(0, 7 - lw / 2)); g.stroke(); g.restore(); };
           if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.22)', 2);
-          if (sel) ring(sel[0], sel[1], 'rgb(' + ink() + ')', 2);   // the chosen one: the theme's accent, inside the cell
+          if (sel) ring(sel[0], sel[1], armed === 'hand' ? '#ffd54a' : '#fff3df', 2);   // the chosen one: the theme's accent, inside the cell
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -1688,15 +1874,15 @@
       }
       function swBoard() {
         var holes = G.hole ? G.hole.map(function (r) { return r.map(function (v) { return v ? 1 : 0; }).join(''); }).join('') : '';
-        return swCanvas('b' + size + 'x' + sizeH + 'x' + K + ink() + holes, size * K, sizeH * K, function (q, W) {
+        return swCanvas('b' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
           // One deep panel in the theme's ink (framed in CSS), on it a rounded tile per cell, two tones alternating, a hair
           // apart (the user's premium mockup); a hole is simply not there. Drawn once per board, not per frame.
           var u = W / NX, gp = 1 * K, H2 = q.canvas.height;   // the spec: 2 px between cells, cells 7 px round, the board 20 px
-          q.fillStyle = 'rgba(10,14,26,.72)'; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();   // 10 px: a corner cell (7 px round, 1 px in) is never cut by the board's own corner
+          q.fillStyle = '#4f1428'; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();   // raspberry, hue ~342 (the user's candy mockup; no purple)   // 10 px: a corner cell (7 px round, 1 px in) is never cut by the board's own corner
           for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
             if (G.hole && G.hole[y][x]) continue;
-            var tg = q.createLinearGradient(0, y * u, 0, y * u + u), a0 = (x + y) & 1 ? 0.2 : 0.13;
-            tg.addColorStop(0, 'rgba(' + ink() + ',' + (a0 + 0.05) + ')'); tg.addColorStop(1, 'rgba(' + ink() + ',' + a0 + ')');
+            var tg = q.createLinearGradient(0, y * u, 0, y * u + u), a0 = (x + y) & 1 ? 0.2 : 0.14;
+            tg.addColorStop(0, 'rgba(255,150,180,' + (a0 + 0.06) + ')'); tg.addColorStop(1, 'rgba(255,150,180,' + a0 + ')');
             q.fillStyle = tg; q.beginPath(); q.roundRect(x * u + gp, y * u + gp, u - gp * 2, u - gp * 2, 7 * K); q.fill();
           }
         });
@@ -1937,6 +2123,7 @@
         idleAt = performance.now(); hint = null;
         if (busy || G.over) return;
         var c = cellAt(ev); try { cv.setPointerCapture(ev.pointerId); } catch (_e) {}
+        if (SW && armed) { useBoost(c); return; }
         if (sel && Math.abs(sel[0] - c[0]) + Math.abs(sel[1] - c[1]) === 1) { var s0 = sel; sel = null; trySwap(s0[0], s0[1], c[0], c[1]); return; }
         sel = c; drag = { c: c, x: ev.clientX, y: ev.clientY }; blip(520, 0.03, 'square', 0.02); kick();
         if (stk && stk.dataset.n) stk.dataset.n = '';   // a new move: the sticker goes at once
@@ -1955,7 +2142,18 @@
       cv.addEventListener('pointerup', function () { drag = null; });
       cv.addEventListener('pointerleave', function () { if (hov) { hov = null; kick(); } });
       w.el.querySelector('[data-c="new"]').addEventListener('click', function () { if (!busy) newGame(); });
-      w.el.querySelector('[data-c="table"]').addEventListener('click', function () { table(); });
+      w.el.querySelector('[data-c="table"]').addEventListener('click', function () { if (SW) boardSheet(); else table(); });
+      if (SW) {
+        w.el.querySelector('[data-c="who"]').addEventListener('click', function () { if (!busy) whoSheet(); });
+        w.el.querySelector('[data-c="boost"]').addEventListener('click', function () { openTray(!w.el.querySelector('.sw-side').classList.contains('is-boost')); });
+        w.el.querySelector('.sw-boost').addEventListener('click', function (e) {
+          var b = e.target.closest('.sw-bb'); if (!b) return;
+          if (b.dataset.b === 'x') openTray(false); else armBoost(armed === b.dataset.b ? null : b.dataset.b);
+        });
+        var lvp = w.el.querySelector('.sw-lvpill'); lvp.tabIndex = 0; lvp.setAttribute('role', 'button'); lvp.title = 'Līmeņu karte';
+        lvp.addEventListener('click', function () { if (!busy) mapSheet(); });
+        lvp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mapSheet(); } });
+      }
       w.el.querySelector('[data-c="help"]').addEventListener('click', help);
       var tune = null, tuneGain = null, tuneOn = !!opts.solo && !embed;
       function tuneStart() {
@@ -1972,8 +2170,9 @@
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
       w.onClose = function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); };
+      if (SW && !SIM && !window.__candyTest) choosing = true;   // the door first: the level is laid once the player is known
       newGame(); kick();
-      if (SW) social.load();
+      if (SW) { social.load(); paintWho(); paintBoost(); if (choosing) whoSheet(); }
       // the drinks as pieces, once their pictures are in
       var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';   // no board in the pixel pieces for the seconds the drinks' pictures take to load
       drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
@@ -1981,9 +2180,15 @@
         sticker: function (t, tone, big, top) { sticker(t, tone, big, top); },
         start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
         // a simple player: the best-looking move most of the time, a random valid one otherwise (as people do)
-        bot: function (rand) {
+        // boosts (tools/candy-sim.mjs BOOST=n): n X-rays, each fired near the end on the row with the most left to clear
+        bot: function (rand, boosts) {
           // its own seeded choices: the same run gives the same result
-          var br = rng(seedOf('bot:' + G.seed)), guard = 0; while (!G.over && guard++ < 200) {
+          var br = rng(seedOf('bot:' + G.seed)), guard = 0, nb = boosts || 0; while (!G.over && guard++ < 200) {
+            if (nb && G.moves <= 2 && G.def) {
+              var bestY = 0, bestN = -1;
+              for (var ry = 0; ry < NY; ry++) { var cnt = 0; for (var rx = 0; rx < NX; rx++) { var rc = G.board[ry][rx]; if (G.jelly[ry][rx] || (rc && (rc.t === ICE || rc.t === CHOC || rc.lock || rc.t === G.goal.t))) cnt++; } if (cnt > bestN) { bestN = cnt; bestY = ry; } }
+              nb--; busy = false; armed = 'row'; useBoost([0, bestY]); armed = null; continue;
+            }
             var all = []; for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) [[1, 0], [0, 1]].forEach(function (d) { var nx = x + d[0], ny = y + d[1]; if (nx < NX && ny < NY && swapValue(x, y, nx, ny) > 0) all.push([x, y, nx, ny]); });
             if (!all.length) { shuffle(); continue; }
             var m = br() < (rand == null ? 0.3 : rand) ? all[(br() * all.length) | 0] : bestMove();

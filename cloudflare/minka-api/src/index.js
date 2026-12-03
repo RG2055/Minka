@@ -1191,8 +1191,11 @@ async function route(request, env, ctx) {
       const rigaFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" });
       const riga = (ms) => rigaFmt.format(ms);
       const okDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (d === riga(Date.now()) || d === riga(Date.now() - 86400000));
-      const voter = (await sha256Hex("candy:" + (request.headers.get("authorization") || ""))).slice(0, 32);
+      // one computer is shared by the people at work: each name on it is its own row (the name chosen in the game)
+      const cleanName = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const voterOf = async (name) => (await sha256Hex("candy:" + (request.headers.get("authorization") || "") + "|" + name)).slice(0, 32);
       if (method === "GET") {
+        const voter = await voterOf(cleanName(url.searchParams.get("name")) || "Anonīms");
         const day = String(url.searchParams.get("day") || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(request, { ok: false, error: "day required" }, 400);
         const rows = await env.DB.prepare("SELECT name, score, voter FROM candy_scores WHERE day = ?1 ORDER BY score DESC, created_at ASC LIMIT 10").bind(day).all();
@@ -1200,12 +1203,33 @@ async function route(request, env, ctx) {
       }
       const body = await readJson(request);
       const day = String(body?.day || ""), score = Math.floor(Number(body?.score));
-      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40) || "Anonīms";
+      const name = cleanName(body?.name) || "Anonīms", voter = await voterOf(name);
       if (!okDay(day)) return json(request, { ok: false, error: "day not open" }, 400);
       if (!Number.isFinite(score) || score < 0 || score > 500000) return json(request, { ok: false, error: "bad score" }, 400);
       await env.DB.prepare(`INSERT INTO candy_scores (day, voter, name, score, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
         ON CONFLICT(day, voter) DO UPDATE SET name = excluded.name, score = MAX(candy_scores.score, excluded.score),
         created_at = CASE WHEN excluded.score > candy_scores.score THEN excluded.created_at ELSE candy_scores.created_at END`).bind(day, voter, name, score, Date.now()).run();
+      return json(request, { ok: true });
+    }
+
+    // Konfektes' records (the game in the calendar's middle): GET the players by level, then points; POST
+    // { name, level, add } after a level is made: the level kept at its highest, the points added up. The name is the
+    // one chosen at the game's door (a colleague or an anonymous animal); a sane level and a sane game's points only.
+    if (url.pathname === "/api/candy/players" && (method === "GET" || method === "POST")) {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      if (method === "GET") {
+        const rows = await env.DB.prepare("SELECT name, level, points, games FROM candy_players ORDER BY level DESC, points DESC LIMIT 100").all();
+        return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, level: Number(r.level) || 1, points: Number(r.points) || 0, games: Number(r.games) || 0 })) });
+      }
+      const body = await readJson(request);
+      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const level = Math.floor(Number(body?.level)), add = Math.floor(Number(body?.add));
+      if (!name) return json(request, { ok: false, error: "name required" }, 400);
+      if (!Number.isFinite(level) || level < 1 || level > 1000) return json(request, { ok: false, error: "bad level" }, 400);
+      if (!Number.isFinite(add) || add < 0 || add > 200000) return json(request, { ok: false, error: "bad points" }, 400);
+      await env.DB.prepare(`INSERT INTO candy_players (name, level, points, games, updated_at) VALUES (?1, ?2, ?3, 1, ?4)
+        ON CONFLICT(name) DO UPDATE SET level = MAX(candy_players.level, excluded.level), points = candy_players.points + excluded.points,
+        games = candy_players.games + 1, updated_at = excluded.updated_at`).bind(name, level, add, Date.now()).run();
       return json(request, { ok: true });
     }
 

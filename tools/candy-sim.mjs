@@ -26,14 +26,16 @@ await p.waitForTimeout(3000);   // the pieces' pictures decode after the game op
 
 // TUNE=1: for a level under 25 %, try 3, 6, 9, 12 more moves until it is over; prints the TUNE table for the game
 const TUNE = process.env.TUNE === '1', tune = {};
-const play = (lv, extra) => f.evaluate(({ lv, RUNS, extra }) => {
+// BOOST=n: the bot also fires n X-ray boosters (the game's own) near each level's end: how much the boosters help
+const BOOST = +(process.env.BOOST || 0);
+const play = (lv, extra) => f.evaluate(({ lv, RUNS, extra, BOOST }) => {
     const out = [];
     for (let i = 0; i < RUNS; i++) {
-      try { window.__ct.start(lv, 1000 + i, extra); out.push(window.__ct.bot()); }
+      try { window.__ct.start(lv, 1000 + i, extra); out.push(window.__ct.bot(null, BOOST)); }
       catch (e) { out.push({ result: 'error', moves: 0, score: 0, error: lv + '/' + i + ': ' + e.message + ' goal.t=' + window.__ct.G().goal.t }); }
     }
     return out;
-  }, { lv, RUNS, extra });
+  }, { lv, RUNS, extra, BOOST });
 const rows = [];
 for (let lv = FROM; lv <= TO; lv++) {
   let r = await play(lv, 0), extra = 0;
