@@ -304,14 +304,8 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **Opaque tones.** A colour made with `oklch(from x …)` keeps x's alpha: the control tone was 88 % see-through and showed as another tone wherever it lay twice. Tones used for joins end in `/ 1`.
 - **Cost, measured at 4x CPU throttling on test data (median of 8, two runs):** to today 217 to 219 ms with the shape against 221 ms without; to another day 112 to 118 ms against 98 to 104 ms. The five colours are registered and computed once for the header; state classes sit on the small box of the fields, not on the strip.
 
-### Day strip: one geometric language
+### Day strip: what marks a day
 
-- **From above:** the shift on duty (today's luminous drop from the bar) and the day looked at (a grey drop from the track).
-- **From below:** public holidays, the same form turned over, rising from the strip's lower edge to just over the numbers; holidays that follow each other share one form. A quiet rose of the surface's own depth (hue 8; the holidays' salmon mixed into a green surface went brown), a little stronger toward the foot. Still, drawn only when the month or the strip's width changes. Today's own days are left to today's drop; the drops of the day looked at and of the pointer lie over it.
+- **From above only:** the shift on duty (today's luminous drop from the bar), the day looked at (a grey drop from the track), the day under the pointer (the same drop, with a soft light round its number while the pointer is there).
+- **Public holidays** are told by the colour of their words alone, as the weekend is. No form, line, dot or box (the user chose this after a form from below, a thin line, a light and a dot were tried).
 - No day has a box, a ring or a circle of its own.
-
-### Holidays and the moment of touch
-
-- **The holiday form's colour is a field too:** along the strip a rose turning slowly toward its warmer neighbour (hue 2 to 20 at one depth), under the surface colour that is strong at the form's top and gone at its foot. Every run of holidays shows the same field.
-- **A holiday that is looked at or under the pointer** keeps the drop from the track, but the drop turns to the holidays' field instead of grey, so it ends in the holiday form's own colour and is one shape with it.
-- **Light at the moment of touch:** the day under the pointer gets a soft light round its number, in its own colour family (rose on a holiday, a lighter tone of the surface elsewhere); it is there only while the pointer is.
