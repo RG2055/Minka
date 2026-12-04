@@ -261,10 +261,11 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 3. **Day strip:** the month's days, the chosen one, the night capsule, the month button.
 4. **Windows:** Izskats (look), Logrīki (which tiles), the date picker, phones.
 
-## Tile light and crowd (2026-12-04)
+## One band (2026-12-04)
 
-- **A tile's own light:** every content tile (radiographers, radiologists, date, news, weather) carries one luminous gradient that rises out of its bottom right corner: a light heart in the corner, then the tile's own colour, then a soft fall-off into the dark surface. The pairs shift hue as they gain light (green to sky for the radiographers, red to warm pink for the radiologists, blue to cyan for the news, the day's energy pair for the date). The surface under it stays the theme's tint.
-- **Content first:** the bright part reaches only as far as the room that is free of words (measured per tile after layout, in steps of 6 px, 24 to 150 px); under words the light is at most 30 % of its colour, so white names keep 4.5:1.
-- **Motion:** the light is its own layer under the content. Under the pointer it swells out of its corner on a spring; with the minute it draws a breath twice (with the time bar). Transform and opacity only, on an event; nothing runs in between, no blur, no backdrop-filter. Reduced motion: none of it.
-- **Crowd:** over each crew's large figure stand as many people as the figure says, overlapping, in the tile's pair, the front ones slightly see-through so the overlap shows a third tone. The figure itself takes the tile's colour.
-- **Don't:** a crisp disc or a dome over words; a different corner per tile; yellow as a tile light (it turns mustard on the dark surface); a light on the tools tile.
+- **One surface:** the row of tiles is one opaque band (22 px corners) and its parts are sections of it, parted by a hairline (9 % of on-surface): not seven cards on the picture. Every part stays: both crews with their shifts, the date with weekday, fact and name days, the clock with the time left and the Dino, the weather and the moon, the news, search, settings, QR codes and profile. The Dino's picture fills its section. The dither picture stays round the band and under the time bar and the days, where nothing is read over it.
+- **Light only for the crews:** a soft luminous gradient rises out of the bottom right corner of each crew's section, in the crew's own token (`radiographer`, `radiologist`) turning toward its lighter neighbour. Its bright part reaches only as far as the room free of words (measured after layout, in steps of 6 px); under words it is at most 30 % of the colour, so names keep 4.5:1. No light on the date, the news or the weather.
+- **Crowd:** over each crew's figure stand as many people as it says, overlapping, in the crew's colour; the figure takes that colour too.
+- **Tools:** plain icons on the band, a tonal fill only under the pointer; no boxes inside the box.
+- **Motion:** the light is its own layer: under the pointer it swells on a spring, with the minute it draws a breath twice. Transform and opacity only, on an event; no blur, no backdrop-filter; none of it with reduced motion.
+- **Don't:** take a part out to make room; lights on every section; invented crew colours; a see-through band.
