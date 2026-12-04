@@ -2330,6 +2330,29 @@
      under the bar's end); the track carries the field, so the light is not cut at the bar's end */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0%, var(--hxf-a) 28%, var(--hxf-j) 62%, var(--hxf-t) 100%) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed::after { display: none !important; }
+  /* The day strip's silhouette: the bar is the top band of the strip's own surface, and the two are one shape.
+     Each end is one curve from the top edge to the bottom one: two Bezier corners of half the strip's height
+     (29.5 of 59 px) with long handles, which meet at mid-height with the same tangent and curvature. Before, a
+     14 px arc, a straight piece and a 24 px arc read as three shapes, and the bar was a pill of its own inside
+     them (the user). One path cuts the surface and the bar alike; every other layer keeps inside it: the header's
+     own base and the path's cover round off sooner (30 px), and the colour fields under the cover stop 30 px
+     short of the ends (each child of a rounded clip is smoothed on its own, so a bright field under a dark cover
+     showed as a hairline along the corner). No outline and no radius of its own anywhere. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 14px 7px 7px 0 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-future { border-radius: 14px 14px 0 0 !important; }
+  @supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 0 7px 7px 0 !important; }
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-future { border-radius: 0 !important; }
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler { clip-path: shape(from 0 29.5px, curve to 29.5px 0 with 0 7.4px / 7.4px 0, hline to calc(100% - 29.5px), curve to 100% 29.5px with calc(100% - 7.4px) 0 / 100% 7.4px, vline to 60px, hline to 0, close); }
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on::before { border-radius: 0 !important; clip-path: shape(from 0 29.5px, curve to 29.5px 0 with 0 7.4px / 7.4px 0, hline to calc(100% - 29.5px), curve to 100% 29.5px with calc(100% - 7.4px) 0 / 100% 7.4px, vline to calc(100% - 29.5px), curve to calc(100% - 29.5px) 100% with 100% calc(100% - 7.4px) / calc(100% - 7.4px) 100%, hline to 29.5px, curve to 0 calc(100% - 29.5px) with 7.4px 100% / 0 calc(100% - 7.4px), close); }
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > .mk-header-scenic-bg { border-bottom-left-radius: 30px !important; border-bottom-right-radius: 30px !important; }
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { border-radius: 0 0 30px 30px !important; }
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg :is(.hx-flow-neu, .hx-flow-lum) { clip-path: inset(0 30px); }
+  /* An hour on the bar changes its ink with the bar, not in one step (white to black on a bar turned yellow: the user). */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-header-layout="tiles"]:not([data-motion="reduced"]).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler:not(.sl-ruler-instant, .sl-ruler-pending) .sl-rtick { transition: opacity 320ms cubic-bezier(.05, .7, .1, 1), translate 420ms cubic-bezier(.05, .7, .1, 1), color 500ms cubic-bezier(.2, 0, 0, 1), -webkit-text-fill-color 500ms cubic-bezier(.2, 0, 0, 1) !important; }
+  }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow:not([data-hx-now="handover"]) > #shift-progress-wrap .sl-ruler-future { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)), var(--header-progress-track) !important; left: 0 !important; width: auto !important; right: 0 !important; clip-path: none !important; border-radius: 7px !important; z-index: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > :is(#shift-progress-wrap, #hxAxis) { z-index: 11 !important; }   /* over the strip, whose surface reaches up behind the bar */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
@@ -2338,7 +2361,7 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #hxAxis { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { overflow: visible !important; background: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on::before { content: ''; position: absolute; inset: -19px 0 0; z-index: -2; border-radius: 14px 14px 24px 24px; background: var(--hxf-s); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on::before { content: ''; position: absolute; inset: -15px 0 0; z-index: -2; border-radius: 14px 14px 24px 24px; background: var(--hxf-s); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
     --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
       radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),

@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync(new URL('../../js/radio-pixel.js',import.meta
 const pixel=sandbox.window.rgPixel;
 test('album color is available to the header without changing a fixed radio palette',()=>{
  const source=fs.readFileSync(new URL('../../js/radio.js',import.meta.url),'utf8');
- const start=source.indexOf('  function applyAlbumColor('),end=source.indexOf('  function rgbToAccent(',start);
+ const start=source.indexOf('  function applyAlbumColor('),end=source.indexOf('  // The cover\'s own colours',start);
  const properties=new Map(),calls=[];
  let mode='custom';
  const context={albumColor:null,document:{body:{classList:{contains:()=>false}},getElementById:()=>({style:{setProperty:(k,v)=>properties.set(k,v)}})},getSaved:()=>({accentMode:mode}),appearance:{layout:'pixel'},applyAccent:color=>calls.push(color),applyAlbumSurface(){},paintAppearance(){}};
@@ -26,6 +26,20 @@ function frame(level,{dt=16.7,state={},reducedMotion=false,scale=1}={}){
  pixel.drawWave(ctx,360*scale,24*scale,{level,dt,state,color:'#fff',reducedMotion,scale});
  return {curves,stroke,state};
 }
+test('a cover gives its own colours: a grey one stays grey, two colours are not mixed, a small logo counts',()=>{
+ const source=fs.readFileSync(new URL('../../js/radio.js',import.meta.url),'utf8');
+ const start=source.indexOf('  function albumHues('),end=source.indexOf('  function updateAlbumAccent(',start);
+ const context={};vm.runInNewContext(source.slice(start,end)+';this.albumHues=albumHues;',context);
+ const cover=(...parts)=>{const px=[];for(const [rgb,n] of parts)for(let i=0;i<n;i++)px.push(...rgb,255);return context.albumHues(px);};
+ const hue=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)),max=Math.max(r,g,b),d=max-Math.min(r,g,b);return Math.round(60*(max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4));};
+ assert.deepEqual({...cover([[240,240,240],900],[[120,120,120],124])},{accent:'#8c8c8c',second:''});
+ assert.deepEqual({...cover([[20,20,22],1024])},{accent:'#d2d2d2',second:''});
+ const two=cover([[30,90,220],600],[[230,120,20],424]);
+ assert.ok(Math.abs(hue(two.accent)-221)<8,two.accent);assert.ok(Math.abs(hue(two.second)-29)<8,two.second);
+ const logo=cover([[250,250,250],1000],[[0,190,210],24]);
+ assert.ok(Math.abs(hue(logo.accent)-186)<8,logo.accent);assert.equal(logo.second,'');
+ assert.equal(cover([[250,250,250],1023],[[0,190,210],1]).accent,'#8c8c8c','one stray pixel cannot take the accent');
+});
 test('Pixel uses the upstream Material quadratic half-waves and PixelPlayer dimensions',()=>{
  const {curves,stroke}=frame(1,{dt:0});
  assert.equal(stroke,5);

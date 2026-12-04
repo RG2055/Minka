@@ -206,8 +206,11 @@
       const node = getRadio();
       if (!node) return musicStatus() || { open: false, album: '' };
       const style = host.parent.getComputedStyle(node), classes = node.ownerDocument.body.classList;
+      // (a minimized radio does not tint the page: the user)
       const r = { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
         album: style.getPropertyValue('--radio-album-color').trim() };
+      const second = style.getPropertyValue('--radio-album-second').trim();
+      if (second) r.second = second;
       return r.open && r.album ? r : musicStatus() || r;
     }
     // RG Music's mini player in the shell (read only here: nothing of RG Music is changed): while it shows, the two

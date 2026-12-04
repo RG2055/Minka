@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204fmh';
+  var CALENDAR_BUILD = '20261204fmk';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -1686,7 +1686,7 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261203tn4']);
+  await loadAny(['js/radio.js?v=20261204fmi']);
   await loadAny(['js/radio-max.js?v=20261203tn4']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
   await loadAny(['js/radio-motion.js?v=20261130nd1']);
@@ -3383,15 +3383,17 @@ html:not(.has-wallpaper-bg) body::before {
     radial-gradient(1100px 540px at 50% -12%, color-mix(in srgb, var(--hxr-surface, #000) 62%, transparent), transparent 68%),
     radial-gradient(900px 440px at 50% 112%, color-mix(in srgb, var(--hxr-accent, #000) 6%, transparent), transparent 60%) !important;
 }
-/* While an album gives the colour (the radio's cover, RG Music's): the album's two colours as large soft fields
-   behind the whole page, the cover's other colour from the top right and its accent from the lower left (the
-   user, from RG Music's own backdrop: more of the album than one colour). Deep tones, so the cards stay first;
-   two gradients painted once, no blur, nothing moving; the change itself is the one view transition that
-   kalendars/js/header-appearance.js runs for every change of colour. */
+/* While an album gives the colour (the open radio's cover, RG Music's): the album's two colours as one unbroken
+   field behind the whole page, the cover's other colour from the top right and its accent from the lower left,
+   each reaching past the middle so no part of the page is left black between them (the user, from ytm-rs, whose
+   backdrop is the blurred cover: "kāpēc nevar būt tik smooth"). Mixed in oklab, so two far hues meet in a quiet
+   tone and never pass through violet or green. Deep tones, so the cards stay first; two gradients painted once,
+   no blur, nothing moving; the change itself is the one view transition that kalendars/js/header-appearance.js
+   runs for every change of colour. */
 html[data-album-glow]:not(.has-wallpaper-bg) body::before {
   background:
-    radial-gradient(1300px 760px at 82% -10%, var(--hxr-glow-b, transparent), transparent 70%),
-    radial-gradient(1200px 820px at 4% 108%, var(--hxr-glow-a, transparent), transparent 66%) !important;
+    radial-gradient(150% 105% at 78% -12% in oklab, var(--hxr-glow-b, transparent), transparent 82%),
+    radial-gradient(150% 115% at 12% 112% in oklab, var(--hxr-glow-a, transparent), transparent 80%) !important;
 }
 /* On the tinted page the calendar has no glass panel of its own: its tone, sheen,
    frame and shadow ended in a straight line across the page above the dock (seen

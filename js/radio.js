@@ -3689,7 +3689,6 @@ function focusRadio(){
     ice: '#58c7f3',
     mono: '#d7ded9'
   };
-  const FALLBACK_ALBUM_ACCENTS = ['#1ed760', '#35c6a4', '#58c7f3', '#f59a45', '#f2c14e', '#ef6f5b'];
   let lastAlbumAccentKey = '';
 
   function setAccentModeActive(mode){
@@ -3698,12 +3697,6 @@ function focusRadio(){
       button.classList.toggle('active', active);
       button.setAttribute('aria-checked', active ? 'true' : 'false');
     });
-  }
-
-  function fallbackAlbumAccent(seed){
-    let hash = 0;
-    for (const char of String(seed || 'rg-radio')) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
-    return FALLBACK_ALBUM_ACCENTS[Math.abs(hash) % FALLBACK_ALBUM_ACCENTS.length];
   }
 
   function applyAlbumSurface(color){
@@ -3731,7 +3724,7 @@ function focusRadio(){
 
   const PIONEER_ICE = '#a8d8ff';
   const AMP_ACCENT = '#56c98f'; // Amp's one accent (restrained emerald), like Pioneer's fixed ice
-  function applyAlbumColor(color){
+  function applyAlbumColor(color, second = '', known = true){
     function isBrownish(color){
       const hex = /^#([0-9a-f]{6})$/i.exec(String(color).trim()), v = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) : (String(color).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
       if (v.length < 3) return false;
@@ -3742,8 +3735,8 @@ function focusRadio(){
       let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360;
       return h >= 8 && h <= 50 && (l < .5 || sat < .55);
     }
-    const NOT_BROWN = ['#58c7f3', '#35c6a4', '#1ed760', '#f2c14e', '#ef6f5b'];
-    if (color && isBrownish(color)) { let h = 0; for (const c of String(lastAlbumAccentKey || color)) h = (h * 31 + c.charCodeAt(0)) | 0; color = NOT_BROWN[Math.abs(h) % NOT_BROWN.length]; }
+    // Brown is never worn: the cover's other colour then, else grey. No hue the cover lacks is invented.
+    if (color && isBrownish(color)) { color = second && !isBrownish(second) ? second : '#d2d2d2'; second = ''; }
     // Albuma krāsa atnāk asinhroni; ja tas notiek atvēršanas lidojuma laikā,
     // pilna pārzīmēšana bloķēja ~180 ms un lidojums noraustījās — tā gaida
     // lidojuma beigas (pārējā pārzīmēšana notiek uzreiz, lai stāvoklis ir pareizs).
@@ -3751,13 +3744,16 @@ function focusRadio(){
       clearInterval(applyAlbumColor._wait);
       applyAlbumColor._wait=setInterval(()=>{
         if(document.body.classList.contains('radio-anim'))return;
-        clearInterval(applyAlbumColor._wait);applyAlbumColor._wait=0;applyAlbumColor(color);
+        clearInterval(applyAlbumColor._wait);applyAlbumColor._wait=0;applyAlbumColor(color, second, known);
       },120);
       return;
     }
     albumColor=color;
     // The header follows the album independently of the player's fixed palette.
-    document.getElementById('radioWindow')?.style.setProperty('--radio-album-color', color);
+    // (a cover that could not be read gives the header nothing, so it keeps the theme's colour)
+    const rw = document.getElementById('radioWindow');
+    rw?.style.setProperty('--radio-album-color', known ? color : '');
+    rw?.style.setProperty('--radio-album-second', known ? second : '');
     // Pioneer keeps its fixed icy display colour (the reference deck), so an album colour never repaints it.
     if (appearance.layout === 'pioneer' || appearance.layout === 'amp' || getSaved().accentMode !== 'album') return;
     applyAccent(color);
@@ -3765,13 +3761,45 @@ function focusRadio(){
     paintAppearance();
   }
 
-  function rgbToAccent(r, g, b){
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max < 54 || max - min < 22) return '#1ed760';
-    const lift = max < 150 ? 150 / max : 1;
-    const values = [r, g, b].map(value => clamp(Math.round(value * lift), 48, 235));
-    return '#' + values.map(value => value.toString(16).padStart(2, '0')).join('');
+  // The cover's own colours, by the principle of ytm-rs art.rs `analyse` (RG Music's tint comes from there; the
+  // user asked for the same here), with its numbers. Bright saturated pixels vote by hue in twelve sectors; the
+  // strongest sector with its neighbours, if it covers a real share of the cover, is the accent, and the next one
+  // clear of it the second colour. A cover with colour but nothing vivid gives its mean, lifted within a bound and
+  // faded toward grey as the colour drains; a grey cover stays grey. No hue the cover lacks is invented (before:
+  // Vibrant, an 8x8 average and a list of fallback colours, which gave a white cover Spotify green).
+  function albumHues(px){
+    const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const bins = Array.from({length: 12}, () => [0, 0, 0, 0, 0]), sum = [0, 0, 0];
+    let n = 0, chroma = 0, vivid = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 180) continue;
+      const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      n++; sum[0] += r; sum[1] += g; sum[2] += b; chroma += d;
+      if (max <= .45) continue;
+      const score = (d / max) ** 2 * (1 - Math.abs(max - .75)) * step(.45, .6, max);
+      if (score <= .05) continue;
+      const hue = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4, bin = bins[Math.min(11, Math.floor(hue * 2))];
+      bin[0] += r * score; bin[1] += g * score; bin[2] += b * score; bin[3] += score; bin[4]++; vivid++;
+    }
+    if (!n) return { accent: '#d2d2d2', second: '' };
+    const mean = sum.map(v => v / n * 255), neutral = (.299 * mean[0] + .587 * mean[1] + .114 * mean[2]) / 255 > .6 ? 140 : 210;
+    // lifted to read on a dark surface, by no more than `cap`; a colour still dark to the eye is washed toward white
+    const hex = (c, cap) => {
+      const k = Math.min(cap, Math.max(1, 220 / Math.max(c[0], c[1], c[2], 1)));
+      c = c.map(v => Math.min(255, v * k));
+      const l = .299 * c[0] + .587 * c[1] + .114 * c[2], t = Math.min(1, Math.max(0, (90 - l) / (255 - l)));
+      return '#' + c.map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
+    };
+    const group = i => [11, 0, 1].reduce((g, k) => g.map((v, c) => v + bins[(i + k) % 12][c]), [0, 0, 0, 0, 0]);
+    const groups = bins.map((bin, i) => { const g = group(i); return bin[3] * 4 >= g[3] && g[4] / n >= .015 ? g : null; });
+    const best = at => groups.reduce((top, g, i) => g && (at < 0 || Math.min((i - at + 12) % 12, (at - i + 12) % 12) >= 3) && (top < 0 || g[3] > groups[top][3]) ? i : top, -1);
+    const first = best(-1), other = first < 0 ? -1 : best(first), of = g => hex(g.slice(0, 3).map(v => v / g[3] * 255), 3.5);
+    if (first >= 0) return { accent: of(groups[first]), second: other >= 0 ? of(groups[other]) : '' };
+    const colour = step(.05, .26, Math.min(1, chroma / n + vivid / n * .35)), keep = Math.min(1, colour * 2);
+    const grey = hex([neutral, neutral, neutral], 1);
+    if (colour <= 0) return { accent: grey, second: '' };
+    const wash = hex(mean, 3).slice(1).match(/../g).map(v => parseInt(v, 16));
+    return { accent: hex(wash.map(v => neutral + (v - neutral) * keep), 1), second: '' };
   }
 
   function updateAlbumAccent(detail = {}){
@@ -3782,7 +3810,7 @@ function focusRadio(){
     lastAlbumAccentKey = seed;
 
     const fallback = () => {
-      if (seed === lastAlbumAccentKey) applyAlbumColor(safeColor(appearance.cardAccent,fallbackAlbumAccent(seed)));
+      if (seed === lastAlbumAccentKey) applyAlbumColor(safeColor(appearance.cardAccent, '#d2d2d2'), '', false);
     };
     if (!coverUrl) {
       fallback();
@@ -3792,32 +3820,15 @@ function focusRadio(){
     const probe = new Image();
     probe.crossOrigin = 'anonymous';
     probe.decoding = 'async';
-    probe.onload = async () => {
+    probe.onload = () => {
       if (seed !== lastAlbumAccentKey) return;
-      const extracted = await window.MinkaImagePalette?.extract(probe);
-      if (seed !== lastAlbumAccentKey) return;
-      if (extracted) { applyAlbumColor(extracted.accent); return; }
       try {
         const canvas = document.createElement('canvas');
-        canvas.width = 8;
-        canvas.height = 8;
+        canvas.width = canvas.height = 64;
         const context = canvas.getContext('2d', { willReadFrequently: true });
-        context.drawImage(probe, 0, 0, 8, 8);
-        const pixels = context.getImageData(0, 0, 8, 8).data;
-        let r = 0, g = 0, b = 0, weight = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-          if (pixels[i + 3] < 180) continue;
-          const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-          if (brightness < 28 || brightness > 238) continue;
-          const saturation = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) - Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
-          const sampleWeight = 1 + saturation / 80;
-          r += pixels[i] * sampleWeight;
-          g += pixels[i + 1] * sampleWeight;
-          b += pixels[i + 2] * sampleWeight;
-          weight += sampleWeight;
-        }
-        if (!weight) return fallback();
-        applyAlbumColor(rgbToAccent(r / weight, g / weight, b / weight));
+        context.drawImage(probe, 0, 0, 64, 64);
+        const found = albumHues(context.getImageData(0, 0, 64, 64).data);
+        applyAlbumColor(found.accent, found.second);
       } catch (_) {
         fallback();
       }

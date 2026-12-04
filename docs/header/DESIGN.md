@@ -340,3 +340,23 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
 - **The page behind everything:** while an album gives the colour, its two colours stand as two large soft fields behind the whole page (the other colour from the top right, the accent from the lower left), deep enough that the cards stay first. Two gradients, painted once; no blur.
 - **The change:** every change of colour, an album's or a chosen palette's, is one view transition of the whole window (half a second): the old picture and the new one cross-fade on the compositor, so the many repaints behind it are never seen one by one. An album's colour is taken once it has held for a second. Not with reduced motion, not in a hidden window.
 - **Cost, measured on the Mac:** one change restyles the whole calendar document (2884 elements, about 11 ms; several times that on the ward's PC), which is why it is hidden behind one cross-fade instead of being animated colour by colour.
+
+## 2026-12-04 (later): the cover's own colours, one silhouette for the day strip
+
+- **Radio album colour** (`js/radio.js` `albumHues`): by the principle and numbers of ytm-rs `art.rs` `analyse`.
+  Bright saturated pixels vote by hue in twelve sectors; the strongest sector with its neighbours, if it covers
+  1.5 % of the cover, is the accent; the next one at least 90° away is the second colour (`--radio-album-second`,
+  read by `header-appearance.js`). Colour with nothing vivid gives the lifted mean faded toward grey; a grey cover
+  stays grey. Nothing is invented: Vibrant, the 8x8 average, the list of fallback colours and the hash colour for
+  brown are gone (a white cover gave Spotify green). Brown gives way to the cover's other colour, else grey. A
+  cover that cannot be read gives the header nothing, so it keeps the theme.
+- **A minimized radio does not tint the page** (the user). Only the open radio and RG Music's mini player do.
+- **Page background under an album**: the two album colours as one unbroken field (two large radial gradients
+  that overlap past the middle, mixed in oklab), not corner glows on black.
+- **Day strip silhouette**: the bar is the top band of the strip's surface. Each end is one curve: two Bezier
+  corners of half the strip's height (29.5 px, handles 7.4 px from the corner) meeting at mid-height. One
+  `clip-path: shape()` cuts the surface and the bar; the header's base and the flow host round off sooner (30 px)
+  and the colour fields stop 30 px short of the ends, so no layer shows along another's edge. Without `shape()`
+  the 14 px round corners stay.
+- **Hour labels on the bar** ease their ink over 500 ms when the bar turns light or dark.
+
