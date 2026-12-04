@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204gb5';
+  var CALENDAR_BUILD = '20261204gb6';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3491,7 +3491,7 @@ html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>#bolusDocB
 /* the open window's item takes the colour of its icon (where a part reads --dk-acc) */
 html #dockShelf#dockShelf #bottomBtnBar>#nsToggleBtnParent{--dk-acc:#4b93fc}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn{--dk-acc:#5ca9ff;--dk-acc2:#51d298}html #dockShelf#dockShelf #bottomBtnBar>#monthCalDocBtn{--dk-acc:#328afa}html #dockShelf#dockShelf #bottomBtnBar>#planotajsDockBtn{--dk-acc:#7de4b3}html #dockShelf#dockShelf #bottomBtnBar>#statsDocBtn{--dk-acc:#13d18b}html #dockShelf#dockShelf #bottomBtnBar>:is(#radioIdleBtn,#radioToggle){--dk-acc:#55dded}html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn{--dk-acc:#f2b84a}html #dockShelf#dockShelf #bottomBtnBar>#rgMusicDockBtn{--dk-acc:#e9ecee}
 /* ═══ RG Glowbar (2026-12-04, the user's RG-Glowbar.svg, brief and drawings). One unbroken capsule: no dividers
-   and no slits; the three groups (2 + 4 + 3) are told apart by a wider gap alone. The bar is the one surface it was,
+   and no slits; the three groups (2 + 4 + 3) are told apart by a wider gap alone (12 px against 4). The bar is the one surface it was,
    so the radio's split of it (js/radio-max.js) is untouched. No shadow, outline or glow outside a surface.
    The selected surface (as the header's drop, from below): ONE for the whole bar, always in the page, never rebuilt.
    A hill that rises from the bar's bottom edge under the key whose window is open, with a light along that edge; it
@@ -3505,7 +3505,7 @@ html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split){clip-path:inset(0 round c
    or lit; once they stand, the clip is the two capsules (the script below measures them once) and the hills work
    there as everywhere (the user: "pielāgo visu kārtīgi") */
 html #dockShelf#dockShelf #bottomBtnBar.mk-split.dk-split-ready{clip-path:var(--dk-cut2,none)}
-html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn,html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn#pusdienasDockBtn{margin-right:16px!important}
+html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn,html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn#pusdienasDockBtn{margin-right:8px!important}
 html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-item-w)!important;min-width:var(--dk-item-w)!important}
 #bottomBtnBar>.dk-ind{position:absolute;left:0;top:var(--dk-pad);z-index:0;width:124px;height:calc(var(--dk-h) - var(--dk-pad));pointer-events:none;opacity:0;
   transition:transform 240ms cubic-bezier(.2,0,0,1),opacity 180ms cubic-bezier(.2,0,0,1),--dk-i 240ms cubic-bezier(.2,0,0,1),--dk-i2 240ms cubic-bezier(.2,0,0,1)}

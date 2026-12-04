@@ -9,7 +9,7 @@ Nakts and Radio icons). Everything is in the shell, `index.html`: the keys' mark
 - **One unbroken capsule.** No dividers and no slits (a version cut into three segments was drawn first and dropped
   the same evening: "es likvidētu fiziskos sadalītājus pavisam"). The three groups, 2 + 4 + 3 (Nakts, Bolus |
   Kalendārs, Plānotājs, Statistika, Pusdienas | Radio, RG Music, Vairāk), are told apart by a wider gap alone
-  (20 px against 4). The bar is still the one element it was, clipped to the capsule
+  (12 px against 4). The bar is still the one element it was, clipped to the capsule
   (`clip-path: inset(0 round 32px)`), so a surface inside can never leave it.
 - **Icons**: one inline SVG sprite, each key a `<use>`. Each icon has one dominant hue over about 70 % of its shape
   that turns into the neighbouring hue as one light accent (the user's chart; Google: "hand-picked pairings of
