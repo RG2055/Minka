@@ -129,6 +129,8 @@
     var wrap = $('minkaBarWrap');
     if (!wrap || $('hxTop')) return !!$('hxTop');
     if (!IS_RAD) wrap.classList.add('hx-rg');   // RG's own look (the light mark, the count-led wings): /rad keeps its header
+    var beatEnd = function (e) { if (e.animationName === 'hx-beat') wrap.classList.remove('hx-beat'); };
+    wrap.addEventListener('animationend', beatEnd); wrap.addEventListener('animationcancel', beatEnd);
     top = doc.createElement('div');
     top.id = 'hxTop';
     top.className = 'hx-top';
@@ -2232,10 +2234,12 @@
     paintShift();
     paintMoon();
     paintNow();
-    // RG: the shift bar's luminous end breathes once as the minute turns (css: data-hx-beat starts one 2.6 s
-    // opacity animation; two alternating names restart it without a forced layout). Nothing runs between.
-    var beatBox = !IS_RAD && !doc.hidden && $('minkaBarWrap');
-    if (beatBox) beatBox.dataset.hxBeat = beatBox.dataset.hxBeat === '1' ? '0' : '1';
+    // RG: the shift bar's light swells twice as the minute turns (css .hx-beat, opacity on one layer). The class
+    // is there only while it runs (beatEnd takes it off): left on, the pulse played again every time the bar
+    // came back into view, so switching to today flickered. Not on the first paint, not while another day is shown.
+    var beatBox = !IS_RAD && !doc.hidden && tiles.ticked && $('minkaBarWrap'), beatBar = $('shift-progress-wrap');
+    if (beatBox && beatBar && !beatBar.hidden) beatBox.classList.add('hx-beat');
+    tiles.ticked = true;
     if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
   }
