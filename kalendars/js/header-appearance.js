@@ -206,7 +206,6 @@
       const node = getRadio();
       if (!node) return musicStatus() || { open: false, album: '' };
       const style = host.parent.getComputedStyle(node), classes = node.ownerDocument.body.classList;
-      // (a minimized radio does not tint the page: the user)
       const r = { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
         album: style.getPropertyValue('--radio-album-color').trim() };
       const second = style.getPropertyValue('--radio-album-second').trim();
@@ -260,8 +259,7 @@
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;
-      // The colour of everything changes here (the header's, and through mk-header-x.js the page's and the shell's):
-      // another colour than before comes as one fade of the whole window (fadeWindow), never on the first paint.
+      // a new colour comes as one fade of the whole window (fadeWindow), never on the first paint
       const tint = () => {
       const p = palette(effective.seed);
       p.second = effective.second || '';
@@ -285,9 +283,7 @@
       watchRadio();
       syncControls();
     }
-    // One calm fade of the whole window from its old colours to the new ones (the user: "smooth fluid", not a hop).
-    // A typed view transition, so only this kind of change gets the long fade; the radio's player uses it for its
-    // own colours too (js/radio.js). Not with reduced motion, not in a hidden window.
+    // One calm fade of the whole window to its new colours (the user: "smooth fluid"); js/radio.js uses it too.
     let shellDoc = doc;
     try { if (host.parent !== host) shellDoc = host.parent.document; } catch (_) {}
     function fadeWindow(update) {
@@ -361,7 +357,7 @@
         '<button type="button" data-' + attr + '="' + key + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + inner(key) + '</button>').join('') + '</div>';
       dialog.innerHTML = '<div class="hs-heading"><h2 id="hsTitle">Izskats</h2><button type="button" data-close aria-label="Aizvērt">×</button></div>' +
         row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
-        // RG has no picture behind the header (the user, 2026-12-04), so no style or picture to choose; /rad keeps both rows
+        // RG has no picture behind the header (2026-12-04); /rad keeps both rows
         (RG ? '' : row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
         row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>')) +
         row('Krāsa', pictures('palette', 'hs-palettes', [['scene', RG ? 'Pēc diennakts laika' : 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', RG ? 'Tirkīzs' : 'Ceriņi'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
@@ -408,7 +404,7 @@
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
       });
     }
-    host.addEventListener('minka:header-scenery', schedule);   // the time of day turned (RG has no picture whose load would say so)
+    host.addEventListener('minka:header-scenery', schedule);   // the time of day turned
     const scroller = doc.getElementById('grafiks-scroller');
     function enhanceDays() {
       if (!scroller) return;

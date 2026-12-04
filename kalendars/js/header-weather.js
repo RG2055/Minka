@@ -27,9 +27,7 @@
   var WEATHER_ASSETS = { cloudy: 'cloudy', rain: 'rain', 'heavy-rain': 'extreme-rain', snow: 'snow', sleet: 'sleet', hail: 'hail', fog: 'fog', thunderstorm: 'thunderstorms-rain' };
   var header = document.getElementById('minkaBarWrap');
   if (!header) return;
-  // RG on a computer shows the weather as the temperature tile only (the user, 2026-12-04: no clouds or other sky
-  // behind the header): the sky layer is built but never put in the page, and nothing steps it. /rad and the
-  // phone keep theirs.
+  // RG on a computer: the temperature tile only (the user, 2026-12-04); the sky layer never enters the page
   var sky = window.MINKA_APP !== 'rg' || document.documentElement.classList.contains('mk-mobile-shell');
 
   var preview = '';

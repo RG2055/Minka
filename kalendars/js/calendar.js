@@ -142,8 +142,7 @@ var hospitalDatabase = window.hospitalDatabase;
   }
 
   function shouldSkipScenic() {
-    // RG on a computer has no picture behind the header (the user, 2026-12-04: "noņem visu, gan dither, gan
-    // visus image"): nothing is created, fetched or drawn there. /rad and the phone keep theirs.
+    // RG on a computer has no picture behind the header (the user, 2026-12-04); /rad and the phone keep theirs
     return window.MINKA_APP === 'rg' && !document.documentElement.classList.contains('mk-mobile-shell');
   }
 

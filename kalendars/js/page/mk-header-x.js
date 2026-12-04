@@ -898,8 +898,7 @@
     if (wrap.dataset.hxToneRuler !== next.ruler) wrap.dataset.hxToneRuler = next.ruler;
   }
   function ledWatch() {
-    // the header's colours follow its seed whether or not there is a picture (RG has none since 2026-12-04; tied to
-    // the picture's host, the colours came a tick late, outside the window's one fade: a hop, the user)
+    // the colours follow the seed with or without a picture (tied to its host they came late: a hop)
     var wrapEl = $('minkaBarWrap');
     if (wrapEl && !wrapEl.__hxSeedWatch) { wrapEl.__hxSeedWatch = true; new MutationObserver(syncPaletteToRoot).observe(wrapEl, { attributes: true, attributeFilter: ['style'] }); }
     var host = ledHost();
