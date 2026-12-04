@@ -2348,11 +2348,14 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #hxAxis { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { overflow: visible !important; background: none !important; }
-  /* The day strip and the bar stand outside the header's dark base, on the page itself (the user: "lai ir ārpus
-     header"): the base ends under the tiles, cut by a clip so its box and the dither drawn in it stay as they
-     were. Only on the tinted page: over a person's wallpaper the days keep the base behind them, to stay
-     readable. */
-  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > .mk-header-scenic-bg { clip-path: inset(0 0 62px round 24px); }
+  /* The header has no frame of its own on the tinted page: the tiles, the bar and the days stand on the page, as
+     the cards under them do (the user: the strip "ārpus header", then "bezjēdzīgi tur tā augša, ar fonu kaut kas
+     jāizdomā"). The dark base behind the tiles was a box round boxes with nothing of its own to say: radii that
+     did not nest (24 round 20 at 8 px) and a band of dither above the tiles. Its room goes to the tiles: they
+     start at the header's top (5 px higher and as much taller) and reach the bar's ends at the sides (4 px
+     each); the header's own height is unchanged. Over a person's wallpaper the base stays, for legibility. */
+  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > .mk-header-scenic-bg { visibility: hidden !important; }
+  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #hxTop { padding-top: 0 !important; padding-left: 1px !important; padding-right: 1px !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
     --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
       radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),

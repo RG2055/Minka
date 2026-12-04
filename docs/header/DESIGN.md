@@ -367,3 +367,9 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   bar and the days are on the page. Only on the tinted page (`:root[data-page-tint]`): over a wallpaper the base
   stays behind the days. For this the drops no longer need a known colour behind them: today's drop is a window
   cut to its shape with its own still field inside (the cover with a hole and the two full-width fields are gone).
+- **No frame round the header on the tinted page** (the user: "bezjēdzīgi tur tā augša, ar fonu kaut kas
+  jāizdomā"): the base layer (`.mk-header-scenic-bg`, the panorama's dither and its veil) is hidden, the tiles
+  stand on the page like the cards under them, start at the header's top (5 px higher, 5 px taller) and reach
+  the bar's ends at the sides. Header height unchanged. Reasons: a container whose only content is other
+  containers adds nothing; its radius did not nest with the tiles'; the band above the tiles held only texture.
+  The header skin (panorama) therefore shows only over a wallpaper, where the base stays for legibility.
