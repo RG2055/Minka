@@ -135,3 +135,19 @@
 #headerAppearance .hs-footer button { pointer-events: auto; }
 #headerAppearance #hsStatus:empty { display: none; }
 
+/* ── One style with the header (2026-12, docs/header/DESIGN.md) ─────────────
+   Word choices are one connected track with the chosen one filled (a selection control, not a row of buttons);
+   a colour is shown as a pair that shifts hue as it gets lighter, the way the header's light mark does; the two
+   options are switches. State changes take 160 ms on named properties; nothing moves by itself. */
+#headerAppearance .hs-backgrounds { gap: 0; padding: 3px; border-radius: 19px; background: color-mix(in srgb, var(--hs-text) 11%, transparent); }
+#headerAppearance .hs-backgrounds button { height: 30px; border-radius: 15px; background: none; transition: background-color .16s cubic-bezier(.22, 1, .36, 1), color .16s cubic-bezier(.22, 1, .36, 1); }
+#headerAppearance .hs-backgrounds button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--hs-text) 9%, transparent); }
+#headerAppearance [data-palette] i:not(.hs-sw-scene, .hs-sw-radio) { background: linear-gradient(135deg, oklch(from var(--swatch) calc(l - .16) calc(c * 2.4) h), var(--swatch) 62%, oklch(from var(--swatch) calc(l + .05) c calc(h + 26))); }
+#headerAppearance .hs-options input[role="switch"] { appearance: none; position: relative; flex: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: color-mix(in srgb, var(--hs-text) 30%, transparent); cursor: pointer; transition: background-color .16s cubic-bezier(.22, 1, .36, 1); }
+#headerAppearance .hs-options input[role="switch"]::before { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%; background: #fff; transition: translate .16s cubic-bezier(.22, 1, .36, 1); }
+#headerAppearance .hs-options input[role="switch"]:checked { background: var(--hs-text); }
+#headerAppearance .hs-options input[role="switch"]:checked::before { translate: 16px 0; }
+#headerAppearance :is(button, input):focus-visible { outline: 2px solid var(--hs-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #headerAppearance .hs-backgrounds button, #headerAppearance .hs-options input[role="switch"], #headerAppearance .hs-options input[role="switch"]::before { transition: none; }
+}

@@ -123,7 +123,7 @@
     return '<section class="hx-wing hx-wing-' + role + '" data-role="' + role + '" aria-label="' + esc(title) + ', kas dežūrā">'
       + '<div class="hx-wing-head"><span class="hx-wing-icon" style="--hx-icon:url(&quot;' + esc(new URL(src, location.href).href) + '&quot;)" aria-hidden="true"></span>'
       + '<h2 class="hx-wing-title">' + esc(title) + '</h2><span class="hx-count" hidden></span></div>'
-      + '<div class="hx-crew" role="list"><p class="hx-crew-empty">Ielādē…</p></div></section>';
+      + '<div class="hx-crew" role="list"><p class="hx-crew-empty hx-loading" role="progressbar" aria-label="Ielādē"></p></div></section>';
   }
   function build() {
     var wrap = $('minkaBarWrap');
@@ -263,7 +263,8 @@
   /* ── Spārni: kas dežūrā ──────────────────────────────────────────────── */
   function crewRow(kind, label, list, listId) {
     var ic = kind === 'night' ? 'moon' : kind === 'leave' ? 'sun' : kind === 'later' ? 'arrive' : kind === 'full' ? 'full' : 'dot';
-    return '<div class="hx-crew-row is-' + kind + '" role="listitem">' + icon(ic, 'hx-crew-ic')
+    var at = kind === 'later' && /(\d{1,2}):(\d\d)/.exec(label);   // "No 17:00": the light mark in its last hour (paintNow)
+    return '<div class="hx-crew-row is-' + kind + (at && soon(at[0]) ? ' is-soon' : '') + '"' + (at ? ' data-at="' + at[0] + '"' : '') + ' role="listitem">' + icon(ic, 'hx-crew-ic')
       // one text box for the label and the names: in the tiles they flow as one text over the tile's full width
       + '<span class="hx-crew-text"><span class="hx-crew-label">' + esc(label) + '</span><span class="hx-crew-names">'
       + list.map(function (p, i) {
@@ -393,6 +394,8 @@
     var rel = night ? 'Tagad' : isToday ? 'Šodien' : CORE.relativeLabel(d, parseDMY(today) || new Date());
     if (els.rel.textContent !== rel) els.rel.textContent = rel;
     els.rel.classList.toggle('is-today', isToday);
+    els.rel.classList.toggle('is-now', !!night);
+    paintNow();
     els.today.hidden = isToday;
     top.classList.toggle('is-other-day', !isToday);
     syncMoonTuck();
@@ -420,17 +423,33 @@
     // only 00:00–08:00; by day the days are the strip's usual buttons in the theme's colour
     var night = nightCal(), a = night ? pillOf(shiftToday()) : null, b = a ? pillOf(night) : null;
     if (!b) a = null;
-    if (bridge.a && bridge.a !== a) { bridge.a.classList.remove('hx-shiftpill', 'hx-bridge'); bridge.a.removeAttribute('data-hue'); }
+    if (bridge.a && bridge.a !== a) bridge.a.classList.remove('hx-shiftpill', 'hx-bridge');
     if (bridge.b && bridge.b !== b) bridge.b.classList.remove('hx-bridge-next');
     bridge.a = a; bridge.b = b;
     if (!a) return;
-    a.dataset.hue = String((parseDMY(shiftToday()) || new Date()).getDate() % 4);   // another of the four colours every night
     a.classList.add('hx-shiftpill', 'hx-bridge');
     b.classList.add('hx-bridge-next');
     // the gap between the days varies (they are spread over the strip): measured
     var w = (b.offsetLeft + b.offsetWidth - a.offsetLeft) + 'px';
     if (a.style.getPropertyValue('--hx-bridge-w') !== w) a.style.setProperty('--hx-bridge-w', w);
     if (replay && a.getAnimations) a.getAnimations({ subtree: true }).forEach(function (an) { an.currentTime = 0; an.play(); });
+  }
+  /* The light mark (docs/header/DESIGN.md). The header stays calm in the theme's tint; one of Google's four colour
+     pairs, another each shift (--header-energy-*, css/page/mk-header-x.css), marks only what is now or soon: "Tagad"
+     and the night capsule, the last hour before 08:00 on the ruler, a crew that starts within the hour, the way
+     back to today. Written on the header's own box (never <html>: that restyles the page), only when it changes. */
+  function soon(at) {
+    var n = nowDate(), t = at.split(':'), left = (t[0] * 60 + +t[1] - n.getHours() * 60 - n.getMinutes() + 1440) % 1440;
+    return left > 0 && left <= 60;
+  }
+  function paintNow() {
+    var wrap = $('minkaBarWrap');
+    if (!wrap || !top) return;
+    var n = nowDate(), hue = String((parseDMY(shiftToday()) || n).getDate() % 4);
+    var state = n.getHours() < 7 ? 'night' : n.getHours() < 8 ? 'handover' : 'day';
+    if (wrap.dataset.hxHue !== hue) wrap.dataset.hxHue = hue;
+    if (wrap.dataset.hxNow !== state) wrap.dataset.hxNow = state;
+    top.querySelectorAll('.hx-crew-row[data-at]').forEach(function (r) { r.classList.toggle('is-soon', soon(r.dataset.at)); });
   }
   // Midnight turns the header to the calendar day and opens the capsule; 08:00 is the rollover event.
   function armMidnight() {
@@ -2173,6 +2192,7 @@
     if (!tiles.on) return;
     paintShift();
     paintMoon();
+    paintNow();
     if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
   }
@@ -2284,7 +2304,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261121w3';
+  var WV = '20261204lm1';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

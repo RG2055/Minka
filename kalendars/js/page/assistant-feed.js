@@ -890,6 +890,8 @@ function nextNews(){
 	    } catch (_e) { return ''; }
 	  }
 	  function renderTickerItem(d) {
+	    // Galvene X, nothing arrived yet: the header's loading bars (css/page/mk-header-x.css .hx-loading), not a made-up headline
+	    if (d.loading) return '<span class="mk-news-item hx-loading" role="progressbar" aria-label="Ielādē ziņas"></span>';
 	    var href = safeTickerUrl(d.link);
 	    var label = String(d.cat ? (d.cat === 'aslimnica' ? 'aslimnīca' : d.cat) + ': ' : '') + String(d.text || '');
 	    var tag = href ? 'a' : 'span';
@@ -944,7 +946,7 @@ function nextNews(){
     });
 
     /* If nothing loaded yet, keep fallback visible */
-    if (!items.length) items = FALLBACK_ITEMS;
+    if (!items.length) items = hx ? [{ loading: true }] : FALLBACK_ITEMS;
 
     /* The whole static headline is a comfortable click target. */
     if (!track._mkEvt) {

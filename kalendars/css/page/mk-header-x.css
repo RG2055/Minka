@@ -1813,11 +1813,11 @@
 /* too little room for the third line: the birthday shortens first, the name days stay whole */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-nameday-slot { flex: 0 1 auto; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-namedays .hx-bday-slot { flex: 0 1000 auto; min-width: 58px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11.5px; font-weight: 650; line-height: 22px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 13px; font-weight: 650; line-height: 22px; }
 /* another day: its long label ("Pirms 12 dienām") and the way back still fit the tile */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-date-num { font-size: 21px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-rel { font-size: 12px; font-weight: 700; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; background: var(--header-primary); color: var(--header-on-primary); box-shadow: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; background: linear-gradient(135deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; box-shadow: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today span { display: none; }
 
 /* the shift: the RG clock (js/page/rg-clock.js; assets/rg-clock): the Dino, all day; it fills the tile, its colours
@@ -2033,23 +2033,20 @@
     gap: 0 !important;
   }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:hover { background: rgba(255, 255, 255, .1) !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 10px !important; font-weight: 600 !important; line-height: 12px !important; opacity: .62 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 12px !important; font-weight: 600 !important; line-height: 12px !important; opacity: .68 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span:last-child { font-size: 14px !important; font-weight: 600 !important; line-height: 16px !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.holiday-pill:not(.active) { background: rgba(255, 171, 158, .13) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.today-pill:not(.active) { box-shadow: inset 0 0 0 1.5px var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active { background: var(--hx-accent) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.active > span.weekday { opacity: .7 !important; }
   /* 00:00–08:00 only: the shift on duty and the next day in one luminous capsule (.hx-bridge, mk-header-x.js
-     paintBridge), Google's four colours (blue → periwinkle, red → pink, yellow → pink, green → sky, the user's
-     reference), another each night; the shift on duty in the first colour → the one starting at 08:00 in the
+     paintBridge), Google's four colours (--header-energy-*, below: blue → light blue, red → pink, yellow → pink,
+     green → sky; less violet than the first reference at the user's word), another each night; the shift on duty in the first colour → the one starting at 08:00 in the
      second. By day the strip keeps its one theme-coloured button. Two layers whose colours meet at different places cross-fade slowly for half a minute when it appears,
      so the meeting line drifts, then it stands still: only opacity moves, on the compositor; no glow, nothing in idle.
      Classic layout: shortcut, not drawn. */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill { --hb-a: #3388ff; --hb-b: #a9a6ff; --hb-ink: #fff; position: relative !important; isolation: isolate; overflow: visible !important; background: none !important; box-shadow: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="1"] { --hb-a: #ff4545; --hb-b: #ff6699; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="2"] { --hb-a: #ffc800; --hb-b: #ffb8e6; --hb-ink: #2a1d00; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill[data-hue="3"] { --hb-a: #00b050; --hb-b: #7dd0ff; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::before,
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill { --hb-a: var(--header-energy-a); --hb-b: var(--header-energy-b); --hb-ink: var(--header-energy-ink); position: relative !important; isolation: isolate; overflow: visible !important; background: none !important; box-shadow: none !important; }
+        :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::before,
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.hx-shiftpill::after {
     content: '' !important;
     display: block !important;
@@ -2118,3 +2115,37 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis { height: 15px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis .hx-axis-band { top: 0; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis .hx-axis-tick { height: 14px; padding: 0 10px; font-size: 10.5px; line-height: 14px; }
+
+/* ── The light mark (2026-12, docs/header/DESIGN.md) ─────────────────────────
+   The header is calm in the theme's tint (--header-*). One of Google's four colour pairs, hue-shifted as it gets
+   lighter, marks only what is now or soon; mk-header-x.js paintNow sets the pair (data-hx-hue, another each shift)
+   and the moment (data-hx-now) on the header's own box. Text on the pair is dark: 4.5:1 on all four. Static: the
+   night capsule's own half-minute cross-fade is the only motion. */
+#minkaBarWrap { --header-energy-a: #3388ff; --header-energy-b: #9fb8ff; --header-energy-ink: #fff; }
+#minkaBarWrap[data-hx-hue="1"] { --header-energy-a: #ff4545; --header-energy-b: #ff6f9c; }
+#minkaBarWrap[data-hx-hue="2"] { --header-energy-a: #ffc800; --header-energy-b: #ffc3d9; --header-energy-ink: #2a1d00; }
+#minkaBarWrap[data-hx-hue="3"] { --header-energy-a: #00b050; --header-energy-b: #7dd0ff; }
+/* "Tagad" (00:00–08:00): the chip in the capsule's colours */
+:root.mk-hx #minkaBarWrap #hxTop .hx-rel.is-now { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; }
+/* a crew that starts within the hour ("No 17:00") */
+:root.mk-hx #minkaBarWrap #hxTop .hx-crew-row.is-soon :is(.hx-crew-ic, .hx-crew-label) { color: var(--header-energy-b); }
+:root.mk-hx #minkaBarWrap #hxTop .hx-crew-row.is-soon .hx-crew-label { font-weight: 700; }
+/* 07:00–08:00: what is left of the shift on the ruler (the classic line; the other line styles keep
+   their own). In the layer, where the track's own rule is. */
+@layer mk-hx {
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap[data-hx-now="handover"] > #shift-progress-wrap .sl-ruler-future { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)) !important; }
+}
+/* Loading: the light mark is also "working on it". Two bars where the words will be, instead of a sentence that
+   reads like content; opacity only, a dozen breaths and then still (a dead network must not animate all night);
+   role="progressbar" on the element (mk-header-x.js wingHtml, assistant-feed.js renderTickerItem). */
+#minkaBarWrap .hx-loading { display: grid; gap: 7px; width: 100%; margin: 3px 0 0; }
+#minkaBarWrap .hx-loading::before, #minkaBarWrap .hx-loading::after {
+  content: ''; height: 9px; border-radius: 5px; opacity: .3;
+  background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b));
+  animation: hx-loading 1.1s cubic-bezier(.45, 0, .55, 1) 12 alternate;
+}
+#minkaBarWrap .hx-loading::after { width: 62%; animation-delay: .18s; }
+@keyframes hx-loading { to { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-loading::before, #minkaBarWrap .hx-loading::after { animation: none; } }
+:root[data-motion="reduced"] #minkaBarWrap .hx-loading::before, :root[data-motion="reduced"] #minkaBarWrap .hx-loading::after { animation: none; }
+

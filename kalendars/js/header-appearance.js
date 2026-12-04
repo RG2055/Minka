@@ -3,7 +3,7 @@
   'use strict';
   const KEY = 'mk_header_appearance_v1';
   const skins = ['panorama', 'hybrid'];
-  const seeds = { olive: '#d9ce7f', mint: '#a5d4ba', peach: '#f1c59e', rose: '#efb4cb', lilac: '#d5b7e8', blue: '#afccec' };
+  const seeds = { olive: '#d9ce7f', mint: '#a5d4ba', peach: '#f1c59e', rose: '#efb4cb', lilac: '#a9dbe6', blue: '#afccec' };   // "lilac" is turquoise now (house rule: no violet); the key stays for saved choices
   const palettes = ['scene', ...Object.keys(seeds), 'radio'];
   // The coast scene is gone (2026-09-22): its 3:1 frames could not survive a
   // 12:1 header box, so anyone who had it chosen lands on the collection.
@@ -290,7 +290,7 @@
     function settingsCss() {
       return cssReady || (cssReady = new Promise(done => {
         const link = doc.createElement('link');
-        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261121s1';
+        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261204lm1';
         link.onload = link.onerror = done;
         doc.head.appendChild(link);
       }));
@@ -318,7 +318,7 @@
         row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
         row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
         row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>') +
-        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', 'Ceriņi'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
+        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', 'Tirkīzs'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
           key => '<i aria-hidden="true" class="hs-sw-' + key + '" style="--swatch:' + (seeds[key] || '#ded3b5') + '"></i>')) +
         row('Laika josla', pictures('progress', 'hs-pack hs-progress', [['classic', 'Klasiskā'], ['m3', 'Vilnis'], ['cat', 'Skrienošs kaķis'], ['pixel', 'Pikseļi'], ['dither', 'Dither'], ['ekg', 'EKG']],
           key => '<span class="hs-pp hs-pp-' + key + '" aria-hidden="true"><i></i></span>')) +
@@ -328,7 +328,7 @@
             key => '<i class="hs-tint hs-tint-' + key + '" aria-hidden="true"></i>')) +
         row('Doka fons', pictures('dock-bar', 'hs-pack hs-dock-bars', [['default', 'Parasts'], ['dark', 'Tumšs'], ['dots', 'Punkti'], ['fade', 'Pāreja'], ['grid', 'Tīkls'], ['kapas', 'Kāpas'], ['tors', 'Tors'], ['signals', 'Signāls'], ['rezgis', 'Režģis']],
           key => '<span class="hs-db hs-db-' + key + '" aria-hidden="true"></span>')) +
-        '<div class="hs-options"><label><span>Katru dienu cits</span><input id="hsDaily" type="checkbox"></label><label><span>Kustība</span><input id="hsMotion" type="checkbox"></label></div>' +
+        '<div class="hs-options"><label><span>Katru dienu cits</span><input id="hsDaily" type="checkbox" role="switch"></label><label><span>Kustība</span><input id="hsMotion" type="checkbox" role="switch"></label></div>' +
         '<div class="hs-footer"><button type="button" data-shuffle>Sajaukt</button><button type="button" data-reset>Atiestatīt</button></div><p id="hsStatus" role="status"></p>';
       doc.body.appendChild(dialog);
       dialog.addEventListener('click', e => {
