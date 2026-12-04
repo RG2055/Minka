@@ -721,7 +721,7 @@
     // The sky's characters fill down to this curve: move their border too.
     scape.line = line && line.length > 1 ? line : null;
     skyRegion();
-    if (M3) { m3Beads(ctx, pts, card.style.getPropertyValue('--mb-acc').trim(), m.selected); m3Days(ctx, pts, geo); m3Energy(ctx, pts, geo, card, plot); }
+    if (M3) { m3Strip(ctx, pts, geo, m.live, m.selected); m3Energy(ctx, pts, geo, card, plot); }
     else pts.forEach(function (p) {
       var sel = p.row.day === m.selected;
       if (!p.row.mood && MB && scape.line) {   // B: a day without a rating is a quiet grey dot on the line
@@ -751,7 +751,8 @@
       // the day's own emoji, else the face of the team's rating, so each rated point says what it was
       var emoji = p.own ? p.own.emoji : p.row.mood ? FACES[moodFor(p.row.mood.score).key][0] : '';
       // M3: a day nobody rated says so too, as a grey bean says no coffee: a plain face, grey and faint (the user)
-      if (!emoji && M3) { html += '<i class="rg-scape-own is-none" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + 20).toFixed(1) + 'px">😐</i>'; return; }
+      // M3: a day nobody rated says so quietly, as a bean's outline says no coffee: a small dot (css .is-none)
+      if (!emoji && M3) { html += '<i class="rg-scape-own is-none" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + 20).toFixed(1) + 'px"></i>'; return; }
       if (!emoji) return;
       var below = M3 ? 11 : p.row.mood ? dotR(p.row) : 2;   // right under its point (M3: under its bean)
       html += '<i class="rg-scape-own" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + below + (M3 ? 9 : MB ? 11.5 : 9)).toFixed(1) + 'px">' + esc(emoji) + '</i>';
@@ -811,60 +812,58 @@
   // passes its date.
   // a rated day's dot: larger with more votes (B: larger altogether, read from across the room)
   function dotR(row) { return M3 ? 8.4 : row.mood ? (MB ? 4.6 : 3.2) + Math.min(MB ? 2.4 : 4, row.mood.total / 3) : (MB ? 3.4 : 1); }
-  /* M3: every day is a bead on the ribbon and the day's coffees are the number in it (no cup or bean over the
-     line, no outlined text: the user). A rated day's bead is the accent's cream with dark ink, an unrated one the
-     container tone; a day without coffee is a small bead. All tones from the fatigue's accent, as the card's. */
-  function m3Mix(a, b, t) {
-    var p = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }, A = p(a), B = p(b);
-    return 'rgb(' + A.map(function (v, i) { return Math.round(v * t + B[i] * (1 - t)); }).join(',') + ')';
-  }
-  /* M3: the days in one row (no rating ribbon any more: the user kept only the team's line): each a coffee bean,
-     the sweets game's (mood-gallery-pc.js swBean), brown with the day's cups on it, grey without a number where no
-     coffee was logged; the day's face under it (the rating), its date at the foot (m3Days). */
-  function m3Beads(ctx, pts, acc, selected) {
-    if (!/^#[0-9a-f]{6}$/i.test(acc)) acc = '#f7a43a';
-    var cups = coffeeByDay(pts.map(function (p) { return p.row.day; }));
-    var cream = m3Mix(acc, '#fff6e6', .3), ink = m3Mix(acc, '#0c0a08', .16), tone = '#3a434d';   // an unrated day: a neutral grey (the accent mixed into dark came out brown: the user)
-    ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    pts.forEach(function (p) {
-      var n = cups[p.row.day] || 0, y = p.y;
-      p.beadY = y; p.beanH = 11;
-      // every day a bean (the user): brown with the day's cups on it, or grey without a number where no coffee was logged
-      ctx.save(); ctx.translate(p.x, y); ctx.rotate(-0.5);
+  /* M3: the fortnight as one strip, a column per day (the look the user chose of three, 2026-12; the same language
+     as the header, docs/header/DESIGN.md): the day's coffees as a bean with the number on it, the day's face under it
+     (the marks, drawScape), and its date at the foot as in the header's day strip, the weekday's letter over the
+     number, Saturdays, Sundays and the days off by law (js/lv-holidays.js) in the strip's red. Nothing that did
+     not happen is drawn loud: a day without coffee is the bean's outline, a day nobody rated a small dot. Today
+     stands in the light mark (the header's pair of the shift, --header-energy-*); another day being looked at
+     wears a ring. No outlined text. */
+  function m3Bean(ctx, x, y, n) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
+    ctx.lineCap = 'round';
+    if (n) {
       var lit = ctx.createRadialGradient(-3.5, -5, 1, 0, 0, 14);
-      if (n) { lit.addColorStop(0, '#c58a52'); lit.addColorStop(.5, '#7a4a22'); lit.addColorStop(1, '#3d220f'); }
-      else { lit.addColorStop(0, '#5d6168'); lit.addColorStop(.5, '#3a3e44'); lit.addColorStop(1, '#25282d'); }
+      lit.addColorStop(0, '#b97f4a'); lit.addColorStop(.5, '#74461f'); lit.addColorStop(1, '#3d220f');   // dark enough under the white number (7:1 at its middle)
       ctx.fillStyle = lit; ctx.beginPath(); ctx.ellipse(0, 0, 8.2, 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = n ? '#2a160a' : '#16181c'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      if (n) {   // the crease at its two ends only: the number stands clear in the middle
-        ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.quadraticCurveTo(-2.2, -7, -.6, -5.4); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-.4, 8.9); ctx.quadraticCurveTo(2.2, 7, .6, 5.4); ctx.stroke();
-      } else { ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.bezierCurveTo(-3.1, -3.1, 3.5, 2.6, -.4, 8.9); ctx.stroke(); }
-      ctx.fillStyle = n ? 'rgba(255,230,200,.45)' : 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.ellipse(-3.4, -4.9, 1.7, 3, .3, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      if (!n) return;
-      ctx.font = "800 " + (n > 9 ? 10 : 11.5) + "px 'Geist Sans', Inter, system-ui, sans-serif";
-      ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(30,16,6,.9)'; ctx.strokeText(String(n), p.x, y + .6);
-      ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, y + .6);
-    });
+      ctx.strokeStyle = '#2a160a'; ctx.lineWidth = 1.6;   // the crease at its two ends only: the number stands clear in the middle
+      ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.quadraticCurveTo(-2.2, -7, -.6, -5.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-.4, 8.9); ctx.quadraticCurveTo(2.2, 7, .6, 5.4); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 7.6, 10.4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(.4, -8.3); ctx.bezierCurveTo(-3.1, -3.1, 3.5, 2.6, -.4, 8.3); ctx.stroke();
+    }
     ctx.restore();
   }
-  /* M3: under the ribbon the days' dates, the weekday's letter over each (lv, as the day strip: P O T C P S S),
-     subtle; Saturdays, Sundays and the days off by law (js/lv-holidays.js) in red. */
-  function m3Days(ctx, pts, geo) {
+  function m3Strip(ctx, pts, geo, live, selected) {
+    var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
+    var hw = document.getElementById('minkaBarWrap'), hcs = hw ? getComputedStyle(hw) : null;
+    var ea = (hcs && hcs.getPropertyValue('--header-energy-a').trim()) || '#3388ff', eb = (hcs && hcs.getPropertyValue('--header-energy-b').trim()) || '#9fb8ff';
+    var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif";
     ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
     pts.forEach(function (p) {
-      var day = p.row.day, d = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), 12), dow = d.getDay();
-      var dmy = day.slice(8) + '.' + day.slice(5, 7) + '.' + day.slice(0, 4), h = window.MinkaLvHolidays && window.MinkaLvHolidays.get ? window.MinkaLvHolidays.get(dmy) : null;
-      var red = dow === 0 || dow === 6 || !!(h && h.free);
-      ctx.font = "600 8px 'Geist Sans', Inter, system-ui, sans-serif";
-      ctx.fillStyle = red ? 'rgba(255,122,122,.78)' : 'rgba(214,222,230,.46)';
-      ctx.fillText(d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), p.x, geo.H - 13);
-      ctx.font = "700 9.5px 'Geist Sans', Inter, system-ui, sans-serif";
-      ctx.fillStyle = red ? 'rgba(255,122,122,.95)' : 'rgba(226,232,238,.72)';
-      ctx.fillText(String(+day.slice(8)), p.x, geo.H - 2.5);
+      var day = p.row.day, n = cups[day] || 0, today = day === live;
+      var d = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), 12), dow = d.getDay();
+      var dmy = day.slice(8) + '.' + day.slice(5, 7) + '.' + day.slice(0, 4), hol = window.MinkaLvHolidays && window.MinkaLvHolidays.get ? window.MinkaLvHolidays.get(dmy) : null;
+      var red = dow === 0 || dow === 6 || !!(hol && hol.free);
+      p.beadY = p.y; p.beanH = 11;   // m3Energy keeps its line clear of the beans
+      m3Bean(ctx, p.x, p.y, n);
+      if (n) { ctx.textBaseline = 'middle'; ctx.font = '800 ' + (n > 9 ? 10 : 11.5) + FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, p.y + .6); }
+      ctx.textBaseline = 'alphabetic';
+      if (today) {
+        var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(p.x - 10, H - 26.5, 20, 26, 8); ctx.fill();
+      } else if (day === selected) {   // the day being looked at, when it is not today: a ring, as the header's strip rings today
+        ctx.strokeStyle = 'rgba(236,240,244,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(p.x - 9.75, H - 26.25, 19.5, 25.5, 8); ctx.stroke();
+      }
+      ctx.font = '600 10' + FONT;
+      ctx.fillStyle = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)';
+      ctx.fillText(d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), p.x, H - 15.5);
+      ctx.font = '700 12' + FONT;
+      ctx.fillStyle = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
+      ctx.fillText(String(+day.slice(8)), p.x, H - 3.5);
     });
     ctx.restore();
   }
