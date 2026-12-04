@@ -813,10 +813,16 @@
     // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
     var warm = !grey && H >= 40 && H <= 120, Hd = warm ? (H < 75 ? 28 : 150) : H, Cs = warm ? .3 : 1;
     var wasLight = lightBar;
-    lightBar = !IS_RAD && warm;   // RG: a warm theme's bar keeps the theme's own hue all along (the user: yellow stays yellow, peach peach, as the date and "Šodien" are), light enough not to turn mustard or brown
+    lightBar = !IS_RAD && warm;   // RG: a warm theme's own hue for the bar's start, light enough not to turn mustard or brown
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
       surface: tone(.22, .25 * Cs, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Cs, .025, .02),
       progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Cs, .018, .014, .88) };
+    // the theme's luminous counterpart (Google: a core colour is paired with a hand-picked lighter one a step round
+    // into the NEIGHBOURING hue, and the way between them must not go muddy): a small turn, never across the wheel
+    // (yellow to pink was tried: a dull rose-yellow, the user). Red to warm pink, pink a little warmer, orange toward
+    // amber, yellow stays yellow (lemon), green toward turquoise, cyan toward mint, blue toward cyan; never violet.
+    var Hp = grey ? 235 : H + (H < 15 || H >= 330 ? 18 : H < 40 ? -18 : H < 75 ? 20 : H < 120 ? 8 : H < 185 ? 26 : H < 232 ? -20 : H < 285 ? -30 : 25);
+    tokens.pair = 'oklch(.9 ' + (grey ? .04 : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
@@ -2397,7 +2403,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204fm8';
+  var WV = '20261204fma';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

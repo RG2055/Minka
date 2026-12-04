@@ -314,10 +314,21 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 
 - In RG the bar of a yellow theme is yellow all along (`progress` at L .78 in the theme's own hue, light enough not to read as mustard); it was moved to green, which gave the bar two colours. The hours that stand on the part gone are dark on it. Peach keeps coral to peach; `/rad` keeps the old rule.
 
-### One colour for "now" (which colour follows what)
+### The theme's pair (which colour follows what)
 
-- **`primary`** (the theme's light tone): the date, "Šodien", the crews' figures, the bar's end.
-- **`progress`** (the theme's deep tone): the bar's start. In RG a warm theme (yellow, peach) keeps its own hue here, at L .78, so the bar is one colour family with the date; it used to be moved to green or coral and no longer matched.
-- **The bar** runs from `progress` to exactly `primary`, in the theme's own hue. Neighbouring hues appear only in the light round today's number.
-- **The mood card's "today" pill** takes the bar's two colours (it had the day's light mark, which is a different colour every shift).
-- **The light mark** (`energy` pairs) is only for 00:00 to 08:00 and the last hour before 08:00; then the bar, the drop and the mood pill all take it together.
+Google's method, applied to RG's themes: a core colour is paired with a hand-picked, more luminous counterpart a small step round into the NEIGHBOURING hue, and the way between the two must stay clean. Not a jump across the wheel: Google's own yellow to pink, tried on RG's softer yellow, gave a dull rose-yellow and was rejected.
+
+| Theme | Core (`progress`) | Luminous counterpart (`pair`, L .9) |
+|---|---|---|
+| Olīva | golden yellow, own hue | lemon, 8 degrees on (yellow stays yellow) |
+| Persiks | orange, own hue | light amber, 20 degrees on |
+| Roze | deep rose | light warm pink, 18 degrees on |
+| Piparmētra | emerald | turquoise-mint, 26 degrees on |
+| Tirkīzs | cyan | aqua-mint, 20 degrees back |
+| Zils | blue | electric cyan, 30 degrees back |
+
+A red turns to warm pink (18 back), a violet to pink (25 on); never toward violet. A picture's or an album's colour goes through the same rule, by its hue.
+
+- **Where the pair is used:** the shift's bar (core, turning to the pair toward its end), today's drop (on to the pair, lighter still round the number), "Šodien", the way back to today, the mood card's "today" pill. Everything that says now is the one gradient.
+- **`primary`** (the theme's light tone, own hue) stays for words and figures: the date, the crews' counts.
+- **The light mark** (`energy` pairs) only 00:00 to 08:00 and the last hour before 08:00; then the bar, the drop and the mood pill take it together.
