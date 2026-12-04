@@ -212,9 +212,7 @@
       if (second) r.second = second;
       return r.open && r.album ? r : musicStatus() || r;
     }
-    // RG Music's mini player in the shell (read only here: nothing of RG Music is changed): while it shows, the two
-    // colours its player took from the cover: the accent for what says now, the background's for the surfaces, so
-    // more of the album than one colour is seen (the user)
+    // RG Music's mini player in the shell (read only): the two colours its player took from the cover
     const asHex = c => { const v = /^#[a-f\d]{6}$/i.test(c) ? null : (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number); return v ? (v.length === 3 ? hex(v) : '') : c; };
     function musicStatus() {
       try {
@@ -224,9 +222,7 @@
         return acc ? { open: true, album: acc, second: asHex(mini.style.getPropertyValue('--rgm-bg').trim()) } : null;
       } catch (_) { return null; }
     }
-    // A station change gives the logo's colour, then the cover's (and a fallback when the cover can't be read): the
-    // header took each one, 3-5 jumps in a second. It now takes an album colour once it has held for a second;
-    // the first one after opening the radio at once.
+    // an album colour is taken once it has held for a second (a station change gives several); the first at once
     let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '', lastSource = '';
     function settledRadio() {
       const r = radioStatus();
@@ -278,9 +274,7 @@
       });
       };
       const seedKey = effective.seed + '|' + (effective.second || '');
-      // The fade is for a colour that changes in place (another album, another theme). Opening or closing the radio
-      // switches the source and must stay as quick as it was (the user: smooth was asked of the colours, not of the
-      // radio's opening), so that change, and anything during the radio's own flight, is immediate.
+      // the fade is for a colour changing in place; the radio's opening and closing stay immediate (the user)
       let flying = false;
       try { flying = shellDoc.body.classList.contains('radio-anim'); } catch (_) {}
       if (lastSeed && lastSeed !== seedKey && lastSource === effective.source && !flying) fadeWindow(tint); else tint();
@@ -297,7 +291,7 @@
       if (!shellDoc.startViewTransition || shellDoc.hidden || reduced.matches || root.classList.contains('mk-no-anim')) return update();
       if (!shellDoc.__mkTintFade) {
         shellDoc.__mkTintFade = new shellDoc.defaultView.CSSStyleSheet();
-        // (1.4 s in and out, as ytm-rs crossfades its covers; the page under the fade stays clickable)
+        // (1.4 s, as ytm-rs crossfades its covers; the page stays clickable)
         shellDoc.__mkTintFade.replaceSync('html:active-view-transition-type(mk-tint)::view-transition-old(root),html:active-view-transition-type(mk-tint)::view-transition-new(root){animation-duration:1.4s;animation-timing-function:cubic-bezier(.65,0,.35,1)}html:active-view-transition-type(mk-tint)::view-transition{pointer-events:none}');
         shellDoc.adoptedStyleSheets = [...shellDoc.adoptedStyleSheets, shellDoc.__mkTintFade];
       }
