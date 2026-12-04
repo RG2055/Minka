@@ -129,6 +129,8 @@
     var wrap = $('minkaBarWrap');
     if (!wrap || $('hxTop')) return !!$('hxTop');
     if (!IS_RAD) wrap.classList.add('hx-rg');   // RG's own look (the light mark, the count-led wings): /rad keeps its header
+    // the bar and the selected day as one shape: its own late file, after the first paint
+    if (!IS_RAD) (window.requestIdleCallback || setTimeout)(function () { var js = doc.createElement('script'); js.src = 'js/page/mk-header-flow.js?v=' + WV; doc.head.appendChild(js); });
     var beatEnd = function (e) { if (e.animationName === 'hx-beat') wrap.classList.remove('hx-beat'); };
     wrap.addEventListener('animationend', beatEnd); wrap.addEventListener('animationcancel', beatEnd);
     top = doc.createElement('div');
@@ -443,6 +445,7 @@
     syncMoonTuck();
     if (popKind === 'moon' || popKind === 'weather') fillPop(popKind);
     paintBridge(isToday && wasToday === false);
+    flow();
     if (wasToday !== isToday) {
       if (isToday && wasToday === false) rulerEnter();
       ledSoon(isToday);
@@ -455,6 +458,7 @@
      (css/page/mk-header-x.css .hx-shiftpill.hx-bridge): the people on duty are
      already in tomorrow's date, the next shift starts at 08:00. Its two tints flow into
      each other a few times when it appears (opacity only), then it stands still. */
+  function flow() { if (window.mkHxFlow) window.mkHxFlow(); }   // the bar and the selected day as one shape (mk-header-flow.js)
   function nowDate() { return typeof window.__minkaNow === 'function' ? window.__minkaNow() : new Date(); }
   function nightCal() { var n = nowDate(); return n.getHours() < 8 ? dmy(n) : ''; }
   // for the name days under the date (assistant-feed.js mkBarNameday)
@@ -464,15 +468,15 @@
   function paintBridge(replay) {
     // only 00:00–08:00; by day the days are the strip's usual buttons in the theme's colour
     var night = nightCal(), a = night ? pillOf(shiftToday()) : null, b = a ? pillOf(night) : null;
-    if (!b) a = null;
     if (bridge.a && bridge.a !== a) bridge.a.classList.remove('hx-shiftpill', 'hx-bridge');
     if (bridge.b && bridge.b !== b) bridge.b.classList.remove('hx-bridge-next');
     bridge.a = a; bridge.b = b;
     if (!a) return;
     a.classList.add('hx-shiftpill', 'hx-bridge');
-    b.classList.add('hx-bridge-next');
-    // the gap between the days varies (they are spread over the strip): measured
-    var w = (b.offsetLeft + b.offsetWidth - a.offsetLeft) + 'px';
+    if (b) b.classList.add('hx-bridge-next');
+    // the gap between the days varies (they are spread over the strip): measured; the last night of a month has
+    // only the shift's own day in the strip
+    var w = ((b || a).offsetLeft + (b || a).offsetWidth - a.offsetLeft) + 'px';
     if (a.style.getPropertyValue('--hx-bridge-w') !== w) a.style.setProperty('--hx-bridge-w', w);
     if (replay && a.getAnimations) a.getAnimations({ subtree: true }).forEach(function (an) { an.currentTime = 0; an.play(); });
   }
@@ -2247,6 +2251,7 @@
     var beatBox = !IS_RAD && !doc.hidden && tiles.ticked && $('minkaBarWrap'), beatBar = $('shift-progress-wrap');
     if (beatBox && beatBar && !beatBar.hidden) beatBox.classList.add('hx-beat');
     tiles.ticked = true;
+    flow();
     if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
   }
@@ -2386,7 +2391,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204lm3';
+  var WV = '20261204flb';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }
