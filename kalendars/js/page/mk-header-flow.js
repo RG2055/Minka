@@ -31,9 +31,11 @@
   var host = doc.createElement('div');
   host.className = 'hx-flow';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-hov"><b></b></i>';
+  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-hov"><b></b></i>';
   row.insertBefore(host, row.firstChild);
-  var cover = host.children[2], pick = host.children[3], inner = pick.firstChild, hov = host.lastChild, hovIn = hov.firstChild;
+  // two windows for the day looked at: one fades out where it was while the other fades in where it is (the user:
+  // it does not travel, it appears and goes, smoothly; opacity alone, on the compositor)
+  var cover = host.children[2], picks = [host.children[3], host.children[4]], shown = -1, used = 1, hov = host.lastChild, hovIn = hov.firstChild;
   var R = 14;                              // the shoulders' reach
   var was = {}, queued = false, ready = false, sel = [], off = null;
   var ela = bars.querySelector('.sl-ruler-elapsed'), fut = bars.querySelector('.sl-ruler-future'), pct = bars.querySelector('.sl-ruler-pct');
@@ -56,6 +58,7 @@
     near.forEach(function (q) { if (q && Math.abs(la - q[1]) < 2) { la = q[1] - 15; l = 0; } if (q && Math.abs(rb - q[0]) < 2) { rb = q[0] + 15; r = 0; } });   // (15: over the other drop's own round corner, which would be a notch between them)
     return { a: la, w: n(rb - la), l: l, r: r };
   }
+  // (state goes on the small box of the fields, not on the strip: a class there restyles every day in it)
   function cls(el, name, on) { var key = name + (el === bars ? 'b' : ''); if (was[key] !== on) { was[key] = on; el.classList.toggle(name, on); } }
   function draw() {
     queued = false;
@@ -77,12 +80,16 @@
     var day = A && B && view && A.l >= view.l - 1 && B.r <= view.r + 1;
     // every drop is as wide as its day's cell (half the gap to the next day on each side), so drops of neighbouring
     // days meet exactly
-    var two = view && doc.querySelectorAll('#grafiks-scroller .pill'), p0 = two && two.length > 1 ? box(two[0]) : null, p1 = p0 ? box(two[1]) : null;
-    half = p0 && p1 ? Math.max(0, (p1.l - p0.r) / 2) : 1;
+    if (was.gapAt !== W + '|' + (first && first.parentNode.children.length)) {
+      was.gapAt = W + '|' + (first && first.parentNode.children.length);
+      var two = doc.querySelectorAll('#grafiks-scroller .pill'), p0 = two.length > 1 ? box(two[0]) : null, p1 = p0 ? box(two[1]) : null;
+      half = p0 && p1 ? Math.max(0, (p1.l - p0.r) / 2) : 1;
+    }
     sel = day ? [first, last] : [];
-    cls(row, 'is-flow-day', !!day);
+    cls(host, 'is-flow-day', !!day);
     put(host, '--hxf-w', n(Math.max(xp, 1)) + 'px');
-    if (was.W !== W) { was.W = W; inner.style.width = hovIn.style.width = n(W) + 'px'; }
+    put(bars, '--hxf-w', n(Math.max(xp, 1)) + 'px');   // (the track carries the same field: css)
+    if (was.W !== W) { was.W = W; picks[0].firstChild.style.width = picks[1].firstChild.style.width = hovIn.style.width = n(W) + 'px'; }
     if (day) {
       var a = A.l - half, b = B.r + half, w = n(b - a), depth = n(Math.max(A.b, B.b) + 4), c = (a + b) / 2, rb = Math.min(w / 2, 13);   // the foot's corners as the mood card's month bars have them (the user), not a half circle
       // the hole in the cover (the cover is two strips wide, the hole in its middle): the shoulders, the stem, the foot.
@@ -106,18 +113,33 @@
     } else mine = null;
     // the day looked at, when it is not today: a drop that continues the bar at its top and turns to the track's
     // tone on the way down (css), so it joins whatever stands over it. A window (this shape) over a still field
-    // that is moved back by as much as the window moves on: both on the compositor, so the colours stay in place
-    // while the drop travels. Its field is today's own field with the track's tone coming in over it, gradually,
+    // that is moved back by as much as the window is moved on, so the field stays where the page is. Its field is today's own field with the track's tone coming in over it, gradually,
     // away from today's drop (css): beside today the one colour turns into the other with no edge between them.
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
-      var f = fit(Q.l - half, Q.r + half, [mine]), sd = n(Q.b + 4), shape = f.w + '|' + sd + '|' + f.l + '|' + f.r, sx = n(f.a - R);
+      var f = fit(Q.l - half, Q.r + half, [mine]), sd = n(Q.b + 4), sx = n(f.a - R), at = sx + '|' + f.w + '|' + sd + '|' + f.l + '|' + f.r;
       picked = [f.a, f.a + f.w];
-      if (was.shape !== shape) { was.shape = shape; pick.style.width = n(f.w + 2 * R) + 'px'; pick.style.clipPath = windowPath(f.w, sd, f.l, f.r); }
-      if (was.sx !== sx) { was.sx = sx; pick.style.transform = 'translateX(' + sx + 'px)'; inner.style.transform = 'translateX(' + (-sx) + 'px)'; }
-      cls(row, 'is-flow-sel', true);
-    } else { picked = null; cls(row, 'is-flow-sel', false); }
-    if (!ready) { ready = true; requestAnimationFrame(function () { row.classList.add('hx-flow-ready'); bars.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
+      if (was.at !== at) {
+        was.at = at;
+        var el = picks[used = 1 - used];
+        el.style.width = n(f.w + 2 * R) + 'px';
+        el.style.clipPath = windowPath(f.w, sd, f.l, f.r);
+        el.style.transform = 'translateX(' + sx + 'px)';
+        el.firstChild.style.transform = 'translateX(' + (-sx) + 'px)';
+        if (shown >= 0 && shown !== used) picks[shown].classList.remove('is-on');
+        el.classList.add('is-on');
+        shown = used;
+      }
+    } else {
+      picked = null;
+      was.at = '';
+      if (shown >= 0) { picks[shown].classList.remove('is-on'); shown = -1; }
+    }
+    // what stood under the pointer was measured against the drops as they were: gone until the pointer moves on;
+    // but when it is the day that has just been chosen it stays (the same field in the same place as the window
+    // fading in under it: nothing is seen to change)
+    if (was.over !== S) { was.over = null; cls(host, 'is-flow-over', false); }
+    if (!ready) { ready = true; requestAnimationFrame(function () { host.classList.add('hx-flow-ready'); bars.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
   }
   // after the coming layout, before its paint (reading there is free); many calls in a frame are one
   function sync() {
@@ -153,9 +175,10 @@
     // set in place without travelling. Two boxes are read, in an event, when nothing is waiting to be laid out.
     var hot = function (e) {
       var p = e.type === 'mouseover' && e.target.closest && e.target.closest('.pill'), on = !!p && sel.indexOf(p) >= 0;
-      cls(row, 'is-flow-hot', on);
+      cls(host, 'is-flow-hot', on);
       cls(bars, 'is-flow-hot', on);
       var ghost = !!p && !on && !p.classList.contains('active');
+      if (!ghost && p && p === was.over) return;   // (resting on the day just chosen)
       if (ghost && was.over !== p) {
         var R0 = row.getBoundingClientRect(), q = p.getBoundingClientRect(), k = row.offsetWidth ? R0.width / row.offsetWidth : 1;
         var f = fit((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, [mine, picked]), sd = n((q.bottom - R0.top) / k + 4), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
@@ -164,7 +187,7 @@
         hovIn.style.transform = 'translateX(' + (-sx) + 'px)';
       }
       was.over = ghost ? p : null;
-      cls(row, 'is-flow-over', ghost);
+      cls(host, 'is-flow-over', ghost);
     };
     view.addEventListener('mouseover', hot);
     view.addEventListener('mouseleave', hot);

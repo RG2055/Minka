@@ -2261,7 +2261,7 @@
 @layer mk-hx {
   /* one colour system from the theme's seed (the user's mockup: base, surface, control, figures, text): it follows
      the tint from the picture and the radio as before; a warm or grey seed stays near neutral (headerTokens) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hx-base: oklch(from var(--header-surface) .19 calc(c * 1.7) h); --hx-s: oklch(from var(--header-surface) .265 calc(c * 2) h / .97); --hx-s2: oklch(from var(--header-surface) .35 calc(c * 2.2) h); --header-progress-track: var(--hx-s2); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hx-base: oklch(from var(--header-surface) .19 calc(c * 1.7) h / 1); --hx-s: oklch(from var(--header-surface) .265 calc(c * 2) h / .97); --hx-s2: oklch(from var(--header-surface) .35 calc(c * 2.2) h / 1);   /* (/ 1: a colour made from another keeps that one's alpha; the control tone was 88 % see-through, so wherever it lay twice, as in a drop under the track, it was another tone) */ --header-progress-track: var(--hx-s2); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .mk-header-scenic-bg::after { content: '' !important; position: absolute !important; inset: 0 !important; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, oklch(from var(--hx-base) l c h / .3) 0, var(--hx-base) 46%) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-center) { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }   /* (!important: the unlayered rule that sets them would win over a layer) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) { border-radius: 20px !important; box-shadow: none !important; }
@@ -2285,92 +2285,89 @@
 }
 
 /* Connected progress (js/page/mk-header-flow.js, the user's design): the shift's bar and today as one shape.
-   Under the strip's content lie two still fields (the luminous one: the bar's own colours carried on downward; the
-   neutral one: the track's tone) and over them a cover in the surface colour with today's drop cut out of it; the
-   cover slides (transform only, on the compositor). The day looked at, when it is another one, is a window of the
-   same shape over a third still field.
-   Colour (the light is the colour itself; nothing white, no filter): four of the theme's own, each a neighbour of
-   the last: the deep one (emerald in the green theme), a lighter one a step round (jade), the light one bent 22
-   degrees toward its neighbouring hue (turquoise; toward the nearer of cyan and pink, never violet), and the
-   luminous one (mint). Along the bar: deep to turquoise. Down today's drop: on to the luminous one at the day's
-   number. And the luminous one spreads back up from the day into the bar as one soft ellipse, a little to the
-   right of the day (the same ellipse is in the bar and in the field under it, centred on the line where they
-   meet, so there is no edge). 00:00 to 08:00 the day's light mark instead of the theme's colours.
-   The day looked at: at its top it is what stands over it (the bar's colour or the track's), turning to the
-   track's tone on the way down. Under the pointer a day takes the drop's form at once, quietly; today's shape a
-   step of lightness.
-   No rings, no boxes, no outlines but the keyboard's. */
+   HOW IT IS DRAWN. One colour field, in the strip's own coordinates, is the only thing that paints colour:
+   - along it the part gone's colours and, past the bar's end, the end colour running out to nothing over 136 px
+     (quickly over the first 12, so the bar's round end still reads): one gradient, never cut at the end;
+   - the luminous colour round today's number, a broad ellipse that fades to nothing (it does not reach the bar's
+     edge), and its softer spread up into the bar.
+   The same field is in the track (above), in today's drop, in the drop of the day looked at and in the drop under
+   the pointer: all are openings onto it, so nothing is coloured per date and nothing can meet at a seam. The drops
+   of the day looked at and of the pointer add the track's tone over it, from the top down and, near today, from
+   today's drop outward over about one day's width: the luminous colour thins into the grey as ink in water.
+   Only the part gone itself, lying on the track, ends at its percent, round and exact.
+   COLOUR: five of the theme's own, each a neighbour of the last, worked out once for the header (registered
+   colours, and a second set a step lighter for the pointer over today): deep (emerald in the green theme), a
+   step round and lighter (jade), the light one bent 22 degrees toward its neighbouring hue (turquoise; toward the
+   nearer of cyan and pink, never violet), the luminous one (mint) and its saturated ring. 00:00 to 08:00 the
+   day's light mark instead. Nothing white, no filter, no blur.
+   MOTION: today's drop is a hole in a cover that slides (transform) when the day changes at midnight or 08:00; the
+   drop of the day looked at does not travel, it fades in where the day is while the old one fades out (opacity);
+   the light moves between the two days of the night drop (a transition on one length). Nothing runs between. */
 #minkaBarWrap .hx-flow { display: none; }
 @property --hxf-g { syntax: '<length>'; inherits: true; initial-value: -400px; }   /* where the light stands (a length, so it can move) */
+@property --hxf-a0 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-a1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-j0 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-j1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-t0 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-t1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-c0 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-c1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-n0 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --hxf-n1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @layer mk-hx {
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hxf-a: var(--header-progress); --hxf-j: oklch(from var(--header-progress) calc(l + .1) c calc(h + -9 * sin((h - 200) * 2deg)));
-    --hxf-t: oklch(from var(--header-primary) calc(l - .03) c calc(h + -22 * sin((h - 200) * 2deg))); --hxf-c: oklch(from var(--header-primary) .95 calc(c * .7) calc(h + -12 * sin((h - 200) * 2deg))); --hxf-n: oklch(from var(--header-primary) .88 calc(c * 1.1) calc(h + -30 * sin((h - 200) * 2deg)));
-    --hxf-up: 0; --hxf-s: oklch(from var(--hx-s) l c h / 1); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="night"] { --hxf-a: var(--header-energy-a); --hxf-j: color-mix(in oklch, var(--header-energy-a), var(--header-energy-b)); --hxf-t: oklch(from var(--header-energy-b) .74 calc(c * 1.15) calc(h + -14 * sin((h - 200) * 2deg))); --hxf-c: oklch(from var(--header-energy-b) .96 calc(c * .6) calc(h + -60 * sin((h - 200) * 2deg))); --hxf-n: oklch(from var(--header-energy-b) .88 calc(c * 1.35) calc(h + -60 * sin((h - 200) * 2deg))); }   /* (the field a middle tone, the light a clear step lighter and a hue away: which day it stands on is seen at a glance) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h / .5) 0, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h / .26) 46%, transparent 100%) 0 0 / 100% 100% no-repeat, linear-gradient(90deg in oklch, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 0%, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 28%, oklch(from var(--hxf-j) calc(l + var(--hxf-up)) c h) 62%, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h) 100%) !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hxf-a0: var(--header-progress); --hxf-a1: oklch(from var(--header-progress) calc(l + .035) c h); --hxf-j0: oklch(from var(--header-progress) calc(l + .1) c calc(h + -9 * sin((h - 200) * 2deg))); --hxf-j1: oklch(from oklch(from var(--header-progress) calc(l + .1) c calc(h + -9 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-t0: oklch(from var(--header-primary) calc(l - .03) c calc(h + -22 * sin((h - 200) * 2deg))); --hxf-t1: oklch(from oklch(from var(--header-primary) calc(l - .03) c calc(h + -22 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-c0: oklch(from var(--header-primary) .95 calc(c * .7) calc(h + -12 * sin((h - 200) * 2deg))); --hxf-c1: oklch(from oklch(from var(--header-primary) .95 calc(c * .7) calc(h + -12 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-n0: oklch(from var(--header-primary) .88 calc(c * 1.1) calc(h + -30 * sin((h - 200) * 2deg))); --hxf-n1: oklch(from oklch(from var(--header-primary) .88 calc(c * 1.1) calc(h + -30 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-a: var(--hxf-a0); --hxf-j: var(--hxf-j0); --hxf-t: var(--hxf-t0); --hxf-c: var(--hxf-c0); --hxf-n: var(--hxf-n0); --hxf-s: oklch(from var(--hx-s) l c h / 1); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="night"] { --hxf-a0: var(--header-energy-a); --hxf-a1: oklch(from var(--header-energy-a) calc(l + .035) c h); --hxf-j0: color-mix(in oklch, var(--header-energy-a), var(--header-energy-b)); --hxf-j1: oklch(from color-mix(in oklch, var(--header-energy-a), var(--header-energy-b)) calc(l + .035) c h); --hxf-t0: oklch(from var(--header-energy-b) .74 calc(c * 1.15) calc(h + -14 * sin((h - 200) * 2deg))); --hxf-t1: oklch(from oklch(from var(--header-energy-b) .74 calc(c * 1.15) calc(h + -14 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-c0: oklch(from var(--header-energy-b) .96 calc(c * .6) calc(h + -60 * sin((h - 200) * 2deg))); --hxf-c1: oklch(from oklch(from var(--header-energy-b) .96 calc(c * .6) calc(h + -60 * sin((h - 200) * 2deg))) calc(l + .035) c h); --hxf-n0: oklch(from var(--header-energy-b) .88 calc(c * 1.35) calc(h + -60 * sin((h - 200) * 2deg))); --hxf-n1: oklch(from oklch(from var(--header-energy-b) .88 calc(c * 1.35) calc(h + -60 * sin((h - 200) * 2deg))) calc(l + .035) c h); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-hot, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.is-flow-hot { --hxf-a: var(--hxf-a1); --hxf-j: var(--hxf-j1); --hxf-t: var(--hxf-t1); --hxf-c: var(--hxf-c1); --hxf-n: var(--hxf-n1); }
+  /* the bar: the part gone on a whole track (it began after a 4 px gap with a round end: a dark notch over a drop
+     under the bar's end); the track carries the field, so the light is not cut at the bar's end */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0%, var(--hxf-a) 28%, var(--hxf-j) 62%, var(--hxf-t) 100%) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed::after { display: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow:not([data-hx-now="handover"]) > #shift-progress-wrap .sl-ruler-future { background: var(--header-progress-track) !important; }   /* (the track's tone exactly, opaque: the drops that hang from it are that colour) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow:not([data-hx-now="handover"]) > #shift-progress-wrap .sl-ruler-future { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)), var(--header-progress-track) !important; left: 0 !important; width: auto !important; right: 0 !important; clip-path: none !important; border-radius: 7px !important; z-index: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > :is(#shift-progress-wrap, #hxAxis) { z-index: 11 !important; }   /* over the strip, whose surface reaches up behind the bar */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.is-flow-hot { --hxf-up: .035; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { overflow: visible !important; background: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on::before { content: ''; position: absolute; inset: -19px 0 0; z-index: -2; border-radius: 14px 14px 24px 24px; background: var(--hxf-s); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: 0; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-neu { background: var(--header-progress-track); }
-  /* over the track's tone: the part gone (as wide as the bar's, so the drop continues whatever stands over it: the
-     fill left of the bar's end, the track right of it); the luminous colour, round the day's number (--hxf-g: the
-     day looked at when the drop holds two; nothing of it reaches the joint, so it sits as well in a drop that
-     hangs from the bare track); and its soft spread up into the bar, the same ellipse in the bar and in the field
-     under it (only as wide as the part gone) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-lum {
-    background: radial-gradient(ellipse 42px 34px at var(--hxf-g) 36px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h) 0, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h) 38%, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h / .55) 68%, transparent 100%),
-      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h / .5) 0, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h / .26) 46%, transparent 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat,
-      linear-gradient(90deg in oklch, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 0%, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 28%, oklch(from var(--hxf-j) calc(l + var(--hxf-up)) c h) 62%, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h) 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-hot { --hxf-up: .035; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover { left: -100%; right: auto; width: 200%; background: var(--hxf-s); will-change: transform; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row:not(.is-flow-day) .hx-flow-cover { clip-path: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready > .hx-flow, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-cover { transition: transform .24s cubic-bezier(.2, .8, .2, 1), clip-path .6s cubic-bezier(.2, .8, .2, 1); }   /* (the hole changes only when the drop takes in the next day at midnight, or gives it up at 08:00: once) */
-  /* the day looked at: a window over its own still field (the bar's colours at the top, the track's tone below) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel { right: auto; width: 0; opacity: 0; will-change: transform; }
-  /* their field (the day looked at, the day under the pointer): today's own field, the same pixel for pixel, and
-     over it the track's tone, which comes in from the top down and, beside today's drop, from that drop outward
-     (a mask on the tone, round today's place): there the luminous colour turns into the grey with no edge, and the
-     two drops are one shape */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0;
-    background: radial-gradient(ellipse 42px 34px at var(--hxf-g) 36px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h) 0, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h) 38%, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h / .55) 68%, transparent 100%),
-      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h / .5) 0, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h / .26) 46%, transparent 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat,
-      linear-gradient(90deg in oklch, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 0%, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 28%, oklch(from var(--hxf-j) calc(l + var(--hxf-up)) c h) 62%, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h) 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat, var(--header-progress-track); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b::after, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat;
-    -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 24px, transparent var(--hxf-hw, 0px), #000 calc(var(--hxf-hw, 0px) + 30px));
-    mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 24px, transparent var(--hxf-hw, 0px), #000 calc(var(--hxf-hw, 0px) + 30px)); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b { will-change: transform; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-sel .hx-flow-sel { opacity: 1; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-sel { transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .14s linear; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-sel > b { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
-  /* a day under the pointer: at once in the drop's form (mk-header-flow.js), with the same field as the day looked
-     at, so beside that day or beside today it joins them without an edge. It does not travel. */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { right: auto; width: 0; opacity: 0; transition: opacity .1s linear; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-over .hx-flow-hov { opacity: 1; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
   /* the bar stays in view on another day (today stays joined to it); the plain axis is not needed then */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] { display: flex !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #hxAxis { display: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { overflow: visible !important; background: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on::before { content: ''; position: absolute; inset: -19px 0 0; z-index: -2; border-radius: 14px 14px 24px 24px; background: var(--hxf-s); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
+    --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
+      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),
+      linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: 0; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-neu { background: var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-lum { background: var(--hxf-field); }
+  /* today's drop: the hole in the cover */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover { left: -100%; right: auto; width: 200%; background: var(--hxf-s); will-change: transform; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow:not(.is-flow-day) > .hx-flow-cover { clip-path: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-cover { transition: transform .24s cubic-bezier(.2, .8, .2, 1), clip-path .6s cubic-bezier(.2, .8, .2, 1); }   /* (the hole changes only when the drop takes in the next day at midnight, or gives it up at 08:00: once) */
+  /* the day looked at (two windows: one fades out where the day was while the other fades in where it is) and the
+     day under the pointer (at once in the drop's form; it does not travel): the field, and the track's tone over it */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel { will-change: opacity; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel.is-on, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-over > .hx-flow-hov { opacity: 1; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-sel { transition: opacity .22s cubic-bezier(.3, 0, .2, 1); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b::after, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat;
+    -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px));
+    mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px)); }
   /* the days: none has a box. Today is the drop (dark words on its light), the day looked at is its own drop
-     (white words), a day under the pointer gets a quiet capsule; only the keyboard's focus is outlined */
+     (white words), a day under the pointer takes the drop's form; only the keyboard's focus is outlined */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill { box-shadow: none !important; outline: 0 !important; border-radius: 999px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:is(.active, .today-pill, .hx-shiftpill, .hx-bridge-next) { background: none !important; opacity: 1 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:is(.active, .today-pill, .hx-shiftpill, .hx-bridge-next), :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:hover { background: none !important; opacity: 1 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:is(.today-pill, .hx-shiftpill, .hx-bridge-next) > span { color: #14241d !important; -webkit-text-fill-color: #14241d !important; text-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill::before, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill::after { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill.hx-bridge.active, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-bridge-next.active, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.today-pill.active { box-shadow: none !important; outline: 0 !important; border-color: transparent !important; }   /* (the old ring round the chosen day of the night capsule) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.active:not(.today-pill, .hx-shiftpill, .hx-bridge-next) > span { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:hover { background: none !important; }   /* (the drop form is drawn under it, see .hx-flow-hov) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:focus-visible { outline: 2px solid var(--header-primary) !important; outline-offset: 1px !important; }
-  /* 00:00 to 08:00, two days in the drop (the user): one colour field for both; the day looked at is told by the
-     luminous colour standing on it (it moves to the other when that is chosen), not by the type; a very small
-     arrow between them */
+  /* 00:00 to 08:00, two days in the drop: which is looked at is told by the luminous colour standing on it, not by
+     the type; a very small arrow between them */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-two #grafiks-scroller .pill.hx-bridge-next::before { content: '→'; position: absolute; left: 0; bottom: 5px; translate: calc(-50% - 2px) 0; font: 700 10px/1 'Geist Sans', system-ui, sans-serif; color: #14241d; opacity: .5; pointer-events: none; }
 }
-@media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-flow :is(i, b) { transition: none !important; } }
-:root[data-motion="reduced"] #minkaBarWrap .hx-flow :is(i, b) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-flow, #minkaBarWrap .hx-flow :is(i, b), #minkaBarWrap #shift-progress-wrap { transition: none !important; } }
+:root[data-motion="reduced"] #minkaBarWrap .hx-flow, :root[data-motion="reduced"] #minkaBarWrap .hx-flow :is(i, b), :root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap { transition: none !important; }

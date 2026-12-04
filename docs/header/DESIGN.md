@@ -294,3 +294,12 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **One colour field.** The day looked at and the day under the pointer show today's own field (the same gradients in the same place, pixel for pixel) with the track's tone coming in over it: from the top down, and, beside today's drop, from that drop outward (a mask round today's place). Beside today the luminous colour turns into the grey with no edge; one cannot tell where one shape ends.
 - **Hover is the drop's form at once,** not a circle and not a box: the same field as the day looked at; it does not travel.
 - The shape follows the bar's length as soon as the page sets it (the bar's own box is watched), so today is never drawn as a day beyond the progress.
+
+### Connected progress: how the colour is rendered (final)
+
+- **One field, shared coordinates.** A single colour field in the strip's own coordinates paints all colour: the part gone's stops and, past the bar's end, the end colour running out to nothing over 136 px (one gradient, never cut at the end); the luminous colour round today's number as a broad ellipse fading to zero; its softer spread up into the bar. The track, today's drop, the drop of the day looked at and the drop under the pointer are all openings onto that same field. Nothing is coloured per date.
+- **The day looked at and the pointer** add the track's tone over the field: from the top down, and near today from today's drop outward over about one day's width (a mask round today's place). The luminous colour thins into the grey; neighbours share one lower edge.
+- **The bar's end** is exact and round on the track; the light is not cut there.
+- **The day looked at does not travel:** two windows, one fades out where the day was while the other fades in where it is (opacity, 220 ms).
+- **Opaque tones.** A colour made with `oklch(from x …)` keeps x's alpha: the control tone was 88 % see-through and showed as another tone wherever it lay twice. Tones used for joins end in `/ 1`.
+- **Cost, measured at 4x CPU throttling on test data (median of 8, two runs):** to today 217 to 219 ms with the shape against 221 ms without; to another day 112 to 118 ms against 98 to 104 ms. The five colours are registered and computed once for the header; state classes sit on the small box of the fields, not on the strip.
