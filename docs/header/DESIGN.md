@@ -378,3 +378,17 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   (13 px higher than before the evening, 6 px under the window's edge, which is the shell's own inset). The
   header is 4 px lower in height (167) and the panels' room for it is its measured height + 8 px, so the page
   under it starts 8 px higher. This is the one deliberate change of the header's height.
+- **One line at the sides** (the user: "lai vienāda atstarpe"): the tiles, the bar's ends, the strip's arrow and
+  month button and the side cards all begin and end 8 px in. The arrows and the month button wear the tiles'
+  tinted surface (`--hx-s`).
+- **RG on a computer has no picture, dither or sky behind the header** (the user: "noņem visu, gan dither, gan
+  visus image", "man tikai weather ir temp"): `js/calendar.js` `shouldSkipScenic` makes no picture layer (only
+  the time of day is kept, for the colour that follows it), `js/header-weather.js` builds its sky layer but
+  never puts it in the page or steps it, so the dither canvas has no host. The settings panel has no "Stils" or
+  "Fons" rows in RG; the first colour is "Pēc diennakts laika". /rad and the phone keep all of it, which is why
+  the shared code stays. The frameless header is for all of RG now (no `data-page-tint` gate); over a person's
+  own wallpaper the day strip keeps a surface of its own.
+- **Skin is not a cover's colour**: a warm, half-saturated first colour gives way to the cover's other colour.
+- **Every colour change is one typed view transition** (`mk-tint`, 0.8 s) of the whole window (`fadeWindow` in
+  `header-appearance.js`); the radio's player repaints its own colours through the same one. The header's token
+  sync no longer hangs on the picture's host (without it the colours came a tick late: a hop).

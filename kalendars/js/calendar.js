@@ -142,8 +142,9 @@ var hospitalDatabase = window.hospitalDatabase;
   }
 
   function shouldSkipScenic() {
-    // Scenic header now renders on mobile too (was desktop-only).
-    return false;
+    // RG on a computer has no picture behind the header (the user, 2026-12-04: "noņem visu, gan dither, gan
+    // visus image"): nothing is created, fetched or drawn there. /rad and the phone keep theirs.
+    return window.MINKA_APP === 'rg' && !document.documentElement.classList.contains('mk-mobile-shell');
   }
 
   function ensureLayer() {
@@ -323,11 +324,17 @@ var hospitalDatabase = window.hospitalDatabase;
   }
 
   function applyPeriod(force = false) {
+    const period = getHeaderPeriod();
     if (shouldSkipScenic()) {
-      clearTimeout(switchTimer);
+      // only the time of day is kept, for the colour that follows it ("Krāsa": the first choice)
+      if (currentPeriod !== period) {
+        currentPeriod = period;
+        document.documentElement.dataset.minkaHeaderPeriod = period;
+        window.dispatchEvent(new CustomEvent('minka:header-scenery'));
+      }
+      scheduleNextSwitch();
       return;
     }
-    const period = getHeaderPeriod();
     const asset = scene === 'mix' ? mixPick(period) : assets[period];
     const layer = ensureLayer();
     const header = document.getElementById('minkaBarInner');

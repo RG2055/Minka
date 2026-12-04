@@ -39,6 +39,9 @@ test('a cover gives its own colours: a grey one stays grey, two colours are not 
  const logo=cover([[250,250,250],1000],[[0,190,210],24]);
  assert.ok(Math.abs(hue(logo.accent)-186)<8,logo.accent);assert.equal(logo.second,'');
  assert.equal(cover([[250,250,250],1023],[[0,190,210],1]).accent,'#8c8c8c','one stray pixel cannot take the accent');
+ const tan=cover([[250,250,250],324],[[214,160,120],600],[[0,190,210],100]);
+ assert.ok(Math.abs(hue(tan.accent)-186)<8,'skin gives way to the cover\'s other colour: '+tan.accent);assert.ok(Math.abs(hue(tan.second)-25)<10,tan.second);
+ assert.ok(Math.abs(hue(cover([[240,120,10],600],[[0,190,210],100]).accent)-29)<8,'a vivid orange still leads');
 });
 test('Pixel uses the upstream Material quadratic half-waves and PixelPlayer dimensions',()=>{
  const {curves,stroke}=frame(1,{dt:0});

@@ -260,11 +260,8 @@
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;
-      /* The colour of everything changes here (the header's, and through mk-header-x.js the page's and the shell's).
-         When it is another colour than before, the whole window fades from the one to the other as a single view
-         transition (the user: no flicker, a smooth change): the old picture and the new one cross-fade on the
-         compositor, so the many small repaints behind it are never seen one by one, and nothing is animated in
-         script. Not on the first paint, not with reduced motion, not in a hidden window. */
+      // The colour of everything changes here (the header's, and through mk-header-x.js the page's and the shell's):
+      // another colour than before comes as one fade of the whole window (fadeWindow), never on the first paint.
       const tint = () => {
       const p = palette(effective.seed);
       p.second = effective.second || '';
@@ -282,21 +279,27 @@
       });
       };
       const seedKey = effective.seed + '|' + (effective.second || '');
-      let shell = document;
-      try { if (host.parent !== host) shell = host.parent.document; } catch (_) {}
-      if (lastSeed && lastSeed !== seedKey && shell.startViewTransition && !shell.hidden && !reduced.matches && !root.classList.contains('mk-no-anim')) {
-        if (!shell.__mkTintFade) {   // a calm half second (the default quarter reads as a blink)
-          shell.__mkTintFade = new shell.defaultView.CSSStyleSheet();
-          shell.__mkTintFade.replaceSync('::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,0,.2,1)}');
-          shell.adoptedStyleSheets = [...shell.adoptedStyleSheets, shell.__mkTintFade];
-        }
-        try { shell.startViewTransition(tint); } catch (_) { tint(); }
-      } else tint();
+      if (lastSeed && lastSeed !== seedKey) fadeWindow(tint); else tint();
       lastSeed = seedKey;
       root.classList.toggle('mk-header-motion', state.motion && !reduced.matches && !modest && !root.classList.contains('mk-no-anim'));
       watchRadio();
       syncControls();
     }
+    // One calm fade of the whole window from its old colours to the new ones (the user: "smooth fluid", not a hop).
+    // A typed view transition, so only this kind of change gets the long fade; the radio's player uses it for its
+    // own colours too (js/radio.js). Not with reduced motion, not in a hidden window.
+    let shellDoc = doc;
+    try { if (host.parent !== host) shellDoc = host.parent.document; } catch (_) {}
+    function fadeWindow(update) {
+      if (!shellDoc.startViewTransition || shellDoc.hidden || reduced.matches || root.classList.contains('mk-no-anim')) return update();
+      if (!shellDoc.__mkTintFade) {
+        shellDoc.__mkTintFade = new shellDoc.defaultView.CSSStyleSheet();
+        shellDoc.__mkTintFade.replaceSync('html:active-view-transition-type(mk-tint)::view-transition-old(root),html:active-view-transition-type(mk-tint)::view-transition-new(root){animation-duration:.8s;animation-timing-function:cubic-bezier(.4,0,.2,1)}');
+        shellDoc.adoptedStyleSheets = [...shellDoc.adoptedStyleSheets, shellDoc.__mkTintFade];
+      }
+      try { shellDoc.startViewTransition({ update, types: ['mk-tint'] }); } catch (_) { update(); }
+    }
+    try { shellDoc.defaultView.__mkTintFade = fadeWindow; } catch (_) {}
     let lastDockAccent = '#d9ce7f';
     // Running-cat progress line: the pet of the day runs at the end of the fill.
     function syncPet(url) {
@@ -317,7 +320,7 @@
       if (!dialog) return;
       const press = (key, value) => dialog.querySelectorAll('[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
       ['layout', 'skin', 'background', 'palette', 'progress', 'dockIcons', 'dockBar', 'dockTint'].forEach(key => press(key, state[key]));
-      dialog.querySelector('[data-rotate]').hidden = state.background !== 'mix';
+      const rotate = dialog.querySelector('[data-rotate]'); if (rotate) rotate.hidden = state.background !== 'mix';
       dialog.querySelector('[data-widgets]').hidden = state.layout !== 'tiles';
       // pixel icons carry their own colours: the colour row is dimmed and does nothing
       const tintRow = dialog.querySelector('.hs-dock-tints'), locked = state.dockIcons === 'pixel';
@@ -358,9 +361,10 @@
         '<button type="button" data-' + attr + '="' + key + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + inner(key) + '</button>').join('') + '</div>';
       dialog.innerHTML = '<div class="hs-heading"><h2 id="hsTitle">Izskats</h2><button type="button" data-close aria-label="Aizvērt">×</button></div>' +
         row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
-        row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
-        row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>') +
-        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', RG ? 'Tirkīzs' : 'Ceriņi'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
+        // RG has no picture behind the header (the user, 2026-12-04), so no style or picture to choose; /rad keeps both rows
+        (RG ? '' : row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
+        row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>')) +
+        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', RG ? 'Pēc diennakts laika' : 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', RG ? 'Tirkīzs' : 'Ceriņi'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
           key => '<i aria-hidden="true" class="hs-sw-' + key + '" style="--swatch:' + (seeds[key] || '#ded3b5') + '"></i>')) +
         row('Laika josla', pictures('progress', 'hs-pack hs-progress', [['classic', 'Klasiskā'], ['m3', 'Vilnis'], ['cat', 'Skrienošs kaķis'], ['pixel', 'Pikseļi'], ['dither', 'Dither'], ['ekg', 'EKG']],
           key => '<span class="hs-pp hs-pp-' + key + '" aria-hidden="true"><i></i></span>')) +
@@ -404,6 +408,7 @@
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
       });
     }
+    host.addEventListener('minka:header-scenery', schedule);   // the time of day turned (RG has no picture whose load would say so)
     const scroller = doc.getElementById('grafiks-scroller');
     function enhanceDays() {
       if (!scroller) return;

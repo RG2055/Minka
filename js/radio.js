@@ -3748,6 +3748,7 @@ function focusRadio(){
       },120);
       return;
     }
+    const was=albumColor;
     albumColor=color;
     // The header follows the album independently of the player's fixed palette.
     // (a cover that could not be read gives the header nothing, so it keeps the theme's colour)
@@ -3756,9 +3757,9 @@ function focusRadio(){
     rw?.style.setProperty('--radio-album-second', known ? second : '');
     // Pioneer keeps its fixed icy display colour (the reference deck), so an album colour never repaints it.
     if (appearance.layout === 'pioneer' || appearance.layout === 'amp' || getSaved().accentMode !== 'album') return;
-    applyAccent(color);
-    applyAlbumSurface(color);
-    paintAppearance();
+    // the player's own colours change as one fade of the window (kalendars/js/header-appearance.js fadeWindow), not in a step
+    const repaint=()=>{applyAccent(color);applyAlbumSurface(color);paintAppearance();};
+    if(was!==color&&typeof __mkTintFade==='function')__mkTintFade(repaint);else repaint();
   }
 
   // The cover's own colours, by the principle of ytm-rs art.rs `analyse` (RG Music's tint comes from there; the
@@ -3794,6 +3795,10 @@ function focusRadio(){
     const groups = bins.map((bin, i) => { const g = group(i); return bin[3] * 4 >= g[3] && g[4] / n >= .015 ? g : null; });
     const best = at => groups.reduce((top, g, i) => g && (at < 0 || Math.min((i - at + 12) % 12, (at - i + 12) % 12) >= 3) && (top < 0 || g[3] > groups[top][3]) ? i : top, -1);
     const first = best(-1), other = first < 0 ? -1 : best(first), of = g => hex(g.slice(0, 3).map(v => v / g[3] * 255), 3.5);
+    // Skin is not a cover's colour (the user: a white sleeve with turquoise type and a tanned figure gave the tan):
+    // a warm, half-saturated first colour gives way to the other one, which then leads; a vivid orange stays first.
+    const skin = g => { const c = g.slice(0, 3).map(v => v / g[3]), max = Math.max(...c), d = max - Math.min(...c), hue = 60 * (max === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : 9); return hue >= 8 && hue <= 48 && d / max < .62; };
+    if (first >= 0 && other >= 0 && skin(groups[first]) && !skin(groups[other])) return { accent: of(groups[other]), second: of(groups[first]) };
     if (first >= 0) return { accent: of(groups[first]), second: other >= 0 ? of(groups[other]) : '' };
     const colour = step(.05, .26, Math.min(1, chroma / n + vivid / n * .35)), keep = Math.min(1, colour * 2);
     const grey = hex([neutral, neutral, neutral], 1);

@@ -898,11 +898,13 @@
     if (wrap.dataset.hxToneRuler !== next.ruler) wrap.dataset.hxToneRuler = next.ruler;
   }
   function ledWatch() {
+    // the header's colours follow its seed whether or not there is a picture (RG has none since 2026-12-04; tied to
+    // the picture's host, the colours came a tick late, outside the window's one fade: a hop, the user)
+    var wrapEl = $('minkaBarWrap');
+    if (wrapEl && !wrapEl.__hxSeedWatch) { wrapEl.__hxSeedWatch = true; new MutationObserver(syncPaletteToRoot).observe(wrapEl, { attributes: true, attributeFilter: ['style'] }); }
     var host = ledHost();
     if (!host || host.__hxLedWatch) return;
     host.__hxLedWatch = true;
-    var wrapEl = $('minkaBarWrap');
-    if (wrapEl) new MutationObserver(syncPaletteToRoot).observe(wrapEl, { attributes: true, attributeFilter: ['style'] });
     host.addEventListener('load', function () { setTimeout(ledRefresh, 60); }, true);
     if (window.ResizeObserver) {
       led.ro = new ResizeObserver(function () { clearTimeout(led.roT); led.roT = setTimeout(ledRefresh, 300); });
@@ -2420,7 +2422,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204fmn';
+  var WV = '20261204fmt';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

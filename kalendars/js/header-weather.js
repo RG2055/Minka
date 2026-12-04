@@ -27,6 +27,10 @@
   var WEATHER_ASSETS = { cloudy: 'cloudy', rain: 'rain', 'heavy-rain': 'extreme-rain', snow: 'snow', sleet: 'sleet', hail: 'hail', fog: 'fog', thunderstorm: 'thunderstorms-rain' };
   var header = document.getElementById('minkaBarWrap');
   if (!header) return;
+  // RG on a computer shows the weather as the temperature tile only (the user, 2026-12-04: no clouds or other sky
+  // behind the header): the sky layer is built but never put in the page, and nothing steps it. /rad and the
+  // phone keep theirs.
+  var sky = window.MINKA_APP !== 'rg' || document.documentElement.classList.contains('mk-mobile-shell');
 
   var preview = '';
   var previewPeriod = '';
@@ -115,7 +119,8 @@
   layer.appendChild(atmosphere);
   layer.appendChild(particles);
   var scenicBackground = header.querySelector('.mk-header-scenic-bg');
-  if (scenicBackground) scenicBackground.insertAdjacentElement('afterend', layer);
+  if (!sky) { /* not in the page */ }
+  else if (scenicBackground) scenicBackground.insertAdjacentElement('afterend', layer);
   else header.prepend(layer);
 
   function fallbackMoonIndex(date) {
@@ -403,7 +408,7 @@
   }
   function startDrifts() {
     driftAnims = null;   // the layer or the settings changed: listed afresh on the next step
-    if (driftTimer || typeof layer.getAnimations !== 'function') return;
+    if (!sky || driftTimer || typeof layer.getAnimations !== 'function') return;
     driftLast = performance.now();
     // The shared clock (js/mk-motion.js): the mood card's slow motion steps
     // on the same tick, so together they still cost ten frames a second.
