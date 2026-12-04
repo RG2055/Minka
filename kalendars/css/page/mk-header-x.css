@@ -2134,6 +2134,8 @@
    their own). In the layer, where the track's own rule is. */
 @layer mk-hx {
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap[data-hx-now="handover"] > #shift-progress-wrap .sl-ruler-future { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)) !important; }
+  /* the closing "08:00" stands on that light for the first minutes of the hour: dark, as all text on the light mark */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap[data-hx-now="handover"] > #shift-progress-wrap .sl-rtick[style^="left:100"] { color: #14182a !important; -webkit-text-fill-color: #14182a !important; text-shadow: none !important; }
 }
 /* Loading: the light mark is also "working on it". Two bars where the words will be, instead of a sentence that
    reads like content; opacity only, a dozen breaths and then still (a dead network must not animate all night);
