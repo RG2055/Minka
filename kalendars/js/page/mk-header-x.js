@@ -813,7 +813,7 @@
     // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
     var warm = !grey && H >= 40 && H <= 120, Hd = warm ? (H < 75 ? 28 : 150) : H, Cs = warm ? .3 : 1;
     var wasLight = lightBar;
-    lightBar = !IS_RAD && warm && H >= 75;   // RG: a yellow theme's bar is yellow all along (the user), light enough not to be mustard
+    lightBar = !IS_RAD && warm;   // RG: a warm theme's bar keeps the theme's own hue all along (the user: yellow stays yellow, peach peach, as the date and "Šodien" are), light enough not to turn mustard or brown
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
       surface: tone(.22, .25 * Cs, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Cs, .025, .02),
       progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Cs, .018, .014, .88) };
@@ -821,6 +821,7 @@
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
     if (wasLight !== lightBar && top) paintNow();   // (the hours on the bar are dark on a light bar)
+    if (!IS_RAD) setTimeout(function () { window.dispatchEvent(new Event('mk-energy-view')); }, 0);   // the mood strip's "today" follows these colours (mood-trend.js)
   }
   function syncPaletteToRoot() {
     var wrap = $('minkaBarWrap');
@@ -2396,7 +2397,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204fm7';
+  var WV = '20261204fm8';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

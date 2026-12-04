@@ -836,10 +836,17 @@
     }
     ctx.restore();
   }
+  // today's pill in the strip takes the colours of the header's time bar (the theme's own; 00:00 to 08:00 the
+  // day's light mark: the bar's registered colours say which), so the two "today"s are one colour (the user); the
+  // light mark alone where the bar has none (/rad)
+  function todayInk() {
+    var hw = document.getElementById('minkaBarWrap'), cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
+    var a = get('--hxf-a0'), b = get('--hxf-t0');
+    return a && b && a !== 'rgba(0, 0, 0, 0)' ? [a, b] : [get('--header-energy-a') || '#3388ff', get('--header-energy-b') || '#9fb8ff'];
+  }
   function m3Strip(ctx, pts, geo, live, selected) {
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
-    var hw = document.getElementById('minkaBarWrap'), hcs = hw ? getComputedStyle(hw) : null;
-    var ea = (hcs && hcs.getPropertyValue('--header-energy-a').trim()) || '#3388ff', eb = (hcs && hcs.getPropertyValue('--header-energy-b').trim()) || '#9fb8ff';
+    var ink = todayInk(), ea = ink[0], eb = ink[1];
     var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif";
     ctx.save();
     ctx.textAlign = 'center';
@@ -1100,7 +1107,7 @@
     if (!geo) return;
     if (scape.plot !== plot) { scape.plot = plot; scape.sig = ''; wireScape(plot); }
     var owns = readJson(OWN_KEY);
-    var sig = m.selected + '|' + m.live + '|' + [geo.W, geo.H, geo.faceY, geo.faceR, moodDpr()].join(',')
+    var sig = m.selected + '|' + m.live + '|' + (M3 ? todayInk().join() : '') + '|' + [geo.W, geo.H, geo.faceY, geo.faceR, moodDpr()].join(',')
       + '|' + m.rows.map(function (r) { return owns[r.day] && owns[r.day].emoji || ''; }).join(',')
       + '|' + m.rows.map(function (r) { return r.mood ? r.mood.score.toFixed(3) + ':' + r.mood.total : '-'; }).join(',')
       + '|' + JSON.stringify(coffeeByDay(m.rows.map(function (r) { return r.day; })))

@@ -313,3 +313,11 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 ### Yellow theme (Olīva)
 
 - In RG the bar of a yellow theme is yellow all along (`progress` at L .78 in the theme's own hue, light enough not to read as mustard); it was moved to green, which gave the bar two colours. The hours that stand on the part gone are dark on it. Peach keeps coral to peach; `/rad` keeps the old rule.
+
+### One colour for "now" (which colour follows what)
+
+- **`primary`** (the theme's light tone): the date, "Šodien", the crews' figures, the bar's end.
+- **`progress`** (the theme's deep tone): the bar's start. In RG a warm theme (yellow, peach) keeps its own hue here, at L .78, so the bar is one colour family with the date; it used to be moved to green or coral and no longer matched.
+- **The bar** runs from `progress` to exactly `primary`, in the theme's own hue. Neighbouring hues appear only in the light round today's number.
+- **The mood card's "today" pill** takes the bar's two colours (it had the day's light mark, which is a different colour every shift).
+- **The light mark** (`energy` pairs) is only for 00:00 to 08:00 and the last hour before 08:00; then the bar, the drop and the mood pill all take it together.
