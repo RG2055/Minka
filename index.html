@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204fn1';
+  var CALENDAR_BUILD = '20261204gb3';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3182,7 +3182,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     <button id="nsToggleBtnParent" onclick="toggleNsFromParent()" title="Nakts Sadalījums">
       <div id="nsLedParent" style="width:7px;height:7px;border-radius:50%;background:#6488ff;box-shadow:0 0 7px #6488ff;flex-shrink:0;animation:rledPulse 2.5s ease-in-out infinite;"></div>
-      <svg class="dock-px" width="17" height="15" viewBox="0 0 10 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="4.04" height="1.04" fill="#c7d2fe"/><rect x="1" y="1" width="2.04" height="1.04" fill="#c7d2fe"/><rect x="3" y="1" width="2.04" height="1.04" fill="#818cf8"/><rect x="1" y="2" width="2.04" height="1.04" fill="#818cf8"/><rect x="8" y="2" width="1.04" height="1.04" fill="#fbbf24"/><rect x="0" y="3" width="2.04" height="1.04" fill="#818cf8"/><rect x="7" y="3" width="3.04" height="1.04" fill="#fbbf24"/><rect x="0" y="4" width="2.04" height="1.04" fill="#818cf8"/><rect x="8" y="4" width="1.04" height="1.04" fill="#fbbf24"/><rect x="0" y="5" width="2.04" height="1.04" fill="#818cf8"/><rect x="1" y="6" width="2.04" height="1.04" fill="#818cf8"/><rect x="7" y="6" width="1.04" height="1.04" fill="#fbbf24"/><rect x="1" y="7" width="3.04" height="1.04" fill="#818cf8"/><rect x="3" y="8" width="4.04" height="1.04" fill="#818cf8"/></svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-night"/></svg>
       <span>Nakts</span>
       <b class="dk-count" id="nsCountBadge" hidden></b>
       <span class="dock-emoji" style="font-size:11px;">🌙</span>
@@ -3192,8 +3192,8 @@ window.addEventListener('DOMContentLoaded', () => {
     <button id="bolusDocBtn" onclick="toggleBolus()" title="Bolusa maiņa">
       <!-- the two rooms' 24 h as two halves of the side cards' outline: GE the left in blue, PH the right in green,
            each full from the bottom's middle to the top's just after a change and shrinking back as the hours pass (js/bolus.js sets --bo-ge / --bo-philips) -->
-      <svg class="bolus-ring" viewBox="0 0 104 56" aria-hidden="true"><path class="br-t" d="M49 53H24A21 21 0 0 1 3 32V24A21 21 0 0 1 24 3H49"/><path class="br-t" d="M55 53H80A21 21 0 0 0 101 32V24A21 21 0 0 0 80 3H55"/><path class="br-l br-ge" d="M49 53H24A21 21 0 0 1 3 32V24A21 21 0 0 1 24 3H49" pathLength="100"/><path class="br-l br-ph" d="M55 53H80A21 21 0 0 0 101 32V24A21 21 0 0 0 80 3H55" pathLength="100"/><text class="br-k br-ge" x="26" y="28">GE</text><text class="br-k br-ph" x="78" y="28">PH</text></svg>
-      <span class="bolus-top" aria-hidden="true"><svg class="dock-px" width="26" height="30" viewBox="0 0 13 15" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="7.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="1" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="1" width="1.04" height="1.04" fill="#dff4ff" data-t="l"/><rect x="5" y="1" width="4.04" height="1.04" fill="#8fd8f7" data-t="l"/><rect x="9" y="1" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="2" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="2" width="1.04" height="1.04" fill="#dff4ff" data-t="l"/><rect x="5" y="2" width="4.04" height="1.04" fill="#8fd8f7" data-t="l"/><rect x="9" y="2" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="3" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="3" width="5.04" height="1.04" fill="#ffe08a" data-t="l"/><rect x="9" y="3" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="4" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="4" width="1.04" height="1.04" fill="#ffe08a" data-t="l"/><rect x="5" y="4" width="4.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="9" y="4" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="5" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="5" width="1.04" height="1.04" fill="#ffe08a" data-t="l"/><rect x="5" y="5" width="4.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="9" y="5" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="6" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="6" width="5.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="9" y="6" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="3" y="7" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="7" width="5.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="9" y="7" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="8" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="5" y="8" width="3.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="8" y="8" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="5" y="9" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="6" y="9" width="1.04" height="1.04" fill="#f7b923" data-t="l"/><rect x="7" y="9" width="1.04" height="1.04" fill="#1560b8" data-t="m"/><rect x="4" y="10" width="5.04" height="1.04" fill="#0f3f7a" data-t="d"/><rect x="6" y="11" width="1.04" height="1.04" fill="#2fb0e8" data-t="l"/><rect x="5" y="12" width="3.04" height="1.04" fill="#2fb0e8" data-t="l"/><rect x="6" y="13" width="1.04" height="1.04" fill="#2fb0e8" data-t="l"/><rect x="6" y="14" width="1.04" height="1.04" fill="#dff4ff" data-t="l"/></svg></span>
+      <svg class="bolus-ring" viewBox="0 0 68 32" aria-hidden="true"><path class="br-t" d="M31 30H16A14 14 0 0 1 16 2H31"/><path class="br-t" d="M37 30H52A14 14 0 0 0 52 2H37"/><path class="br-l br-ge" d="M31 30H16A14 14 0 0 1 16 2H31" pathLength="100"/><path class="br-l br-ph" d="M37 30H52A14 14 0 0 0 52 2H37" pathLength="100"/><text class="br-k br-ge" x="17.5" y="16.6">GE</text><text class="br-k br-ph" x="50.5" y="16.6">PH</text><g class="br-dev" transform="translate(34 16.5) scale(.6) translate(-60 -31.5)"><path d="M53 15H67Q70 15 70 18V33Q70 36 67 36H64V40H62V44H58V40H56V36H53Q50 36 50 33V18Q50 15 53 15Z" fill="#F1E9C4"/><path d="M60 44V48M57 46H63" stroke="#F6EFD2" stroke-width="2.2" stroke-linecap="round"/></g></svg>
+      <span class="bolus-top" aria-hidden="true"><svg class="dock-px" viewBox="48 13 24 37" aria-hidden="true"><path d="M53 15H67Q70 15 70 18V33Q70 36 67 36H64V40H62V44H58V40H56V36H53Q50 36 50 33V18Q50 15 53 15Z" fill="#E8DFB1"/><path d="M60 44V48M57 46H63" stroke="#F0E7C3" stroke-width="2" stroke-linecap="round"/></svg></span>
       <span class="bolus-dock-title">Bolus</span>
     </button>
 
@@ -3201,7 +3201,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     <button id="monthCalDocBtn" onclick="openMonthCalFromDock()" title="Mēneša kalendārs">
       <div style="width:7px;height:7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 7px #38bdf8;flex-shrink:0;animation:rledPulse 3.1s ease-in-out infinite;"></div>
-      <svg class="dock-px mk-cal-ico" width="24" height="24" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="0" width="3" height="3" fill="#7dd3fc"/><rect x="16" y="0" width="3" height="3" fill="#7dd3fc"/><rect x="0" y="3" width="24" height="7" fill="#7dd3fc"/><rect x="0" y="10" width="24" height="14" fill="#1b2740"/><g font-family="'Geist Sans',system-ui,sans-serif" font-weight="700" text-anchor="middle" text-rendering="geometricPrecision"><text data-t="d" x="12" y="8.6" font-size="6.6" fill="#1b2740">Sv</text><text data-t="l" x="12" y="21.6" font-size="13.5" letter-spacing="-.3" fill="#7dd3fc">29</text></g></svg>
+      <svg class="dock-px mk-cal-ico" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-calendar"/><g font-family="'Geist Sans',system-ui,sans-serif" font-weight="700" text-anchor="middle" text-rendering="geometricPrecision"><text x="32" y="25" font-size="18" font-weight="800" fill="#0D1822">Pk</text><text x="32" y="55" font-size="28" font-weight="800" fill="#FFFFFF">4</text></g></svg>
       <span>Kalend&#257;rs</span>
     </button>
 
@@ -3210,17 +3210,7 @@ window.addEventListener('DOMContentLoaded', () => {
     <button id="planotajsDockBtn" onclick="openPlanotajsLauncher()" title="Plānotājs: iesniedz savas vēlmes nākamajam grafikam">
       <!-- A board of shifts with a pencil over it: this is where you write your own wishes in (people took it for
            the calendar, which only shows the published roster). -->
-      <svg class="dock-px" width="17" height="17" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="0" y="1" width="7.04" height="8.04" fill="#101c2b"/>
-        <rect x="1" y="2" width="4.04" height="1.04" fill="#34d399"/>
-        <rect x="1" y="4" width="3.04" height="1.04" fill="#38bdf8"/>
-        <rect x="1" y="6" width="2.04" height="1.04" fill="#7dd3fc"/>
-        <rect x="8" y="2" width="1.04" height="1.04" fill="#fca5a5"/>
-        <rect x="7" y="3" width="1.04" height="1.04" fill="#fbbf24"/>
-        <rect x="6" y="4" width="1.04" height="1.04" fill="#fbbf24"/>
-        <rect x="5" y="5" width="1.04" height="1.04" fill="#fbbf24"/>
-        <rect x="4" y="6" width="1.04" height="1.04" fill="#fde9b0"/>
-      </svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-planner"/></svg>
       <span>Pl&#257;not&#257;js</span>
     </button>
 
@@ -3228,7 +3218,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     <button id="statsDocBtn" onclick="openStatsFromDock()" title="Statistika &amp; Leaderboard">
       <div style="width:7px;height:7px;border-radius:50%;background:#1fe091;box-shadow:0 0 7px #1fe091;flex-shrink:0;animation:rledPulse 3s ease-in-out infinite;"></div>
-      <svg class="dock-px" width="17" height="15" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="6" y="0" width="2.04" height="1.04" fill="#1fe091"/><rect x="6" y="1" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="2" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="2" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="3" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="3" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="4" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="4" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="4" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="5" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="5" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="5" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="6" width="2.04" height="1.04" fill="#1fe091"/><rect x="3" y="6" width="2.04" height="1.04" fill="#86efac"/><rect x="6" y="6" width="2.04" height="1.04" fill="#1fe091"/><rect x="0" y="7" width="9.04" height="1.04" fill="#475569"/></svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-stats"/></svg>
       <span>Statistika</span>
     </button>
 
@@ -3252,35 +3242,39 @@ window.addEventListener('DOMContentLoaded', () => {
     <!-- Pusdienas: right before Radio. The two numbers right of the icon are today's deals,
          Narvesen (yellow) and Wolt (orange); tapping one opens straight into that section. -->
     <button id="pusdienasDockBtn" onclick="openPusdienasLauncher(event)" title="Pusdienas">
-      <svg class="dock-px" width="17" height="17" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="1.04" height="4.04" fill="#fde68a"/><rect x="3" y="0" width="1.04" height="4.04" fill="#fde68a"/><rect x="1" y="3" width="3.04" height="1.04" fill="#fbbf24"/><rect x="2" y="4" width="1.04" height="5.04" fill="#f59e0b"/><rect x="6" y="0" width="2.04" height="1.04" fill="#fbbf24"/><rect x="5" y="1" width="3.04" height="4.04" fill="#fbbf24"/><rect x="7" y="5" width="1.04" height="4.04" fill="#f59e0b"/></svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-lunch"/></svg>
       <span class="pd-counts" aria-hidden="true"><b class="pd-nv" id="pdCountNv" data-mode="narvesen" hidden></b><b class="pd-wolt" id="pdCountWolt" data-mode="wolt" hidden></b></span>
       <span>Pusdienas</span>
     </button>
     <button id="radioIdleBtn" onclick="radioIdleClick()" title="RG Radio" aria-label="RG Radio">
       <div class="rtog-led" style="background:#00ff88;box-shadow:none;"></div>
-      <svg class="dock-px" width="17" height="15" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="3" width="9.04" height="5.04" fill="#34d399"/><rect x="7" y="0" width="1.04" height="1.04" fill="#34d399"/><rect x="6" y="1" width="1.04" height="1.04" fill="#34d399"/><rect x="5" y="2" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="3" width="9.04" height="1.04" fill="#34d399"/><rect x="0" y="4" width="1.04" height="1.04" fill="#34d399"/><rect x="8" y="4" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="5" width="1.04" height="1.04" fill="#34d399"/><rect x="2" y="5" width="2.04" height="1.04" fill="#a7f3d0"/><rect x="6" y="5" width="1.04" height="1.04" fill="#a7f3d0"/><rect x="8" y="5" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="6" width="1.04" height="1.04" fill="#34d399"/><rect x="2" y="6" width="2.04" height="1.04" fill="#a7f3d0"/><rect x="8" y="6" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="7" width="9.04" height="1.04" fill="#34d399"/></svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-radio"/></svg>
       <span>Radio</span>
       <span class="dock-emoji" style="font-size:11px;">♪</span>
     </button>
     <button id="radioToggle" onclick="toggleRadio()" title="Paslēpt/Rādīt Radio">
       <div class="rtog-led"></div>
-      <svg class="dock-px" width="17" height="15" viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="3" width="9.04" height="5.04" fill="#34d399"/><rect x="7" y="0" width="1.04" height="1.04" fill="#34d399"/><rect x="6" y="1" width="1.04" height="1.04" fill="#34d399"/><rect x="5" y="2" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="3" width="9.04" height="1.04" fill="#34d399"/><rect x="0" y="4" width="1.04" height="1.04" fill="#34d399"/><rect x="8" y="4" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="5" width="1.04" height="1.04" fill="#34d399"/><rect x="2" y="5" width="2.04" height="1.04" fill="#a7f3d0"/><rect x="6" y="5" width="1.04" height="1.04" fill="#a7f3d0"/><rect x="8" y="5" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="6" width="1.04" height="1.04" fill="#34d399"/><rect x="2" y="6" width="2.04" height="1.04" fill="#a7f3d0"/><rect x="8" y="6" width="1.04" height="1.04" fill="#34d399"/><rect x="0" y="7" width="9.04" height="1.04" fill="#34d399"/></svg>
+      <svg class="dock-px" viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-radio"/></svg>
       <span id="radioToggleLabel">Radio</span>
       <span id="radioToggleIcon"><svg width="10" height="10" viewBox="0 0 24 24" style="opacity:.7;vertical-align:middle" aria-hidden="true"><path d="M4 8l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
     <!-- RG Music: a YouTube Music player on a home server (music.rgapp.page), opened in the
          same sheet as Plānotājs (#rgMusicSheet below). -->
     <button id="rgMusicDockBtn" onclick="openRgMusic()" title="RG Music" aria-label="RG Music">
-      <svg class="rgm-logo" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#ff0000"/><g fill="#ffffff"><rect x="5.25" y="10.5" width="1.5" height="3"/><rect x="8.25" y="7.5" width="1.5" height="9"/><rect x="11.25" y="4.5" width="1.5" height="15"/><rect x="14.25" y="7.5" width="1.5" height="9"/><rect x="17.25" y="10.5" width="1.5" height="3"/></g></svg>
+      <svg class="rgm-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="54" height="54" rx="13" fill="url(#rg-music)"/><g fill="#FFF4E8"><rect x="11.7" y="26.7" width="4.6" height="10.6" rx="2.3"/><rect x="20.7" y="20.7" width="4.6" height="22.6" rx="2.3"/><rect x="29.7" y="12.7" width="4.6" height="38.6" rx="2.3"/><rect x="38.7" y="20.7" width="4.6" height="22.6" rx="2.3"/><rect x="47.7" y="26.7" width="4.6" height="10.6" rx="2.3"/></g></svg>
       <span>RG Music</span>
     </button>
     <button id="dockMoreBtn" type="button" aria-expanded="false" aria-controls="dockMoreMenu" title="Pārējie rīki">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#rg-icon-more"/></svg>
       <span>Vairāk</span>
       <i aria-hidden="true"></i>
     </button>
   </div><!-- end #bottomBtnBar -->
 </div><!-- end #dockShelf -->
+<!-- RG Glowbar icons (2026-12-04, the user's RG-Glowbar.svg): one sprite, each icon one family of colour. Zero-sized,
+     not display:none (gradients in a hidden svg do not paint). Bolus and RG Music are drawn in their own keys: their
+     parts are live. -->
+<svg id="rgGlowSprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="rg-night" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#2747CC"/><stop offset=".58" stop-color="#3B63E6"/><stop offset="1" stop-color="#8ED2FC"/></linearGradient><linearGradient id="rg-gold" x1="0" y1="0" x2=".45" y2="1"><stop stop-color="#F3B640"/><stop offset=".58" stop-color="#F6C55C"/><stop offset="1" stop-color="#FBE4A8"/></linearGradient><linearGradient id="rg-cal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3B7FF5"/><stop offset=".58" stop-color="#4B8AF8"/><stop offset="1" stop-color="#9CACFB"/></linearGradient><linearGradient id="rg-plan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#5FC690"/><stop offset=".58" stop-color="#74D2A2"/><stop offset="1" stop-color="#BDF1E0"/></linearGradient><linearGradient id="rg-stat" x1="5" y1="58" x2="59" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#2FB06A"/><stop offset=".58" stop-color="#45C17C"/><stop offset="1" stop-color="#93E4CF"/></linearGradient><linearGradient id="rg-radio" x1="0" y1=".1" x2="1" y2=".9"><stop stop-color="#46C5DB"/><stop offset=".58" stop-color="#58CEE3"/><stop offset="1" stop-color="#90C6F8"/></linearGradient><linearGradient id="rg-music" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#F23B36"/><stop offset=".58" stop-color="#FF4B41"/><stop offset="1" stop-color="#FF8CA2"/></linearGradient><symbol id="rg-icon-night" viewBox="0 0 64 64"><path d="M22 2H40V8H34V14H28V20H24V38H28V44H34V50H40V54H54V58H46V62H22V56H16V50H10V44H4V20H10V14H16V8H22Z" fill="url(#rg-night)" stroke="url(#rg-night)" stroke-width="2" stroke-linejoin="round"/><path d="M46 22.5C47.3 22.5 47.9 23.5 48.2 24.9L49 28L52.1 28.8C53.5 29.1 54.5 29.7 54.5 31S53.5 32.9 52.1 33.2L49 34L48.2 37.1C47.9 38.5 47.3 39.5 46 39.5S44.1 38.5 43.8 37.1L43 34L39.9 33.2C38.5 32.9 37.5 32.3 37.5 31S38.5 29.1 39.9 28.8L43 28L43.8 24.9C44.1 23.5 44.7 22.5 46 22.5Z" fill="#FFC94A"/></symbol><symbol id="rg-icon-calendar" viewBox="0 0 64 64"><rect x="4" y="10" width="56" height="50" rx="10" fill="url(#rg-cal)"/><path d="M14 10V6Q14 2 18 2H20Q24 2 24 6V10H40V6Q40 2 44 2H46Q50 2 50 6V10Q60 10 60 20V30H4V20Q4 10 14 10Z" fill="#E6EEFF"/></symbol><symbol id="rg-icon-planner" viewBox="0 0 64 64"><rect x="2" y="12" width="36" height="10" rx="5" fill="url(#rg-plan)"/><rect x="2" y="28" width="28" height="10" rx="5" fill="url(#rg-plan)"/><rect x="2" y="44" width="20" height="10" rx="5" fill="url(#rg-plan)"/><g fill="#DDF6EA"><rect x="26" y="46" width="8" height="8" rx="2"/><rect x="36" y="36" width="8" height="8" rx="2"/><rect x="46" y="26" width="8" height="8" rx="2"/><rect x="54" y="16" width="8" height="8" rx="2"/></g></symbol><symbol id="rg-icon-stats" viewBox="0 0 64 64"><path d="M5 51V40Q5 38 7 38H10V35H14V32H19Q21 32 21 34V51Q21 53 19 53H7Q5 53 5 51ZM24 51V27Q24 25 26 25H29V22H33V19H38Q40 19 40 21V51Q40 53 38 53H26Q24 53 24 51ZM43 51V14Q43 12 45 12H48V9H52V5H57Q59 5 59 7V51Q59 53 57 53H45Q43 53 43 51Z" fill="url(#rg-stat)"/><rect x="3" y="56" width="58" height="3" rx="1.5" fill="#45C17C"/></symbol><symbol id="rg-icon-lunch" viewBox="0 0 64 64"><path d="M12 5V21M18 5V21M24 5V21M12 21Q12 27 18 27T24 21M18 27V57" fill="none" stroke="url(#rg-gold)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 7Q48 3 51 7V56Q51 59 48 59H45Q42 59 42 56V31H36V17Q36 10 43 7Z" fill="url(#rg-gold)"/></symbol><symbol id="rg-icon-radio" viewBox="0 0 64 64"><path d="M28 28V20H36V12H44V4H52V12H44V20H36V28Z" fill="url(#rg-radio)"/><rect x="4" y="26" width="56" height="34" rx="12" fill="url(#rg-radio)"/><path d="M12 42C16 40 18 48 23 48S29 42 32 42S38 48 43 48S48 40 52 42" fill="none" stroke="#F5FFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="rg-icon-more" viewBox="0 0 64 64"><g fill="currentColor"><rect x="9" y="28" width="8" height="8" rx="3"/><rect x="28" y="28" width="8" height="8" rx="3"/><rect x="47" y="28" width="8" height="8" rx="3"/></g></symbol></defs></svg>
 
 <section id="dockMoreMenu" aria-hidden="true" aria-label="Pārējie rīki">
   <div class="dock-more-head">
@@ -3306,7 +3300,7 @@ body:not(.radio-idle) #dockShelf #bottomBtnBar>#radioIdleBtn{display:none!import
 #dockShelf #bottomBtnBar #radioToggleIcon{display:none!important}
 #dockShelf #bottomBtnBar>.ns-open,#dockShelf #bottomBtnBar>.stats-open,#dockShelf #bottomBtnBar>#monthCalDocBtn.stats-open,#dockShelf #bottomBtnBar>#planotajsDockBtn.planotajs-open,#dockShelf #bottomBtnBar>#rgMusicDockBtn.rgmusic-open{background:rgba(80,116,170,.16)!important;border-color:rgba(111,164,236,.32)!important;color:#edf5ff!important}
 #dockShelf #bottomBtnBar>button:not(#bolusDocBtn):hover{background:rgba(255,255,255,.065)!important;border-color:rgba(255,255,255,.09)!important;color:#f2f6fd!important;transform:translateY(-1px)!important}
-#dockShelf #bottomBtnBar .dock-px{width:21px!important;max-height:22px!important;filter:saturate(.78) brightness(1.08)}
+#dockShelf #bottomBtnBar .dock-px{width:21px!important;max-height:22px!important}
 #dockMoreBtn svg{width:21px;height:21px;fill:currentColor}
 #dockMoreBtn i{position:absolute;right:8px;top:8px;width:6px;height:6px;border-radius:50%;background:#67e8f9;box-shadow:0 0 10px rgba(103,232,249,.65);opacity:0;transition:opacity .16s}
 #dockMoreBtn.has-active i{opacity:1}
@@ -3422,32 +3416,24 @@ html:not(.has-wallpaper-bg) body #calendarEmbed::before {display: none !importan
    palette is the header's (--hxr-surface / --hxr-accent, set by
    kalendars/js/page/mk-header-x.js); before it comes, the plain dark bar. */
 /* Dock tokens (M3 Expressive floating toolbar, compact desktop): one place for every size and colour of the dock. */
-html #dockShelf#dockShelf #bottomBtnBar{--dk-h:64px;--dk-pad:4px;--dk-item-h:56px;--dk-item-w:80px;--dk-r:24px;--dk-r-on:16px;--dk-icon:24px;--dk-gap:4px;--dk-type:600 13px/16px 'Geist Sans',system-ui,sans-serif;--dk-top:6px;--dk-bar:color-mix(in srgb,var(--hxr-surface,#141922) 78%,#0b0e13);--dk-fg:color-mix(in srgb,var(--hxr-accent,#a7b1c0) 80%,#fff);--dk-tone:color-mix(in srgb,var(--hxr-accent,#8fb4ff) 24%,var(--dk-bar));--dk-state:color-mix(in srgb,var(--hxr-accent,#fff) 8%,transparent);--dk-press:color-mix(in srgb,var(--hxr-accent,#fff) 12%,transparent);--dk-eff:200ms cubic-bezier(.2,0,0,1)}
+html #dockShelf#dockShelf #bottomBtnBar{--dk-h:64px;--dk-pad:4px;--dk-item-h:56px;--dk-item-w:80px;--dk-r:24px;--dk-r-on:16px;--dk-icon:32px;--dk-gap:2px;--dk-type:600 13px/16px 'Geist Sans',system-ui,sans-serif;--dk-top:4px;--dk-bar:color-mix(in srgb,var(--hxr-surface,#141922) 78%,#0b0e13);--dk-fg:color-mix(in srgb,var(--hxr-accent,#a7b1c0) 80%,#fff);--dk-tone:color-mix(in srgb,var(--hxr-accent,#8fb4ff) 24%,var(--dk-bar));--dk-state:color-mix(in srgb,var(--hxr-accent,#fff) 8%,transparent);--dk-press:color-mix(in srgb,var(--hxr-accent,#fff) 12%,transparent);--dk-eff:200ms cubic-bezier(.2,0,0,1)}
 /* the bar: one surface, its height the tokens' (64 = 4 + 56 + 4), no frame */
 html #dockShelf#dockShelf #bottomBtnBar{position:relative!important;isolation:isolate;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:var(--dk-pad)!important;height:var(--dk-h)!important;padding:var(--dk-pad)!important;border:0!important;border-radius:calc(var(--dk-h)/2)!important;background:var(--dk-bar)!important;box-shadow:0 12px 32px rgba(0,0,0,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:background-color 400ms cubic-bezier(.2,0,0,1)!important}
-/* an item: icon over label, centred as a block in the item (6 + 24 + 4 + 16 + 6 = 56) */
+/* an item: icon over label, centred as a block in the item (4 + 32 + 2 + 16 + 2 = 56) */
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)){position:relative!important;z-index:1!important;flex:0 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:var(--dk-gap)!important;box-sizing:border-box!important;width:var(--dk-item-w)!important;min-width:var(--dk-item-w)!important;max-width:none!important;height:var(--dk-item-h)!important;min-height:var(--dk-item-h)!important;padding:var(--dk-top) 4px 0!important;margin:0!important;border:0!important;border-radius:var(--dk-r)!important;background:transparent!important;box-shadow:none!important;transform:none!important;overflow:visible!important;outline:none;color:var(--dk-fg)!important;font:var(--dk-type)!important;letter-spacing:0!important;white-space:nowrap!important;text-transform:none!important;animation:none!important;-webkit-tap-highlight-color:transparent;transition:background-color var(--dk-eff),color var(--dk-eff),border-radius var(--mk-dur-spring-fast,420ms) var(--mk-ease-spring,cubic-bezier(.2,.9,.25,1)),scale 150ms cubic-bezier(.2,0,0,1)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))::before,html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn)::after,html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn::after{display:none!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))::before{display:none!important}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))>span{font:inherit!important;letter-spacing:0!important;line-height:16px!important;margin:0!important;padding:0!important}
 /* states: a state layer under the pointer and pressed; the open window's item a tonal fill whose corners tighten */
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{background:var(--dk-state)!important;color:#fff!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):active{background:var(--dk-press)!important;transition-duration:50ms!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{color:#fff!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):active{background:color-mix(in oklab,var(--dk-acc,var(--hxr-accent,#fff)) 10%,transparent)!important;transition-duration:50ms!important}
+html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split)>button.dk-on:is(:hover,:active){background:transparent!important}
 @media (prefers-reduced-motion:no-preference){html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):active{scale:.96!important}}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):focus-visible{outline:2px solid rgba(125,211,252,.55)!important;outline-offset:-2px!important;color:#fff!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn).dk-on,html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bolus-open{background:var(--dk-tone)!important;color:#fff!important;border-radius:var(--dk-r-on)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn).dk-on:hover,html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bolus-open:hover{background:color-mix(in srgb,var(--hxr-accent,#8fb4ff) 30%,var(--dk-bar))!important}
-/* every icon one 24 x 24 box (the pixel art centred in it), so all labels share one line */
-html #dockShelf#dockShelf #bottomBtnBar>button :is(.dock-px,.dock-alt,.rgm-logo),html #dockShelf#dockShelf #bottomBtnBar>#dockMoreBtn>svg{position:relative;z-index:1;flex:0 0 auto!important;width:var(--dk-icon)!important;height:var(--dk-icon)!important;max-height:var(--dk-icon)!important;margin:0!important;filter:none!important;transform:none}
+html #dockShelf#dockShelf #bottomBtnBar>button.dk-on{color:#fff!important}
+html #dockShelf#dockShelf #bottomBtnBar.mk-split>button.dk-on{background:var(--dk-tone)!important;color:#fff!important;border-radius:var(--dk-r-on)!important}
+/* every icon one 32 x 32 box, so all labels share one line */
+html #dockShelf#dockShelf #bottomBtnBar>button :is(.dock-px,.rgm-logo),html #dockShelf#dockShelf #bottomBtnBar>#dockMoreBtn>svg{position:relative;z-index:1;flex:0 0 auto!important;width:var(--dk-icon)!important;height:var(--dk-icon)!important;max-height:var(--dk-icon)!important;margin:0!important;filter:none!important;transform:none}
 html #dockShelf#dockShelf #bottomBtnBar>#dockMoreBtn>i{right:20px!important;top:var(--dk-top)!important}
-/* Themed icons (as Android's): at rest every pixel icon is drawn in the header picture's tones (three by each pixel's
-   own lightness, data-t, set by the dock script below, or the icon's own); under the pointer, pressed or open, its own
-   colours. RADIO always wears the player's colour (--radio-accent). */
-html #dockShelf#dockShelf #bottomBtnBar .dock-px rect{transition:fill var(--dk-eff)}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="l"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="m"]{fill:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 58%,var(--hxr-surface,#2a2f36))!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-px [data-t="d"]{fill:color-mix(in oklab,var(--hxr-surface,#2a2f36) 72%,#000)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button:not(:hover):not(:focus-visible):not(.dk-on):not(#radioToggle):not(#radioIdleBtn) .dock-alt{--dock-ico:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 92%,#fff)!important}
-html #dockShelf#dockShelf #bottomBtnBar>button .dock-alt{transition:background-color var(--dk-eff)}
 /* RG Music keeps its own red tile in every dock icon set (it is the player's logo, not a dock glyph) */
 #bottomBtnBar #rgMusicDockBtn .rgm-logo,#bottomBtnBar #rgMusicDockBtn:is(:hover,:active,:focus) .rgm-logo{display:block;opacity:1!important;filter:none!important;transform:none!important}
 /* While RG Music plays (also with its sheet closed) the bars bounce, like YouTube's now-playing mark */
@@ -3464,23 +3450,23 @@ html #dockShelf#dockShelf #bottomBtnBar>button .dock-alt{transition:background-c
    moves for it). Nakts: tonight's head count; Pusdienas: Narvesen left, Wolt right in their own colours. */
 html #dockShelf#dockShelf #bottomBtnBar :is(.dk-count,.pd-counts b){position:absolute;z-index:2;top:var(--dk-top);display:block;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;font:700 11px/16px 'Geist Sans',system-ui,sans-serif;letter-spacing:0;text-align:center;font-variant-numeric:tabular-nums}
 html #dockShelf#dockShelf #bottomBtnBar :is(.dk-count,.pd-counts b)[hidden]{display:none}
-#nsToggleBtnParent .dk-count{left:calc(50% + var(--dk-icon)/2 + 2px);background:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 88%,#fff);color:color-mix(in srgb,var(--hxr-surface,#141922) 40%,#000);pointer-events:none}
+#nsToggleBtnParent .dk-count{left:calc(50% + var(--dk-icon)/2 - 5px);top:2px;background:color-mix(in oklab,var(--hxr-accent,#c8d3e2) 88%,#fff);color:color-mix(in srgb,var(--hxr-surface,#141922) 40%,#000);pointer-events:none}
 #dockShelf #bottomBtnBar #pusdienasDockBtn .pd-counts{position:absolute!important;z-index:2!important;inset:0;display:block!important;pointer-events:none}
 #dockShelf #bottomBtnBar #pusdienasDockBtn .pd-counts b{cursor:pointer;pointer-events:auto;transition:filter 150ms cubic-bezier(.2,0,0,1)}
 #dockShelf #bottomBtnBar #pusdienasDockBtn .pd-counts b:hover{filter:brightness(1.25)}
-#dockShelf #bottomBtnBar #pusdienasDockBtn .pd-nv{right:calc(50% + var(--dk-icon)/2 + 2px);background:#ffd23f;color:#1b365d}
-#dockShelf #bottomBtnBar #pusdienasDockBtn .pd-wolt{left:calc(50% + var(--dk-icon)/2 + 2px);background:#009de0;color:#fff}
-/* Bolus: the same item, wider for its two rooms' 24 h drawn round it as the side cards' outline split in two halves
-   (GE the left in blue, PH the right in green), each rising from the bottom's middle as the hours pass, named at its
-   side's middle; 4 px, inside the item's edge, clear of the icon and the label */
-html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:104px!important;min-width:104px!important}
-#bolusDocBtn .bolus-top{display:flex!important;flex:0 0 auto!important;margin:0!important;padding:0!important;line-height:0!important}
-/* optical: the device narrows at its foot, so at the measured 4 px its name read as further off than the others' */
-#bolusDocBtn .bolus-top{translate:0 2px}
-html body #bolusDocBtn#bolusDocBtn .bolus-dock-title{display:block!important;flex:none!important;margin:0!important;color:inherit!important;font:inherit!important;letter-spacing:0!important;text-transform:none!important;text-align:center!important}
-#bolusDocBtn .bolus-ring{position:absolute;inset:0;width:104px;height:56px;overflow:visible;pointer-events:none;z-index:0}
-#bolusDocBtn .bolus-ring .br-t{fill:none;stroke:rgba(255,255,255,.08);stroke-width:4;stroke-linecap:round}
+#dockShelf #bottomBtnBar #pusdienasDockBtn .pd-nv{right:calc(50% + var(--dk-icon)/2 - 3px);background:#ffd23f;color:#1b365d}
+#dockShelf #bottomBtnBar #pusdienasDockBtn .pd-wolt{left:calc(50% + var(--dk-icon)/2 - 3px);background:#009de0;color:#fff}
+html #dockShelf#dockShelf #bottomBtnBar #pusdienasDockBtn .pd-counts b{top:calc(var(--dk-top) + 8px)}
+/* Bolus: the same key as the others. Its icon is the two rooms' 24 h as a capsule (GE the left half in blue, PH the
+   right in green, each full from the bottom's middle to the top's just after a change and shrinking back as the hours
+   pass), the device in its middle; the name under it like every key's. */
+#bolusDocBtn .bolus-ring{position:relative;z-index:1;flex:0 0 auto;display:block;width:68px;height:var(--dk-icon);overflow:visible;pointer-events:none}
+#bolusDocBtn .bolus-ring .br-t{fill:none;stroke:rgba(255,255,255,.12);stroke-width:4;stroke-linecap:round}
 #bolusDocBtn .bolus-ring .br-l{fill:none;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray 600ms cubic-bezier(.2,0,0,1),stroke 600ms cubic-bezier(.2,0,0,1)}
+/* the device span is not shown in the key (the capsule holds the device): it stays in the page for the Bolus window's
+   header icon (__mkDockIcon) */
+#bolusDocBtn .bolus-top{display:none!important}
+html body #bolusDocBtn#bolusDocBtn .bolus-dock-title{display:block!important;flex:none!important;margin:0!important;color:inherit!important;font:inherit!important;letter-spacing:0!important;text-transform:none!important;text-align:center!important}
 /* the room's own colour while more than 40 % of the 24 h is left, then redder in steps as the end nears: amber,
    orange, red over the last ~2 h (steps: blue blended toward red passed through pink) */
 #bolusDocBtn{--br-ge:#5aa9ff;--br-ph:#4fd18b}
@@ -3495,15 +3481,65 @@ html body #bolusDocBtn#bolusDocBtn .bolus-dock-title{display:block!important;fle
 #bolusDocBtn:is(.bo-end-ge,.bo-end-philips){--br-cut:color-mix(in srgb,#ff4d4f 16%,var(--dk-bar))}
 #bolusDocBtn.bo-end-ge.bo-end-philips{--br-cut:color-mix(in srgb,#ff4d4f 28%,var(--dk-bar))}
 /* each name in the middle of its half of the item */
-#bolusDocBtn .bolus-ring .br-k{font:800 10.5px/1 'Geist Sans',system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+#bolusDocBtn .bolus-ring .br-k{font:800 10px/1 'Geist Sans',system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 #bolusDocBtn .bolus-ring text.br-ge{fill:var(--br-ge)}
 #bolusDocBtn .bolus-ring text.br-ph{fill:var(--br-ph)}
-/* a room past its 24 h tints the whole item toward red, both rooms more (a tonal fill, no glow) */
-html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):is(*,:hover){background:var(--br-cut)!important}
-html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):hover{box-shadow:inset 0 0 0 64px var(--dk-state)!important}
+/* (split round the open radio, where no hill is drawn, a room past its 24 h tints the key itself) */
+html #dockShelf#dockShelf #bottomBtnBar.mk-split>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):is(*,:hover){background:var(--br-cut)!important}
 @media (prefers-reduced-motion:reduce){#bolusDocBtn .bolus-ring .br-l{transition:none}}
 /* the open window's item takes the colour of its icon (where a part reads --dk-acc) */
-html #dockShelf#dockShelf #bottomBtnBar>#nsToggleBtnParent{--dk-acc:#7ea6ff}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn{--dk-acc:#2dd4bf}html #dockShelf#dockShelf #bottomBtnBar>:is(#monthCalDocBtn,#planotajsDockBtn){--dk-acc:#38bdf8}html #dockShelf#dockShelf #bottomBtnBar>#statsDocBtn{--dk-acc:#1fe091}html #dockShelf#dockShelf #bottomBtnBar>:is(#radioIdleBtn,#radioToggle){--dk-acc:var(--radio-accent,#ff8a5c)}html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn{--dk-acc:#ffa53d}html #dockShelf#dockShelf #bottomBtnBar>#rgMusicDockBtn{--dk-acc:#ff3b30}
+html #dockShelf#dockShelf #bottomBtnBar>#nsToggleBtnParent{--dk-acc:#4b93fc}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn{--dk-acc:#5ca9ff;--dk-acc2:#51d298}html #dockShelf#dockShelf #bottomBtnBar>#monthCalDocBtn{--dk-acc:#328afa}html #dockShelf#dockShelf #bottomBtnBar>#planotajsDockBtn{--dk-acc:#7de4b3}html #dockShelf#dockShelf #bottomBtnBar>#statsDocBtn{--dk-acc:#13d18b}html #dockShelf#dockShelf #bottomBtnBar>:is(#radioIdleBtn,#radioToggle){--dk-acc:#55dded}html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn{--dk-acc:#f2b84a}html #dockShelf#dockShelf #bottomBtnBar>#rgMusicDockBtn{--dk-acc:#e9ecee}
+/* ═══ RG Glowbar (2026-12-04, the user's RG-Glowbar.svg, brief and drawings). One unbroken capsule: no dividers
+   and no slits; the three groups (2 + 4 + 3) are told apart by a wider gap alone. The bar is the one surface it was,
+   so the radio's split of it (js/radio-max.js) is untouched. No shadow, outline or glow outside a surface.
+   The selected surface (as the header's drop, from below): ONE for the whole bar, always in the page, never rebuilt.
+   A hill that rises from the bar's bottom edge under the key whose window is open, with a light along that edge; it
+   slides to another key by transform alone, across the groups too. Its colour is the key's own family (--dk-acc, and
+   --dk-acc2 where a key has two: Bolus goes from GE's blue to PH's green) laid into the bar's tone, in the surface
+   itself. Keys never change size, weight or place when chosen. */
+@property --dk-i{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --dk-i2{syntax:'<color>';inherits:true;initial-value:transparent}
+html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split){clip-path:inset(0 round calc(var(--dk-h)/2));box-shadow:none!important}
+html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn,html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn#pusdienasDockBtn{margin-right:16px!important}
+html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-item-w)!important;min-width:var(--dk-item-w)!important}
+#bottomBtnBar>.dk-ind{position:absolute;left:0;top:var(--dk-pad);z-index:0;width:124px;height:calc(var(--dk-h) - var(--dk-pad));pointer-events:none;opacity:0;
+  transition:transform 240ms cubic-bezier(.2,0,0,1),opacity 180ms cubic-bezier(.2,0,0,1),--dk-i 240ms cubic-bezier(.2,0,0,1),--dk-i2 240ms cubic-bezier(.2,0,0,1)}
+/* the hill: a key's width and 4 px more at each side (its own badges inside it, a neighbour's never under it: the
+   user), round above, its foot flaring into the bar's bottom edge on both sides (the header
+   drop's shoulders); the colour strongest at the foot and fading into the bar's own tone by the top */
+#bottomBtnBar>.dk-ind::after{content:'';position:absolute;inset:0;clip-path:path("M0 60C10.8 60 18 52.8 18 42V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V42C106 52.8 113.2 60 124 60Z");
+  background:linear-gradient(to top,transparent 0,color-mix(in oklab,var(--dk-bar) 48%,transparent) 38%,color-mix(in oklab,var(--dk-bar) 78%,transparent) 100%),linear-gradient(90deg,color-mix(in oklab,var(--dk-i) 66%,var(--dk-bar)) 14%,color-mix(in oklab,var(--dk-i2) 66%,var(--dk-bar)) 86%)}
+/* the light along the bar's bottom edge, wider than the hill and fading sideways */
+#bottomBtnBar>.dk-ind::before{content:'';position:absolute;left:-64px;right:-64px;bottom:0;height:20px;
+  background:linear-gradient(90deg,color-mix(in oklab,var(--dk-i) 60%,transparent) 30%,color-mix(in oklab,var(--dk-i2) 60%,transparent) 70%);
+  -webkit-mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000,transparent);mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000,transparent)}
+/* at the capsule's two ends the hill fills the end whole, up to the capsule's own outline and top edge (the user: a
+   lighter shape with a dark rim round it read as a pill in a pill); only its inner side keeps the round corner and foot */
+#bottomBtnBar>.dk-ind:is(.is-first,.is-last)::after{top:calc(0px - var(--dk-pad))}
+#bottomBtnBar>.dk-ind.is-first::after{clip-path:path("M0 64V0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z")}
+#bottomBtnBar>.dk-ind.is-last::after{clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H124V64Z")}
+#bottomBtnBar>.dk-ind.is-on{opacity:1}
+#bottomBtnBar.mk-split>.dk-ind{display:none}
+/* hover: the same hill under the pointer's key at once, in much quieter tones and without the light along the edge
+   (the user: "lai kad hover jau tā rāda"). It does not travel: it fades in where the pointer is. */
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{display:block!important;content:''!important;position:absolute;left:-22px;right:-22px;top:0;bottom:calc(0px - var(--dk-pad));width:auto;border-radius:0;box-shadow:none;z-index:-1;pointer-events:none;opacity:0;
+  clip-path:path("M0 60C10.8 60 18 52.8 18 42V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V42C106 52.8 113.2 60 124 60Z");--k1:var(--dk-acc,var(--hxr-accent,#fff));--k2:var(--dk-acc2,var(--k1));
+  background:linear-gradient(to top,transparent 0,color-mix(in oklab,var(--dk-bar) 52%,transparent) 42%,color-mix(in oklab,var(--dk-bar) 82%,transparent) 100%),linear-gradient(90deg,color-mix(in oklab,var(--k1) var(--dk-hill,38%),var(--dk-bar)) 14%,color-mix(in oklab,var(--k2) var(--dk-hill,38%),var(--dk-bar)) 86%);transition:opacity 140ms cubic-bezier(.2,0,0,1)}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):is(.dk-first,.dk-last)::after{top:calc(0px - var(--dk-pad))}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-first::after{clip-path:path("M0 64V0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z")}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-last::after{clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H124V64Z")}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover::after{opacity:1}
+/* Bolus past a room's 24 h: the warning is the same hill, standing all the time, red on the side of the room that is
+   over (the user: "kad bolus sarkans arī to pill formu vajag"), not a red box round the key */
+html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-ge{--dk-acc:#ff4d4f}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-philips{--dk-acc2:#ff4d4f}
+html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split)>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):not(.dk-on)::after{opacity:1;--dk-hill:52%}
+/* split round the open radio there is no capsule to hold a hill: the plain state layer */
+html #dockShelf#dockShelf #bottomBtnBar.mk-split>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{background:var(--dk-state)!important}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-on::after{opacity:0}
+html #dockShelf#dockShelf #bottomBtnBar.mk-split>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{opacity:0!important}
+/* (the key under the pointer steps under its neighbours, so its light never lies on their names) */
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{z-index:0!important}
+@media (prefers-reduced-motion:reduce){#bottomBtnBar>.dk-ind{transition:none}}
 @media(max-width:720px){
 html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56px;padding:0!important;justify-content:center!important}
 }
@@ -3513,16 +3549,6 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
   // Marks the item whose window is open (.dk-on); its colour is CSS.
   var bar = document.getElementById('bottomBtnBar');
   if (!bar) return;
-  // Themed icons: each pixel of a dock icon gets its tone by its own lightness (CSS above).
-  function tones() {
-    Array.prototype.forEach.call(bar.querySelectorAll('.dock-px rect[fill]'), function (r) {
-      var m = /^#([0-9a-f]{6})$/i.exec(r.getAttribute('fill') || ''), n, l;
-      if (!m || r.hasAttribute('data-t')) return;   // an icon may carry its own tones (Bolus: its parts stay apart)
-      n = parseInt(m[1], 16); l = (((n >> 16) & 255) * .2126 + ((n >> 8) & 255) * .7152 + (n & 255) * .0722) / 255;
-      r.setAttribute('data-t', l > .55 ? 'l' : l > .2 ? 'm' : 'd');
-    });
-  }
-  tones();
   // Kalendārs shows today, as Apple's calendar icon does; repainted after midnight and when the page comes back
   var cal = bar.querySelectorAll('.mk-cal-ico text');
   var calT = 0;
@@ -3544,16 +3570,40 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
     b.textContent = n; b.hidden = n < 1;
     var btn = document.getElementById('nsToggleBtnParent'); if (btn) btn.title = 'Nakts sadalījums' + (n ? ': ' + n + ' naktī' : '');
   });
-  // BOLUS has its own frame (progress ring, warning colours): not marked.
-  var ACTIVE = /(^|\s)(ns-open|stats-open|planotajs-open|rgmusic-open|mc-open|pusdienas-open)(\s|$)/;
+  var ACTIVE = /(^|\s)(ns-open|bolus-open|stats-open|planotajs-open|rgmusic-open|mc-open|pusdienas-open)(\s|$)/;
+  // Glowbar: ONE selected surface for the whole bar (CSS above). It is made once; after that it only takes a
+  // transform, two colours and an opacity.
+  var ind = document.createElement('i'); ind.className = 'dk-ind'; ind.setAttribute('aria-hidden', 'true'); bar.prepend(ind);
+  var onKey = null;
+  function mark(key) {
+    onKey = key;
+    if (!key) { ind.classList.remove('is-on'); return; }
+    var cs = getComputedStyle(key), was = ind.classList.contains('is-on'), c1 = cs.getPropertyValue('--dk-acc').trim() || '#8fb4ff';
+    // appearing: it stands under its key at once and only fades in; already there: it slides
+    if (!was) ind.style.transition = 'none';
+    ind.style.transform = 'translateX(' + (key.offsetLeft + key.offsetWidth / 2 - 62) + 'px)';
+    ind.style.setProperty('--dk-i', c1);
+    ind.style.setProperty('--dk-i2', cs.getPropertyValue('--dk-acc2').trim() || c1);
+    ind.classList.toggle('is-first', key.classList.contains('dk-first')); ind.classList.toggle('is-last', key.classList.contains('dk-last'));
+    if (was) return;
+    requestAnimationFrame(function () { ind.style.transition = ''; if (onKey === key) ind.classList.add('is-on'); });
+  }
   function sync() {
-    var found = false;
+    var found = null;
     Array.prototype.forEach.call(bar.querySelectorAll(':scope > button'), function (b) {
-      var on = !found && b.id !== 'bolusDocBtn' && ACTIVE.test(b.className) && b.offsetWidth > 0;
-      if (on) found = true;
+      var on = !found && ACTIVE.test(b.className) && b.offsetWidth > 0;
+      if (on) found = b;
       if (b.classList.contains('dk-on') !== on) b.classList.toggle('dk-on', on);
     });
+    if (found !== onKey) mark(found);
   }
+  // The capsule's two end keys (their hill fills the end), and the surface's place, after a resize only.
+  function ends() {
+    var keys = Array.prototype.filter.call(bar.querySelectorAll(':scope > button'), function (k) { return k.offsetWidth > 0; });
+    keys.forEach(function (k, i) { k.classList.toggle('dk-first', i === 0); k.classList.toggle('dk-last', i === keys.length - 1); });
+    if (onKey) mark(onKey);
+  }
+  if (window.ResizeObserver) new ResizeObserver(ends).observe(bar); else ends();
   var queued = false;
   function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; sync(); }); }
   new MutationObserver(function (list) {
@@ -4089,8 +4139,8 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 /* The dock's radio icon itself beats like a speaker while the radio plays (RG Music's bars bounce the same way);
    nothing is added on or beside it. Stepped (6 frames a beat) so the pixel icon costs next to nothing. */
 @keyframes mkRadioThump{0%,62%,100%{transform:scale(1)}18%{transform:scale(1.14)}38%{transform:scale(.97)}}
-:is(#radioToggle,#radioIdleBtn).radio-playing :is(svg.dock-px,i.dock-alt){transform-origin:50% 70%;animation:mkRadioThump .9s steps(6,end) infinite;}
-@media (prefers-reduced-motion:reduce){:is(#radioToggle,#radioIdleBtn).radio-playing :is(svg.dock-px,i.dock-alt){animation:none;}}
+:is(#radioToggle,#radioIdleBtn).radio-playing svg.dock-px{transform-origin:50% 70%;animation:mkRadioThump .9s steps(6,end) infinite;}
+@media (prefers-reduced-motion:reduce){:is(#radioToggle,#radioIdleBtn).radio-playing svg.dock-px{animation:none;}}
 
 /* Stations joined to the radio (js/radio.js stationPickerJoined): the player rises and the list opens right under it,
    one surface with the same rim around both. */
@@ -6609,32 +6659,17 @@ body.mk-low-motion *::after {
 <link rel="stylesheet" href="css/calendar-surfaces.css?v=20260908surfaces3">
 <link rel="stylesheet" href="css/mk-spring.css?v=20260926sp1">
 
-<!-- Skin pack: bottom bar icon sets and surfaces (Galvene → Apakšējā josla).
-     The original pixel icons stay in the markup; an alternative <i class="dock-alt"> is added once
-     next to each and shown by CSS. The choice is read from the same saved header state, so it
-     applies at load with no flash, and follows changes made in the calendar frame (storage event). -->
+<!-- The bottom bar's backgrounds (Izskats → Doka fons). The choice is read from the saved header state, so it applies
+     at load with no flash and follows changes made in the calendar frame (storage event). The other icon sets
+     (M3, lines, dither) and their tints were removed with the Glowbar, 2026-12-04: one set of icons. -->
 <style id="mk-dock-skins">
-#dockShelf #bottomBtnBar .dock-alt{display:none;width:22px;height:22px;flex:0 0 22px;background:currentColor;-webkit-mask:var(--ico-fill) center/contain no-repeat;mask:var(--ico-fill) center/contain no-repeat}
-html[data-dock-icons]:not([data-dock-icons="pixel"]) #dockShelf #bottomBtnBar .dock-px{display:none !important}
-html[data-dock-icons]:not([data-dock-icons="pixel"]) #dockShelf #bottomBtnBar .dock-alt{display:block}
-/* icon colour: one variable per icon, from the chosen tint */
-#dockShelf #bottomBtnBar .dock-alt{--dock-ico:var(--ico-col)}
-html[data-dock-tint="white"] #dockShelf #bottomBtnBar .dock-alt{--dock-ico:#eef2f6}
-html[data-dock-tint="accent"] #dockShelf #bottomBtnBar .dock-alt{--dock-ico:var(--dock-accent,#d9ce7f)}
-html[data-dock-tint="muted"] #dockShelf #bottomBtnBar .dock-alt{--dock-ico:#8b95a3}
-html[data-dock-icons]:is([data-dock-icons="m3"],[data-dock-icons="line"]) #dockShelf #bottomBtnBar .dock-alt{background:var(--dock-ico)}
-html[data-dock-icons="line"] #dockShelf #bottomBtnBar .dock-alt{-webkit-mask-image:var(--ico-line);mask-image:var(--ico-line)}
-html[data-dock-icons="dither"] #dockShelf #bottomBtnBar .dock-alt{background:repeating-conic-gradient(var(--dock-ico) 0 25%,transparent 0 50%) 0 0/2px 2px,linear-gradient(transparent 55%,var(--dock-ico) 55%);image-rendering:pixelated}
 /* backgrounds: a layer behind the buttons (the bar isolates it), coloured like the icons */
 #dockShelf #bottomBtnBar{isolation:isolate}
 #dockShelf #bottomBtnBar > .dock-bg{display:none;position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;overflow:hidden;
   --bg-ink:var(--dock-ink,rgba(238,242,246,.42))}
 html[data-dock-bar]:not([data-dock-bar="default"]) #dockShelf #bottomBtnBar{background:#05070b !important;border-color:rgba(255,255,255,.08) !important}
 html[data-dock-bar]:not([data-dock-bar="default"]):not([data-dock-bar="dark"]) #dockShelf #bottomBtnBar > .dock-bg{display:block}
-html[data-dock-tint="color"] #dockShelf #bottomBtnBar{--dock-ink:rgba(100,210,255,.42)}
-html[data-dock-tint="white"] #dockShelf #bottomBtnBar{--dock-ink:rgba(238,242,246,.4)}
-html[data-dock-tint="accent"] #dockShelf #bottomBtnBar{--dock-ink:color-mix(in srgb,var(--dock-accent,#d9ce7f) 55%,transparent)}
-html[data-dock-tint="muted"] #dockShelf #bottomBtnBar{--dock-ink:rgba(139,149,163,.4)}
+#dockShelf #bottomBtnBar{--dock-ink:rgba(100,210,255,.42)}
 html[data-dock-bar="dots"] #dockShelf #bottomBtnBar > .dock-bg{background:conic-gradient(at 1px 1px,transparent 75%,var(--bg-ink) 0) 0 0/4px 4px}
 html[data-dock-bar="fade"] #dockShelf #bottomBtnBar > .dock-bg{background:repeating-conic-gradient(var(--bg-ink) 0 25%,transparent 0 50%) 0 0/2px 2px;
   -webkit-mask:linear-gradient(0deg,#000,rgba(0,0,0,.5) 35%,transparent 80%);mask:linear-gradient(0deg,#000,rgba(0,0,0,.5) 35%,transparent 80%)}
@@ -6646,56 +6681,35 @@ html[data-dock-bar="kapas"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url("
 html[data-dock-bar="tors"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url("kalendars/data/skins/dock-dither-tors.webp");-webkit-mask-position:right 7% center !important;mask-position:right 7% center !important;-webkit-mask-repeat:no-repeat !important;mask-repeat:no-repeat !important}
 html[data-dock-bar="signals"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url("kalendars/data/skins/dock-dither-signals.webp")}
 html[data-dock-bar="rezgis"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url("kalendars/data/skins/dock-dither-rezgis.webp")}
-#dockShelf #bottomBtnBar #nsToggleBtnParent .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M20.4%2013.4A8.5%208.5%200%200%201%2010.6%203.6%208.5%208.5%200%201%200%2020.4%2013.4Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M20.4%2013.4A8.5%208.5%200%200%201%2010.6%203.6%208.5%208.5%200%201%200%2020.4%2013.4Z%22/%3E%3C/svg%3E");--ico-col:#64d2ff;}
-#dockShelf #bottomBtnBar #bolusDocBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M12%202.6c-.3%200-.6.2-.8.5C8.6%206.5%205.6%2010.3%205.6%2014a6.4%206.4%200%200%200%2012.8%200c0-3.7-3-7.5-5.6-10.9-.2-.3-.5-.5-.8-.5Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M12%203.2C9.4%206.6%206.4%2010.4%206.4%2014a5.6%205.6%200%200%200%2011.2%200c0-3.6-3-7.4-5.6-10.8Z%22/%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M9.4%2014.6a2.7%202.7%200%200%200%202.5%202.5%22/%3E%3C/svg%3E");--ico-col:#5ee6c8;}
-#dockShelf #bottomBtnBar #monthCalDocBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M7%202h2v2h6V2h2v2h1.5A2.5%202.5%200%200%201%2021%206.5v12a2.5%202.5%200%200%201-2.5%202.5h-13A2.5%202.5%200%200%201%203%2018.5v-12A2.5%202.5%200%200%201%205.5%204H7V2Zm-2%207v9.5c0%20.3.2.5.5.5h13c.3%200%20.5-.2.5-.5V9H5Zm2%202h2v2H7v-2Zm4%200h2v2h-2v-2Zm4%200h2v2h-2v-2Zm-8%204h2v2H7v-2Zm4%200h2v2h-2v-2Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20x=%223.5%22%20y=%225%22%20width=%2217%22%20height=%2215.5%22%20rx=%222.5%22/%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M8%203v4M16%203v4M3.5%2010h17M8%2014h.01M12%2014h.01M16%2014h.01M8%2017h.01M12%2017h.01%22/%3E%3C/svg%3E");--ico-col:#3f9bff;}
-#dockShelf #bottomBtnBar #planotajsDockBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20fill=%22white%22%20x=%222%22%20y=%223%22%20width=%2213%22%20height=%224%22%20rx=%222%22/%3E%3Crect%20fill=%22white%22%20x=%222%22%20y=%229.5%22%20width=%228.5%22%20height=%224%22%20rx=%222%22/%3E%3Crect%20fill=%22white%22%20x=%222%22%20y=%2216%22%20width=%225.5%22%20height=%224%22%20rx=%222%22/%3E%3Cpath%20fill=%22white%22%20d=%22M10%2018.9V22h3.1l7.3-7.3-3.1-3.1L10%2018.9zM22.6%2012.5a.9.9%200%200%200%200-1.2l-1.9-1.9a.9.9%200%200%200-1.2%200l-1.3%201.3%203.1%203.1%201.3-1.3z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M3%205h11M3%2011h6M3%2017h3.5M10.5%2021.5l.7-3.3%207.6-7.6%202.6%202.6-7.6%207.6-3.3.7z%22/%3E%3C/svg%3E");--ico-col:#f5b73f;}
-#dockShelf #bottomBtnBar #statsDocBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20fill=%22white%22%20x=%223%22%20y=%2212%22%20width=%225%22%20height=%229%22%20rx=%221.5%22/%3E%3Crect%20fill=%22white%22%20x=%229.5%22%20y=%223%22%20width=%225%22%20height=%2218%22%20rx=%221.5%22/%3E%3Crect%20fill=%22white%22%20x=%2216%22%20y=%228%22%20width=%225%22%20height=%2213%22%20rx=%221.5%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M5%2020v-7M12%2020V4M19%2020v-11%22/%3E%3C/svg%3E");--ico-col:#1fe091;}
-#dockShelf #bottomBtnBar #radioIdleBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M17.5%202.6%2018.3%204.5%2010.4%207.5H19a2%202%200%200%201%202%202v9.5a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2V9.5c0-.9.5-1.6%201.3-1.9L17.5%202.6ZM8%2017.5a2.8%202.8%200%201%200%200-5.6%202.8%202.8%200%200%200%200%205.6ZM14%2012v2h5v-2h-5Zm0%203.6v2h5v-2h-5Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22m5%208%2013-4.5M5%208h14a1.5%201.5%200%200%201%201.5%201.5v9.5A1.5%201.5%200%200%201%2019%2020.5H5A1.5%201.5%200%200%201%203.5%2019V9.5A1.5%201.5%200%200%201%205%208Z%22/%3E%3Ccircle%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20cx=%228.5%22%20cy=%2214.3%22%20r=%222.6%22/%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M14%2012.5h4M14%2016h4%22/%3E%3C/svg%3E");--ico-col:#ff8a5c;}
-#dockShelf #bottomBtnBar #radioToggle .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M17.5%202.6%2018.3%204.5%2010.4%207.5H19a2%202%200%200%201%202%202v9.5a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2V9.5c0-.9.5-1.6%201.3-1.9L17.5%202.6ZM8%2017.5a2.8%202.8%200%201%200%200-5.6%202.8%202.8%200%200%200%200%205.6ZM14%2012v2h5v-2h-5Zm0%203.6v2h5v-2h-5Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22m5%208%2013-4.5M5%208h14a1.5%201.5%200%200%201%201.5%201.5v9.5A1.5%201.5%200%200%201%2019%2020.5H5A1.5%201.5%200%200%201%203.5%2019V9.5A1.5%201.5%200%200%201%205%208Z%22/%3E%3Ccircle%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20cx=%228.5%22%20cy=%2214.3%22%20r=%222.6%22/%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M14%2012.5h4M14%2016h4%22/%3E%3C/svg%3E");--ico-col:#ff8a5c;}
-/* Pusdienas: fork and knife (Material "restaurant"), warm amber */
-#dockShelf #bottomBtnBar #pusdienasDockBtn .dock-alt{--ico-fill:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%20-960%20960%20960%22%3E%3Cpath%20fill=%22white%22%20d=%22M280-80v-366q-51-14-85.5-56T160-600v-280h80v280h40v-280h80v280h40v-280h80v280q0%2056-34.5%2098T360-446v366h-80Zm400%200v-320H560v-280q0-83%2058.5-141.5T760-880v800h-80Z%22/%3E%3C/svg%3E");--ico-line:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M6%203v5.5a3%203%200%200%200%206%200V3M9%203v18M18%2021V3c-2.2.9-3.5%203.3-3.5%206.2V14H18%22/%3E%3C/svg%3E");--ico-col:#ffa53d;}
-/* Radio icon: the player's own accent (skin colour, or the album colour in
-   album mode; radio.js sets --radio-accent on these buttons). Coral until the
-   radio has loaded. The pixel art keeps its shape, only its two inks change. */
-#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle){--radio-ico:var(--radio-accent,#ff8a5c)}
-#dockShelf #bottomBtnBar #rgMusicDockBtn .rgm-logo>rect:first-child{fill:var(--rgm-dock,#ff0000);transition:fill .4s ease}
+#dockShelf #bottomBtnBar #rgMusicDockBtn .rgm-logo>rect:first-child{fill:var(--rgm-dock,url(#rg-music));transition:fill .4s ease}
 /* RG Music and the radio as Spotify's two-tone mark: a light tone of the album's colour for the shape, a deep tone of the
    same colour for the bars (the user's reference: never plain black or white on it) */
 #dockShelf #bottomBtnBar #rgMusicDockBtn[style*="--rgm-dock"] .rgm-logo>rect:first-child{fill:color-mix(in srgb,var(--rgm-dock) 62%,#fff)}
 #dockShelf #bottomBtnBar #rgMusicDockBtn[style*="--rgm-dock"] .rgm-logo>g{fill:color-mix(in srgb,var(--rgm-dock) 42%,#0b0d12)}
-#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-px rect[fill="#34d399"]{fill:color-mix(in srgb,var(--radio-ico) 62%,#fff)}
-#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-px rect[fill="#a7f3d0"]{fill:color-mix(in srgb,var(--radio-ico) 42%,#0b0d12)}
-#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle) .dock-alt{--ico-col:var(--radio-ico)}
 /* Cold first open: the icon breathes while the radio loads (mkRadioReady). */
-#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle).dk-loading :is(.dock-px,.dock-alt){animation:mk-dk-load 900ms cubic-bezier(.2,0,0,1) infinite alternate}
+#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle).dk-loading .dock-px{animation:mk-dk-load 900ms cubic-bezier(.2,0,0,1) infinite alternate}
 @keyframes mk-dk-load{from{opacity:1}to{opacity:.45}}
-@media (prefers-reduced-motion:reduce){#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle).dk-loading :is(.dock-px,.dock-alt){animation:none;opacity:.6}}
+@media (prefers-reduced-motion:reduce){#dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle).dk-loading .dock-px{animation:none;opacity:.6}}
 </style>
 <script>
-/* One icon everywhere: a window's header shows the same icon as the dock
-   button that opens it, in the icon set chosen in Izskats (pixel / m3 / line /
-   dither). Returns self-contained HTML (inline styles), so the calendar frame
-   can use it as is: window.parent.__mkDockIcon('statsDocBtn'). */
+/* One icon everywhere: a window's header shows the same icon as the dock button that opens it. Returns self-contained
+   SVG, so the calendar frame can use it as is: window.parent.__mkDockIcon('statsDocBtn'). */
 window.__mkDockIcon=function(btnId){
   var btn=document.getElementById(btnId);
   if(!btn) return '';
-  var set=document.documentElement.dataset.dockIcons||'pixel';
-  var alt=btn.querySelector('.dock-alt');
-  if(set==='pixel'||!alt){
-    var px=btn.querySelector('svg.dock-px');
-    if(!px) return '';
-    var c=px.cloneNode(true);
-    c.removeAttribute('class');c.removeAttribute('width');c.removeAttribute('height');
-    c.setAttribute('style','display:block;width:100%;height:100%');
-    return c.outerHTML;
+  var px=btn.querySelector('svg.dock-px');
+  if(!px) return '';
+  var c=px.cloneNode(true);
+  c.removeAttribute('class');c.removeAttribute('width');c.removeAttribute('height');
+  c.setAttribute('style','display:block;width:100%;height:100%');
+  // a sprite icon: its shapes and the gradients they use, copied in (another document has no sprite to point at)
+  var u=c.querySelector('use'),sym=u&&document.getElementById((u.getAttribute('href')||'').slice(1));
+  if(sym){
+    var body=sym.innerHTML,defs='';
+    body.replace(/url\(#([\w-]+)\)/g,function(_,id){var g=document.getElementById(id);if(g&&defs.indexOf('id="'+id+'"')<0)defs+=g.outerHTML;return _;});
+    u.outerHTML=(defs?'<defs>'+defs+'</defs>':'')+body;
   }
-  var cs=getComputedStyle(alt);
-  var mask=(set==='line'?cs.getPropertyValue('--ico-line'):'')||cs.getPropertyValue('--ico-fill');
-  var col=(cs.getPropertyValue('--dock-ico')||cs.getPropertyValue('--ico-col')||'#e6ebf2').trim();
-  if(!mask) return '';
-  var paint=set==='dither'?'repeating-conic-gradient('+col+' 0 25%,transparent 0 50%) 0 0/2px 2px,linear-gradient(transparent 55%,'+col+' 55%);image-rendering:pixelated':col;
-  return '<i aria-hidden="true" style="display:block;width:100%;height:100%;background:'+paint+';-webkit-mask:'+mask.trim()+' center/contain no-repeat;mask:'+mask.trim()+' center/contain no-repeat"></i>';
+  return c.outerHTML;
 };
 </script>
 <script>
@@ -6703,17 +6717,10 @@ window.__mkDockIcon=function(btnId){
   var root=document.documentElement,KEY='mk_header_appearance_v1';
   function apply(){
     var s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}
-    root.dataset.dockIcons=['m3','line','dither'].indexOf(s.dockIcons)>=0?s.dockIcons:'pixel';
     var bars=['dark','dots','fade','grid','kapas','tors','signals','rezgis'];
     root.dataset.dockBar=bars.indexOf(s.dockBar)>=0?s.dockBar:(s.dockBar==='amoled'?'dark':s.dockBar==='dither'?'dots':'default');
-    root.dataset.dockTint=['white','accent','muted'].indexOf(s.dockTint)>=0?s.dockTint:'color';
   }
   function addIcons(){
-    ['#nsToggleBtnParent','#bolusDocBtn','#monthCalDocBtn','#planotajsDockBtn','#statsDocBtn','#radioIdleBtn','#radioToggle','#pusdienasDockBtn'].forEach(function(sel){
-      var b=document.querySelector('#bottomBtnBar '+sel),px=b&&b.querySelector('.dock-px');
-      if(!px||(px.nextElementSibling&&px.nextElementSibling.classList.contains('dock-alt')))return;
-      var i=document.createElement('i');i.className='dock-alt';i.setAttribute('aria-hidden','true');px.after(i);
-    });
     var bar=document.getElementById('bottomBtnBar');
     if(bar&&!bar.querySelector(':scope > .dock-bg')){var bg=document.createElement('span');bg.className='dock-bg';bg.setAttribute('aria-hidden','true');bar.prepend(bg);}
   }

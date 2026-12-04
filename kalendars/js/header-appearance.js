@@ -23,8 +23,6 @@
     return out.includes('tools') ? out : out.concat('tools');
   }
   function tilesFor(s) { return s.profile === 'own' ? s.ownTiles : tileProfiles[s.profile] || coreTiles; }
-  const dockIconSets = ['pixel', 'm3', 'line', 'dither'];
-  const dockTints = ['color', 'white', 'accent', 'muted'];
   const dockBars = ['default', 'dark', 'dots', 'fade', 'grid', 'kapas', 'tors', 'signals', 'rezgis'];
   function normalize(value) {
     const s = value && typeof value === 'object' ? value : {};
@@ -34,8 +32,6 @@
       progress: progressStyles.includes(s.progress) ? s.progress : 'classic',
       layout: layouts.includes(s.layout) ? s.layout : 'tiles',   // tiles are the default; "Klasiskais" stays a choice
       profile: s.profile === 'own' || tileProfiles[s.profile] ? s.profile : 'full', ownTiles: ownTiles(s.ownTiles),
-      dockIcons: dockIconSets.includes(s.dockIcons) ? s.dockIcons : 'pixel',
-      dockTint: dockTints.includes(s.dockTint) ? s.dockTint : 'color',
       dockBar: dockBars.includes(s.dockBar) ? s.dockBar : s.dockBar === 'amoled' ? 'dark' : s.dockBar === 'dither' ? 'dots' : 'default' };
   }
   function dayKey(now = new Date()) {
@@ -48,8 +44,6 @@
       palette: choose(['scene', ...Object.keys(seeds)].filter(x => x !== s.palette)), day };
     // The daily shuffle also deals a new skin-pack combination (progress line, bottom bar).
     next.progress = choose(progressStyles.filter(x => x !== s.progress));
-    next.dockIcons = choose(dockIconSets.filter(x => x !== s.dockIcons));
-    next.dockTint = choose(dockTints.filter(x => x !== s.dockTint));
     next.dockBar = choose(dockBars.filter(x => x !== s.dockBar));
     return next;
   }
@@ -252,7 +246,7 @@
       // this keeps it in step while the panel is open.
       try {
         const pr = host.parent !== host ? host.parent.document.documentElement : null;
-        if (pr) { pr.dataset.dockIcons = state.dockIcons; pr.dataset.dockBar = state.dockBar; pr.dataset.dockTint = state.dockTint; }
+        if (pr) pr.dataset.dockBar = state.dockBar;
       } catch (_) {}
       host.MinkaHeaderScenic?.setScene(state.background);
       const effective = resolveColor(state, settledRadio(), sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
@@ -303,12 +297,9 @@
     function syncControls() {
       if (!dialog) return;
       const press = (key, value) => dialog.querySelectorAll('[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
-      ['layout', 'skin', 'background', 'palette', 'progress', 'dockIcons', 'dockBar', 'dockTint'].forEach(key => press(key, state[key]));
+      ['layout', 'skin', 'background', 'palette', 'progress', 'dockBar'].forEach(key => press(key, state[key]));
       const rotate = dialog.querySelector('[data-rotate]'); if (rotate) rotate.hidden = state.background !== 'mix';
       dialog.querySelector('[data-widgets]').hidden = !RG && state.layout !== 'tiles';
-      // pixel icons carry their own colours: the colour row is dimmed and does nothing
-      const tintRow = dialog.querySelector('.hs-dock-tints'), locked = state.dockIcons === 'pixel';
-      tintRow.classList.toggle('is-locked', locked); tintRow.setAttribute('aria-disabled', String(locked));
       dialog.style.setProperty('--dock-accent', lastDockAccent);
       dialog.querySelector('#hsDaily').checked = state.daily;
       dialog.querySelector('#hsMotion').checked = state.motion;
@@ -319,7 +310,7 @@
     function settingsCss() {
       return cssReady || (cssReady = new Promise(done => {
         const link = doc.createElement('link');
-        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261204lm3';
+        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261204gb1';
         link.onload = link.onerror = done;
         doc.head.appendChild(link);
       }));
@@ -352,10 +343,6 @@
           key => '<i aria-hidden="true" class="hs-sw-' + key + '" style="--swatch:' + (seeds[key] || '#ded3b5') + '"></i>')) +
         row('Laika josla', pictures('progress', 'hs-pack hs-progress', [['classic', 'Klasiskā'], ['m3', 'Vilnis'], ['cat', 'Skrienošs kaķis'], ['pixel', 'Pikseļi'], ['dither', 'Dither'], ['ekg', 'EKG']],
           key => '<span class="hs-pp hs-pp-' + key + '" aria-hidden="true"><i></i></span>')) +
-        row('Doka ikonas', pictures('dock-icons', 'hs-pack hs-dock-icons', [['pixel', 'Pikseļu'], ['m3', 'M3'], ['line', 'Līnijas'], ['dither', 'Dither']],
-          key => '<span class="hs-di hs-di-' + key + '" aria-hidden="true"><i></i><i></i><i></i></span>') +
-          pictures('dock-tint', 'hs-dock-tints', [['color', 'Krāsainas'], ['white', 'Baltas'], ['accent', 'Akcents'], ['muted', 'Klusinātas']],
-            key => '<i class="hs-tint hs-tint-' + key + '" aria-hidden="true"></i>')) +
         row('Doka fons', pictures('dock-bar', 'hs-pack hs-dock-bars', [['default', 'Parasts'], ['dark', 'Tumšs'], ['dots', 'Punkti'], ['fade', 'Pāreja'], ['grid', 'Tīkls'], ['kapas', 'Kāpas'], ['tors', 'Tors'], ['signals', 'Signāls'], ['rezgis', 'Režģis']],
           key => '<span class="hs-db hs-db-' + key + '" aria-hidden="true"></span>')) +
         '<div class="hs-options"><label><span>Katru dienu cits</span><input id="hsDaily" type="checkbox" role="switch"></label><label><span>Kustība</span><input id="hsMotion" type="checkbox" role="switch"></label></div>' +
@@ -372,9 +359,7 @@
         else if (b.dataset.progress) set({ progress: b.dataset.progress });
         else if (b.dataset.layout) set({ layout: b.dataset.layout });
         else if (b.hasAttribute('data-widgets')) { dialog.close(); host.MkHeaderX?.editTiles?.(); }
-        else if (b.dataset.dockIcons) set({ dockIcons: b.dataset.dockIcons });
         else if (b.dataset.dockBar) set({ dockBar: b.dataset.dockBar });
-        else if (b.dataset.dockTint) { if (state.dockIcons !== 'pixel') set({ dockTint: b.dataset.dockTint }); }
         else if (b.hasAttribute('data-shuffle')) { state = shuffle(state); persist(); }
         else if (b.hasAttribute('data-reset')) { state = normalize(); persist(); }
       });

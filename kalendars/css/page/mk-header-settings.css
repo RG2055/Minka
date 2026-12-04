@@ -54,27 +54,10 @@
 #headerAppearance .hs-pp-dither i {background:linear-gradient(90deg,transparent 0 45%,var(--hs-accent,#d9ce7f) 90%),repeating-conic-gradient(var(--hs-accent,#d9ce7f) 0 25%,transparent 0 50%) 0 0/2px 2px;border-radius:0;}
 #headerAppearance .hs-pp-ekg {background:rgba(4,16,10,.7);}
 #headerAppearance .hs-pp-ekg i {background:#1fe091;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2060%2014%22%20preserveAspectRatio=%22none%22%3E%3Cpolyline%20points=%220%2C9%2016%2C9%2020%2C9%2023%2C5%2026%2C12%2029%2C1%2032%2C13%2035%2C9%2044%2C9%2048%2C7%2052%2C9%2060%2C9%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.8%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E") 0 0/40px 100% repeat-x;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2060%2014%22%20preserveAspectRatio=%22none%22%3E%3Cpolyline%20points=%220%2C9%2016%2C9%2020%2C9%2023%2C5%2026%2C12%2029%2C1%2032%2C13%2035%2C9%2044%2C9%2048%2C7%2052%2C9%2060%2C9%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.8%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E") 0 0/40px 100% repeat-x;border-radius:0;}
-#headerAppearance .hs-di {display:flex;justify-content:center;gap:8px;height:22px;}
-#headerAppearance .hs-di i {width:20px;height:20px;border-radius:5px;background:rgba(255,255,255,.18);}
 #headerAppearance .hs-dock-bars {margin-top:-4px;}
 
-/* dock icon choices: three real icons from each set */
-#headerAppearance .hs-di i:nth-child(1){--f:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M20.4%2013.4A8.5%208.5%200%200%201%2010.6%203.6%208.5%208.5%200%201%200%2020.4%2013.4Z%22/%3E%3C/svg%3E");--l:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M20.4%2013.4A8.5%208.5%200%200%201%2010.6%203.6%208.5%208.5%200%201%200%2020.4%2013.4Z%22/%3E%3C/svg%3E");--c:#64d2ff;}
-#headerAppearance .hs-di i:nth-child(2){--f:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22white%22%20d=%22M7%202h2v2h6V2h2v2h1.5A2.5%202.5%200%200%201%2021%206.5v12a2.5%202.5%200%200%201-2.5%202.5h-13A2.5%202.5%200%200%201%203%2018.5v-12A2.5%202.5%200%200%201%205.5%204H7V2Zm-2%207v9.5c0%20.3.2.5.5.5h13c.3%200%20.5-.2.5-.5V9H5Zm2%202h2v2H7v-2Zm4%200h2v2h-2v-2Zm4%200h2v2h-2v-2Zm-8%204h2v2H7v-2Zm4%200h2v2h-2v-2Z%22/%3E%3C/svg%3E");--l:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20x=%223.5%22%20y=%225%22%20width=%2217%22%20height=%2215.5%22%20rx=%222.5%22/%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M8%203v4M16%203v4M3.5%2010h17M8%2014h.01M12%2014h.01M16%2014h.01M8%2017h.01M12%2017h.01%22/%3E%3C/svg%3E");--c:#3f9bff;}
-#headerAppearance .hs-di i:nth-child(3){--f:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20fill=%22white%22%20x=%223%22%20y=%2212%22%20width=%225%22%20height=%229%22%20rx=%221.5%22/%3E%3Crect%20fill=%22white%22%20x=%229.5%22%20y=%223%22%20width=%225%22%20height=%2218%22%20rx=%221.5%22/%3E%3Crect%20fill=%22white%22%20x=%2216%22%20y=%228%22%20width=%225%22%20height=%2213%22%20rx=%221.5%22/%3E%3C/svg%3E");--l:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M5%2020v-7M12%2020V4M19%2020v-11%22/%3E%3C/svg%3E");--c:#1fe091;}
-#headerAppearance .hs-di i{border-radius:0;background:#e3e7ee;-webkit-mask:var(--f) center/contain no-repeat;mask:var(--f) center/contain no-repeat;}
-#headerAppearance .hs-di-line i{-webkit-mask-image:var(--l);mask-image:var(--l);}
-#headerAppearance .hs-di-dither i{background:repeating-conic-gradient(var(--c) 0 25%,transparent 0 50%) 0 0/2px 2px,linear-gradient(transparent 55%,var(--c) 55%);}
-#headerAppearance .hs-di-pixel i{background:linear-gradient(var(--c),var(--c));-webkit-mask:none;mask:none;border-radius:2px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35);image-rendering:pixelated;}
 
 /* skin pack panel: sub headings, icon-colour swatches, background previews, locked row */
-#headerAppearance .hs-dock-tints button {display:inline-flex;align-items:center;gap:8px;}
-#headerAppearance .hs-tint {width:14px;height:14px;border-radius:50%;}
-#headerAppearance .hs-tint-color {background:conic-gradient(#64d2ff 0 25%,#f5b73f 0 50%,#1fe091 0 75%,#ff8a5c 0);}
-#headerAppearance .hs-tint-white {background:#eef2f6;}
-#headerAppearance .hs-tint-accent {background:var(--dock-accent,#d9ce7f);}
-#headerAppearance .hs-tint-muted {background:#8b95a3;}
-#headerAppearance .hs-dock-tints.is-locked {opacity:.38;pointer-events:none;}
 #headerAppearance .hs-dock-bars {grid-template-columns:repeat(3,minmax(0,1fr));}
 #headerAppearance .hs-db {display:block;height:22px;border-radius:8px;background:#05070b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden;position:relative;}
 #headerAppearance .hs-db-default {background:rgba(9,13,21,.94);}
@@ -117,16 +100,11 @@
 #headerAppearance .hs-pack > button { flex: 0 0 auto; justify-content: center; width: 50px; height: 32px; padding: 0 7px; gap: 0; border-radius: 11px; }
 #headerAppearance .hs-pack > button[aria-pressed="true"] { border-radius: 11px; }
 #headerAppearance .hs-dock-bars > button { width: 31px; padding: 0 3px; }
-#headerAppearance .hs-dock-icons > button { width: 46px; padding: 0 5px; }
 /* the previews were drawn for a dark panel: each stands on its own dark tile */
 #headerAppearance .hs-pack > button { background: #1a2028; overflow: hidden; }
 /* what is chosen is plain to see: the pill turns dark (light on the old dark panel) */
 #headerAppearance .hs-backgrounds button[aria-pressed="true"] { background: var(--hs-text); color: var(--hs-raised); }
 #headerAppearance .hs-dock-bars { margin-top: 0; }
-#headerAppearance .hs-di { gap: 3px; height: 14px; }
-#headerAppearance .hs-di i { width: 11px; height: 11px; }
-#headerAppearance .hs-dock-tints { display: flex; gap: 4px; margin-left: auto; }
-#headerAppearance .hs-dock-tints button { justify-content: center; width: 26px; height: 26px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; }
 /* the two switches and the two actions share the last line */
 #headerAppearance .hs-options { display: flex; gap: 16px; margin-top: 8px; padding-top: 8px; }
 #headerAppearance .hs-options label { justify-content: flex-start; gap: 7px; padding: 6px 0; font-size: 12.5px; font-weight: 600; }
