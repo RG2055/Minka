@@ -2297,7 +2297,8 @@
    right of the day (the same ellipse is in the bar and in the field under it, centred on the line where they
    meet, so there is no edge). 00:00 to 08:00 the day's light mark instead of the theme's colours.
    The day looked at: at its top it is what stands over it (the bar's colour or the track's), turning to the
-   track's tone on the way down. Under the pointer a day gets a quiet capsule; today's shape a step of lightness.
+   track's tone on the way down. Under the pointer a day takes the drop's form at once, quietly; today's shape a
+   step of lightness.
    No rings, no boxes, no outlines but the keyboard's. */
 #minkaBarWrap .hx-flow { display: none; }
 @property --hxf-g { syntax: '<length>'; inherits: true; initial-value: -400px; }   /* where the light stands (a length, so it can move) */
@@ -2332,11 +2333,26 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-cover { transition: transform .24s cubic-bezier(.2, .8, .2, 1), clip-path .6s cubic-bezier(.2, .8, .2, 1); }   /* (the hole changes only when the drop takes in the next day at midnight, or gives it up at 08:00: once) */
   /* the day looked at: a window over its own still field (the bar's colours at the top, the track's tone below) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel { right: auto; width: 0; opacity: 0; will-change: transform; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b { position: absolute; inset: 0 auto 0 0; will-change: transform;
-    background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat, linear-gradient(90deg in oklch, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 0%, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 28%, oklch(from var(--hxf-j) calc(l + var(--hxf-up)) c h) 62%, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h) 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat, var(--header-progress-track); }
+  /* their field (the day looked at, the day under the pointer): today's own field, the same pixel for pixel, and
+     over it the track's tone, which comes in from the top down and, beside today's drop, from that drop outward
+     (a mask on the tone, round today's place): there the luminous colour turns into the grey with no edge, and the
+     two drops are one shape */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0;
+    background: radial-gradient(ellipse 42px 34px at var(--hxf-g) 36px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h) 0, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h) 38%, oklch(from var(--hxf-n) calc(l + var(--hxf-up)) c h / .55) 68%, transparent 100%),
+      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, oklch(from var(--hxf-c) calc(l + var(--hxf-up)) c h / .5) 0, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h / .26) 46%, transparent 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat,
+      linear-gradient(90deg in oklch, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 0%, oklch(from var(--hxf-a) calc(l + var(--hxf-up)) c h) 28%, oklch(from var(--hxf-j) calc(l + var(--hxf-up)) c h) 62%, oklch(from var(--hxf-t) calc(l + var(--hxf-up)) c h) 100%) 0 0 / var(--hxf-w, 1px) 100% no-repeat, var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b::after, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat;
+    -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 24px, transparent var(--hxf-hw, 0px), #000 calc(var(--hxf-hw, 0px) + 30px));
+    mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 24px, transparent var(--hxf-hw, 0px), #000 calc(var(--hxf-hw, 0px) + 30px)); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b { will-change: transform; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-sel .hx-flow-sel { opacity: 1; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-sel { transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .14s linear; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-ready .hx-flow-sel > b { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+  /* a day under the pointer: at once in the drop's form (mk-header-flow.js), with the same field as the day looked
+     at, so beside that day or beside today it joins them without an edge. It does not travel. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { right: auto; width: 0; opacity: 0; transition: opacity .1s linear; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-over .hx-flow-hov { opacity: 1; }
   /* the bar stays in view on another day (today stays joined to it); the plain axis is not needed then */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] { display: flex !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 0 !important; }
@@ -2349,7 +2365,7 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill::before, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill::after { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-shiftpill.hx-bridge.active, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.hx-bridge-next.active, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.today-pill.active { box-shadow: none !important; outline: 0 !important; border-color: transparent !important; }   /* (the old ring round the chosen day of the night capsule) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.active:not(.today-pill, .hx-shiftpill, .hx-bridge-next) > span { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:not(.active, .today-pill, .hx-shiftpill, .hx-bridge-next):hover { background: color-mix(in oklab, var(--header-on-surface) 8%, transparent) !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:hover { background: none !important; }   /* (the drop form is drawn under it, see .hx-flow-hov) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:focus-visible { outline: 2px solid var(--header-primary) !important; outline-offset: 1px !important; }
   /* 00:00 to 08:00, two days in the drop (the user): one colour field for both; the day looked at is told by the
      luminous colour standing on it (it moves to the other when that is chosen), not by the type; a very small

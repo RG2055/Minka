@@ -287,3 +287,10 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **Selection inside the night drop is colour, not type:** the luminous part stands on the day looked at (23 or 24) and moves to the other when it is chosen (a transition on the length that places it, 280 ms). The type of both days is the same; the small arrow stays.
 - **The day looked at, when it is not today:** its own drop; at its top it is what stands over it (the bar's colour or the track's tone), turning to the track's tone on the way down. Built as a window over a still field, the two moved in opposite directions by transform, so the colours stay in place while it travels.
 - **Hover:** a capsule (fully round), never a box.
+
+### Connected progress: joins (the last word on them)
+
+- **No line between drops, ever.** Every drop is as wide as its day's cell, so neighbours meet exactly; where one stands against another it runs on into it over that drop's round corner and has no corner of its own there: one unbroken lower edge, no gap, no notch.
+- **One colour field.** The day looked at and the day under the pointer show today's own field (the same gradients in the same place, pixel for pixel) with the track's tone coming in over it: from the top down, and, beside today's drop, from that drop outward (a mask round today's place). Beside today the luminous colour turns into the grey with no edge; one cannot tell where one shape ends.
+- **Hover is the drop's form at once,** not a circle and not a box: the same field as the day looked at; it does not travel.
+- The shape follows the bar's length as soon as the page sets it (the bar's own box is watched), so today is never drawn as a day beyond the progress.
