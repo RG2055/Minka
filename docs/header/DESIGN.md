@@ -403,3 +403,9 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   page's second field took the accent's *neighbouring* hue when the cover had one colour (for a violet-blue accent
   that is magenta), now it is the same hue, quieter; and a grey seed in RG is truly neutral (chroma a fifth of
   /rad's cool silver), as is a violet one (house rule).
+- **No fade of the whole window on a colour change** (removed the same evening it was added). The typed view
+  transition cross-faded everything that changed in its 1.4 s, so the radio's opening, a change of its skin and its
+  station list all looked held back (the user: "tu man dēļ tā ātruma salauzi radio"). Colours and the player now
+  repaint at once, as before; the header still waits a second for an album colour to settle, and the backdrop
+  changes with it. The backdrop picture is made in idle time, once per cover, with a running-sum blur (about 7 ms).
+  Lesson: never animate the whole window for a change that can coincide with other interactions.

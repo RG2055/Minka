@@ -3748,7 +3748,6 @@ function focusRadio(){
       },120);
       return;
     }
-    const was=albumColor;
     albumColor=color;
     // The header follows the album independently of the player's fixed palette.
     // (a cover that could not be read gives the header nothing, so it keeps the theme's colour)
@@ -3757,9 +3756,9 @@ function focusRadio(){
     rw?.style.setProperty('--radio-album-second', known ? second : '');
     // Pioneer keeps its fixed icy display colour (the reference deck), so an album colour never repaints it.
     if (appearance.layout === 'pioneer' || appearance.layout === 'amp' || getSaved().accentMode !== 'album') return;
-    // the player's own colours change in the page's one fade (withPageFade), not in a step
-    const repaint=()=>{applyAccent(color);applyAlbumSurface(color);paintAppearance();};
-    if(was!==color&&typeof withPageFade==='function')withPageFade(repaint);else repaint();
+    applyAccent(color);
+    applyAlbumSurface(color);
+    paintAppearance();
   }
 
   // The cover's own colours, by the principle of ytm-rs art.rs `analyse` (RG Music's tint comes from there; the
@@ -3814,64 +3813,56 @@ function focusRadio(){
   // vignetted and dimmed to half, further for a bright cover so white text stays readable, and by the third their
   // page shade takes off. The page stretches this one small picture over the window: no filter, no frames.
   function albumBackdrop(px, accent, colour){
-    const N = 64, lum = c => .299 * c[0] + .587 * c[1] + .114 * c[2];
-    let tint = accent.slice(1).match(/../g).map(v => parseInt(v, 16)), bright = 0, img = [];
-    if (lum(tint) > 110) { const k = 110 / lum(tint); tint = tint.map(v => v * k); }
-    for (let i = 0; i < px.length; i += 4) {
-      const p = [px[i], px[i + 1], px[i + 2]], l = lum(p) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
+    const N = 64, n = N * N, lum = (r, g, b) => .299 * r + .587 * g + .114 * b;
+    let tint = accent.slice(1).match(/../g).map(v => parseInt(v, 16)), bright = 0;
+    if (lum(...tint) > 110) { const k = 110 / lum(...tint); tint = tint.map(v => v * k); }
+    const a = new Float32Array(n * 3), b = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const l = lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
       bright += l;
-      img.push(p.map((v, c) => v + (tint[c] - v) * pull));
+      for (let c = 0; c < 3; c++) a[i * 3 + c] = px[i * 4 + c] + (tint[c] - px[i * 4 + c]) * pull;
     }
-    const blur = (src, r) => {
-      for (const across of [true, false]) {
-        const out = new Array(src.length);
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-          const sum = [0, 0, 0];
-          for (let o = -r; o <= r; o++) {
-            const q = src[across ? y * N + Math.min(N - 1, Math.max(0, x + o)) : Math.min(N - 1, Math.max(0, y + o)) * N + x];
-            sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2];
-          }
-          out[y * N + x] = sum.map(v => v / (2 * r + 1));
-        }
-        src = out;
+    // one direction of a box blur with clamped edges, by a running sum (a few milliseconds for all eighteen)
+    const pass = (src, dst, r, step, line) => {
+      for (let j = 0; j < N; j++) for (let c = 0; c < 3; c++) {
+        const at = k => src[(j * line + Math.min(N - 1, Math.max(0, k)) * step) * 3 + c];
+        let sum = 0;
+        for (let k = -r; k <= r; k++) sum += at(k);
+        for (let x = 0; x < N; x++) { dst[(j * line + x * step) * 3 + c] = sum / (2 * r + 1); sum += at(x + r + 1) - at(x - r); }
       }
-      return src;
     };
-    for (let i = 0; i < 3; i++) img = blur(img, 6);
-    for (let i = 0; i < 6; i++) img = blur(img, 3);
-    const shown = bright / img.length * .5 * .665, dim = .5 * .665 * (shown <= .2 ? 1 : (.2 + .1 * (1 - Math.exp(-(shown - .2) / .1))) / shown);
+    const blur = r => { pass(a, b, r, 1, N); pass(b, a, r, N, 1); };
+    for (let i = 0; i < 3; i++) blur(6);
+    for (let i = 0; i < 6; i++) blur(3);
+    const shown = bright / n * .5 * .665, dim = .5 * .665 * (shown <= .2 ? 1 : (.2 + .1 * (1 - Math.exp(-(shown - .2) / .1))) / shown);
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
     const context = canvas.getContext('2d'), out = context.createImageData(N, N);
-    img.forEach((p, i) => {
-      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, c = p.map(v => v * (1 - (x * x + y * y) * .3)), grey = lum(c);
-      c.forEach((v, k) => { out.data[i * 4 + k] = Math.max(0, Math.min(255, (grey + (v - grey) * 1.35) * dim)); });
+    for (let i = 0; i < n; i++) {
+      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, v = 1 - (x * x + y * y) * .3, grey = lum(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) * v;
+      for (let c = 0; c < 3; c++) out.data[i * 4 + c] = Math.max(0, Math.min(255, (grey + (a[i * 3 + c] * v - grey) * 1.35) * dim));
       out.data[i * 4 + 3] = 255;
-    });
+    }
     context.putImageData(out, 0, 0);
     return canvas.toDataURL('image/png');
   }
-  // One fade for everything a new cover changes. The header's colours settle up to a second after the cover, and a
-  // second fade started then would cut the first one short (a hop). So the player's own repaint and the backdrop
-  // wait for the page's album tone to change and land in that fade; when the page is not following the album, or
-  // its tone never changes, they get a fade of their own. Nothing fades while the radio opens or closes.
-  let albumArt = '', albumArtShown = null, pageWait = null, pageTone = '', pageTimer = 0;
-  function settlePage(){
-    const run = pageWait; pageWait = null; clearTimeout(pageTimer);
-    if (albumArtShown !== albumArt) {
-      albumArtShown = albumArt;
-      if (albumArt) document.documentElement.style.setProperty('--mk-album-art', 'url("' + albumArt + '")');
-      document.documentElement.toggleAttribute('data-album-art', !!albumArt);
-    }
-    if (run) run();
+  // The backdrop changes together with the header's colours, which settle up to a second after the cover: it waits
+  // for the page's album tone to change, and goes by itself if the page is not following the album or its tone
+  // stays the same. No fade: a fade of the whole window held back everything else that changed with it (the user).
+  let albumArt = '', albumArtShown = null, albumArtOf = '', albumArtMade = '', pageTone = '', pageTimer = 0;
+  function showAlbumArt(){
+    clearTimeout(pageTimer);
+    if (albumArtShown === albumArt) return;
+    albumArtShown = albumArt;
+    if (albumArt) document.documentElement.style.setProperty('--mk-album-art', 'url("' + albumArt + '")');
+    document.documentElement.toggleAttribute('data-album-art', !!albumArt);
   }
-  function withPageFade(run){
-    const root = document.documentElement, fade = () => { if (typeof __mkTintFade === 'function') __mkTintFade(settlePage); else settlePage(); };
-    pageWait = run; pageTone = root.style.getPropertyValue('--hxr-glow-a'); clearTimeout(pageTimer);
-    // (only a page already wearing an album fades; opening the radio, or a minimized one, repaints at once as before)
-    if (root.hasAttribute('data-album-glow') && !document.body.classList.contains('radio-anim')) pageTimer = setTimeout(fade, 1500); else settlePage();
+  function queueAlbumArt(){
+    const root = document.documentElement;
+    pageTone = root.style.getPropertyValue('--hxr-glow-a'); clearTimeout(pageTimer);
+    if (root.hasAttribute('data-album-glow')) pageTimer = setTimeout(showAlbumArt, 1500); else showAlbumArt();
   }
   new MutationObserver(() => {
-    if ((pageWait || albumArt !== albumArtShown) && document.documentElement.style.getPropertyValue('--hxr-glow-a') !== pageTone) settlePage();
+    if (albumArt !== albumArtShown && document.documentElement.style.getPropertyValue('--hxr-glow-a') !== pageTone) showAlbumArt();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
   function updateAlbumAccent(detail = {}){
@@ -3882,7 +3873,7 @@ function focusRadio(){
     lastAlbumAccentKey = seed;
 
     const fallback = () => {
-      if (seed === lastAlbumAccentKey) { albumArt = ''; applyAlbumColor(safeColor(appearance.cardAccent, '#d2d2d2'), '', false); if (!pageWait) withPageFade(null); }
+      if (seed === lastAlbumAccentKey) { albumArt = ''; queueAlbumArt(); applyAlbumColor(safeColor(appearance.cardAccent, '#d2d2d2'), '', false); }
     };
     if (!coverUrl) {
       fallback();
@@ -3900,9 +3891,13 @@ function focusRadio(){
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(probe, 0, 0, 64, 64);
         const pixels = context.getImageData(0, 0, 64, 64).data, found = albumHues(pixels);
-        albumArt = albumBackdrop(pixels, found.accent, found.colour);
         applyAlbumColor(found.accent, found.second);
-        if (!pageWait) withPageFade(null);
+        // the backdrop is made when the page is idle, once per cover: never in the way of the radio's own work
+        (window.requestIdleCallback || setTimeout)(() => {
+          if (seed !== lastAlbumAccentKey) return;
+          if (albumArtOf !== coverUrl) { albumArtOf = coverUrl; albumArtMade = albumBackdrop(pixels, found.accent, found.colour); }
+          albumArt = albumArtMade; queueAlbumArt();
+        }, { timeout: 800 });
       } catch (_) {
         fallback();
       }

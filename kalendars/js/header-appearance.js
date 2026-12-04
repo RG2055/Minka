@@ -226,7 +226,7 @@
       } catch (_) { return null; }
     }
     // an album colour is taken once it has held for a second (a station change gives several); the first at once
-    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '', lastSource = '';
+    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '';
     function settledRadio() {
       const r = radioStatus();
       if (!r.open || !r.album) { heldAlbum = ''; clearTimeout(heldTimer); heldTimer = 0; return r; }
@@ -259,7 +259,6 @@
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;
-      // a new colour comes as one fade of the whole window (fadeWindow), never on the first paint
       const tint = () => {
       const p = palette(effective.seed);
       p.second = effective.second || '';
@@ -277,30 +276,14 @@
       });
       };
       const seedKey = effective.seed + '|' + (effective.second || '');
-      // the fade is for a colour changing in place; the radio's opening and closing stay immediate (the user)
-      let flying = false;
-      try { flying = shellDoc.body.classList.contains('radio-anim'); } catch (_) {}
-      if (lastSeed && lastSeed !== seedKey && lastSource === effective.source && !flying) fadeWindow(tint); else tint();
-      lastSource = effective.source;
+      tint();
       lastSeed = seedKey;
       root.classList.toggle('mk-header-motion', state.motion && !reduced.matches && !modest && !root.classList.contains('mk-no-anim'));
       watchRadio();
       syncControls();
     }
-    // One calm fade of the whole window to its new colours (the user: "smooth fluid"); js/radio.js uses it too.
-    let shellDoc = doc;
-    try { if (host.parent !== host) shellDoc = host.parent.document; } catch (_) {}
-    function fadeWindow(update) {
-      if (!shellDoc.startViewTransition || shellDoc.hidden || reduced.matches || root.classList.contains('mk-no-anim')) return update();
-      if (!shellDoc.__mkTintFade) {
-        shellDoc.__mkTintFade = new shellDoc.defaultView.CSSStyleSheet();
-        // (1.4 s, as ytm-rs crossfades its covers; the page stays clickable)
-        shellDoc.__mkTintFade.replaceSync('html:active-view-transition-type(mk-tint)::view-transition-old(root),html:active-view-transition-type(mk-tint)::view-transition-new(root){animation-duration:1.4s;animation-timing-function:cubic-bezier(.65,0,.35,1)}html:active-view-transition-type(mk-tint)::view-transition{pointer-events:none}');
-        shellDoc.adoptedStyleSheets = [...shellDoc.adoptedStyleSheets, shellDoc.__mkTintFade];
-      }
-      try { shellDoc.startViewTransition({ update, types: ['mk-tint'] }); } catch (_) { update(); }
-    }
-    try { shellDoc.defaultView.__mkTintFade = fadeWindow; } catch (_) {}
+    // (No fade of the whole window on a colour change: tried on 2026-12-04 as a view transition, it also held back
+    // everything else that changed in that second, the radio's opening, its skins and its station list: the user.)
     let lastDockAccent = '#d9ce7f';
     // Running-cat progress line: the pet of the day runs at the end of the fill.
     function syncPet(url) {
