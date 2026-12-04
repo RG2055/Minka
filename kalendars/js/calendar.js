@@ -6967,10 +6967,12 @@ function filterFullList(btn) {
     function closeCoffeePicker(immediate) {
       const picker = document.querySelector('.mk-coffee-picker:not(.is-closing)');
       const returnFocus = picker && picker.contains(document.activeElement) ? picker._returnFocus : null;
+      // what waited for the window to be gone (the saved coffee's flight, askMood)
+      const gone = el => { el.remove(); if (el._afterClose) { const after = el._afterClose; el._afterClose = null; after(); } };
       document.querySelectorAll('.mk-coffee-picker').forEach(el => {
-        if (immediate === true || el !== picker || !window.MinkaMotion) { el.remove(); return; }
+        if (immediate === true || el !== picker || !window.MinkaMotion) { gone(el); return; }
         el.classList.add('is-closing');
-        window.MinkaMotion.closeSurface(el, { key: 'coffee', origin: el._origin }, () => el.remove());
+        window.MinkaMotion.closeSurface(el, { key: 'coffee', origin: el._origin }, () => gone(el));
       });
       if (returnFocus && returnFocus.isConnected) returnFocus.focus({preventScroll:true});
       document.querySelectorAll('.mk-coffee-backdrop').forEach(el => el.remove());
@@ -7152,11 +7154,10 @@ function filterFullList(btn) {
         </label>
         <div class="mk-coffee-caf"></div>
         <button class="mk-coffee-save" type="button">Saglabāt</button>`;
-      /* "Kā iet maiņa?" after the coffee is saved. Far more people log a coffee than rate the shift, and the faces
-         that stood in this menu among its other controls asked nothing and were passed over (12 ratings in 17
-         days). Now the saved coffee is followed by one question in large type with the five faces named, once a
-         shift for each person (a coffee is logged by name; the rating itself stays anonymous, it goes through the
-         mood card's own buttons). "Izlaist", Esc or a click outside closes it, and so does a quarter of a minute. */
+      /* "Kā iet maiņa?" after the coffee is saved, once a shift for each person: the faces that stood in this menu
+         were passed over (12 ratings in 17 days). The rating stays anonymous (the mood card's own buttons).
+         "Izlaist", Esc, a click outside or a quarter of a minute closes it.
+         The coffee's flight waits until the window has closed (it flew out from behind it); the rating follows. */
       const moodTaps = [...document.querySelectorAll('.rg-feedback-card [data-rg-pulse]')].filter(b => b.getAttribute('aria-disabled') !== 'true');
       const moodAskDue = () => {
         const day = String(window.__g_todayStr || '');
@@ -7169,7 +7170,8 @@ function filterFullList(btn) {
         try { localStorage.setItem('mkCoffeeMoodAskV1', JSON.stringify(seen)); } catch (_e) {}
         return true;
       };
-      const askMood = () => {
+      const askMood = (celebrate) => {
+        picker._afterClose = celebrate;
         const box = picker.getBoundingClientRect(), wrapCs = getComputedStyle(document.getElementById('minkaBarWrap') || document.documentElement);
         // the window keeps its size and place: only what is in it changes
         picker.style.setProperty('width', box.width + 'px', 'important'); picker.style.setProperty('min-height', box.height + 'px', 'important');
@@ -7186,10 +7188,13 @@ function filterFullList(btn) {
           if (!face && !e.target.closest('.mk-coffee-ask-skip')) return;
           e.preventDefault(); e.stopPropagation(); clearTimeout(quiet);
           if (!face) { done(); return; }
-          document.querySelector(`.rg-feedback-card [data-rg-pulse="${CSS.escape(face.dataset.mood)}"]`)?.click();
+          if (picker.querySelector('.mk-coffee-ask.is-answered')) return;   // one answer
           picker.querySelector('.mk-coffee-ask').classList.add('is-answered'); face.classList.add('is-picked');
           picker.querySelector('.mk-coffee-ask-done').lastChild.textContent = 'Paldies';
-          setTimeout(done, 700);
+          const mood = face.dataset.mood, flight = picker._afterClose;
+          // after the window: the coffee first, the rating half a second behind it
+          picker._afterClose = () => { if (flight) flight(); setTimeout(() => document.querySelector(`.rg-feedback-card [data-rg-pulse="${CSS.escape(mood)}"]`)?.click(), 520); };
+          setTimeout(done, 480);
         });
         // focus goes to the question, not to a face: a focused first face looked chosen already
         picker.querySelector('.mk-coffee-ask-q')?.focus({ preventScroll: true });
@@ -7347,12 +7352,15 @@ function filterFullList(btn) {
           // (skips the free Philips machine and per-size Narvesen).
           if (selected !== 'philips' && selected !== 'narvesen') saveCoffeePriceOverride(selected, priceCents);
           addCoffeeEntry(name, card, { source: selected, size: selected === 'narvesen' ? size : '', priceCents });
-          playCoffeeAddedEffect(card, selected, name);
-          // on the person's own card the drink is scanned and poured in (js/page/coffee-fx.js); about one in
-          // fifteen is a golden can (js/page/coffee-gold.js)
-          window.MkCoffeeFx?.pour?.(card, selected, (coffeeAura(name) || {}).mg);
-          window.MkCoffeeGold?.saved(name, selected).then(cup => { if (cup) { window.MkCoffeeFx?.gold?.(card, cup); window.__minkaCoffeeAuraRefresh(); } });
-          if (moodAskDue()) { askMood(); return; }
+          const drink = selected, gold = window.MkCoffeeGold?.saved(name, drink);   // about one in fifteen is a golden can (js/page/coffee-gold.js): rolled now, shown with the rest
+          const celebrate = () => {
+            playCoffeeAddedEffect(card, drink, name);
+            // on the person's own card the drink is scanned and poured in (js/page/coffee-fx.js)
+            window.MkCoffeeFx?.pour?.(card, drink, (coffeeAura(name) || {}).mg);
+            gold?.then(cup => { if (cup) { window.MkCoffeeFx?.gold?.(card, cup); window.__minkaCoffeeAuraRefresh(); } });
+          };
+          if (moodAskDue()) { askMood(celebrate); return; }
+          celebrate();
           closeCoffeePicker();
           anchor?.focus({ preventScroll: true });
         });

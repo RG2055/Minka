@@ -944,7 +944,12 @@
     var en = energyOn(), F = window.__fatigue;
     // its band: under the glass and the colleagues' discs, over the beans
     var P = plot.getBoundingClientRect(), top = geo.faceY + geo.faceR + 7;
-    [].forEach.call(card.querySelectorAll('.rg-mood-person'), function (e) { var q = e.getBoundingClientRect(); if (q.height) top = Math.max(top, q.bottom - P.top + 7); });
+    // the colleagues' discs with their rings (6 px past the box)
+    var discs = [];
+    [].forEach.call(card.querySelectorAll('.rg-mood-person'), function (e) {
+      var q = e.getBoundingClientRect();
+      if (q.height) discs.push({ l: q.left - P.left - 6, r: q.right - P.left + 6, b: q.bottom - P.top + 6 });
+    });
     var bottom = geo.chartTop - 4;
     var beansTop = bottom;
     pts.forEach(function (p) { if (p.beadY != null) beansTop = Math.min(beansTop, p.beadY - (p.beanH || 4)); });
@@ -966,10 +971,15 @@
     if (!line.length) return;
     /* One smooth spline through the days (monotone, so it never overshoots a day) in the days' own colours, and a
        dot on it for every day so each value has its date, today's larger with a white ring; a full moon's pale disc.
-       Nothing under the line: the user chose a filled area of three looks, then asked what the fill was for, and
-       none of the design sources asks for a glow under a chart. One gradient and one stroke, once per change. */
-    var base = beansTop - 5, hi = top + 2, live = scape.m && scape.m.live;
-    line.forEach(function (q) { q.y = (base - 9) - q.v * ((base - 9) - hi); });
+       Nothing under the line (the user asked what a fill was for). */
+    // the line has the band's full height, right over the beans to right under the glass; only a day that sits
+    // under a colleague's disc is held clear of that ring (one ceiling for all days pressed the line flat)
+    var live = scape.m && scape.m.live, roof = geo.faceY + geo.faceR + 3, floor = beansTop - 6;
+    line.forEach(function (q) {
+      var rad = q.moon ? 7 : q.day === live ? 5.2 : 3.2, ceil = roof;
+      discs.forEach(function (z) { if (q.x >= z.l - rad && q.x <= z.r + rad) ceil = Math.max(ceil, z.b + 2 + rad); });
+      q.y = Math.min(beansTop - 3 - rad, Math.max(ceil, floor - q.v * (floor - roof)));
+    });
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     var x0 = line[0].x, x1 = line[line.length - 1].x, span = Math.max(1, x1 - x0);
@@ -1095,7 +1105,7 @@
       + '|' + m.rows.map(function (r) { return r.mood ? r.mood.score.toFixed(3) + ':' + r.mood.total : '-'; }).join(',')
       + '|' + JSON.stringify(coffeeByDay(m.rows.map(function (r) { return r.day; })))
       + (MB ? '|' + card.style.getPropertyValue('--mb-acc') : '')   // the curve's colour follows the fatigue
-      + (M3 ? '|' + (energyOn() ? 'e' : 'f') + '|' + team.key + '|' + JSON.stringify(team.val) + '|' + card.querySelectorAll('.rg-mood-person').length : '');   // the team's line, and what it shows
+      + (M3 ? '|' + (energyOn() ? 'e' : 'f') + '|' + team.key + '|' + JSON.stringify(team.val) + '|' + [].map.call(card.querySelectorAll('.rg-mood-person'), function (e) { return e.getAttribute('style') || ''; }).join(';') : '');   // the team's line, what it shows, and where the discs it keeps clear of stand
     scape.m = m;
     scape.geo = geo;
     loadSky();

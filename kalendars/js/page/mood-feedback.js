@@ -1078,10 +1078,12 @@
     var ringOut = d * .446 + 12;                           // the glass you see (the lens picture's clear part) and the fatigue ring's outer edge
     var isRd = function (p) { return p.classList.contains('is-rd'); };
     [people.filter(function (p) { return !isRd(p); }), people.filter(isRd)].forEach(function (side, s) {
-      var k = side.length, size = 34, lo = k > 4 ? -40 : -30, hi = k > 4 ? 46 : 44, R, pitch;   // (the lowest disc no deeper than 46 degrees: under it runs the team's line over the curve, mood-trend.js m3Energy)   // degrees from the level line, down positive: under the number and the month, over the curve (five and more take a little more of the arc)
+      var k = side.length, size = 34, lo, hi = k > 4 ? 52 : 48, R, pitch;   // (the lowest disc no deeper than 46 degrees: under it runs the team's line over the curve, mood-trend.js m3Energy)   // degrees from the level line, down positive: under the number and the month, over the curve (five and more take a little more of the arc)
       if (!k) return;
       for (;;) {                                           // many on a side: smaller discs, never one over another
         R = ringOut + 11 + size / 2;                       // 5.5 px between a disc's own arc and the big one
+        // the arc's top: the highest disc, its arc and bolt keep under the month's "+2" (65 px from the stage's top)
+        lo = Math.asin(Math.max(-1, (65 + 4 + size / 2 + 13 - MX_FACE_Y) / R)) * 180 / Math.PI;
         pitch = (size + 15) / R * 180 / Math.PI;           // the disc, its arc on both sides (11) and 4 px between neighbours
         if (k < 2 || pitch * (k - 1) <= hi - lo || size <= 20) break;
         size -= 2;
