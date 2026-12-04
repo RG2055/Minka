@@ -158,10 +158,15 @@
       was.at = '';
       if (shown >= 0) { picks[shown].classList.remove('is-on'); shown = -1; }
     }
-    // what stood under the pointer was measured against the drops as they were: gone until the pointer moves on;
-    // but when it is the day that has just been chosen it stays (the same field in the same place as the window
-    // fading in under it: nothing is seen to change)
-    if (was.over !== S) { was.over = null; cls(host, 'is-flow-over', false); }
+    // what stood under the pointer was measured against the drops as they were (it may lean on a drop that has
+    // gone): it goes. When it is the very day that has just been chosen, the chosen day's own drop takes its place
+    // in the same frame, neither of them fading (css .hx-flow-snap, for this one frame), so nothing is seen to blink
+    // and no old shape is left behind (it was kept, and stood there as a box: the user).
+    if (was.over) {
+      if (was.over === S) { host.classList.add('hx-flow-snap'); requestAnimationFrame(function () { requestAnimationFrame(function () { host.classList.remove('hx-flow-snap'); }); }); }
+      was.over = null;
+      cls(host, 'is-flow-over', false);
+    }
     if (!ready) { ready = true; requestAnimationFrame(function () { host.classList.add('hx-flow-ready'); bars.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
   }
   // after the coming layout, before its paint (reading there is free); many calls in a frame are one
@@ -201,7 +206,6 @@
       cls(host, 'is-flow-hot', on);
       cls(bars, 'is-flow-hot', on);
       var ghost = !!p && !on && !p.classList.contains('active');
-      if (!ghost && p && p === was.over) return;   // (resting on the day just chosen)
       if (ghost && was.over !== p) {
         var R0 = row.getBoundingClientRect(), q = p.getBoundingClientRect(), k = row.offsetWidth ? R0.width / row.offsetWidth : 1;
         var f = fit((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, [mine, picked]), sd = n((q.bottom - R0.top) / k + 4), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
