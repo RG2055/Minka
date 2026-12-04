@@ -90,6 +90,10 @@ motion:
     duration: 8000ms
     delay: 0ms
     timingFunction: cubic-bezier(0.45, 0, 0.55, 1)
+  minute-pulse:
+    duration: 2600ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.45, 0, 0.55, 1)
 components:
   tile:
     backgroundColor: "{colors.surface}"
@@ -166,7 +170,7 @@ No violet: the blue pair ends in light blue, not periwinkle. The swatches offere
 
 One family for text, Geist Sans, with weight and the two text tones doing the work of hierarchy. One more for the clock's numerals, RG Clock Google Sans Flex. No third family; figures that tick or line up use tabular numerals (set after any `font` shorthand, which resets them).
 
-Sizes above the day strip are 13 px for names, labels and chips, 15 px for tile titles and 29 px for the date. The day strip uses 14 px day numbers under 12 px weekday letters, the smallest text in the header.
+Sizes above the day strip are 13 to 14 px for names, labels and chips, 29 px for the date and 40 px for the count of people on duty. The day strip uses 14 px day numbers under 12 px weekday letters, the smallest text in the header.
 
 Labels are sentence case. Names are never cut with an ellipsis; a tile gives them a second line first.
 
@@ -194,7 +198,9 @@ The night capsule is one shape over two days: the shift on duty and the calendar
 
 Almost nothing moves. Switching days moves nothing. A press answers within 160 ms on named properties (colour, background, translate), easing out.
 
-The one authored motion is the night capsule: when it appears, its two tints cross-fade a few times over half a minute, opacity only, and then it stands still. Nothing loops, nothing runs while the page is idle, and `prefers-reduced-motion` removes even that.
+Two authored motions, both opacity only on one small layer. The night capsule: when it appears, its two tints cross-fade a few times over half a minute, then it stands still. The shift bar: its luminous head brightens and settles once as the minute turns (2.6 s), and between the minutes nothing is animated at all. Nothing loops, and `prefers-reduced-motion` removes both.
+
+Nothing moves because content changed by itself: a tile keeps its width when the day's fact or the news changes (the date tile is sized for the longest of the day's facts, the news headline's box is always four lines tall), and the new text fades in.
 
 ## Voice & Content Strategy
 
@@ -207,11 +213,14 @@ The one authored motion is the night capsule: when it appears, its two tints cro
 
 ## Components
 
-- **Tile:** a tinted surface with a title line and up to three rows. The count of people stands at the end of the title line.
-- **Crew row:** an icon, a time label ("Līdz 17:00", "No 17:00", "Naktī") and the names, flowing as one text. In the hour before its time a "No …" row takes the light mark's lighter colour (`crew-row-soon`).
+- **Tile:** a tinted surface, as opaque as the theme makes it (88 %): a lighter look comes from less inside the tile, not from a more see-through one.
+- **Crew tile (Radiogrāferi, Radiologi):** the large figure on the left, in `primary`, is how many are on duty at once (now, or at the start of another day), never the day's total: the one thing read from across the room. Beside it a quiet title and one text per shift.
+- **Crew row:** those there for the whole shift first, with a word ("Diennakts", "Naktī"). A shift that changes the number carries a sign and the time: "+2 17:00" come at 17:00, "−3 17:00" leave then; the plus in `primary`. Then the names, flowing as one text at 14 px (13 px when a busy day needs the room). No row icons. In the hour before its time an arriving row takes the light mark's lighter colour (`crew-row-soon`).
+- **News tile:** the headline first and whole (four lines of 13 px; 15 px when it is short), its source and time a quiet line under it. No label above the headline.
+- **Loading:** two bars in the light mark where the words will be (`role="progressbar"`), a dozen breaths of opacity and then still.
 - **Date chip:** "Šodien" in the theme's primary by day; "Tagad" in the light mark from 00:00 to 08:00 (`chip-now`); a plain relative label on other days.
 - **Back to today:** a round button that appears on other days, in the light mark.
-- **Time ruler:** the part of the shift that has gone in the theme's `progress`; in the last hour (07:00 to 08:00) what is left takes the light mark (`ruler-handover`).
+- **Time ruler:** one rounded bar. The part gone runs from the theme's deep `progress` into its luminous `primary` at the head, ends round, and after a small gap the track follows; the percent stands on the light in dark ink. In the last hour (07:00 to 08:00) what is left takes the light mark (`ruler-handover`). Another day shows the same track without the part gone.
 - **Day strip:** flat day buttons, the chosen one filled with `primary`. From 00:00 to 08:00 the shift's day and the calendar day share the night capsule.
 - **Segmented choice (Izskats, Logrīki profiles):** one connected track, the chosen option filled. Used for every choice between words.
 - **Swatch:** a round colour sample drawn as a pair that shifts hue as it gets lighter.
@@ -220,10 +229,12 @@ The one authored motion is the night capsule: when it appears, its two tints cro
 ## Do's and Don'ts
 
 - Do keep the light mark for what is now or soon. One pair at a time.
+- Do keep RG's look under `#minkaBarWrap.hx-rg` and `#headerAppearance.hs-rg`: /rad shares the files and keeps its own header.
 - Do keep text on the light mark dark, and check 4.5:1 for any new pairing.
 - Do write state on the header's own box (`#minkaBarWrap`), never on `<html>`.
 - Do load styles for anything that opens on demand with that thing, not with the page.
-- Don't change the header's height or move a tile for a moment's sake.
+- Don't change the header's height or move a tile for a moment's sake; a tile never changes size because its text rotated.
+- Do check 1280, 1470, 1536, 1920 and 2560 px with the month's real names before calling a tile done: nothing cut on any day.
 - Don't use violet, brown or mustard, a rainbow of colours on a row of things, a coloured edge stripe on a chip, or "·" between words.
 - Don't add blur, `backdrop-filter`, glow, or anything that animates while idle.
 - Don't replace a working CSS animation with a JavaScript timer.

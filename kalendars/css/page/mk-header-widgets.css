@@ -142,7 +142,7 @@
 .hxp-ic .hx-ic { width: 24px; height: 24px; }
 @media (max-width: 900px) { .hxp-grid { grid-template-columns: repeat(auto-fill, 92px); } .hxp-head { flex-wrap: wrap; } }
 
-/* the profiles as one connected track, like the word choices in Izskats (css/page/mk-header-settings.css) */
-.hxp-profs { display: inline-flex; padding: 3px; border-radius: 18px; background: color-mix(in srgb, var(--hx-pop-text) 11%, transparent); }
-.hxp-profs button { background: none; transition: background-color .16s cubic-bezier(.22, 1, .36, 1), color .16s cubic-bezier(.22, 1, .36, 1); }
-@media (prefers-reduced-motion: reduce) { .hxp-profs button { transition: none; } }
+/* the profiles as one connected track, like the word choices in Izskats (css/page/mk-header-settings.css); RG only */
+#minkaBarWrap.hx-rg .hxp-profs { display: inline-flex; padding: 3px; border-radius: 18px; background: color-mix(in srgb, var(--hx-pop-text) 11%, transparent); }
+#minkaBarWrap.hx-rg .hxp-profs button { background: none; transition: background-color .16s cubic-bezier(.22, 1, .36, 1), color .16s cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { #minkaBarWrap.hx-rg .hxp-profs button { transition: none; } }

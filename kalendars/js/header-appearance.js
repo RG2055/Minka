@@ -3,7 +3,7 @@
   'use strict';
   const KEY = 'mk_header_appearance_v1';
   const skins = ['panorama', 'hybrid'];
-  const seeds = { olive: '#d9ce7f', mint: '#a5d4ba', peach: '#f1c59e', rose: '#efb4cb', lilac: '#a9dbe6', blue: '#afccec' };   // "lilac" is turquoise now (house rule: no violet); the key stays for saved choices
+  const seeds = { olive: '#d9ce7f', mint: '#a5d4ba', peach: '#f1c59e', rose: '#efb4cb', lilac: '#d5b7e8', blue: '#afccec' };
   const palettes = ['scene', ...Object.keys(seeds), 'radio'];
   // The coast scene is gone (2026-09-22): its 3:1 frames could not survive a
   // 12:1 header box, so anyone who had it chosen lands on the collection.
@@ -94,7 +94,8 @@
   const core = { KEY, seeds, tileIds, tilesFor, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor };
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (!host || !host.document) return;
-  const doc = host.document, root = doc.documentElement;
+  const doc = host.document, root = doc.documentElement, RG = host.MINKA_APP !== 'rad';
+  if (RG) seeds.lilac = '#a9dbe6';   // RG: turquoise in lilac's place (house rule: no violet); the key stays for saved choices, /rad keeps lilac
   // Phone: no header panel here, but the dock and the page take the picture's
   // tones as on the computer: the same seed and palette, mirrored onto both
   // <html> as --hxr-surface / --hxr-accent (mk-header-x.js does it there).
@@ -290,7 +291,7 @@
     function settingsCss() {
       return cssReady || (cssReady = new Promise(done => {
         const link = doc.createElement('link');
-        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261204lm1';
+        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261204lm3';
         link.onload = link.onerror = done;
         doc.head.appendChild(link);
       }));
@@ -307,7 +308,7 @@
     /* One row per thing to choose, a word on the left and the choices as pictures or short words on the right:
        no descriptions to read. A picture's name is its tooltip and its accessible name. */
     function buildDialog() {
-      dialog = doc.createElement('dialog'); dialog.id = 'headerAppearance';
+      dialog = doc.createElement('dialog'); dialog.id = 'headerAppearance'; dialog.classList.toggle('hs-rg', RG);
       dialog.setAttribute('aria-labelledby', 'hsTitle');
       const row = (label, body) => '<div class="hs-row"><span class="hs-k">' + label + '</span><div class="hs-v">' + body + '</div></div>';
       const words = (attr, items) => '<div class="hs-backgrounds" role="group">' + items.map(([key, label]) =>
@@ -318,7 +319,7 @@
         row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
         row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
         row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>') +
-        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', 'Tirkīzs'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
+        row('Krāsa', pictures('palette', 'hs-palettes', [['scene', 'No panorāmas'], ['olive', 'Olīva'], ['mint', 'Piparmētra'], ['peach', 'Persiks'], ['rose', 'Roze'], ['lilac', RG ? 'Tirkīzs' : 'Ceriņi'], ['blue', 'Zils'], ['radio', 'Sekot radio']],
           key => '<i aria-hidden="true" class="hs-sw-' + key + '" style="--swatch:' + (seeds[key] || '#ded3b5') + '"></i>')) +
         row('Laika josla', pictures('progress', 'hs-pack hs-progress', [['classic', 'Klasiskā'], ['m3', 'Vilnis'], ['cat', 'Skrienošs kaķis'], ['pixel', 'Pikseļi'], ['dither', 'Dither'], ['ekg', 'EKG']],
           key => '<span class="hs-pp hs-pp-' + key + '" aria-hidden="true"><i></i></span>')) +

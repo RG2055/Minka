@@ -123,11 +123,12 @@
     return '<section class="hx-wing hx-wing-' + role + '" data-role="' + role + '" aria-label="' + esc(title) + ', kas dežūrā">'
       + '<div class="hx-wing-head"><span class="hx-wing-icon" style="--hx-icon:url(&quot;' + esc(new URL(src, location.href).href) + '&quot;)" aria-hidden="true"></span>'
       + '<h2 class="hx-wing-title">' + esc(title) + '</h2><span class="hx-count" hidden></span></div>'
-      + '<div class="hx-crew" role="list"><p class="hx-crew-empty hx-loading" role="progressbar" aria-label="Ielādē"></p></div></section>';
+      + '<div class="hx-crew" role="list">' + (IS_RAD ? '<p class="hx-crew-empty">Ielādē…</p>' : '<p class="hx-crew-empty hx-loading" role="progressbar" aria-label="Ielādē"></p>') + '</div></section>';
   }
   function build() {
     var wrap = $('minkaBarWrap');
     if (!wrap || $('hxTop')) return !!$('hxTop');
+    if (!IS_RAD) wrap.classList.add('hx-rg');   // RG's own look (the light mark, the count-led wings): /rad keeps its header
     top = doc.createElement('div');
     top.id = 'hxTop';
     top.className = 'hx-top';
@@ -261,12 +262,12 @@
   }
 
   /* ── Spārni: kas dežūrā ──────────────────────────────────────────────── */
-  function crewRow(kind, label, list, listId) {
+  function crewRow(kind, label, list, listId, sign) {
     var ic = kind === 'night' ? 'moon' : kind === 'leave' ? 'sun' : kind === 'later' ? 'arrive' : kind === 'full' ? 'full' : 'dot';
     var at = kind === 'later' && /(\d{1,2}):(\d\d)/.exec(label);   // "No 17:00": the light mark in its last hour (paintNow)
     return '<div class="hx-crew-row is-' + kind + (at && soon(at[0]) ? ' is-soon' : '') + '"' + (at ? ' data-at="' + at[0] + '"' : '') + ' role="listitem">' + icon(ic, 'hx-crew-ic')
       // one text box for the label and the names: in the tiles they flow as one text over the tile's full width
-      + '<span class="hx-crew-text"><span class="hx-crew-label">' + esc(label) + '</span><span class="hx-crew-names">'
+      + '<span class="hx-crew-text"><span class="hx-crew-label">' + (sign ? '<b class="hx-crew-sign is-' + (sign.charAt(0) === '+' ? 'plus' : 'minus') + '">' + esc(sign) + '</b>' : '') + esc(label) + '</span><span class="hx-crew-names">'
       + list.map(function (p, i) {
         return (i ? '<span class="hx-sep">, </span>' : '') + '<button type="button" class="hx-name" data-w="' + esc(p.name) + '" data-list="' + esc(listId) + '" title="Parādīt kartīti">' + esc(p.first) + '</button>';
       }).join('') + '</span></span></div>';
@@ -284,8 +285,36 @@
       var sh = parseInt(g.start, 10), eh = parseInt(g.end, 10);
       var kind = g.start && g.start === g.end ? 'full' : sh >= 15 ? 'night' : eh && eh <= 21 && sh < 15 ? 'leave' : 'dot';
       var label = kind === 'full' ? 'Diennakts' : g.key.replace(/^0(\d)/, '$1').replace(/–0(\d)/, '–$1');
-      return { kind: kind, label: label, list: g.list };
+      return { kind: kind, label: label, list: g.list, start: g.start, end: g.end };
     });
+  }
+  /* RG: the large figure is how many are on duty at once, and a shift that changes that number says so with a
+     sign: "+2 17:00" come at 17:00, "−3 17:00" leave then; people there for the whole shift have no sign. (A day's
+     total of five read as "five on duty now" when four start and one comes for the night.) The words the row
+     had ("Līdz 17:00", "8:00–20:00") stay in the tile's tooltip. */
+  function hhmm(t) { return String(t || '').replace(/^0(\d)/, '$1'); }
+  function signToday(groups) {
+    groups.forEach(function (g) {
+      var at = /(\d{1,2}:\d\d)/.exec(g.label);
+      if (!at || g.kind === 'night') return;
+      g.tip = g.label; g.sign = (g.kind === 'later' ? '+' : '−') + g.list.length; g.label = at[1];
+    });
+  }
+  // another day: [how many start the day, the rows]
+  function signDay(groups) {
+    var first = groups.reduce(function (m, g) { return g.start && (!m || g.start < m) ? g.start : m; }, '');
+    var present = 0;
+    groups.forEach(function (g) {
+      if (!g.start || !g.end) { present += g.list.length; return; }
+      var fromStart = g.start === first, toEnd = g.end === first;
+      if (fromStart) present += g.list.length;
+      if (fromStart && toEnd) return;
+      g.tip = g.label;
+      g.sign = (fromStart ? '−' : '+') + g.list.length;
+      g.label = fromStart ? hhmm(g.end) : toEnd ? hhmm(g.start) : g.label;
+    });
+    groups.sort(function (a, b) { return (a.sign ? 1 : 0) - (b.sign ? 1 : 0); });   // those there all day first (the sort is stable)
+    return present;
   }
   function renderWing(role) {
     if (!top) return;
@@ -301,13 +330,15 @@
       (s.groups || []).forEach(function (g) {
         groups.push({ kind: g.kind === 'dl-night' ? 'night' : g.kind === 'dl-leave' ? 'leave' : 'later', label: g.label, list: g.people });
       });
+      if (!IS_RAD) signToday(groups);
     } else {
-      count.innerHTML = '<span>dežūrā</span><b>' + s.count + '</b>';
-      count.title = 'Dežūrā ' + s.count;
       groups = shiftGroups(s.people);
+      var atOnce = IS_RAD ? s.count : signDay(groups);
+      count.innerHTML = '<span>dežūrā</span><b>' + atOnce + '</b>';
+      count.title = atOnce === s.count ? 'Dežūrā ' + s.count : 'Dienu sāk ' + atOnce + ', pavisam ' + s.count;
     }
     count.hidden = false;
-    wing.title = groups.map(function (g) { return g.label + ': ' + g.list.map(function (p) { return p.first; }).join(', '); }).join('\n');
+    wing.title = groups.map(function (g) { return (g.tip || g.label) + ': ' + g.list.map(function (p) { return p.first; }).join(', '); }).join('\n');
     // drawn as is now; whether every name fits is measured right after this frame's own layout, before its paint
     // (measured now it forced the whole page's style and layout in the middle of a day switch)
     paintCrew(crew, groups, s);
@@ -329,7 +360,9 @@
     var merged = groups.length > 2 ? mergeShifts(groups) : null, painted = drawn || null, keep = null;
     function paint(list, cls) {
       if (painted !== list) { paintCrew(crew, list, s); painted = list; }
-      crew.classList.toggle('is-dense', cls !== ''); wing.classList.toggle('is-dense', cls !== '');
+      // 'm': RG's wing first tries 13 px names under a slimmer head before the dense steps (css: .is-mid)
+      var dense = cls !== '' && cls !== 'm';
+      crew.classList.toggle('is-dense', dense); wing.classList.toggle('is-dense', dense); crew.classList.toggle('is-mid', cls === 'm'); wing.classList.toggle('is-mid', cls === 'm');
       crew.classList.toggle('is-roomy', cls === 'd3'); crew.classList.toggle('is-tight', cls === 'tight');
     }
     function fitsHeight() { return !wing.clientHeight || wing.scrollHeight <= wing.clientHeight + 1; }
@@ -337,7 +370,7 @@
     var cut = root.dataset.headerLayout === 'tiles' ? '.hx-crew-text' : '.hx-crew-names';
     // a cut line is a whole line more (14 px at least); a name's own box may stand 1–3 px over its line
     function allNames() { return Array.prototype.every.call(crew.querySelectorAll(cut), function (n) { return n.scrollHeight <= n.clientHeight + 6; }); }
-    var tries = [[groups, ''], [groups, 'd']];
+    var tries = [[groups, ''], [groups, 'm'], [groups, 'd']];
     if (merged) tries.push([merged, ''], [merged, 'd'], [merged, 'd3']);
     for (var i = 0; i < tries.length; i++) {
       paint(tries[i][0], tries[i][1]);
@@ -349,7 +382,7 @@
     else paint(merged || groups, 'tight');
   }
   function paintCrew(crew, groups, s) {
-    crew.innerHTML = groups.length ? groups.map(function (g) { return crewRow(g.kind, g.label, g.list, s.listId); }).join('')
+    crew.innerHTML = groups.length ? groups.map(function (g) { return crewRow(g.kind, g.label, g.list, s.listId, g.sign); }).join('')
       : '<p class="hx-crew-empty">' + (s.isToday ? 'Šobrīd neviena' : 'Nav dežūru') + '</p>';
   }
   function mergeShifts(groups) {
@@ -394,7 +427,7 @@
     var rel = night ? 'Tagad' : isToday ? 'Šodien' : CORE.relativeLabel(d, parseDMY(today) || new Date());
     if (els.rel.textContent !== rel) els.rel.textContent = rel;
     els.rel.classList.toggle('is-today', isToday);
-    els.rel.classList.toggle('is-now', !!night);
+    els.rel.classList.toggle('is-now', !IS_RAD && !!night);
     paintNow();
     els.today.hidden = isToday;
     top.classList.toggle('is-other-day', !isToday);
@@ -448,6 +481,7 @@
     var n = nowDate(), hue = String((parseDMY(shiftToday()) || n).getDate() % 4);
     var state = n.getHours() < 7 ? 'night' : n.getHours() < 8 ? 'handover' : 'day';
     if (wrap.dataset.hxHue !== hue) wrap.dataset.hxHue = hue;
+    if (IS_RAD) return;   // /rad: the capsule's colour of the night only, as before
     if (wrap.dataset.hxNow !== state) wrap.dataset.hxNow = state;
     top.querySelectorAll('.hx-crew-row[data-at]').forEach(function (r) { r.classList.toggle('is-soon', soon(r.dataset.at)); });
   }
@@ -2193,6 +2227,10 @@
     paintShift();
     paintMoon();
     paintNow();
+    // RG: the shift bar's luminous end breathes once as the minute turns (css: data-hx-beat starts one 2.6 s
+    // opacity animation; two alternating names restart it without a forced layout). Nothing runs between.
+    var beatBox = !IS_RAD && !doc.hidden && $('minkaBarWrap');
+    if (beatBox) beatBox.dataset.hxBeat = beatBox.dataset.hxBeat === '1' ? '0' : '1';
     if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
   }
@@ -2243,6 +2281,19 @@
   var CORE_TILES = Object.keys(TILE);
   // A day change touches the facts several times in one task: the row is measured once, at the task's end
   // (still before the frame is painted).
+  /* The day's fact changes by itself every seven seconds when the date has several (assistant-feed.js mkBarSvinama).
+     The date tile is sized for the longest of them, measured once per date, so the row never moves when it changes. */
+  var factMemo = { key: '', w: 0 };
+  function factWidth(el) {
+    var ds = window.mkShownDate ? window.mkShownDate(activeDate()) : activeDate(), w = el.scrollWidth;
+    if (IS_RAD || typeof window.mkSvinamasDienas !== 'function') return w;
+    if (factMemo.key !== ds) {
+      var c = doc.createElement('canvas').getContext('2d'), cs = getComputedStyle(el);
+      c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      factMemo = { key: ds, w: Math.ceil(window.mkSvinamasDienas(ds).reduce(function (m, e) { return Math.max(m, c.measureText(e.s || e.t || '').width); }, 0)) + 1 };
+    }
+    return Math.max(w, factMemo.w);
+  }
   var fitQueued = false;
   function fitTilesSoon() {
     if (fitQueued || !tiles.on) return;
@@ -2263,9 +2314,12 @@
     var fact = els.dayfactSlot.hidden ? null : els.dayfactSlot.querySelector('.mk-svinama-text') || els.dayfactSlot.firstElementChild;
     var emoji = fact && els.dayfactSlot.querySelector('.mk-svinama-emoji');
     var line1 = els.dateNum.offsetWidth + (els.rel.offsetWidth ? 8 + els.rel.offsetWidth : 0) + (els.today.hidden ? 0 : 8 + els.today.offsetWidth);
-    var line2 = els.dateWd.offsetWidth + (fact ? 8 + fact.scrollWidth + (emoji ? emoji.offsetWidth + 6 : 0) : 0);
+    var line2 = els.dateWd.offsetWidth + (fact ? 8 + factWidth(fact) + (emoji ? emoji.offsetWidth + 6 : 0) : 0);
     var line3 = els.namedaySlot.parentElement.hidden ? 0 : 19 + els.namedaySlot.scrollWidth + (els.bdaySlot.hidden ? 0 : 10 + els.bdaySlot.offsetWidth);
     var dateNeed = Math.min(460, Math.max(TILE.date[1], 28 + Math.ceil(Math.max(line1, line2, line3)) + 2)), dateFull = dateNeed;
+    // RG: the tile is given that width, so its neighbours stand still while the fact changes (a tile sized by its
+    // own text moved the whole row every seven seconds)
+    if (!IS_RAD) { var dateBox = top.querySelector('.hx-dateblock'), basis = dateNeed + 'px'; if (dateBox && dateBox.style.flexBasis !== basis) dateBox.style.flexBasis = basis; }
     var smallTools = false;
     function need(list, k) {
       return list.reduce(function (sum, id) {
@@ -2304,7 +2358,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204lm1';
+  var WV = '20261204lm3';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

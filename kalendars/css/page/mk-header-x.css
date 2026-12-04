@@ -1813,11 +1813,11 @@
 /* too little room for the third line: the birthday shortens first, the name days stay whole */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-nameday-slot { flex: 0 1 auto; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-namedays .hx-bday-slot { flex: 0 1000 auto; min-width: 58px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 13px; font-weight: 650; line-height: 22px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11.5px; font-weight: 650; line-height: 22px; }
 /* another day: its long label ("Pirms 12 dienām") and the way back still fit the tile */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-date-num { font-size: 21px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.is-other-day .hx-rel { font-size: 12px; font-weight: 700; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; background: linear-gradient(135deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; box-shadow: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today { width: 28px; height: 28px; margin-left: auto; padding: 0; justify-content: center; border-radius: 14px; background: var(--header-primary); color: var(--header-on-primary); box-shadow: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-today span { display: none; }
 
 /* the shift: the RG clock (js/page/rg-clock.js; assets/rg-clock): the Dino, all day; it fills the tile, its colours
@@ -2033,7 +2033,7 @@
     gap: 0 !important;
   }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill:hover { background: rgba(255, 255, 255, .1) !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 12px !important; font-weight: 600 !important; line-height: 12px !important; opacity: .68 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 10px !important; font-weight: 600 !important; line-height: 12px !important; opacity: .62 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill > span:last-child { font-size: 14px !important; font-weight: 600 !important; line-height: 16px !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.holiday-pill:not(.active) { background: rgba(255, 171, 158, .13) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row #grafiks-scroller .pill.today-pill:not(.active) { box-shadow: inset 0 0 0 1.5px var(--hx-accent) !important; }
@@ -2116,27 +2116,41 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis .hx-axis-band { top: 0; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis .hx-axis-tick { height: 14px; padding: 0 10px; font-size: 10.5px; line-height: 14px; }
 
-/* ── The light mark (2026-12, docs/header/DESIGN.md) ─────────────────────────
-   The header is calm in the theme's tint (--header-*). One of Google's four colour pairs, hue-shifted as it gets
-   lighter, marks only what is now or soon; mk-header-x.js paintNow sets the pair (data-hx-hue, another each shift)
-   and the moment (data-hx-now) on the header's own box. Text on the pair is dark: 4.5:1 on all four. Static: the
-   night capsule's own half-minute cross-fade is the only motion. */
-#minkaBarWrap { --header-energy-a: #3388ff; --header-energy-b: #9fb8ff; --header-energy-ink: #fff; }
-#minkaBarWrap[data-hx-hue="1"] { --header-energy-a: #ff4545; --header-energy-b: #ff6f9c; }
-#minkaBarWrap[data-hx-hue="2"] { --header-energy-a: #ffc800; --header-energy-b: #ffc3d9; --header-energy-ink: #2a1d00; }
+/* ── RG's header, 2026-12 (docs/header/DESIGN.md) ───────────────────────────
+   All of it under #minkaBarWrap.hx-rg (mk-header-x.js build): /rad keeps the header it had.
+
+   The light mark. The header is calm in the theme's tint (--header-*). One of Google's four colour pairs,
+   hue-shifted as it gets lighter, marks only what is now or soon; mk-header-x.js paintNow sets the pair (data-hx-hue,
+   another each shift) and the moment (data-hx-now) on the header's own box. Text on the pair is dark: 4.5:1 on
+   all four. Static: the night capsule's own half-minute cross-fade is the only motion. */
+#minkaBarWrap { --header-energy-a: #3388ff; --header-energy-b: #a9a6ff; --header-energy-ink: #fff; }
+#minkaBarWrap[data-hx-hue="1"] { --header-energy-a: #ff4545; --header-energy-b: #ff6699; }
+#minkaBarWrap[data-hx-hue="2"] { --header-energy-a: #ffc800; --header-energy-b: #ffb8e6; --header-energy-ink: #2a1d00; }
 #minkaBarWrap[data-hx-hue="3"] { --header-energy-a: #00b050; --header-energy-b: #7dd0ff; }
+/* RG: the light ends less violet (the user's word) */
+#minkaBarWrap.hx-rg { --header-energy-b: #9fb8ff; }
+#minkaBarWrap.hx-rg[data-hx-hue="1"] { --header-energy-b: #ff6f9c; }
+#minkaBarWrap.hx-rg[data-hx-hue="2"] { --header-energy-b: #ffc3d9; }
+#minkaBarWrap.hx-rg[data-hx-hue="3"] { --header-energy-b: #7dd0ff; }
 /* "Tagad" (00:00–08:00): the chip in the capsule's colours */
-:root.mk-hx #minkaBarWrap #hxTop .hx-rel.is-now { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; }
+:root.mk-hx #minkaBarWrap.hx-rg #hxTop .hx-rel.is-now { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; }
 /* a crew that starts within the hour ("No 17:00") */
-:root.mk-hx #minkaBarWrap #hxTop .hx-crew-row.is-soon :is(.hx-crew-ic, .hx-crew-label) { color: var(--header-energy-b); }
-:root.mk-hx #minkaBarWrap #hxTop .hx-crew-row.is-soon .hx-crew-label { font-weight: 700; }
-/* 07:00–08:00: what is left of the shift on the ruler (the classic line; the other line styles keep
-   their own). In the layer, where the track's own rule is. */
+:root.mk-hx #minkaBarWrap.hx-rg #hxTop .hx-crew-row.is-soon .hx-crew-label { color: var(--header-energy-b); font-weight: 700; }
+/* the way back to today, and the date's chip one step larger in its box */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-today { background: linear-gradient(135deg, var(--header-energy-a), var(--header-energy-b)); color: #14182a; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-rel { font-size: 13px; }
 @layer mk-hx {
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap[data-hx-now="handover"] > #shift-progress-wrap .sl-ruler-future { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)) !important; }
+  /* weekday letters readable from a step away (were 10 px) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 12px !important; opacity: .68 !important; }
+  /* 07:00–08:00: what is left of the shift on the ruler (the classic line; the other line styles keep their own) */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="handover"] > #shift-progress-wrap .sl-ruler-future { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)) !important; }
   /* the closing "08:00" stands on that light for the first minutes of the hour: dark, as all text on the light mark */
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap[data-hx-now="handover"] > #shift-progress-wrap .sl-rtick[style^="left:100"] { color: #14182a !important; -webkit-text-fill-color: #14182a !important; text-shadow: none !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="handover"] > #shift-progress-wrap .sl-rtick[style^="left:100"] { color: #14182a !important; -webkit-text-fill-color: #14182a !important; text-shadow: none !important; }
 }
+@keyframes hx-beat-a { 45% { opacity: .6; } }
+@keyframes hx-beat-b { 45% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { #minkaBarWrap #shift-progress-wrap .sl-ruler-elapsed::after { animation: none !important; } }
+:root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap .sl-ruler-elapsed::after { animation: none !important; }
 /* Loading: the light mark is also "working on it". Two bars where the words will be, instead of a sentence that
    reads like content; opacity only, a dozen breaths and then still (a dead network must not animate all night);
    role="progressbar" on the element (mk-header-x.js wingHtml, assistant-feed.js renderTickerItem). */
@@ -2151,3 +2165,69 @@
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-loading::before, #minkaBarWrap .hx-loading::after { animation: none; } }
 :root[data-motion="reduced"] #minkaBarWrap .hx-loading::before, :root[data-motion="reduced"] #minkaBarWrap .hx-loading::after { animation: none; }
 
+/* Who is on duty, count first (the look the user chose of three, mockups/header-2026-12/tiles.png, "1 Skaitlis").
+   The same tile in the same place saying the same things; inside it the number of people is the large figure on
+   the left that is read from across the room, the title a quiet line, and each shift one text: its time, then
+   the names, a step larger than they were. No icons, no badge. The surface is unchanged (as opaque as before).
+   "safe center": content that is too tall overflows downward only, where fitWing's height check sees it (plain
+   centring cut the title off at the top unseen); rows of max-content, so the title's row cannot be squeezed
+   to make things "fit". Steps when a day is busy: 14 px, .is-mid (13 px), then the dense
+   steps as before with a smaller figure, so the names get the room. */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: max-content max-content; align-content: safe center; column-gap: 11px; row-gap: 1px; padding: 8px 12px 8px 13px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-head { display: contents; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-icon { display: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing :is(.hx-wing-title, .hx-crew) { grid-column: 2; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-title { font-size: 13px; font-weight: 600; line-height: 17px; letter-spacing: 0; color: var(--hxt-2); }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: auto; margin: 0; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; color: var(--header-primary); font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense { column-gap: 9px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-count b { min-width: 18px; font-size: 30px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-wing-title { font-size: 12px; line-height: 15px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew { gap: 0; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-row { grid-template-columns: minmax(0, 1fr); font-size: 14px; line-height: 18px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-mid { padding-block: 6px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-mid .hx-wing-title { line-height: 16px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-mid .hx-crew-row { font-size: 13px; line-height: 16px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-dense .hx-crew-row { font-size: 12px; line-height: 14px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-ic { display: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-names { font-weight: 650; }
+/* who comes ("+2 17:00") and who leaves ("−3 17:00"): the sign and the number as one bold figure before the time */
+#minkaBarWrap .hx-crew-sign { margin-right: 5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--header-primary); }
+#minkaBarWrap .hx-crew-sign.is-minus { color: inherit; }
+#minkaBarWrap.hx-rg .hx-crew-row.is-soon .hx-crew-sign { color: inherit; }
+
+/* The shift's line as one rounded bar (the mockup's, and Material 3's progress: the part gone ends round, a gap,
+   then the track). The day-part tints under it are hidden, so the gap shows the picture; hours and the percent
+   in one type and one colour. Another day has the same track without the part gone (#hxAxis). */
+@layer mk-hx {
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-band > [class*="sl-tb-"] { visibility: hidden !important; }
+  /* the part gone runs from the theme's deep tone into its luminous one at the head ("now"), and the percent
+     standing on that light is dark; outside the bar (the shift's first minutes) it stays light */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 0 7px 7px 0 !important; overflow: clip; background: linear-gradient(90deg, var(--header-progress) 0, var(--header-progress) max(0px, calc(100% - 170px)), var(--header-primary) 100%) !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-pct:not(.sl-ruler-pct-out) { color: var(--header-on-primary) !important; -webkit-text-fill-color: var(--header-on-primary) !important; }
+  /* a calm pulse: the head brightens and settles once a minute, when the bar moves (mk-header-x.js shiftTick).
+     One small layer, opacity only, 2.6 s; between the minutes nothing is animated at all. */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed::after { content: ''; position: absolute; inset: 0 0 0 auto; width: min(100%, 240px); background: linear-gradient(90deg, transparent, #fff); opacity: 0; pointer-events: none; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="0"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-a 2.6s cubic-bezier(.45, 0, .55, 1) 1; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="1"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-b 2.6s cubic-bezier(.45, 0, .55, 1) 1; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-future { clip-path: inset(0 0 0 4px round 7px 0 0 7px); }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap :is(.sl-rtick, .sl-ruler-pct) { font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg > #hxAxis .hx-axis-band { border-radius: 0 !important; background: var(--header-progress-track) !important; box-shadow: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg > #hxAxis .hx-axis-tick.hx-axis-tick { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; font-family: inherit !important; font-size: 12px !important; text-shadow: none !important; }
+}
+
+/* The news: the headline first and whole (four lines of 13 px, as before; three of 15 px when it is short),
+   its source and time a quiet line under it instead of a label above. */
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack .mk-news-item { flex-direction: column-reverse !important; justify-content: flex-end !important; gap: 1px !important; }
+  /* the headline's box is always its four lines tall, so the line under it keeps its place when the news changes */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack .mk-news-headline { min-height: 68px !important; font-size: 13px !important; font-weight: 600 !important; line-height: 17px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack .mk-news-headline.is-short { -webkit-line-clamp: 3 !important; font-size: 15px !important; line-height: 19px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack .mk-news-meta { height: 17px !important; }
+  /* a wide news tile (a large monitor): the headline in the larger size, which still fits whole there */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-feed { container: hxnews / inline-size; }
+  @container hxnews (min-width: 440px) {
+    :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack .mk-news-headline { -webkit-line-clamp: 3 !important; font-size: 15px !important; line-height: 19px !important; }
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack :is(.mk-ticker-cat.mk-ticker-cat, .mk-tick-time) { height: 17px !important; color: var(--hxt-2) !important; font-size: 12px !important; font-weight: 500 !important; line-height: 17px !important; }
+}

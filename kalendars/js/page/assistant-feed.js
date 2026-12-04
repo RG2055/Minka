@@ -902,7 +902,8 @@ function nextNews(){
     var catText = d.cat === 'aslimnica' ? '<span class="mk-cat-a">a</span>slimnīca' : tickerEsc(d.cat);
     var badge = d.cat ? '<span class="mk-ticker-cat ' + catClass(d.cat) + '">' + catText + '</span>' : '';
 	    var meta = (time || badge) ? '<span class="mk-news-meta">' + time + badge + '</span>' : '';
-	    var text = '<span class="mk-news-headline">' + tickerEsc(d.text) + '</span>';
+	    // a short headline is set larger in RG's header (css/page/mk-header-x.css .is-short): three lines of it at most
+	    var text = '<span class="mk-news-headline' + (String(d.text || '').length <= 60 ? ' is-short' : '') + '">' + tickerEsc(d.text) + '</span>';
 	    return open + meta + text + '</' + tag + '>';
 	  }
 
@@ -946,7 +947,7 @@ function nextNews(){
     });
 
     /* If nothing loaded yet, keep fallback visible */
-    if (!items.length) items = hx ? [{ loading: true }] : FALLBACK_ITEMS;
+    if (!items.length) items = hx && window.MINKA_APP !== 'rad' ? [{ loading: true }] : FALLBACK_ITEMS;
 
     /* The whole static headline is a comfortable click target. */
     if (!track._mkEvt) {
