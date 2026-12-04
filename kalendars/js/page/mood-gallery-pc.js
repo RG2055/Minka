@@ -983,14 +983,14 @@
         if (!hasMove()) { shuffle(); kick(); }
         if (SW) { social.post(G.score); paintPath(); }
       }
-      /* Saldais finālis (SW): the level is made with moves to spare; each move left turns a sweet into a
+      /* Saldais fināls (SW): the level is made with moves to spare; each move left turns a sweet into a
          striped one, one by one with a rising note, then all of them go off together, and only then the
          next level. The moves are the reward made visible. */
       function sugarRush() {
         if (G.rushing) return;                                        // once per level
         busy = true; G.rushing = true; G.rushed = G.moves;
         var n = Math.min(G.moves, 10), i = 0;
-        fx.word = { text: 'Saldais finālis!', life: 1 };
+        fx.word = { text: 'Saldais fināls!', life: 1 };
         var step = function () {
           if (!wins.candy) return;
           if (i >= n) {
@@ -1234,7 +1234,7 @@
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (_e) {}
         clearCells(list, null, fxs, kind === 'row' ? 'large' : 'medium', function () { resolve(null); });
       }
-      // "Saldais finālis": the moves are spent; every special still on the board goes off for a bonus
+      // "Saldais fināls": the moves are spent; every special still on the board goes off for a bonus
       function finale() {
         var left = [];
         G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (special(c)) left.push([x, y]); }); });
@@ -1772,7 +1772,7 @@
         wave.style.left = (cx + 0.5) / NX * 100 + '%'; wave.style.top = (cy + 0.5) / NY * 100 + '%';
         wave.dataset.n = wave.dataset.n === 'a' ? 'b' : 'a';
       }
-      function word(i) { fx.word = { text: i < 0 ? 'Saldais finālis!' : WORDS[Math.max(0, Math.min(WORDS.length - 1, i))], life: 1 }; kick(); }
+      function word(i) { fx.word = { text: i < 0 ? 'Saldais fināls!' : WORDS[Math.max(0, Math.min(WORDS.length - 1, i))], life: 1 }; kick(); }
       /* A move: 8-bit rings ripple out from between the two pieces in stepped
          frames (14 a second, no smooth tween), the colours stepping round the
          ring each frame, and pixel crosses flung out with them. Squares on
