@@ -354,15 +354,15 @@
     var token = wing.__fitToken = (wing.__fitToken || 0) + 1;
     afterLayout(function () { if (wing.__fitToken === token) { fitWing(wing, crew, groups, s, groups); glowFit(wing); } });
   }
-  // A tile's light (css: "A tile's own light"): how far its bright part may reach from the bottom right corner
-  // before it meets a word. more: boxes of what will stand there later; skip: the elements those stand for.
-  function glowFit(tile, more, skip) {
+  // A crew tile's light (css: "A tile's own light"): how far its bright part may reach from the bottom right
+  // corner before it meets a word.
+  function glowFit(tile) {
     if (IS_RAD || !tile) return;
     var T = tile.getBoundingClientRect(), k = tile.offsetWidth ? T.width / tile.offsetWidth : 1;
     if (!T.width) return;
-    var boxes = more || [], walk = doc.createTreeWalker(tile, NodeFilter.SHOW_TEXT), range = doc.createRange(), node;
+    var boxes = [], walk = doc.createTreeWalker(tile, NodeFilter.SHOW_TEXT), range = doc.createRange(), node;
     while ((node = walk.nextNode())) {
-      if (!node.nodeValue.trim() || skip && skip.some(function (el) { return el && el.contains(node); })) continue;
+      if (!node.nodeValue.trim()) continue;
       range.selectNodeContents(node);
       Array.prototype.forEach.call(range.getClientRects(), function (q) { if (q.width > 1) boxes.push(q); });
     }
@@ -2396,14 +2396,6 @@
     top.classList.toggle('hxt-s', compact);
     top.classList.toggle('hxt-ts', smallTools && !compact);
     if (zoom < 1) top.style.setProperty('--hxt-z', zoom.toFixed(3)); else top.style.removeProperty('--hxt-z');
-    // the date tile's light, from the day's longest fact and the names that are coming: one size all day
-    if (!IS_RAD) afterLayout(function () {
-      var box = top.querySelector('.hx-dateblock'), f = fact && fact.getBoundingClientRect(), n = els.namedaySlot.getBoundingClientRect(), k = box && box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
-      var more = [];
-      if (f && f.width) more.push({ right: f.left + factWidth(fact) * k, top: f.top, bottom: f.bottom });
-      if (n.width) more.push({ right: n.left + nameWidth() * k, top: n.top, bottom: n.bottom });
-      glowFit(box, more, [els.dayfactSlot, els.namedaySlot]);
-    });
   }
   new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); if (wmod.api) { wmod.api.paint(); wmod.api.sync(); } })
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });
