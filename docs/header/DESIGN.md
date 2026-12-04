@@ -309,3 +309,7 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **From above only:** the shift on duty (today's luminous drop from the bar), the day looked at (a grey drop from the track), the day under the pointer (the same drop, with a soft light round its number while the pointer is there).
 - **Public holidays** are told by the colour of their words alone, as the weekend is. No form, line, dot or box (the user chose this after a form from below, a thin line, a light and a dot were tried).
 - No day has a box, a ring or a circle of its own.
+
+### Yellow theme (Olīva)
+
+- In RG the bar of a yellow theme is yellow all along (`progress` at L .78 in the theme's own hue, light enough not to read as mustard); it was moved to green, which gave the bar two colours. The hours that stand on the part gone are dark on it. Peach keeps coral to peach; `/rad` keeps the old rule.
