@@ -132,6 +132,8 @@
         var w = n(b0.r + half - (a0.l - half)), el = doc.createElement('i'), T = 19, H = 46, rt = 12, e = 10;   // the top just over the numbers, the lower edge the strip's own
         el.className = 'hx-flow-hol';
         el.style.left = n(a0.l - half - e) + 'px';
+        el.style.backgroundSize = n(W) + 'px 100%';                      // (its colour is a field in the strip's own coordinates)
+        el.style.backgroundPosition = n(-(a0.l - half - e)) + 'px 0';
         el.style.width = n(w + 2 * e) + 'px';
         el.style.clipPath = 'path("M0 48V' + H + 'C' + n(e * .6) + ' ' + H + ' ' + e + ' ' + n(H - e * .4) + ' ' + e + ' ' + (H - e) + 'V' + (T + rt) + 'A' + rt + ' ' + rt + ' 0 0 1 ' + (e + rt) + ' ' + T
           + 'H' + n(e + w - rt) + 'A' + rt + ' ' + rt + ' 0 0 1 ' + n(e + w) + ' ' + (T + rt) + 'V' + (H - e) + 'C' + n(e + w) + ' ' + n(H - e * .4) + ' ' + n(e + w + e * .4) + ' ' + H + ' ' + n(w + 2 * e) + ' ' + H + 'V48Z")';
@@ -149,6 +151,7 @@
         el.style.clipPath = windowPath(f.w, sd, f.l, f.r);
         el.style.transform = 'translateX(' + sx + 'px)';
         el.firstChild.style.transform = 'translateX(' + (-sx) + 'px)';
+        el.classList.toggle('is-hol', S.classList.contains('holiday-pill'));   // (a holiday: its drop turns to the holidays' colour, not to grey)
         if (shown >= 0 && shown !== used) picks[shown].classList.remove('is-on');
         el.classList.add('is-on');
         shown = used;
@@ -211,6 +214,8 @@
         var f = fit((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, [mine, picked]), sd = n((q.bottom - R0.top) / k + 4), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
         if (was.hshape !== key) { was.hshape = key; hov.style.width = n(f.w + 2 * R) + 'px'; hov.style.clipPath = windowPath(f.w, sd, f.l, f.r); }
         hov.style.transform = 'translateX(' + sx + 'px)';
+        hov.classList.toggle('is-hol', p.classList.contains('holiday-pill'));
+        hov.style.setProperty('--hxf-hx', n((q.left + q.right) / 2 / k - R0.left / k) + 'px');   // where the pointer's day is: a light there (css)
         hovIn.style.transform = 'translateX(' + (-sx) + 'px)';
       }
       was.over = ghost ? p : null;

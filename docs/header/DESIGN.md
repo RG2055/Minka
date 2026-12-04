@@ -309,3 +309,9 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **From above:** the shift on duty (today's luminous drop from the bar) and the day looked at (a grey drop from the track).
 - **From below:** public holidays, the same form turned over, rising from the strip's lower edge to just over the numbers; holidays that follow each other share one form. A quiet rose of the surface's own depth (hue 8; the holidays' salmon mixed into a green surface went brown), a little stronger toward the foot. Still, drawn only when the month or the strip's width changes. Today's own days are left to today's drop; the drops of the day looked at and of the pointer lie over it.
 - No day has a box, a ring or a circle of its own.
+
+### Holidays and the moment of touch
+
+- **The holiday form's colour is a field too:** along the strip a rose turning slowly toward its warmer neighbour (hue 2 to 20 at one depth), under the surface colour that is strong at the form's top and gone at its foot. Every run of holidays shows the same field.
+- **A holiday that is looked at or under the pointer** keeps the drop from the track, but the drop turns to the holidays' field instead of grey, so it ends in the holiday form's own colour and is one shape with it.
+- **Light at the moment of touch:** the day under the pointer gets a soft light round its number, in its own colour family (rose on a holiday, a lighter tone of the surface elsewhere); it is there only while the pointer is.

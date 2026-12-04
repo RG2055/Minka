@@ -2353,13 +2353,25 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-snap > :is(.hx-flow-sel, .hx-flow-hov) { transition: none !important; }   /* (the day under the pointer was chosen: its drop stands at once, the pointer's goes at once) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
+  /* what comes in over the field in these two drops (--hxf-veil: the track's tone; for a holiday the holidays' own
+     field, so the drop ends in the holiday form's colour and is one with it). Two masks, both must let it through:
+     from the top down, and away from today's drop. */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b::after, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat;
-    -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px));
-    mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px)); }
+    background: var(--hxf-veil, var(--header-progress-track));
+    -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px)), linear-gradient(180deg, transparent 0, transparent 9.5%, #000 59%);
+    mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px)), linear-gradient(180deg, transparent 0, transparent 9.5%, #000 59%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .is-hol { --hxf-veil: var(--hxf-holf); --hxf-glow: oklch(from var(--hxf-s) .8 .1 10 / .5); }
+  /* light at the moment of touch: under the pointer's day, in the drop's own colour family, gone when it leaves */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { background: radial-gradient(ellipse 38px 28px at var(--hxf-hx, -400px) 33px in oklch, var(--hxf-glow, color-mix(in oklab, var(--header-on-surface) 16%, transparent)) 0, transparent 100%), var(--hxf-veil, var(--header-progress-track)); }
   /* public holidays: the same form turned over (mk-header-flow.js), rising from the strip's lower edge to just over
-     the numbers, one for a run of days; a quiet rose, a little stronger toward the foot. Still; under the drops of today, of the day looked at and of the pointer. */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hol { right: auto; background: linear-gradient(180deg in oklch, oklch(from var(--hxf-s) calc(l + .05) .035 8) 40%, oklch(from var(--hxf-s) calc(l + .12) .06 8)); }   /* (a rose of the surface's own depth, hue 8: the holidays' salmon mixed into the green surface went brown) */
+     the numbers, one for a run of days. Its colour is one field in the strip's own coordinates (--hxf-holf, so a run
+     of days, another run, and the drop of a holiday that is looked at or under the pointer are all the same field):
+     along the strip a rose turning slowly toward its warmer neighbour (hue 2 to 20, the same depth: never the
+     salmon-on-green that goes brown), and over it the surface colour, strong at the form's top and gone at its
+     foot, so the form grows quietly out of the strip. Still. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { --hxf-holf: linear-gradient(180deg, rgb(from var(--hxf-s) r g b / .62) 41%, rgb(from var(--hxf-s) r g b / .2) 74%, transparent 100%), linear-gradient(90deg in oklch, oklch(from var(--hxf-s) calc(l + .17) .085 2), oklch(from var(--hxf-s) calc(l + .17) .085 20)); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hol { right: auto; background: var(--hxf-holf); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.holiday-pill { background: none !important; }
   /* the days: none has a box. Today is the drop (dark words on its light), the day looked at is its own drop
      (white words), a day under the pointer takes the drop's form; only the keyboard's focus is outlined */
