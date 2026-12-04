@@ -373,3 +373,8 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   the bar's ends at the sides. Header height unchanged. Reasons: a container whose only content is other
   containers adds nothing; its radius did not nest with the tiles'; the band above the tiles held only texture.
   The header skin (panorama) therefore shows only over a wallpaper, where the base stays for legibility.
+- **The whole header lifted to the page's top** (the user: "tev teica pacelt"): on the tinted page the wrap has no
+  top offset, edge or padding and the tiles none of their own, so the tiles begin at the calendar's top edge
+  (13 px higher than before the evening, 6 px under the window's edge, which is the shell's own inset). The
+  header is 4 px lower in height (167) and the panels' room for it is its measured height + 8 px, so the page
+  under it starts 8 px higher. This is the one deliberate change of the header's height.
