@@ -227,7 +227,7 @@
     // A station change gives the logo's colour, then the cover's (and a fallback when the cover can't be read): the
     // header took each one, 3-5 jumps in a second. It now takes an album colour once it has held for a second;
     // the first one after opening the radio at once.
-    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '';
+    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '', lastSource = '';
     function settledRadio() {
       const r = radioStatus();
       if (!r.open || !r.album) { heldAlbum = ''; clearTimeout(heldTimer); heldTimer = 0; return r; }
@@ -278,7 +278,13 @@
       });
       };
       const seedKey = effective.seed + '|' + (effective.second || '');
-      if (lastSeed && lastSeed !== seedKey) fadeWindow(tint); else tint();
+      // The fade is for a colour that changes in place (another album, another theme). Opening or closing the radio
+      // switches the source and must stay as quick as it was (the user: smooth was asked of the colours, not of the
+      // radio's opening), so that change, and anything during the radio's own flight, is immediate.
+      let flying = false;
+      try { flying = shellDoc.body.classList.contains('radio-anim'); } catch (_) {}
+      if (lastSeed && lastSeed !== seedKey && lastSource === effective.source && !flying) fadeWindow(tint); else tint();
+      lastSource = effective.source;
       lastSeed = seedKey;
       root.classList.toggle('mk-header-motion', state.motion && !reduced.matches && !modest && !root.classList.contains('mk-no-anim'));
       watchRadio();

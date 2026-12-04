@@ -3853,7 +3853,7 @@ function focusRadio(){
   // One fade for everything a new cover changes. The header's colours settle up to a second after the cover, and a
   // second fade started then would cut the first one short (a hop). So the player's own repaint and the backdrop
   // wait for the page's album tone to change and land in that fade; when the page is not following the album, or
-  // its tone never changes, they get a fade of their own.
+  // its tone never changes, they get a fade of their own. Nothing fades while the radio opens or closes.
   let albumArt = '', albumArtShown = null, pageWait = null, pageTone = '', pageTimer = 0;
   function settlePage(){
     const run = pageWait; pageWait = null; clearTimeout(pageTimer);
@@ -3867,7 +3867,8 @@ function focusRadio(){
   function withPageFade(run){
     const root = document.documentElement, fade = () => { if (typeof __mkTintFade === 'function') __mkTintFade(settlePage); else settlePage(); };
     pageWait = run; pageTone = root.style.getPropertyValue('--hxr-glow-a'); clearTimeout(pageTimer);
-    if (root.hasAttribute('data-album-glow')) pageTimer = setTimeout(fade, 1500); else fade();
+    // (only a page already wearing an album fades; opening the radio, or a minimized one, repaints at once as before)
+    if (root.hasAttribute('data-album-glow') && !document.body.classList.contains('radio-anim')) pageTimer = setTimeout(fade, 1500); else settlePage();
   }
   new MutationObserver(() => {
     if ((pageWait || albumArt !== albumArtShown) && document.documentElement.style.getPropertyValue('--hxr-glow-a') !== pageTone) settlePage();
