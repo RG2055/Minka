@@ -49,6 +49,10 @@
     if (!R0.width) return;
     var k = row.offsetWidth ? R0.width / row.offsetWidth : 1, W = R0.width / k;
     var box = function (el) { var q = el && el.getBoundingClientRect(); return q && q.width ? { l: (q.left - R0.left) / k, r: (q.right - R0.left) / k, b: (q.bottom - R0.top) / k } : null; };
+    // the part gone: its box is watched (the page gives the bar its length after this first reading, and moves it
+    // every minute; read too early the drop took today for a day beyond it: the user)
+    if (!ela || !ela.isConnected) ela = bars.querySelector('.sl-ruler-elapsed');
+    if (ela && seen !== ela) { if (seen) grow.unobserve(seen); seen = ela; grow.observe(ela); }
     var gone = box(ela), xp = gone ? gone.r : 0;
     if (gone && pct && !top.classList.contains('is-other-day')) off = (pct.getBoundingClientRect().left - R0.left) / k - xp;   // where the percent stands from the bar's end
     // today: the night capsule's two days 00:00 to 08:00, the shift's own day otherwise
@@ -121,6 +125,7 @@
     var ro = new ResizeObserver(function () { ro.disconnect(); draw(); });
     ro.observe(doc.documentElement);
   }
+  var seen = null, grow = new ResizeObserver(sync);
   wrap.classList.add('has-flow');
   row.classList.add('hx-flow-on');
   new ResizeObserver(sync).observe(row);
