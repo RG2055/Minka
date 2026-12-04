@@ -318,6 +318,13 @@
     groups.sort(function (a, b) { return (a.sign ? 1 : 0) - (b.sign ? 1 : 0); });   // those there all day first (the sort is stable)
     return present;
   }
+  // who the figure counts: as many people as it says, overlapping, in the tile's pair (RG only)
+  var PERSON = '<circle cx="9" cy="6.4" r="4"/><path d="M1.6 18.2c0-3.9 3.3-6.3 7.4-6.3s7.4 2.4 7.4 6.3v.4c0 .8-.6 1.4-1.4 1.4H3c-.8 0-1.4-.6-1.4-1.4z"/>';
+  function crowd(n) {
+    if (IS_RAD || !(n > 0)) return '';
+    for (var d = n > 1 ? Math.min(6, 24 / (n - 1)) : 0, g = '', i = n; i--;) g += '<g class="hx-crowd-' + (i % 2 ? 'back' : 'front') + '" transform="translate(' + (i * d).toFixed(1) + ')">' + PERSON + '</g>';
+    return '<svg class="hx-crowd" viewBox="0 0 ' + (18 + (n - 1) * d).toFixed(1) + ' 20" aria-hidden="true">' + g + '</svg>';
+  }
   function renderWing(role) {
     if (!top) return;
     var wing = top.querySelector('.hx-wing-' + role);
@@ -327,7 +334,7 @@
     if (!s) return;
     var groups = [];
     if (s.isToday) {
-      count.innerHTML = '<span>tagad</span><b>' + s.nowCount + '</b>';
+      count.innerHTML = crowd(s.nowCount) + '<span>tagad</span><b>' + s.nowCount + '</b>';
       count.title = s.sameNightRoster ? 'Tagad dežūrā ' + s.nowCount + ', visi paliek arī naktī' : 'Tagad dežūrā ' + s.nowCount + ', naktī ' + s.nightCount;
       (s.groups || []).forEach(function (g) {
         groups.push({ kind: g.kind === 'dl-night' ? 'night' : g.kind === 'dl-leave' ? 'leave' : 'later', label: g.label, list: g.people });
@@ -336,7 +343,7 @@
     } else {
       groups = shiftGroups(s.people);
       var atOnce = IS_RAD ? s.count : signDay(groups);
-      count.innerHTML = '<span>dežūrā</span><b>' + atOnce + '</b>';
+      count.innerHTML = crowd(atOnce) + '<span>dežūrā</span><b>' + atOnce + '</b>';
       count.title = atOnce === s.count ? 'Dežūrā ' + s.count : 'Dienu sāk ' + atOnce + ', pavisam ' + s.count;
     }
     count.hidden = false;
@@ -345,7 +352,24 @@
     // (measured now it forced the whole page's style and layout in the middle of a day switch)
     paintCrew(crew, groups, s);
     var token = wing.__fitToken = (wing.__fitToken || 0) + 1;
-    afterLayout(function () { if (wing.__fitToken === token) fitWing(wing, crew, groups, s, groups); });
+    afterLayout(function () { if (wing.__fitToken === token) { fitWing(wing, crew, groups, s, groups); glowFit(wing); } });
+  }
+  // A tile's light (css: "A tile's own light"): how far its bright part may reach from the bottom right corner
+  // before it meets a word. more: boxes of what will stand there later; skip: the elements those stand for.
+  function glowFit(tile, more, skip) {
+    if (IS_RAD || !tile) return;
+    var T = tile.getBoundingClientRect(), k = tile.offsetWidth ? T.width / tile.offsetWidth : 1;
+    if (!T.width) return;
+    var boxes = more || [], walk = doc.createTreeWalker(tile, NodeFilter.SHOW_TEXT), range = doc.createRange(), node;
+    while ((node = walk.nextNode())) {
+      if (!node.nodeValue.trim() || skip && skip.some(function (el) { return el && el.contains(node); })) continue;
+      range.selectNodeContents(node);
+      Array.prototype.forEach.call(range.getClientRects(), function (q) { if (q.width > 1) boxes.push(q); });
+    }
+    var r = 150 * k, cx = T.right + 2 * k, cy = T.bottom + 6 * k;
+    boxes.forEach(function (q) { r = Math.min(r, Math.hypot(Math.max(0, cx - q.right), Math.max(0, cy - q.bottom)) - 6 * k); });
+    var v = Math.max(24, Math.floor(r / k / 6) * 6) + 'px';   // in steps of 6: a glyph a pixel wider does not move the light
+    if (tile.style.getPropertyValue('--hx-glow-r') !== v) tile.style.setProperty('--hx-glow-r', v);
   }
   // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
   // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.
@@ -2372,6 +2396,14 @@
     top.classList.toggle('hxt-s', compact);
     top.classList.toggle('hxt-ts', smallTools && !compact);
     if (zoom < 1) top.style.setProperty('--hxt-z', zoom.toFixed(3)); else top.style.removeProperty('--hxt-z');
+    // the date tile's light, from the day's longest fact and the names that are coming: one size all day
+    if (!IS_RAD) afterLayout(function () {
+      var box = top.querySelector('.hx-dateblock'), f = fact && fact.getBoundingClientRect(), n = els.namedaySlot.getBoundingClientRect(), k = box && box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
+      var more = [];
+      if (f && f.width) more.push({ right: f.left + factWidth(fact) * k, top: f.top, bottom: f.bottom });
+      if (n.width) more.push({ right: n.left + nameWidth() * k, top: n.top, bottom: n.bottom });
+      glowFit(box, more, [els.dayfactSlot, els.namedaySlot]);
+    });
   }
   new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); if (wmod.api) { wmod.api.paint(); wmod.api.sync(); } })
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });

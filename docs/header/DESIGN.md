@@ -260,3 +260,11 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 2. **Time ruler:** the shift from 08:00 to 08:00 with the part gone.
 3. **Day strip:** the month's days, the chosen one, the night capsule, the month button.
 4. **Windows:** Izskats (look), Logrīki (which tiles), the date picker, phones.
+
+## Tile light and crowd (2026-12-04)
+
+- **A tile's own light:** every content tile (radiographers, radiologists, date, news, weather) carries one luminous gradient that rises out of its bottom right corner: a light heart in the corner, then the tile's own colour, then a soft fall-off into the dark surface. The pairs shift hue as they gain light (green to sky for the radiographers, red to warm pink for the radiologists, blue to cyan for the news, the day's energy pair for the date). The surface under it stays the theme's tint.
+- **Content first:** the bright part reaches only as far as the room that is free of words (measured per tile after layout, in steps of 6 px, 24 to 150 px); under words the light is at most 30 % of its colour, so white names keep 4.5:1.
+- **Motion:** the light is its own layer under the content. Under the pointer it swells out of its corner on a spring; with the minute it draws a breath twice (with the time bar). Transform and opacity only, on an event; nothing runs in between, no blur, no backdrop-filter. Reduced motion: none of it.
+- **Crowd:** over each crew's large figure stand as many people as the figure says, overlapping, in the tile's pair, the front ones slightly see-through so the overlap shows a third tone. The figure itself takes the tile's colour.
+- **Don't:** a crisp disc or a dome over words; a different corner per tile; yellow as a tile light (it turns mustard on the dark surface); a light on the tools tile.
