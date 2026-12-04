@@ -841,6 +841,7 @@ function nextNews(){
     /* Compact text for the header; full value stays in the tooltip. */
     var text = compactNameday(names);
     chip.title = names.join(', ');
+    chip.dataset.hxNext = text;   // the text on its way in (it fades in a moment later): the header sizes its date tile for it at once (mk-header-x.js fitTiles)
     if (chip.hidden) {
       chip.hidden = false;
       chip.style.opacity = '0'; chip.style.transform = 'translateY(5px)';

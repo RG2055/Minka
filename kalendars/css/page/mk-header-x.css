@@ -2147,8 +2147,8 @@
   /* the closing "08:00" stands on that light for the first minutes of the hour: dark, as all text on the light mark */
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="handover"] > #shift-progress-wrap .sl-rtick[style^="left:100"] { color: #14182a !important; -webkit-text-fill-color: #14182a !important; text-shadow: none !important; }
 }
-@keyframes hx-beat-a { 45% { opacity: .6; } }
-@keyframes hx-beat-b { 45% { opacity: .6; } }
+@keyframes hx-beat-a { 45% { opacity: .42; } }
+@keyframes hx-beat-b { 45% { opacity: .42; } }
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap #shift-progress-wrap .sl-ruler-elapsed::after { animation: none !important; } }
 :root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap .sl-ruler-elapsed::after { animation: none !important; }
 /* Loading: the light mark is also "working on it". Two bars where the words will be, instead of a sentence that
@@ -2201,15 +2201,18 @@
    in one type and one colour. Another day has the same track without the part gone (#hxAxis). */
 @layer mk-hx {
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-band > [class*="sl-tb-"] { visibility: hidden !important; }
-  /* the part gone runs from the theme's deep tone into its luminous one at the head ("now"), and the percent
-     standing on that light is dark; outside the bar (the shift's first minutes) it stays light */
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 0 7px 7px 0 !important; overflow: clip; background: linear-gradient(90deg, var(--header-progress) 0, var(--header-progress) max(0px, calc(100% - 170px)), var(--header-primary) 100%) !important; }
+  /* the part gone is one luminous gradient in the theme's own hue: deep where the shift began, rising smoothly
+     (in OKLCH, no grey middle) to the light tone at "now". The percent at the head is dark; an hour mark that
+     stands on the light part is dark too (.hx-on-light, mk-header-x.js paintNow marks it from the bar's own
+     numbers), the ones on the deep part stay white. Outside the bar (the shift's first minutes) the percent is light. */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 0 7px 7px 0 !important; overflow: clip; background: linear-gradient(90deg in oklch, var(--header-progress) 0%, var(--header-progress) 40%, var(--header-primary) 100%) !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-rtick.hx-on-light { color: var(--header-on-primary) !important; -webkit-text-fill-color: var(--header-on-primary) !important; }
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-pct:not(.sl-ruler-pct-out) { color: var(--header-on-primary) !important; -webkit-text-fill-color: var(--header-on-primary) !important; }
-  /* a calm pulse: the head brightens and settles once a minute, when the bar moves (mk-header-x.js shiftTick).
-     One small layer, opacity only, 2.6 s; between the minutes nothing is animated at all. */
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed::after { content: ''; position: absolute; inset: 0 0 0 auto; width: min(100%, 240px); background: linear-gradient(90deg, transparent, #fff); opacity: 0; pointer-events: none; }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="0"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-a 2.6s cubic-bezier(.45, 0, .55, 1) 1; }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="1"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-b 2.6s cubic-bezier(.45, 0, .55, 1) 1; }
+  /* a calm pulse: the light swells and settles twice as the minute turns, when the bar moves (mk-header-x.js
+     shiftTick). One layer, opacity only, 2 x 2.6 s; for the rest of the minute nothing is animated at all. */
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 60%; background: linear-gradient(90deg, transparent, #fff); opacity: 0; pointer-events: none; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="0"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-a 2.6s cubic-bezier(.45, 0, .55, 1) 2; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-beat="1"] > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat-b 2.6s cubic-bezier(.45, 0, .55, 1) 2; }
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-future { clip-path: inset(0 0 0 4px round 7px 0 0 7px); }
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap :is(.sl-rtick, .sl-ruler-pct) { font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg > #hxAxis .hx-axis-band { border-radius: 0 !important; background: var(--header-progress-track) !important; box-shadow: none !important; }

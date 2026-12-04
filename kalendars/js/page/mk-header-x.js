@@ -256,7 +256,7 @@
     // A birthday more than two weeks away is not news in the header.
     els.bdaySlot.hidden = !bday || bday.style.display === 'none' || !bday.classList.contains('has-up') || bday.classList.contains('is-far');
     // the birthday chip stands after the name days, so their line stays while either has something to say
-    els.namedaySlot.parentElement.hidden = (!nd || !nd.textContent.trim() || nd.hidden) && els.bdaySlot.hidden;
+    els.namedaySlot.parentElement.hidden = (!nd || !(nd.dataset.hxNext || nd.textContent).trim() || nd.hidden) && els.bdaySlot.hidden;
     els.dayfactSlot.hidden = !dc || dc.hidden || !dc.textContent.trim();
     fitTilesSoon();
   }
@@ -484,6 +484,10 @@
     if (IS_RAD) return;   // /rad: the capsule's colour of the night only, as before
     if (wrap.dataset.hxNow !== state) wrap.dataset.hxNow = state;
     top.querySelectorAll('.hx-crew-row[data-at]').forEach(function (r) { r.classList.toggle('is-soon', soon(r.dataset.at)); });
+    // the hour marks that stand on the light part of the bar's gradient (its last 45 %) take dark ink: read from the
+    // bar's and the marks' own inline numbers, no layout
+    var bar = wrap.querySelector('.sl-ruler-elapsed'), fill = bar ? parseFloat(bar.style.width) || 0 : 0;
+    wrap.querySelectorAll('.sl-rtick').forEach(function (t) { var at = parseFloat(t.style.left) || 0; t.classList.toggle('hx-on-light', at < fill && at > fill * .55); });
   }
   // Midnight turns the header to the calendar day and opens the capsule; 08:00 is the rollover event.
   function armMidnight() {
@@ -517,7 +521,8 @@
   }
   function rulerEnter() {
     var wrap = $('minkaBarWrap');
-    if (!wrap || root.dataset.motion === 'reduced') return;
+    // RG: back on today the bar simply stands where the time is (the user: why move when it can be there); /rad keeps the slide
+    if (!wrap || !IS_RAD || root.dataset.motion === 'reduced') return;
     wrap.classList.remove('hx-ruler-in');
     void wrap.offsetWidth;
     wrap.classList.add('hx-ruler-in');
@@ -2283,16 +2288,27 @@
   // (still before the frame is painted).
   /* The day's fact changes by itself every seven seconds when the date has several (assistant-feed.js mkBarSvinama).
      The date tile is sized for the longest of them, measured once per date, so the row never moves when it changes. */
-  var factMemo = { key: '', w: 0 };
+  /* Both texts are measured from what they will say, not from what stands in the page: on a day switch the old
+     text stays for 0.2 s while it fades (assistant-feed.js), and a tile sized by it took its real width only then
+     and moved every tile after it a moment after the switch. */
+  var measureCtx = null, factMemo = { key: '', w: 0 }, nameMemo = { key: '', w: 0 };
+  function textWidth(el, text) {
+    measureCtx = measureCtx || doc.createElement('canvas').getContext('2d');
+    var cs = getComputedStyle(el);
+    measureCtx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    return Math.ceil(measureCtx.measureText(text).width) + 1;
+  }
   function factWidth(el) {
-    var ds = window.mkShownDate ? window.mkShownDate(activeDate()) : activeDate(), w = el.scrollWidth;
-    if (IS_RAD || typeof window.mkSvinamasDienas !== 'function') return w;
-    if (factMemo.key !== ds) {
-      var c = doc.createElement('canvas').getContext('2d'), cs = getComputedStyle(el);
-      c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-      factMemo = { key: ds, w: Math.ceil(window.mkSvinamasDienas(ds).reduce(function (m, e) { return Math.max(m, c.measureText(e.s || e.t || '').width); }, 0)) + 1 };
-    }
-    return Math.max(w, factMemo.w);
+    if (IS_RAD || typeof window.mkSvinamasDienas !== 'function') return el.scrollWidth;
+    var ds = window.mkShownDate ? window.mkShownDate(activeDate()) : activeDate();
+    if (factMemo.key !== ds) factMemo = { key: ds, w: window.mkSvinamasDienas(ds).reduce(function (m, e) { return Math.max(m, textWidth(el, e.s || e.t || '')); }, 0) };
+    return factMemo.w || el.scrollWidth;
+  }
+  function nameWidth() {
+    var nd = $('mkNamedayBar'), next = nd && nd.dataset.hxNext;
+    if (IS_RAD || !next) return els.namedaySlot.scrollWidth;
+    if (nameMemo.key !== next) nameMemo = { key: next, w: textWidth(nd, next) };
+    return nameMemo.w;
   }
   var fitQueued = false;
   function fitTilesSoon() {
@@ -2314,8 +2330,9 @@
     var fact = els.dayfactSlot.hidden ? null : els.dayfactSlot.querySelector('.mk-svinama-text') || els.dayfactSlot.firstElementChild;
     var emoji = fact && els.dayfactSlot.querySelector('.mk-svinama-emoji');
     var line1 = els.dateNum.offsetWidth + (els.rel.offsetWidth ? 8 + els.rel.offsetWidth : 0) + (els.today.hidden ? 0 : 8 + els.today.offsetWidth);
-    var line2 = els.dateWd.offsetWidth + (fact ? 8 + factWidth(fact) + (emoji ? emoji.offsetWidth + 6 : 0) : 0);
-    var line3 = els.namedaySlot.parentElement.hidden ? 0 : 19 + els.namedaySlot.scrollWidth + (els.bdaySlot.hidden ? 0 : 10 + els.bdaySlot.offsetWidth);
+    // the fact's emoji: one allowance for every glyph in RG (they differ by a few px, and the row followed each one)
+    var line2 = els.dateWd.offsetWidth + (fact ? 8 + factWidth(fact) + (emoji ? (IS_RAD ? emoji.offsetWidth : 21) + 6 : 0) : 0);
+    var line3 = els.namedaySlot.parentElement.hidden ? 0 : 19 + nameWidth() + (els.bdaySlot.hidden ? 0 : 10 + els.bdaySlot.offsetWidth);
     var dateNeed = Math.min(460, Math.max(TILE.date[1], 28 + Math.ceil(Math.max(line1, line2, line3)) + 2)), dateFull = dateNeed;
     // RG: the tile is given that width, so its neighbours stand still while the fact changes (a tile sized by its
     // own text moved the whole row every seven seconds)

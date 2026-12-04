@@ -198,9 +198,9 @@ The night capsule is one shape over two days: the shift on duty and the calendar
 
 Almost nothing moves. Switching days moves nothing. A press answers within 160 ms on named properties (colour, background, translate), easing out.
 
-Two authored motions, both opacity only on one small layer. The night capsule: when it appears, its two tints cross-fade a few times over half a minute, then it stands still. The shift bar: its luminous head brightens and settles once as the minute turns (2.6 s), and between the minutes nothing is animated at all. Nothing loops, and `prefers-reduced-motion` removes both.
+Two authored motions, both opacity only on one small layer. The night capsule: when it appears, its two tints cross-fade a few times over half a minute, then it stands still. The shift bar: its light swells and settles twice as the minute turns (2 x 2.6 s), and for the rest of the minute nothing is animated at all. Nothing loops, and `prefers-reduced-motion` removes both.
 
-Nothing moves because content changed by itself: a tile keeps its width when the day's fact or the news changes (the date tile is sized for the longest of the day's facts, the news headline's box is always four lines tall), and the new text fades in.
+Nothing moves because content changed by itself: a tile keeps its width when the day's fact or the news changes (the date tile is sized for the longest of the day's facts, the news headline's box is always four lines tall), and the new text fades in. A day switch settles in one painted step: the date tile is sized from the texts that are coming in, not from the old ones still fading out.
 
 ## Voice & Content Strategy
 
@@ -220,7 +220,7 @@ Nothing moves because content changed by itself: a tile keeps its width when the
 - **Loading:** two bars in the light mark where the words will be (`role="progressbar"`), a dozen breaths of opacity and then still.
 - **Date chip:** "Šodien" in the theme's primary by day; "Tagad" in the light mark from 00:00 to 08:00 (`chip-now`); a plain relative label on other days.
 - **Back to today:** a round button that appears on other days, in the light mark.
-- **Time ruler:** one rounded bar. The part gone runs from the theme's deep `progress` into its luminous `primary` at the head, ends round, and after a small gap the track follows; the percent stands on the light in dark ink. In the last hour (07:00 to 08:00) what is left takes the light mark (`ruler-handover`). Another day shows the same track without the part gone.
+- **Time ruler:** one rounded bar. The part gone is a single luminous gradient in the theme's own hue, deep where the shift began and rising smoothly (interpolated in OKLCH) to the light `primary` at now; it ends round, and after a small gap the track follows. The percent at the head is dark, and an hour mark that stands on the light part is dark too; marks on the deep part stay white. Back on today the bar simply stands where the time is: it does not draw itself in. In the last hour (07:00 to 08:00) what is left takes the light mark (`ruler-handover`). Another day shows the same track without the part gone.
 - **Day strip:** flat day buttons, the chosen one filled with `primary`. From 00:00 to 08:00 the shift's day and the calendar day share the night capsule.
 - **Segmented choice (Izskats, Logrīki profiles):** one connected track, the chosen option filled. Used for every choice between words.
 - **Swatch:** a round colour sample drawn as a pair that shifts hue as it gets lighter.
