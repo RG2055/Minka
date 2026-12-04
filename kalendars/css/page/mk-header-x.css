@@ -2356,6 +2356,10 @@
     background: linear-gradient(180deg in oklch, transparent 0, transparent 8%, var(--header-progress-track) 62%) 0 1px / 100% 42px no-repeat;
     -webkit-mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px));
     mask-image: radial-gradient(circle at var(--hxf-cx, -400px) 26px, transparent calc(var(--hxf-hw, 0px) - 2px), rgba(0, 0, 0, .2) calc(var(--hxf-hw, 0px) + 12px), rgba(0, 0, 0, .68) calc(var(--hxf-hw, 0px) + 32px), #000 calc(var(--hxf-hw, 0px) + 54px)); }
+  /* public holidays: the same form turned over (mk-header-flow.js), rising from the strip's lower edge to just over
+     the numbers, one for a run of days; a quiet rose, a little stronger toward the foot. Still; under the drops of today, of the day looked at and of the pointer. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hol { right: auto; background: linear-gradient(180deg in oklch, oklch(from var(--hxf-s) calc(l + .05) .035 8) 40%, oklch(from var(--hxf-s) calc(l + .12) .06 8)); }   /* (a rose of the surface's own depth, hue 8: the holidays' salmon mixed into the green surface went brown) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.holiday-pill { background: none !important; }
   /* the days: none has a box. Today is the drop (dark words on its light), the day looked at is its own drop
      (white words), a day under the pointer takes the drop's form; only the keyboard's focus is outlined */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill { box-shadow: none !important; outline: 0 !important; border-radius: 999px !important; }

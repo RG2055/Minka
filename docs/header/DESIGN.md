@@ -303,3 +303,9 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 - **The day looked at does not travel:** two windows, one fades out where the day was while the other fades in where it is (opacity, 220 ms).
 - **Opaque tones.** A colour made with `oklch(from x …)` keeps x's alpha: the control tone was 88 % see-through and showed as another tone wherever it lay twice. Tones used for joins end in `/ 1`.
 - **Cost, measured at 4x CPU throttling on test data (median of 8, two runs):** to today 217 to 219 ms with the shape against 221 ms without; to another day 112 to 118 ms against 98 to 104 ms. The five colours are registered and computed once for the header; state classes sit on the small box of the fields, not on the strip.
+
+### Day strip: one geometric language
+
+- **From above:** the shift on duty (today's luminous drop from the bar) and the day looked at (a grey drop from the track).
+- **From below:** public holidays, the same form turned over, rising from the strip's lower edge to just over the numbers; holidays that follow each other share one form. A quiet rose of the surface's own depth (hue 8; the holidays' salmon mixed into a green surface went brown), a little stronger toward the foot. Still, drawn only when the month or the strip's width changes. Today's own days are left to today's drop; the drops of the day looked at and of the pointer lie over it.
+- No day has a box, a ring or a circle of its own.

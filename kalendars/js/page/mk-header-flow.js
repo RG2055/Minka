@@ -115,6 +115,29 @@
     // tone on the way down (css), so it joins whatever stands over it. A window (this shape) over a still field
     // that is moved back by as much as the window is moved on, so the field stays where the page is. Its field is today's own field with the track's tone coming in over it, gradually,
     // away from today's drop (css): beside today the one colour turns into the other with no edge between them.
+    // public holidays: the same form turned over, rising from the strip's lower edge (the user), one for a run of
+    // holidays that follow each other; still, drawn again only when the month or the strip's width changes. Today's
+    // own days are left to today's drop.
+    var hk = W + '|' + (first ? first.id : '') + '|' + (last ? last.id : '') + '|' + (view ? doc.querySelectorAll('#grafiks-scroller .pill.holiday-pill').length + ':' + (doc.querySelector('#grafiks-scroller .pill') || {}).id : '');
+    if (was.hol !== hk) {
+      was.hol = hk;
+      [].forEach.call(host.querySelectorAll('.hx-flow-hol'), function (el) { el.remove(); });
+      var run = null, runs = [];
+      [].forEach.call(doc.querySelectorAll('#grafiks-scroller .pill'), function (p) {
+        if (p.classList.contains('holiday-pill') && p !== first && p !== last) { if (run) run[1] = p; else runs.push(run = [p, p]); } else run = null;
+      });
+      runs.forEach(function (q) {
+        var a0 = box(q[0]), b0 = box(q[1]);
+        if (!a0 || !b0) return;
+        var w = n(b0.r + half - (a0.l - half)), el = doc.createElement('i'), T = 19, H = 46, rt = 12, e = 10;   // the top just over the numbers, the lower edge the strip's own
+        el.className = 'hx-flow-hol';
+        el.style.left = n(a0.l - half - e) + 'px';
+        el.style.width = n(w + 2 * e) + 'px';
+        el.style.clipPath = 'path("M0 48V' + H + 'C' + n(e * .6) + ' ' + H + ' ' + e + ' ' + n(H - e * .4) + ' ' + e + ' ' + (H - e) + 'V' + (T + rt) + 'A' + rt + ' ' + rt + ' 0 0 1 ' + (e + rt) + ' ' + T
+          + 'H' + n(e + w - rt) + 'A' + rt + ' ' + rt + ' 0 0 1 ' + n(e + w) + ' ' + (T + rt) + 'V' + (H - e) + 'C' + n(e + w) + ' ' + n(H - e * .4) + ' ' + n(e + w + e * .4) + ' ' + H + ' ' + n(w + 2 * e) + ' ' + H + 'V48Z")';
+        host.insertBefore(el, picks[0]);
+      });
+    }
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
       var f = fit(Q.l - half, Q.r + half, [mine]), sd = n(Q.b + 4), sx = n(f.a - R), at = sx + '|' + f.w + '|' + sd + '|' + f.l + '|' + f.r;
