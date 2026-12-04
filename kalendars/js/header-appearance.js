@@ -140,7 +140,7 @@
   root.dataset.headerSkin = state.skin;
   root.dataset.headerPalette = state.palette;
   root.dataset.headerProgress = state.progress;
-  root.dataset.headerLayout = state.layout;
+  root.dataset.headerLayout = RG ? 'tiles' : state.layout;   // RG has the tiles only (the user, 2026-12-04); /rad keeps the choice
   root.dataset.headerTiles = tilesFor(state).join(' ');
   if (state.daily) write(storage, state);
 
@@ -244,7 +244,8 @@
       scheduled = false;
       root.dataset.headerSkin = state.skin;
       root.dataset.headerProgress = state.progress;
-      if (root.dataset.headerLayout !== state.layout) root.dataset.headerLayout = state.layout;
+      const layout = RG ? 'tiles' : state.layout;
+      if (root.dataset.headerLayout !== layout) root.dataset.headerLayout = layout;
       const tileList = tilesFor(state).join(' ');
       if (root.dataset.headerTiles !== tileList) root.dataset.headerTiles = tileList;
       if (state.progress === 'cat') syncPet();
@@ -290,7 +291,8 @@
       if (!shellDoc.startViewTransition || shellDoc.hidden || reduced.matches || root.classList.contains('mk-no-anim')) return update();
       if (!shellDoc.__mkTintFade) {
         shellDoc.__mkTintFade = new shellDoc.defaultView.CSSStyleSheet();
-        shellDoc.__mkTintFade.replaceSync('html:active-view-transition-type(mk-tint)::view-transition-old(root),html:active-view-transition-type(mk-tint)::view-transition-new(root){animation-duration:.8s;animation-timing-function:cubic-bezier(.4,0,.2,1)}');
+        // (1.4 s in and out, as ytm-rs crossfades its covers; the page under the fade stays clickable)
+        shellDoc.__mkTintFade.replaceSync('html:active-view-transition-type(mk-tint)::view-transition-old(root),html:active-view-transition-type(mk-tint)::view-transition-new(root){animation-duration:1.4s;animation-timing-function:cubic-bezier(.65,0,.35,1)}html:active-view-transition-type(mk-tint)::view-transition{pointer-events:none}');
         shellDoc.adoptedStyleSheets = [...shellDoc.adoptedStyleSheets, shellDoc.__mkTintFade];
       }
       try { shellDoc.startViewTransition({ update, types: ['mk-tint'] }); } catch (_) { update(); }
@@ -317,7 +319,7 @@
       const press = (key, value) => dialog.querySelectorAll('[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
       ['layout', 'skin', 'background', 'palette', 'progress', 'dockIcons', 'dockBar', 'dockTint'].forEach(key => press(key, state[key]));
       const rotate = dialog.querySelector('[data-rotate]'); if (rotate) rotate.hidden = state.background !== 'mix';
-      dialog.querySelector('[data-widgets]').hidden = state.layout !== 'tiles';
+      dialog.querySelector('[data-widgets]').hidden = !RG && state.layout !== 'tiles';
       // pixel icons carry their own colours: the colour row is dimmed and does nothing
       const tintRow = dialog.querySelector('.hs-dock-tints'), locked = state.dockIcons === 'pixel';
       tintRow.classList.toggle('is-locked', locked); tintRow.setAttribute('aria-disabled', String(locked));
@@ -356,7 +358,7 @@
       const pictures = (attr, cls, items, inner) => '<div class="' + cls + '" role="group">' + items.map(([key, label]) =>
         '<button type="button" data-' + attr + '="' + key + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + inner(key) + '</button>').join('') + '</div>';
       dialog.innerHTML = '<div class="hs-heading"><h2 id="hsTitle">Izskats</h2><button type="button" data-close aria-label="Aizvērt">×</button></div>' +
-        row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
+        row('Izkārtojums', (RG ? '' : words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']])) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
         // RG has no picture behind the header (2026-12-04); /rad keeps both rows
         (RG ? '' : row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
         row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>')) +

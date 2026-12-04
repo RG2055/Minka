@@ -28,9 +28,9 @@ function frame(level,{dt=16.7,state={},reducedMotion=false,scale=1}={}){
 }
 test('a cover gives its own colours: a grey one stays grey, two colours are not mixed, a small logo counts',()=>{
  const source=fs.readFileSync(new URL('../../js/radio.js',import.meta.url),'utf8');
- const start=source.indexOf('  function albumHues('),end=source.indexOf('  function updateAlbumAccent(',start);
+ const start=source.indexOf('  function albumHues('),end=source.indexOf('  // The page\'s backdrop under an album',start);
  const context={};vm.runInNewContext(source.slice(start,end)+';this.albumHues=albumHues;',context);
- const cover=(...parts)=>{const px=[];for(const [rgb,n] of parts)for(let i=0;i<n;i++)px.push(...rgb,255);return context.albumHues(px);};
+ const cover=(...parts)=>{const px=[];for(const [rgb,n] of parts)for(let i=0;i<n;i++)px.push(...rgb,255);const {accent,second}=context.albumHues(px);return {accent,second};};
  const hue=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)),max=Math.max(r,g,b),d=max-Math.min(r,g,b);return Math.round(60*(max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4));};
  assert.deepEqual({...cover([[240,240,240],900],[[120,120,120],124])},{accent:'#8c8c8c',second:''});
  assert.deepEqual({...cover([[20,20,22],1024])},{accent:'#d2d2d2',second:''});

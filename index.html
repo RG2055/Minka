@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204fmt';
+  var CALENDAR_BUILD = '20261204fmv';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -1686,7 +1686,7 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261204fmt']);
+  await loadAny(['js/radio.js?v=20261204fmv']);
   await loadAny(['js/radio-max.js?v=20261203tn4']);
   await loadAny(['js/radio_extras_v4.js?v=20261127sd1']);
   await loadAny(['js/radio-motion.js?v=20261130nd1']);
@@ -3394,6 +3394,12 @@ html[data-album-glow]:not(.has-wallpaper-bg) body::before {
   background:
     radial-gradient(150% 105% at 78% -12% in oklab, var(--hxr-glow-b, transparent), transparent 82%),
     radial-gradient(150% 115% at 12% 112% in oklab, var(--hxr-glow-a, transparent), transparent 80%) !important;
+}
+/* With the radio's cover readable, the backdrop is the cover itself as ytm-rs shows it: one 64 px picture, already
+   tinted, blurred and dimmed (js/radio.js albumBackdrop), stretched a little past the window. The two colour
+   fields above stay for RG Music and for a cover that cannot be read. */
+html[data-album-glow][data-album-art]:not(.has-wallpaper-bg) body::before {
+  background: var(--mk-album-art) center / 112% 112% no-repeat !important;
 }
 /* On the tinted page the calendar has no glass panel of its own: its tone, sheen,
    frame and shadow ended in a straight line across the page above the dock (seen
