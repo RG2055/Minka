@@ -2193,26 +2193,8 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-dense .hx-crew-row { font-size: 12px; line-height: 14px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-ic { display: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-names { font-weight: 650; }
-/* A tile's own light (the user, from Google's icon bento film and its line "Luminous gradients give intelligence a
-   calm visual pulse"): light that rises out of the tile's bottom right corner, a light heart in the corner that
-   turns through the tile's own colour and dies away softly into the dark surface, hue shifting on the way as
-   Google's pairs do (green to sky, red to warm pink, blue to cyan). Each tile its own: the radiographers green,
-   the radiologists red, the date the day's own pair (the same as "Šodien" and the day strip), the news blue, the
-   weather sky. The tile's surface under it stays the theme's (tinted from the picture and the radio as before).
-   The content stays first: the bright part reaches only as far as the room free of words (mk-header-x.js glowFit
-   measures it: --hx-glow-r), and what runs on under the words is a third of the colour at most, then nothing
-   (white names keep 4.5:1 over it). Its own layer under the content (::before), so the pulse with the minute (the
-   bar's, .hx-beat: twice, then still) is opacity alone; nothing moves between minutes, no blur. The big figure
-   takes its tile's colour. */
-@property --hx-glow-r { syntax: '<length>'; inherits: true; initial-value: 40px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { isolation: isolate; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle calc(var(--hx-glow-r) + 56px) at calc(100% + 2px) calc(100% + 6px) in oklch, var(--hx-glow-b) calc(var(--hx-glow-r) * .28), var(--hx-glow-a) calc(var(--hx-glow-r) * .7), color-mix(in oklch, var(--hx-glow-a) 30%, transparent) var(--hx-glow-r), transparent 100%);
-}
-/* the crews' own colours (the tokens the lists' headings use), turning toward their lighter neighbour */
-#minkaBarWrap.hx-rg #hxTop .hx-wing-rg { --hx-glow-a: var(--header-radiographer); --hx-glow-b: oklch(from var(--header-radiographer) .9 .07 calc(h + 55)); --hx-num: var(--header-radiographer); }
-#minkaBarWrap.hx-rg #hxTop .hx-wing-rd { --hx-glow-a: var(--header-radiologist); --hx-glow-b: oklch(from var(--header-radiologist) .9 .07 calc(h - 40)); --hx-num: var(--header-radiologist); }
+/* each crew's figure and its people in the theme's figure colour (the user's mockup: one colour system) */
+#minkaBarWrap.hx-rg #hxTop .hx-wing { --hx-num: var(--header-primary); --hx-num-2: oklch(from var(--header-primary) .94 calc(c * .45) h); }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count b { color: var(--hx-num); }
 /* who the figure counts (mk-header-x.js crowd): as many people as the number says, over it, sized here (an unsized
    inline svg fills the screen for a frame on a slow PC) */
@@ -2220,14 +2202,8 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crowd { display: block; flex: none; height: 16px; width: auto; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-crowd { height: 13px; }
-#minkaBarWrap.hx-rg #hxTop .hx-crowd-back { fill: var(--hx-glow-b); }   /* the lighter neighbour: mixed with the dark surface the radiologists' coral went brown */
+#minkaBarWrap.hx-rg #hxTop .hx-crowd-back { fill: var(--hx-num-2); }   /* the lighter neighbour: mixed with the dark surface the radiologists' coral went brown */
 #minkaBarWrap.hx-rg #hxTop .hx-crowd-front { fill: var(--hx-num); opacity: .9; }
-@keyframes hx-glow { 45% { opacity: .6; transform: scale(.9); } }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing::before { transform-origin: 100% 100%; transition: transform .55s cubic-bezier(.34, 1.56, .64, 1); }
-  :root:not([data-motion="reduced"])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing:hover::before { transform: scale(1.14); }
-  :root:not([data-motion="reduced"])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg.hx-beat #hxTop .hx-wing::before { animation: hx-glow 2.6s cubic-bezier(.45, 0, .55, 1) 2; }
-}
 /* who comes ("+2 17:00") and who leaves ("−3 17:00"): the sign and the number as one bold figure before the time */
 #minkaBarWrap .hx-crew-sign { margin-right: 5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--header-primary); }
 #minkaBarWrap .hx-crew-sign.is-minus { color: inherit; }
@@ -2273,18 +2249,37 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack :is(.mk-ticker-cat.mk-ticker-cat, .mk-tick-time) { height: 17px !important; color: var(--hxt-2) !important; font-size: 12px !important; font-weight: 500 !important; line-height: 17px !important; }
 }
 
-/* One surface (RG, the user's brief of 2026-12-04: fewer separate containers, no transparency, the parts as one
-   interface, every element kept). The row of tiles is one opaque band; its parts are sections of it, parted by a
-   hairline, not seven cards floating on the picture. The Dino keeps its picture as an inset. The dither picture
-   stays round the band and under the time bar and the days, where nothing is read over it. Two text sizes under
-   the figures: 13 px for what names a thing, the body as it was. */
+
+/* Refinement (RG, the user's brief of 2026-12-04; styling only, the same parts in the same places).
+   - Surfaces: every one from the theme's one seed (--header-surface), nearly opaque (96 %), so the picture never
+     stands behind words; the day strip is the same surface, its controls one step lighter.
+   - Dither: the same renderer, quieter and at the upper edge: a veil of the surface colour over it, thin at the
+     top and solid from the time bar down. One gradient, painted once.
+   - No borders or shadows on the surfaces; one corner radius (20 px, concentric with the header's 25).
+   - Luminous gradients only where the header is alive: the time bar and the Dino (a light behind it).
+   - Type: nothing under 13 px beside the Dino's own line. */
 @layer mk-hx {
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop { gap: 0 !important; padding: 0 !important; margin: 5px 5px 7px !important; height: calc(var(--mk-duty-summary-height, 107px) / var(--hxt-z, 1) - 12px) !important; border-radius: 22px; overflow: clip; background: oklch(from var(--header-surface) l c h / 1); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) { background: none !important; border-radius: 0 !important; box-shadow: -1px 0 0 color-mix(in oklab, var(--header-on-surface) 9%, transparent) !important; }
+  /* one colour system from the theme's seed (the user's mockup: base, surface, control, figures, text): it follows
+     the tint from the picture and the radio as before; a warm or grey seed stays near neutral (headerTokens) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hx-base: oklch(from var(--header-surface) .19 calc(c * 1.7) h); --hx-s: oklch(from var(--header-surface) .265 calc(c * 2) h / .97); --hx-s2: oklch(from var(--header-surface) .35 calc(c * 2.2) h); --header-progress-track: var(--hx-s2); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .mk-header-scenic-bg::after { content: '' !important; position: absolute !important; inset: 0 !important; z-index: 2; pointer-events: none; background: linear-gradient(to bottom, oklch(from var(--hx-base) l c h / .3) 0, var(--hx-base) 46%) !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-center) { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }   /* (!important: the unlayered rule that sets them would win over a layer) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) { border-radius: 20px !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { padding-inline: 14px !important; }
-  /* the tools: plain icons on the band, no boxes inside the box */
+  /* the tools: plain icons on their tile, no boxes inside the box */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-searchbox, .hx-chip) { background: none !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools .hx-searchbox-sep { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-search, .hx-tools, .hx-chip):hover { background: var(--hxt-fill) !important; }
+  /* the Dino: a light behind it, from the tile's own bottom colour */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-shift .rg-handover {
+    background:
+      url(../../assets/rg-clock/mascot.webp) center / cover no-repeat,
+      radial-gradient(ellipse 62% 58% at 50% 108% in oklch, oklch(from var(--rg-handover-bottom) .93 .06 h) 0, var(--rg-handover-bottom) 55%, transparent 100%),
+      linear-gradient(180deg, var(--rg-handover-top) 0%, var(--rg-handover-mid) 45%, var(--rg-handover-bottom) 100%) !important;
+  }
+  /* the days: the same surface, no border, no shadow */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row { background: var(--hx-s) !important; border: 0 !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 13px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row .arrow { background: var(--hx-s2) !important; box-shadow: none !important; border: 0 !important; }   /* the arrows and the month: the control tone */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-rtick { font-size: 13px !important; }
 }

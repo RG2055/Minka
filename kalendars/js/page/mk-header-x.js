@@ -352,24 +352,7 @@
     // (measured now it forced the whole page's style and layout in the middle of a day switch)
     paintCrew(crew, groups, s);
     var token = wing.__fitToken = (wing.__fitToken || 0) + 1;
-    afterLayout(function () { if (wing.__fitToken === token) { fitWing(wing, crew, groups, s, groups); glowFit(wing); } });
-  }
-  // A crew tile's light (css: "A tile's own light"): how far its bright part may reach from the bottom right
-  // corner before it meets a word.
-  function glowFit(tile) {
-    if (IS_RAD || !tile) return;
-    var T = tile.getBoundingClientRect(), k = tile.offsetWidth ? T.width / tile.offsetWidth : 1;
-    if (!T.width) return;
-    var boxes = [], walk = doc.createTreeWalker(tile, NodeFilter.SHOW_TEXT), range = doc.createRange(), node;
-    while ((node = walk.nextNode())) {
-      if (!node.nodeValue.trim()) continue;
-      range.selectNodeContents(node);
-      Array.prototype.forEach.call(range.getClientRects(), function (q) { if (q.width > 1) boxes.push(q); });
-    }
-    var r = 150 * k, cx = T.right + 2 * k, cy = T.bottom + 6 * k;
-    boxes.forEach(function (q) { r = Math.min(r, Math.hypot(Math.max(0, cx - q.right), Math.max(0, cy - q.bottom)) - 6 * k); });
-    var v = Math.max(24, Math.floor(r / k / 6) * 6) + 'px';   // in steps of 6: a glyph a pixel wider does not move the light
-    if (tile.style.getPropertyValue('--hx-glow-r') !== v) tile.style.setProperty('--hx-glow-r', v);
+    afterLayout(function () { if (wing.__fitToken === token) fitWing(wing, crew, groups, s, groups); });
   }
   // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
   // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.

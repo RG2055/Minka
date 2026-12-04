@@ -261,11 +261,13 @@ A dense, calm header for a hospital duty calendar on desktop, which tells the mo
 3. **Day strip:** the month's days, the chosen one, the night capsule, the month button.
 4. **Windows:** Izskats (look), Logrīki (which tiles), the date picker, phones.
 
-## One band (2026-12-04)
+## Refinement (2026-12-04, the user's mockup)
 
-- **One surface:** the row of tiles is one opaque band (22 px corners) and its parts are sections of it, parted by a hairline (9 % of on-surface): not seven cards on the picture. Every part stays: both crews with their shifts, the date with weekday, fact and name days, the clock with the time left and the Dino, the weather and the moon, the news, search, settings, QR codes and profile. The Dino's picture fills its section. The dither picture stays round the band and under the time bar and the days, where nothing is read over it.
-- **Light only for the crews:** a soft luminous gradient rises out of the bottom right corner of each crew's section, in the crew's own token (`radiographer`, `radiologist`) turning toward its lighter neighbour. Its bright part reaches only as far as the room free of words (measured after layout, in steps of 6 px); under words it is at most 30 % of the colour, so names keep 4.5:1. No light on the date, the news or the weather.
-- **Crowd:** over each crew's figure stand as many people as it says, overlapping, in the crew's colour; the figure takes that colour too.
-- **Tools:** plain icons on the band, a tonal fill only under the pointer; no boxes inside the box.
-- **Motion:** the light is its own layer: under the pointer it swells on a spring, with the minute it draws a breath twice. Transform and opacity only, on an event; no blur, no backdrop-filter; none of it with reduced motion.
-- **Don't:** take a part out to make room; lights on every section; invented crew colours; a see-through band.
+- **One colour system from the theme's seed** (it follows the tint from the picture and the radio): base `oklch(.19 c*1.7 h)`, surface `oklch(.265 c*2 h / .97)` for every tile and the day strip, control `oklch(.35 c*2.2 h)` for the arrows, the month, the bar's track and hover fills, figures in `primary`, text white, secondary text a bluish grey of the same hue. A warm or grey seed stays near neutral.
+- **Dither as an accent:** the same renderer, under a veil of the base colour that is thin at the upper edge and solid from 46 % down. Nothing textured stands behind words.
+- **Shapes:** one radius for surfaces (20 px, concentric with the header's 25), no borders, no shadows, no backdrop filters.
+- **Luminous gradients only** in the shift's progress bar and behind the Dino.
+- **Crews:** the figure and the people over it (as many as it says) in the figure colour. The tiles, their places and every part of them are unchanged.
+- **Tools:** plain icons on their tile, the control tone only under the pointer.
+- **Type:** nothing under 13 px beside the Dino's own line.
+- **Cost:** CSS only; one static gradient over the picture; no new elements, no script.
