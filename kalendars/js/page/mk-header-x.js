@@ -479,6 +479,7 @@
     var w = ((b || a).offsetLeft + (b || a).offsetWidth - a.offsetLeft) + 'px';
     if (a.style.getPropertyValue('--hx-bridge-w') !== w) a.style.setProperty('--hx-bridge-w', w);
     if (replay && a.getAnimations) a.getAnimations({ subtree: true }).forEach(function (an) { an.currentTime = 0; an.play(); });
+    flow();
   }
   /* The light mark (docs/header/DESIGN.md). The header stays calm in the theme's tint; one of Google's four colour
      pairs, another each shift (--header-energy-*, css/page/mk-header-x.css), marks only what is now or soon: "Tagad"
@@ -2391,7 +2392,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204flb';
+  var WV = '20261204flc';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

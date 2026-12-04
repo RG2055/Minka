@@ -12,7 +12,9 @@
    it. The colour inside the drop is whatever the field has at that place, so it always continues the bar exactly.
    The drop is today's, always (the user: whatever day is looked at, today stays joined to the bar; the day looked
    at is simply grey, css): the shift's own day, and 00:00 to 08:00 that day and the calendar day together; on the
-   last night of a month only the shift's day is in the strip, and the drop takes that one. The drop hangs from the
+   last night of a month only the shift's day is in the strip, and the drop takes that one. In the two-day drop the
+   shift's day is the calmer one (a veil of the surface colour over its side, under the cover) and the calendar day
+   the lighter; at midnight the drop opens from the one to the other once (css: a transition on the hole). The drop hangs from the
    whole track, wherever the day stands: at its top it continues what is over it (the part gone left of the bar's
    end, the track's tone right of it: the luminous field is exactly as wide as the part gone, so the colour never
    claims more of the shift than has passed), and from there the light colour comes down to the day's number. The bar itself stays in view on another day too
@@ -28,7 +30,7 @@
   var host = doc.createElement('div');
   host.className = 'hx-flow';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i>';
+  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-eve"></i><i class="hx-flow-cover"></i>';
   row.insertBefore(host, row.firstChild);
   var cover = host.lastChild;
   var R = 14;                              // the shoulders' reach
@@ -63,7 +65,9 @@
           + 'V' + n(depth - rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x1 - rb) + ' ' + depth + 'H' + n(x0 + rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x0) + ' ' + n(depth - rb)
           + 'V' + R + 'C' + n(x0) + ' ' + n(R * .4) + ' ' + n(x0 - R * .4) + ' 0 ' + n(x0 - R) + ' 0Z")';
       }
-      put(cover, '--hxf-x', n(c) + 'px');
+      put(host, '--hxf-x', n(c) + 'px');
+      put(host, '--hxf-d', w + 'px');
+      cls(row, 'is-flow-two', last !== first);   // 00:00 to 08:00: the shift's day, calmer, and the calendar day
     }
     if (!ready) { ready = true; requestAnimationFrame(function () { row.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
   }
