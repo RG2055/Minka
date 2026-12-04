@@ -397,3 +397,9 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   now no wider than it is deep plus 2 px (`slim` in `mk-header-flow.js`: 43 px at 1920, unchanged 40 at 1470);
   beside another drop it still reaches into it, so neighbours join without a spike. Checked at 1910 px by zooming
   the page's root to 0.765 in the real Chrome.
+- **A grey album is grey** (the user, RG Music playing a black-and-white cover: the page went blue with a maroon
+  field). Three causes, three fixes: RG Music's accent for a colourless cover is its own (periwinkle), so when its
+  backdrop colour has no colour in it (RGB spread of 8 or less) the album counts as grey (`musicStatus`); the
+  page's second field took the accent's *neighbouring* hue when the cover had one colour (for a violet-blue accent
+  that is magenta), now it is the same hue, quieter; and a grey seed in RG is truly neutral (chroma a fifth of
+  /rad's cool silver), as is a violet one (house rule).

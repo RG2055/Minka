@@ -811,11 +811,12 @@
       return [b, Math.sqrt(A * A + B * B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
     };
     var one = lch(acc); if (!one) return;
-    // one hue at set lightnesses: chroma kept up (min .06) so a pale seed still reads as a colour; a grey seed becomes
-    // a cool silver (hue 250)
-    var base = one[0], C = one[1], H = one[2], grey = C < .02;
-    if (grey) H = 250; else C = Math.max(C, .06);
-    var tone = function (L, k, cap, g, a, h) { return 'oklch(' + L + ' ' + (grey ? g : Math.min(C * k, cap)).toFixed(3) + ' ' + (h == null ? H : h).toFixed(1) + (a ? ' / ' + a : '') + ')'; };
+    // one hue at set lightnesses: chroma kept up (min .06) so a pale seed still reads as a colour. A grey seed stays
+    // grey in RG (a grey album is grey, as in RG Music: the user), and so does a violet one (house rule); /rad
+    // keeps its cool silver
+    var base = one[0], C = one[1], H = one[2], grey = C < .02 || (!IS_RAD && H > 270 && H < 335);
+    if (grey) { H = 250; if (!IS_RAD) C = 0; } else C = Math.max(C, .06);
+    var tone = function (L, k, cap, g, a, h) { return 'oklch(' + L + ' ' + (grey ? (IS_RAD ? g : g * .2) : Math.min(C * k, cap)).toFixed(3) + ' ' + (h == null ? H : h).toFixed(1) + (a ? ' / ' + a : '') + ')'; };
     // House rule: no brown, no mustard. Orange to olive (hue 40-120) is only a colour in light tones; dark it is
     // brown or khaki. Those seeds keep their light tones (primary), the dark ones go neutral (surfaces) or move to
     // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
@@ -827,15 +828,14 @@
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
       surface: tone(.22, .25 * Ck, .028, .018, .88, Hs), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Ck, .025, .02, 0, Hs),
       progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Ck, .018, .014, .88, Hs) };
-    // the theme's luminous counterpart (Google: a core colour is paired with a hand-picked lighter one a step round
-    // into the NEIGHBOURING hue, and the way between them must not go muddy): a small turn, never across the wheel
-    // (yellow to pink was tried: a dull rose-yellow, the user). Red to warm pink, pink a little warmer, orange toward
-    // amber, yellow stays yellow (lemon), green toward turquoise, cyan toward mint, blue toward cyan; never violet.
+    // the theme's luminous counterpart (Google: a lighter colour a small step into the NEIGHBOURING hue, never across
+    // the wheel; yellow to pink was tried and was dull). The table is in docs/header/DESIGN.md; never violet.
     var Hp = grey ? 235 : H + (H < 15 || H >= 330 ? 18 : H < 40 ? -18 : H < 75 ? 20 : H < 120 ? 8 : H < 185 ? 26 : H < 232 ? -20 : H < 285 ? -30 : 25);
-    tokens.pair = 'oklch(.9 ' + (grey ? .04 : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
-    // an album's two colours as deep fields for the page behind everything (the shell paints them: index.html
-    // html[data-album-glow]): the accent's, and the cover's other colour or, with one colour only, its neighbour's
-    albumGlow = ['oklch(.5 ' + Math.min(C * 1.6, .15).toFixed(3) + ' ' + H.toFixed(1) + ' / .62)', 'oklch(.42 ' + (Hs == null ? .1 : Math.min(two[1] * 1.6, .13)).toFixed(3) + ' ' + (Hs == null ? (Hp + 360) % 360 : Hs).toFixed(1) + ' / .7)'];
+    tokens.pair = 'oklch(.9 ' + (grey ? (IS_RAD ? .04 : .008) : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
+    // an album's colours as deep fields behind the page (index.html html[data-album-glow]): the accent's, and the
+    // cover's other colour or, with one only, the same hue quieter. Never a hue the cover lacks (a grey album got
+    // blue and maroon: the user).
+    albumGlow = ['oklch(.5 ' + Math.min(C * 1.6, .15).toFixed(3) + ' ' + H.toFixed(1) + ' / .62)', 'oklch(.4 ' + (Hs == null ? Math.min(C * .8, .07) : Math.min(two[1] * 1.6, .13)).toFixed(3) + ' ' + (Hs == null ? H : Hs).toFixed(1) + ' / .7)'];
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
@@ -2421,7 +2421,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204fmy';
+  var WV = '20261204fn0';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

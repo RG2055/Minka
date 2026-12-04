@@ -218,8 +218,11 @@
       try {
         const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
         if (!mini || mini.hidden) return null;
-        const acc = asHex(mini.style.getPropertyValue('--rgm-acc').trim());
-        return acc ? { open: true, album: acc, second: asHex(mini.style.getPropertyValue('--rgm-bg').trim()) } : null;
+        const acc = asHex(mini.style.getPropertyValue('--rgm-acc').trim()), bg = asHex(mini.style.getPropertyValue('--rgm-bg').trim());
+        if (!acc) return null;
+        // a grey cover: the player's backdrop has no colour and its accent is then its own, not the album's
+        const v = /^#[a-f\d]{6}$/i.test(bg) ? rgb(bg) : null;
+        return v && Math.max(...v) - Math.min(...v) <= 8 ? { open: true, album: '#d2d2d2' } : { open: true, album: acc, second: bg };
       } catch (_) { return null; }
     }
     // an album colour is taken once it has held for a second (a station change gives several); the first at once
