@@ -964,10 +964,10 @@
       return { x: p.x, y: bottom - v * (bottom - top), v: v, day: p.row.day, c: F.getPresentation(Math.round(12 + share * 76)).color, moon: fullMoon(p.row.day) };
     });
     if (!line.length) return;
-    /* Drawn as an area (the look the user chose of three, 2026-12): one smooth spline through the days (monotone,
-       so it never overshoots a day), the room under it filled with the days' own colours and fading into the card
-       before the beans, a dot on the line for every day so each value has its date, today's larger with a white
-       ring; a full moon's pale disc; no glow, no blur. One clip, two gradients and one stroke, drawn once per change. */
+    /* One smooth spline through the days (monotone, so it never overshoots a day) in the days' own colours, and a
+       dot on it for every day so each value has its date, today's larger with a white ring; a full moon's pale disc.
+       Nothing under the line: the user chose a filled area of three looks, then asked what the fill was for, and
+       none of the design sources asks for a glow under a chart. One gradient and one stroke, once per change. */
     var base = beansTop - 5, hi = top + 2, live = scape.m && scape.m.live;
     line.forEach(function (q) { q.y = (base - 9) - q.v * ((base - 9) - hi); });
     ctx.save();
@@ -978,11 +978,6 @@
     var curve = line.length > 1 ? monotone(line.map(function (q) { return [q.x, q.y]; }), 10) : null;
     if (curve) {
       var trace = function () { ctx.beginPath(); curve.forEach(function (c, i) { if (i) ctx.lineTo(c[0], c[1]); else ctx.moveTo(c[0], c[1]); }); };
-      ctx.save(); trace(); ctx.lineTo(x1, base); ctx.lineTo(x0, base); ctx.closePath(); ctx.clip();
-      ctx.globalAlpha = .5; ctx.fillStyle = hue; ctx.fillRect(x0 - 2, hi - 4, span + 4, base - hi + 8); ctx.globalAlpha = 1;
-      var fade = ctx.createLinearGradient(0, hi, 0, base); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
-      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = fade; ctx.fillRect(x0 - 2, hi - 4, span + 4, base - hi + 8);
-      ctx.restore();
       trace(); ctx.strokeStyle = hue; ctx.lineWidth = 2.6; ctx.stroke();
     }
     line.forEach(function (q) {

@@ -7051,10 +7051,44 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   height: 235px !important;
 }
 
-/* Noskaņa kafijas izvēlnē (calendar.js): dienas sejiņas zem kafijas — viens
-   klikšķis novērtē dienu caur noskaņas kartītes pašas pogām. */
-.mk-coffee-mood { margin: 4px 0 12px !important; }
-.mk-coffee-mood .mk-coffee-picker-title { font-size: 14px !important; margin: 0 0 6px !important; color: var(--m3-on-surface-variant) !important; }
+/* the faces themselves (the glass bubbles of the mood card), used by the question above */
+/* "Kā iet maiņa?" after a saved coffee (calendar.js askMood): one question in large type and the five faces
+   with their names, in the window the coffee was saved in. Read from a step away, answered with one press. The
+   faces' own ring is the header's light mark (--ea/--eb from its pair of the shift). The selectors carry both
+   row classes: the faces' base rules stand after these in the file. */
+.mk-coffee-picker.is-asking { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; place-content: center !important; }
+.mk-coffee-ask { display: grid; justify-items: center; gap: 12px; width: 100%; text-align: center; font-family: 'Geist Sans', Inter, system-ui, sans-serif; }
+.mk-coffee-ask-done { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--m3-on-surface-variant); }
+.mk-coffee-ask-q { margin: 0 0 8px; font-size: 38px; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: var(--m3-on-surface); outline: none; }
+.mk-coffee-mood-row.mk-coffee-ask-row { width: 100% !important; box-sizing: border-box !important; gap: 2px !important; padding: 14px 8px 12px !important; border: 2px solid transparent !important; border-radius: 32px !important;
+  background: linear-gradient(var(--m3-surface-container-high), var(--m3-surface-container-high)) padding-box, linear-gradient(90deg, var(--ea), var(--eb)) border-box !important; }
+.mk-coffee-mood-row.mk-coffee-ask-row button { grid-template-rows: 68px auto !important; place-items: center !important; height: auto !important; padding: 0 0 4px !important; row-gap: 8px !important; --mx-tap: 62px; font-size: 48px !important; color: var(--m3-on-surface) !important; }
+.mk-coffee-mood-row.mk-coffee-ask-row button::before, .mk-coffee-mood-row.mk-coffee-ask-row button::after { top: 34px !important; }
+.mk-coffee-mood-row.mk-coffee-ask-row button > small { position: relative; z-index: 2; font: 600 16px/1.15 'Geist Sans', Inter, system-ui, sans-serif; color: var(--m3-on-surface); }
+.mk-coffee-mood-row.mk-coffee-ask-row button:hover, .mk-coffee-mood-row.mk-coffee-ask-row button:focus-visible { translate: 0 -2px; scale: 1.04; }
+.mk-coffee-mood-row.mk-coffee-ask-row button:focus-visible { outline: 2px solid var(--m3-on-surface) !important; outline-offset: 0; border-radius: 20px; }
+.mk-coffee-ask.is-answered button:not(.is-picked) { opacity: .35; }
+.mk-coffee-ask-skip { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: none; color: var(--m3-on-surface-variant); font: 600 16px/1 'Geist Sans', Inter, system-ui, sans-serif; cursor: pointer; }
+.mk-coffee-ask-skip:hover { background: color-mix(in srgb, var(--m3-on-surface) 9%, transparent); }
+.mk-coffee-ask-skip:focus-visible { outline: 2px solid var(--m3-on-surface); outline-offset: 2px; }
+/* the faces themselves (the glass bubbles of the mood card), used by the question above */
+/* "Kā iet maiņa?" after a saved coffee (calendar.js askMood): one question in large type and the five faces
+   with their names, in the window the coffee was saved in. Read from a step away, answered with one press. The
+   faces' own ring is the header's light mark (--ea/--eb from its pair of the shift). */
+.mk-coffee-picker.is-asking { display: grid !important; place-items: center !important; }
+.mk-coffee-ask { display: grid; justify-items: center; gap: 10px; width: 100%; text-align: center; font-family: 'Geist Sans', Inter, system-ui, sans-serif; }
+.mk-coffee-ask-done { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--m3-on-surface-variant); }
+.mk-coffee-ask-q { margin: 0 0 6px; font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--m3-on-surface); }
+.mk-coffee-ask-row { width: 100% !important; box-sizing: border-box !important; padding: 12px 8px 10px !important; border: 2px solid transparent !important; border-radius: 30px !important;
+  background: linear-gradient(var(--m3-surface-container-high), var(--m3-surface-container-high)) padding-box, linear-gradient(90deg, var(--ea), var(--eb)) border-box !important; }
+.mk-coffee-ask-row button { grid-template-rows: 58px auto !important; align-content: start !important; height: auto !important; padding: 0 0 2px !important; gap: 6px !important; --mx-tap: 54px; font-size: 42px !important; color: var(--m3-on-surface) !important; }
+.mk-coffee-ask-row button::before, .mk-coffee-ask-row button::after { top: 29px !important; }
+.mk-coffee-ask-row button > small { position: relative; z-index: 2; font: 600 14px/1.15 'Geist Sans', Inter, system-ui, sans-serif; color: var(--m3-on-surface); }
+.mk-coffee-ask-row button:focus-visible { outline: 2px solid var(--m3-on-surface) !important; outline-offset: 2px; border-radius: 16px; }
+.mk-coffee-ask.is-answered button:not(.is-picked) { opacity: .35; }
+.mk-coffee-ask-skip { min-height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: none; color: var(--m3-on-surface-variant); font: 600 15px/1 'Geist Sans', Inter, system-ui, sans-serif; cursor: pointer; }
+.mk-coffee-ask-skip:hover { background: color-mix(in srgb, var(--m3-on-surface) 9%, transparent); }
+.mk-coffee-ask-skip:focus-visible { outline: 2px solid var(--m3-on-surface); outline-offset: 2px; }
 .mk-coffee-mood-row { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; gap: 4px !important; }
 .mk-coffee-mood-row [data-mood="terrible"] { --rg-reaction-rgb: 244,63,94; }
 .mk-coffee-mood-row [data-mood="bad"] { --rg-reaction-rgb: 249,115,22; }

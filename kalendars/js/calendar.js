@@ -7152,23 +7152,48 @@ function filterFullList(btn) {
         </label>
         <div class="mk-coffee-caf"></div>
         <button class="mk-coffee-save" type="button">Saglabāt</button>`;
-      // The day's mood faces under the coffee: far more people log coffee than rate
-      // the day, so one more tap here rates it, through the mood card's own buttons.
+      /* "Kā iet maiņa?" after the coffee is saved. Far more people log a coffee than rate the shift, and the faces
+         that stood in this menu among its other controls asked nothing and were passed over (12 ratings in 17
+         days). Now the saved coffee is followed by one question in large type with the five faces named, once a
+         shift for each person (a coffee is logged by name; the rating itself stays anonymous, it goes through the
+         mood card's own buttons). "Izlaist", Esc or a click outside closes it, and so does a quarter of a minute. */
       const moodTaps = [...document.querySelectorAll('.rg-feedback-card [data-rg-pulse]')].filter(b => b.getAttribute('aria-disabled') !== 'true');
-      if (moodTaps.length) {
-        const mood = document.createElement('div');
-        mood.className = 'mk-coffee-mood';
-        mood.innerHTML = '<div class="mk-coffee-picker-title">Noskaņa</div><div class="mk-coffee-mood-row" role="group" aria-label="Noskaņa">'
-          + moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}" aria-label="${escapeHtml(b.getAttribute('aria-label') || '')}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span></button>`).join('') + '</div>';
-        mood.addEventListener('click', e => {
+      const moodAskDue = () => {
+        const day = String(window.__g_todayStr || '');
+        if (!moodTaps.length || !day || window.__activeDateStr !== day) return false;   // only for the shift that is on now
+        let seen = {};
+        try { seen = JSON.parse(localStorage.getItem('mkCoffeeMoodAskV1') || '{}') || {}; } catch (_e) {}
+        if (seen.day !== day || !Array.isArray(seen.names)) seen = { day, names: [] };
+        if (seen.names.includes(name)) return false;
+        seen.names.push(name);
+        try { localStorage.setItem('mkCoffeeMoodAskV1', JSON.stringify(seen)); } catch (_e) {}
+        return true;
+      };
+      const askMood = () => {
+        const box = picker.getBoundingClientRect(), wrapCs = getComputedStyle(document.getElementById('minkaBarWrap') || document.documentElement);
+        // the window keeps its size and place: only what is in it changes
+        picker.style.setProperty('width', box.width + 'px', 'important'); picker.style.setProperty('min-height', box.height + 'px', 'important');
+        picker.classList.add('is-asking');
+        picker.innerHTML = `<div class="mk-coffee-ask" style="--ea:${wrapCs.getPropertyValue('--header-energy-a').trim() || '#3388ff'};--eb:${wrapCs.getPropertyValue('--header-energy-b').trim() || '#9fb8ff'}">
+          <p class="mk-coffee-ask-done" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.4 4.4L19 7.4"/></svg>Kafija pierakstīta</p>
+          <h3 class="mk-coffee-ask-q" id="mkCoffeeAskQ" tabindex="-1">Kā iet maiņa?</h3>
+          <div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>
+          <button type="button" class="mk-coffee-ask-skip">Izlaist</button></div>`;
+        const done = () => { if (picker.isConnected) { closeCoffeePicker(); anchor?.focus({ preventScroll: true }); } };
+        const quiet = setTimeout(done, 15000);
+        picker.addEventListener('click', e => {
           const face = e.target.closest('[data-mood]');
-          if (!face) return;
-          e.preventDefault(); e.stopPropagation();
+          if (!face && !e.target.closest('.mk-coffee-ask-skip')) return;
+          e.preventDefault(); e.stopPropagation(); clearTimeout(quiet);
+          if (!face) { done(); return; }
           document.querySelector(`.rg-feedback-card [data-rg-pulse="${CSS.escape(face.dataset.mood)}"]`)?.click();
-          face.classList.remove('is-picked'); void face.offsetWidth; face.classList.add('is-picked');
+          picker.querySelector('.mk-coffee-ask').classList.add('is-answered'); face.classList.add('is-picked');
+          picker.querySelector('.mk-coffee-ask-done').lastChild.textContent = 'Paldies';
+          setTimeout(done, 700);
         });
-        picker.insertBefore(mood, picker.querySelector('.mk-coffee-save'));
-      }
+        // focus goes to the question, not to a face: a focused first face looked chosen already
+        picker.querySelector('.mk-coffee-ask-q')?.focus({ preventScroll: true });
+      };
       if (card && card.classList.contains('mk-watch-face')) {
         const remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'mk-coffee-remove';
@@ -7327,6 +7352,7 @@ function filterFullList(btn) {
           // fifteen is a golden can (js/page/coffee-gold.js)
           window.MkCoffeeFx?.pour?.(card, selected, (coffeeAura(name) || {}).mg);
           window.MkCoffeeGold?.saved(name, selected).then(cup => { if (cup) { window.MkCoffeeFx?.gold?.(card, cup); window.__minkaCoffeeAuraRefresh(); } });
+          if (moodAskDue()) { askMood(); return; }
           closeCoffeePicker();
           anchor?.focus({ preventScroll: true });
         });
