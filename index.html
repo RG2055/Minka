@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204gb4';
+  var CALENDAR_BUILD = '20261204gb5';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3368,9 +3368,10 @@ body:not(.radio-idle) #dockShelf #bottomBtnBar>#radioIdleBtn{display:none!import
    header's (--hxr-surface / --hxr-accent, kalendars/js/page/mk-header-x.js);
    before it comes, plain black as before. Not with a person's own wallpaper;
    /rad too. */
+/* (No fade of this colour: when an album's tint went, the picture over it left at once and this tone then faded for
+   0.6 s under what had already changed, a blink and then a slow turning off: the user. One clean change.) */
 html:not(.has-wallpaper-bg), html:not(.has-wallpaper-bg) body {
   background-color: color-mix(in srgb, var(--hxr-surface, #000) 24%, #030405) !important;
-  transition: background-color 600ms cubic-bezier(.2, 0, 0, 1);
 }
 html:not(.has-wallpaper-bg) body::before {
   background:
@@ -3509,9 +3510,9 @@ html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-
 #bottomBtnBar>.dk-ind{position:absolute;left:0;top:var(--dk-pad);z-index:0;width:124px;height:calc(var(--dk-h) - var(--dk-pad));pointer-events:none;opacity:0;
   transition:transform 240ms cubic-bezier(.2,0,0,1),opacity 180ms cubic-bezier(.2,0,0,1),--dk-i 240ms cubic-bezier(.2,0,0,1),--dk-i2 240ms cubic-bezier(.2,0,0,1)}
 /* the hill: a key's width and 4 px more at each side (its own badges inside it, a neighbour's never under it: the
-   user), round above, its foot flaring into the bar's bottom edge on both sides (the header
+   user), the bar's whole height from its bottom edge to its top one, round above, its foot flaring into the bar's bottom edge on both sides (the header
    drop's shoulders); the colour strongest at the foot and fading into the bar's own tone by the top */
-#bottomBtnBar>.dk-ind::after{content:'';position:absolute;inset:0;clip-path:path("M0 60C10.8 60 18 52.8 18 42V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V42C106 52.8 113.2 60 124 60Z");
+#bottomBtnBar>.dk-ind::after{content:'';position:absolute;inset:calc(0px - var(--dk-pad)) 0 0;clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z");
   background:linear-gradient(to top,transparent 0,color-mix(in oklab,var(--dk-bar) 48%,transparent) 38%,color-mix(in oklab,var(--dk-bar) 78%,transparent) 100%),linear-gradient(90deg,color-mix(in oklab,var(--dk-i) 66%,var(--dk-bar)) 14%,color-mix(in oklab,var(--dk-i2) 66%,var(--dk-bar)) 86%)}
 /* the light along the bar's bottom edge, wider than the hill and fading sideways */
 #bottomBtnBar>.dk-ind::before{content:'';position:absolute;left:-64px;right:-64px;bottom:0;height:20px;
@@ -3519,17 +3520,15 @@ html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-
   -webkit-mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000,transparent);mask:radial-gradient(ellipse 50% 100% at 50% 100%,#000,transparent)}
 /* at the capsule's two ends the hill fills the end whole, up to the capsule's own outline and top edge (the user: a
    lighter shape with a dark rim round it read as a pill in a pill); only its inner side keeps the round corner and foot */
-#bottomBtnBar>.dk-ind:is(.is-first,.is-last)::after{top:calc(0px - var(--dk-pad))}
 #bottomBtnBar>.dk-ind.is-first::after{left:-100px;clip-path:path("M0 64V0H186A20 20 0 0 1 206 20V46C206 56.8 213.2 64 224 64Z")}
 #bottomBtnBar>.dk-ind.is-last::after{right:-100px;clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H224V64Z")}
 #bottomBtnBar>.dk-ind.is-on{opacity:1}
 #bottomBtnBar.mk-split>.dk-ind{display:none}
 /* hover: the same hill under the pointer's key at once, in much quieter tones and without the light along the edge
    (the user: "lai kad hover jau tā rāda"). It does not travel: it fades in where the pointer is. */
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{display:block!important;content:''!important;position:absolute;left:-22px;right:-22px;top:0;bottom:calc(0px - var(--dk-pad));width:auto;border-radius:0;box-shadow:none;z-index:-1;pointer-events:none;opacity:0;
-  clip-path:path("M0 60C10.8 60 18 52.8 18 42V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V42C106 52.8 113.2 60 124 60Z");--k1:var(--dk-acc,var(--hxr-accent,#fff));--k2:var(--dk-acc2,var(--k1));
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{display:block!important;content:''!important;position:absolute;left:-22px;right:-22px;top:calc(0px - var(--dk-pad));bottom:calc(0px - var(--dk-pad));width:auto;border-radius:0;box-shadow:none;z-index:-1;pointer-events:none;opacity:0;
+  clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z");--k1:var(--dk-acc,var(--hxr-accent,#fff));--k2:var(--dk-acc2,var(--k1));
   background:linear-gradient(to top,transparent 0,color-mix(in oklab,var(--dk-bar) 52%,transparent) 42%,color-mix(in oklab,var(--dk-bar) 82%,transparent) 100%),linear-gradient(90deg,color-mix(in oklab,var(--k1) var(--dk-hill,38%),var(--dk-bar)) 14%,color-mix(in oklab,var(--k2) var(--dk-hill,38%),var(--dk-bar)) 86%);transition:opacity 140ms cubic-bezier(.2,0,0,1)}
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):is(.dk-first,.dk-last)::after{top:calc(0px - var(--dk-pad))}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-first::after{left:-122px;clip-path:path("M0 64V0H186A20 20 0 0 1 206 20V46C206 56.8 213.2 64 224 64Z")}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-last::after{right:-122px;clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H224V64Z")}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover::after{opacity:1}
@@ -3537,8 +3536,7 @@ html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn
    over (the user: "kad bolus sarkans arī to pill formu vajag"), not a red box round the key */
 html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-ge{--dk-acc:#ff4d4f}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-philips{--dk-acc2:#ff4d4f}
 html #dockShelf#dockShelf #bottomBtnBar:is(:not(.mk-split),.dk-split-ready)>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):not(.dk-on)::after{opacity:1;--dk-hill:52%}
-/* (while the halves are still moving: no hill, the plain state layer) */
-html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{background:var(--dk-state)!important}
+/* (while the halves are still moving, 380 ms, nothing is lit: one kind of hover only, the user) */
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-on::after{opacity:0}
 html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{opacity:0!important}
 /* (the key under the pointer steps under its neighbours, so its light never lies on their names) */
@@ -3628,11 +3626,15 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
     bar.classList.add('dk-split-ready');
     ends();
   }
+  // the halves have just been made and set flying (radio-max, in this same turn): cut when their flight ends
+  function afterFlight() {
+    var flights = [];
+    Array.prototype.forEach.call(bar.querySelectorAll(':scope > .mk-cd-pill'), function (p) { if (p.getAnimations) flights = flights.concat(p.getAnimations()); });
+    Promise.all(flights.map(function (a) { return a.finished; })).then(splitCut, splitCut);
+  }
   function splitWatch() {
-    clearTimeout(splitT);
     var c = document.body.classList;
-    if (c.contains('radio-hidden') || c.contains('radio-idle')) { bar.classList.remove('dk-split-ready'); return; }
-    splitT = setTimeout(splitCut, 460);
+    if (c.contains('radio-hidden') || c.contains('radio-idle')) bar.classList.remove('dk-split-ready');
   }
   window.addEventListener('resize', function () { if (bar.classList.contains('dk-split-ready')) { bar.classList.remove('dk-split-ready'); clearTimeout(splitT); splitT = setTimeout(splitCut, 200); } });
   var queued = false;
@@ -3641,11 +3643,11 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
   new MutationObserver(function (list) {
     // the bar itself: joined again after the radio closed, its end keys are the capsule's again
     var now = bar.classList.contains('mk-split');
-    if (wasSplit !== now) { wasSplit = now; if (!now) ends(); }
+    if (wasSplit !== now) { wasSplit = now; if (now) afterFlight(); else ends(); }
     for (var i = 0; i < list.length; i++) if (list[i].target.parentNode === bar && list[i].target.tagName === 'BUTTON') { queue(); return; }
   }).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
   new MutationObserver(function () { queue(); splitWatch(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  queue(); splitWatch();
+  queue(); if (bar.classList.contains('mk-split')) { wasSplit = true; afterFlight(); }
 })();
 </script>
 

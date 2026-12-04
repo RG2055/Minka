@@ -220,7 +220,7 @@
       } catch (_) { return null; }
     }
     // an album colour is taken once it has held for a second (a station change gives several); the first at once
-    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '';
+    let heldAlbum = '', heldTimer = 0, miniNode = null;
     function settledRadio() {
       const r = radioStatus();
       if (!r.open || !r.album) { heldAlbum = ''; clearTimeout(heldTimer); heldTimer = 0; return r; }
@@ -249,6 +249,12 @@
         if (pr) pr.dataset.dockBar = state.dockBar;
       } catch (_) {}
       host.MinkaHeaderScenic?.setScene(state.background);
+      // While the radio's window flies shut the album's colour stays as it is: what changes in that half second (the
+      // cover swapped for the mini player's, the window's own state) showed as a blink just before the tint went (the
+      // user). The radio's body class ends the flight and brings this paint again, straight to the final colour.
+      let closing = false;
+      try { closing = root.dataset.headerColorSource === 'album' && host.parent !== host && host.parent.document.body.classList.contains('radio-anim'); } catch (_) {}
+      if (!closing) {
       const effective = resolveColor(state, settledRadio(), sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
@@ -269,9 +275,8 @@
         node.style.setProperty('--hs-surface-rgb', rgb(p.surface).join(','));
       });
       };
-      const seedKey = effective.seed + '|' + (effective.second || '');
       tint();
-      lastSeed = seedKey;
+      }
       root.classList.toggle('mk-header-motion', state.motion && !reduced.matches && !modest && !root.classList.contains('mk-no-anim'));
       watchRadio();
       syncControls();
