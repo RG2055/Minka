@@ -13,8 +13,9 @@
    The drop is today's, always (the user: whatever day is looked at, today stays joined to the bar; the day looked
    at is simply grey, css): the shift's own day, and 00:00 to 08:00 that day and the calendar day together; on the
    last night of a month only the shift's day is in the strip, and the drop takes that one. The two days stand in
-   the one colour field (lighter toward the calendar day, as the bar itself runs); at midnight the drop opens from
-   the one to the other once (css: a transition on the hole). The drop hangs from the
+   the one colour field; which of them is looked at is told by colour alone: the luminous part of the field stands
+   on that day and moves to the other when it is chosen (css). At midnight the drop opens from the one day to the
+   other once (css: a transition on the hole). The drop hangs from the
    whole track, wherever the day stands: at its top it continues what is over it (the part gone left of the bar's
    end, the track's tone right of it: the luminous field is exactly as wide as the part gone, so the colour never
    claims more of the shift than has passed), and from there the light colour comes down to the day's number. The bar itself stays in view on another day too
@@ -30,9 +31,9 @@
   var host = doc.createElement('div');
   host.className = 'hx-flow';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i><i class="hx-flow-sel"></i>';
+  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i><i class="hx-flow-sel"><b></b></i>';
   row.insertBefore(host, row.firstChild);
-  var cover = host.children[2], pick = host.lastChild;
+  var cover = host.children[2], pick = host.lastChild, inner = pick.firstChild;
   var R = 14;                              // the shoulders' reach
   var was = {}, queued = false, ready = false, sel = [], off = null;
   var ela = bars.querySelector('.sl-ruler-elapsed'), fut = bars.querySelector('.sl-ruler-future'), pct = bars.querySelector('.sl-ruler-pct');
@@ -58,6 +59,7 @@
     sel = day ? [first, last] : [];
     cls(row, 'is-flow-day', !!day);
     put(host, '--hxf-w', n(Math.max(xp, 1)) + 'px');
+    if (was.W !== W) { was.W = W; inner.style.width = n(W) + 'px'; }
     if (day) {
       var a = A.l - 1, b = B.r + 1, w = n(b - a), depth = n(Math.max(A.b, B.b) + 4), c = (a + b) / 2, rb = Math.min(w / 2, 13);   // the foot's corners as the mood card's month bars have them (the user), not a half circle
       // the hole in the cover (the cover is two strips wide, the hole in its middle): the shoulders, the stem, the foot.
@@ -68,30 +70,34 @@
         cover.style.clipPath = 'path(evenodd, "M0 -4H' + n(2 * W) + 'V70H0Z M' + n(x1 + R) + ' -2' + side(x1 + R, x1, R) + 'V' + n(depth - rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x1 - rb) + ' ' + depth
           + 'H' + n(x0 + rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x0) + ' ' + n(depth - rb) + rise(x0, x0 - R, R) + 'V-2Z")';
       }
-      put(host, '--hxf-x', n(c) + 'px');
+      if (was.c !== c) { was.c = c; cover.style.transform = 'translateX(' + n(c) + 'px)'; }
+      // where the light stands in the drop: on the day looked at when it is one of the drop's, on the calendar day
+      // otherwise (css moves it there: a transition on the length itself)
+      var on = row.querySelector('.pill.active'), G = on === first ? A : B, g = n((G.l + G.r) / 2) + 'px';
+      put(host, '--hxf-g', g);
+      put(bars, '--hxf-g', g);
       cls(row, 'is-flow-two', last !== first);   // 00:00 to 08:00: the shift's day and the calendar day
     }
-    // the day looked at, when it is not today: a drop of the track's own tone (its own small layer, over the cover;
-    // it travels by transform).
+    // the day looked at, when it is not today: a drop that continues the bar at its top and turns to the track's
+    // tone on the way down (css), so it joins whatever stands over it. A window (this shape) over a still field
+    // that is moved back by as much as the window moves on: both on the compositor, so the colours stay in place
+    // while the drop travels. Right beside today's drop it stands edge to edge with it.
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
-      var sa = Q.l - 1, sb = Q.r + 1, rl = R, rr = R;
-      // right beside today's drop: no shoulder on that side, the grey stands edge to edge with it (it covers today's
-      // shoulder there), so the two meet in one straight line instead of crossing
-      if (day && sa >= B.r && sa - (B.r + 1) < 2 * R) { sa = B.r + 1; rl = 0; }
-      if (day && A.l >= sb && A.l - 1 - sb < 2 * R) { sb = A.l - 1; rr = 0; }
-      var sw = n(sb - sa), sd = n(Q.b + 4), srb = Math.min(sw / 2, 13);
-      var shape = sw + '|' + sd + '|' + n(rl) + '|' + n(rr);
+      var sa = Q.l - 1, sb = Q.r + 1;
+      if (day && sa >= B.r && sa - (B.r + 1) < 6) sa = B.r + 1;
+      if (day && A.l >= sb && A.l - 1 - sb < 6) sb = A.l - 1;
+      var sw = n(sb - sa), sd = n(Q.b + 4), srb = Math.min(sw / 2, 13), shape = sw + '|' + sd, sx = n(sa - R);
       if (was.shape !== shape) {
         was.shape = shape;
         pick.style.width = n(sw + 2 * R) + 'px';
-        pick.style.clipPath = 'path("M' + n(R - rl) + ' -2' + side(R - rl, R, rl) + 'V' + n(sd - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + srb) + ' ' + sd
-          + 'H' + n(R + sw - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + sw) + ' ' + n(sd - srb) + rise(R + sw, R + sw + rr, rr) + 'V-2Z")';
+        pick.style.clipPath = 'path("M0 -2' + side(0, R, R) + 'V' + n(sd - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + srb) + ' ' + sd
+          + 'H' + n(R + sw - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + sw) + ' ' + n(sd - srb) + rise(R + sw, 2 * R + sw, R) + 'V-2Z")';
       }
-      put(host, '--hxf-sx', n(sa - R) + 'px');
+      if (was.sx !== sx) { was.sx = sx; pick.style.transform = 'translateX(' + sx + 'px)'; inner.style.transform = 'translateX(' + (-sx) + 'px)'; }
       cls(row, 'is-flow-sel', true);
     } else cls(row, 'is-flow-sel', false);
-    if (!ready) { ready = true; requestAnimationFrame(function () { row.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
+    if (!ready) { ready = true; requestAnimationFrame(function () { row.classList.add('hx-flow-ready'); bars.classList.add('hx-flow-ready'); }); }   // the first shape stands at once; after it it travels
   }
   // after the coming layout, before its paint (reading there is free); many calls in a frame are one
   function sync() {
