@@ -39,9 +39,12 @@ Nakts and Radio icons). Everything is in the shell, `index.html`: the keys' mark
 
 ## What must not break
 
-- **The radio's opening**: `js/radio-max.js` splits the bar round the open radio and was not touched. While the bar
-  is split (`.mk-split`) there is no clip and no selected surface; an open window's key then has the plain tonal
-  fill, hover is the plain state layer and a Bolus room past its time tints the key itself.
+- **The radio's opening**: `js/radio-max.js` splits the bar round the open radio and was not touched. While its two
+  halves move (380 ms) nothing is clipped or lit (hover is the plain state layer). Once they stand, the dock's
+  script measures the two halves once and makes them the clip (`--dk-cut2`, class `dk-split-ready`), and the hills
+  work there as everywhere, each half's end keys filling its ends; the class is dropped the moment the radio starts
+  to close, before the halves move back. A press on a key while split closes the radio first (radio-max), so a
+  selected surface is never needed there.
 - `window.__mkDockIcon(id)` returns self-contained SVG (the symbol's shapes and the gradients they use), because
   the calendar's frame has no sprite to point at.
 - /rad shares the shell, so it has the same icons and surface (its keys: Nakts, Kalendārs, Statistika, Pusdienas,

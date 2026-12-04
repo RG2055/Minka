@@ -306,7 +306,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     window.fetch = sideFetch;
   })();
 
-  var CALENDAR_BUILD = '20261204gb3';
+  var CALENDAR_BUILD = '20261204gb4';
 
   window.addEventListener('message', function(event) {
     if (event.origin !== window.location.origin || !event.data || event.data.type !== 'minka:rollover-preview-trace') return;
@@ -3484,8 +3484,8 @@ html body #bolusDocBtn#bolusDocBtn .bolus-dock-title{display:block!important;fle
 #bolusDocBtn .bolus-ring .br-k{font:800 10px/1 'Geist Sans',system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 #bolusDocBtn .bolus-ring text.br-ge{fill:var(--br-ge)}
 #bolusDocBtn .bolus-ring text.br-ph{fill:var(--br-ph)}
-/* (split round the open radio, where no hill is drawn, a room past its 24 h tints the key itself) */
-html #dockShelf#dockShelf #bottomBtnBar.mk-split>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):is(*,:hover){background:var(--br-cut)!important}
+/* (while the dock's halves move round the radio no hill is drawn: a room past its 24 h tints the key itself) */
+html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):is(*,:hover){background:var(--br-cut)!important}
 @media (prefers-reduced-motion:reduce){#bolusDocBtn .bolus-ring .br-l{transition:none}}
 /* the open window's item takes the colour of its icon (where a part reads --dk-acc) */
 html #dockShelf#dockShelf #bottomBtnBar>#nsToggleBtnParent{--dk-acc:#4b93fc}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn{--dk-acc:#5ca9ff;--dk-acc2:#51d298}html #dockShelf#dockShelf #bottomBtnBar>#monthCalDocBtn{--dk-acc:#328afa}html #dockShelf#dockShelf #bottomBtnBar>#planotajsDockBtn{--dk-acc:#7de4b3}html #dockShelf#dockShelf #bottomBtnBar>#statsDocBtn{--dk-acc:#13d18b}html #dockShelf#dockShelf #bottomBtnBar>:is(#radioIdleBtn,#radioToggle){--dk-acc:#55dded}html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn{--dk-acc:#f2b84a}html #dockShelf#dockShelf #bottomBtnBar>#rgMusicDockBtn{--dk-acc:#e9ecee}
@@ -3500,6 +3500,10 @@ html #dockShelf#dockShelf #bottomBtnBar>#nsToggleBtnParent{--dk-acc:#4b93fc}html
 @property --dk-i{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --dk-i2{syntax:'<color>';inherits:true;initial-value:transparent}
 html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split){clip-path:inset(0 round calc(var(--dk-h)/2));box-shadow:none!important}
+/* split round the open radio (js/radio-max.js moves the keys onto two capsules): while they move nothing is clipped
+   or lit; once they stand, the clip is the two capsules (the script below measures them once) and the hills work
+   there as everywhere (the user: "pielāgo visu kārtīgi") */
+html #dockShelf#dockShelf #bottomBtnBar.mk-split.dk-split-ready{clip-path:var(--dk-cut2,none)}
 html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn,html #dockShelf#dockShelf #bottomBtnBar>#pusdienasDockBtn#pusdienasDockBtn{margin-right:16px!important}
 html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-item-w)!important;min-width:var(--dk-item-w)!important}
 #bottomBtnBar>.dk-ind{position:absolute;left:0;top:var(--dk-pad);z-index:0;width:124px;height:calc(var(--dk-h) - var(--dk-pad));pointer-events:none;opacity:0;
@@ -3516,8 +3520,8 @@ html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn#bolusDocBtn{width:var(--dk-
 /* at the capsule's two ends the hill fills the end whole, up to the capsule's own outline and top edge (the user: a
    lighter shape with a dark rim round it read as a pill in a pill); only its inner side keeps the round corner and foot */
 #bottomBtnBar>.dk-ind:is(.is-first,.is-last)::after{top:calc(0px - var(--dk-pad))}
-#bottomBtnBar>.dk-ind.is-first::after{clip-path:path("M0 64V0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z")}
-#bottomBtnBar>.dk-ind.is-last::after{clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H124V64Z")}
+#bottomBtnBar>.dk-ind.is-first::after{left:-100px;clip-path:path("M0 64V0H186A20 20 0 0 1 206 20V46C206 56.8 213.2 64 224 64Z")}
+#bottomBtnBar>.dk-ind.is-last::after{right:-100px;clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H224V64Z")}
 #bottomBtnBar>.dk-ind.is-on{opacity:1}
 #bottomBtnBar.mk-split>.dk-ind{display:none}
 /* hover: the same hill under the pointer's key at once, in much quieter tones and without the light along the edge
@@ -3526,17 +3530,17 @@ html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn
   clip-path:path("M0 60C10.8 60 18 52.8 18 42V20A20 20 0 0 1 38 0H86A20 20 0 0 1 106 20V42C106 52.8 113.2 60 124 60Z");--k1:var(--dk-acc,var(--hxr-accent,#fff));--k2:var(--dk-acc2,var(--k1));
   background:linear-gradient(to top,transparent 0,color-mix(in oklab,var(--dk-bar) 52%,transparent) 42%,color-mix(in oklab,var(--dk-bar) 82%,transparent) 100%),linear-gradient(90deg,color-mix(in oklab,var(--k1) var(--dk-hill,38%),var(--dk-bar)) 14%,color-mix(in oklab,var(--k2) var(--dk-hill,38%),var(--dk-bar)) 86%);transition:opacity 140ms cubic-bezier(.2,0,0,1)}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):is(.dk-first,.dk-last)::after{top:calc(0px - var(--dk-pad))}
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-first::after{clip-path:path("M0 64V0H86A20 20 0 0 1 106 20V46C106 56.8 113.2 64 124 64Z")}
-html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-last::after{clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H124V64Z")}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-first::after{left:-122px;clip-path:path("M0 64V0H186A20 20 0 0 1 206 20V46C206 56.8 213.2 64 224 64Z")}
+html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-last::after{right:-122px;clip-path:path("M0 64C10.8 64 18 56.8 18 46V20A20 20 0 0 1 38 0H224V64Z")}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover::after{opacity:1}
 /* Bolus past a room's 24 h: the warning is the same hill, standing all the time, red on the side of the room that is
    over (the user: "kad bolus sarkans arī to pill formu vajag"), not a red box round the key */
 html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-ge{--dk-acc:#ff4d4f}html #dockShelf#dockShelf #bottomBtnBar>#bolusDocBtn.bo-end-philips{--dk-acc2:#ff4d4f}
-html #dockShelf#dockShelf #bottomBtnBar:not(.mk-split)>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):not(.dk-on)::after{opacity:1;--dk-hill:52%}
-/* split round the open radio there is no capsule to hold a hill: the plain state layer */
-html #dockShelf#dockShelf #bottomBtnBar.mk-split>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{background:var(--dk-state)!important}
+html #dockShelf#dockShelf #bottomBtnBar:is(:not(.mk-split),.dk-split-ready)>#bolusDocBtn:is(.bo-end-ge,.bo-end-philips):not(.dk-on)::after{opacity:1;--dk-hill:52%}
+/* (while the halves are still moving: no hill, the plain state layer) */
+html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{background:var(--dk-state)!important}
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)).dk-on::after{opacity:0}
-html #dockShelf#dockShelf #bottomBtnBar.mk-split>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{opacity:0!important}
+html #dockShelf#dockShelf #bottomBtnBar.mk-split:not(.dk-split-ready)>button:is(#bolusDocBtn,:not(#bolusDocBtn))::after{opacity:0!important}
 /* (the key under the pointer steps under its neighbours, so its light never lies on their names) */
 html #dockShelf#dockShelf #bottomBtnBar>button:is(#bolusDocBtn,:not(#bolusDocBtn)):hover{z-index:0!important}
 @media (prefers-reduced-motion:reduce){#bottomBtnBar>.dk-ind{transition:none}}
@@ -3597,20 +3601,51 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
     });
     if (found !== onKey) mark(found);
   }
-  // The capsule's two end keys (their hill fills the end), and the surface's place, after a resize only.
+  // The end keys of each capsule (their hill fills the end), and the surface's place: after a resize or a split only.
   function ends() {
-    var keys = Array.prototype.filter.call(bar.querySelectorAll(':scope > button'), function (k) { return k.offsetWidth > 0; });
-    keys.forEach(function (k, i) { k.classList.toggle('dk-first', i === 0); k.classList.toggle('dk-last', i === keys.length - 1); });
+    var keys = Array.prototype.filter.call(bar.querySelectorAll(':scope > button'), function (k) { return k.offsetWidth > 0 && !k.classList.contains('mk-cd-gone'); });
+    var ready = bar.classList.contains('dk-split-ready'), xs = ready ? keys.map(function (k) { return k.getBoundingClientRect().left; }) : null;
+    keys.forEach(function (k, i) {
+      // split: a key far from its neighbour is at an end of its half
+      var first = i === 0 || (ready && xs[i] - xs[i - 1] > k.offsetWidth + 60), last = i === keys.length - 1 || (ready && xs[i + 1] - xs[i] > k.offsetWidth + 60);
+      if (k.classList.contains('dk-first') !== first) k.classList.toggle('dk-first', first);
+      if (k.classList.contains('dk-last') !== last) k.classList.toggle('dk-last', last);
+    });
     if (onKey) mark(onKey);
   }
   if (window.ResizeObserver) new ResizeObserver(ends).observe(bar); else ends();
+  // Split round the open radio: once the two halves stand still (their 380 ms), the clip becomes their two capsules;
+  // it is dropped the moment the radio starts to close, before the halves move back.
+  var splitT = 0;
+  function splitCut() {
+    var pills = bar.querySelectorAll(':scope > .mk-cd-pill'), d = '';
+    if (!bar.classList.contains('mk-split') || pills.length < 2 || !window.CSS || !CSS.supports('clip-path', 'path("M0 0")')) { bar.classList.remove('dk-split-ready'); return; }
+    Array.prototype.forEach.call(pills, function (p) {
+      var x0 = p.offsetLeft, y0 = p.offsetTop, x1 = x0 + p.offsetWidth, h = p.offsetHeight, R = h / 2;
+      d += 'M' + (x0 + R) + ' ' + y0 + 'H' + (x1 - R) + 'A' + R + ' ' + R + ' 0 0 1 ' + (x1 - R) + ' ' + (y0 + h) + 'H' + (x0 + R) + 'A' + R + ' ' + R + ' 0 0 1 ' + (x0 + R) + ' ' + y0 + 'Z';
+    });
+    bar.style.setProperty('--dk-cut2', 'path("' + d + '")');
+    bar.classList.add('dk-split-ready');
+    ends();
+  }
+  function splitWatch() {
+    clearTimeout(splitT);
+    var c = document.body.classList;
+    if (c.contains('radio-hidden') || c.contains('radio-idle')) { bar.classList.remove('dk-split-ready'); return; }
+    splitT = setTimeout(splitCut, 460);
+  }
+  window.addEventListener('resize', function () { if (bar.classList.contains('dk-split-ready')) { bar.classList.remove('dk-split-ready'); clearTimeout(splitT); splitT = setTimeout(splitCut, 200); } });
   var queued = false;
   function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; sync(); }); }
+  var wasSplit = false;
   new MutationObserver(function (list) {
+    // the bar itself: joined again after the radio closed, its end keys are the capsule's again
+    var now = bar.classList.contains('mk-split');
+    if (wasSplit !== now) { wasSplit = now; if (!now) ends(); }
     for (var i = 0; i < list.length; i++) if (list[i].target.parentNode === bar && list[i].target.tagName === 'BUTTON') { queue(); return; }
   }).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
-  new MutationObserver(queue).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  queue();
+  new MutationObserver(function () { queue(); splitWatch(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  queue(); splitWatch();
 })();
 </script>
 
