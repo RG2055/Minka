@@ -332,3 +332,11 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
 - **Where the pair is used:** the shift's bar (core, turning to the pair toward its end), today's drop (on to the pair, lighter still round the number), "Šodien", the way back to today, the mood card's "today" pill. Everything that says now is the one gradient.
 - **`primary`** (the theme's light tone, own hue) stays for words and figures: the date, the crews' counts.
 - **The light mark** (`energy` pairs) only 00:00 to 08:00 and the last hour before 08:00; then the bar, the drop and the mood pill take it together.
+
+### Colour from an album (radio, RG Music)
+
+- **Sources:** the radio's cover colour (one), or the two colours RG Music's player takes from the cover (accent and background), read from its mini player in the shell; nothing of RG Music itself is changed. An album overrides the chosen palette while it plays.
+- **What takes which:** the accent is the theme's colour (figures, the date, the bar and its luminous counterpart in the neighbouring hue); the cover's other colour tints the surfaces (never violet; a warm one stays near neutral). With one colour only, the surfaces take the accent's hue as before.
+- **The page behind everything:** while an album gives the colour, its two colours stand as two large soft fields behind the whole page (the other colour from the top right, the accent from the lower left), deep enough that the cards stay first. Two gradients, painted once; no blur.
+- **The change:** every change of colour, an album's or a chosen palette's, is one view transition of the whole window (half a second): the old picture and the new one cross-fade on the compositor, so the many repaints behind it are never seen one by one. An album's colour is taken once it has held for a second. Not with reduced motion, not in a hidden window.
+- **Cost, measured on the Mac:** one change restyles the whole calendar document (2884 elements, about 11 ms; several times that on the ward's PC), which is why it is hidden behind one cross-fade instead of being animated colour by colour.

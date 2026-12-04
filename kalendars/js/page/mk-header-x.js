@@ -796,33 +796,46 @@
   /* The header's colour tokens (--header-*, css/page/mk-header-x.css) from the date's colour (--hs-vivid): once per
      theme change (here, beside the other palette mirrors), never per minute; any colour works (#ff007d, #00ff00, #000000). */
   var lastTokens = '', clockSeed = null;
-  var lightBar = false;
-  function headerTokens(acc) {
-    var c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#8fd3f4'; c.fillStyle = acc;
-    var base = c.fillStyle; if (!/^#[0-9a-f]{6}$/i.test(base)) return;   // (canvas gives #rrggbb for any opaque colour)
-    // its OKLCH hue and chroma (Björn Ottosson's OKLab), then one hue at set lightnesses: chroma kept up (min .06) so a
-    // pale seed still reads as a colour; a grey seed becomes a cool silver (hue 250)
-    var v = [1, 3, 5].map(function (i) { var x = parseInt(base.substr(i, 2), 16) / 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
-    var l = Math.cbrt(.4122214708 * v[0] + .5363325363 * v[1] + .0514459929 * v[2]), m = Math.cbrt(.2119034982 * v[0] + .6806995451 * v[1] + .1073969566 * v[2]), q = Math.cbrt(.0883024619 * v[0] + .2817188376 * v[1] + .6299787005 * v[2]);
-    var A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, B = .0259040371 * l + .7827717662 * m - .808675766 * q;
-    var C = Math.sqrt(A * A + B * B), H = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360, grey = C < .02;
+  var lightBar = false, albumGlow = null;
+  // acc: the theme's colour; second: another colour of an album's cover (RG Music gives two), which then tints the
+  // surfaces, so more of the album than one colour is seen (the user)
+  function headerTokens(acc, second) {
+    var c = document.createElement('canvas').getContext('2d');
+    // a colour's OKLCH chroma and hue (Björn Ottosson's OKLab); null for what is not an opaque colour
+    var lch = function (col) {
+      c.fillStyle = '#8fd3f4'; c.fillStyle = col;
+      var b = c.fillStyle; if (!/^#[0-9a-f]{6}$/i.test(b)) return null;   // (canvas gives #rrggbb for any opaque colour)
+      var v = [1, 3, 5].map(function (i) { var x = parseInt(b.substr(i, 2), 16) / 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+      var l = Math.cbrt(.4122214708 * v[0] + .5363325363 * v[1] + .0514459929 * v[2]), m = Math.cbrt(.2119034982 * v[0] + .6806995451 * v[1] + .1073969566 * v[2]), q = Math.cbrt(.0883024619 * v[0] + .2817188376 * v[1] + .6299787005 * v[2]);
+      var A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * q, B = .0259040371 * l + .7827717662 * m - .808675766 * q;
+      return [b, Math.sqrt(A * A + B * B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+    };
+    var one = lch(acc); if (!one) return;
+    // one hue at set lightnesses: chroma kept up (min .06) so a pale seed still reads as a colour; a grey seed becomes
+    // a cool silver (hue 250)
+    var base = one[0], C = one[1], H = one[2], grey = C < .02;
     if (grey) H = 250; else C = Math.max(C, .06);
     var tone = function (L, k, cap, g, a, h) { return 'oklch(' + L + ' ' + (grey ? g : Math.min(C * k, cap)).toFixed(3) + ' ' + (h == null ? H : h).toFixed(1) + (a ? ' / ' + a : '') + ')'; };
     // House rule: no brown, no mustard. Orange to olive (hue 40-120) is only a colour in light tones; dark it is
     // brown or khaki. Those seeds keep their light tones (primary), the dark ones go neutral (surfaces) or move to
     // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
     var warm = !grey && H >= 40 && H <= 120, Hd = warm ? (H < 75 ? 28 : 150) : H, Cs = warm ? .3 : 1;
+    // the surfaces: the theme's hue, or the album's other colour when there is one with colour in it
+    var two = second ? lch(second) : null, Hs = two && two[1] >= .02 && !(two[2] > 270 && two[2] < 335) ? two[2] : null, Ck = Hs == null ? Cs : Hs >= 40 && Hs <= 120 ? .3 : 1.6;   // (never violet)
     var wasLight = lightBar;
     lightBar = !IS_RAD && warm;   // RG: a warm theme's own hue for the bar's start, light enough not to turn mustard or brown
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
-      surface: tone(.22, .25 * Cs, .028, .018, .88), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Cs, .025, .02),
-      progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Cs, .018, .014, .88) };
+      surface: tone(.22, .25 * Ck, .028, .018, .88, Hs), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Ck, .025, .02, 0, Hs),
+      progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Ck, .018, .014, .88, Hs) };
     // the theme's luminous counterpart (Google: a core colour is paired with a hand-picked lighter one a step round
     // into the NEIGHBOURING hue, and the way between them must not go muddy): a small turn, never across the wheel
     // (yellow to pink was tried: a dull rose-yellow, the user). Red to warm pink, pink a little warmer, orange toward
     // amber, yellow stays yellow (lemon), green toward turquoise, cyan toward mint, blue toward cyan; never violet.
     var Hp = grey ? 235 : H + (H < 15 || H >= 330 ? 18 : H < 40 ? -18 : H < 75 ? 20 : H < 120 ? 8 : H < 185 ? 26 : H < 232 ? -20 : H < 285 ? -30 : 25);
     tokens.pair = 'oklch(.9 ' + (grey ? .04 : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
+    // an album's two colours as deep fields for the page behind everything (the shell paints them: index.html
+    // html[data-album-glow]): the accent's, and the cover's other colour or, with one colour only, its neighbour's
+    albumGlow = ['oklch(.5 ' + Math.min(C * 1.6, .15).toFixed(3) + ' ' + H.toFixed(1) + ' / .62)', 'oklch(.42 ' + (Hs == null ? .1 : Math.min(two[1] * 1.6, .13)).toFixed(3) + ' ' + (Hs == null ? (Hp + 360) % 360 : Hs).toFixed(1) + ' / .7)'];
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
@@ -839,12 +852,12 @@
       var cs = getComputedStyle(wrap);
       acc = acc || cs.getPropertyValue('--hs-accent').trim(); surf = surf || cs.getPropertyValue('--hs-surface').trim();
     }
-    var vivid = wrap.style.getPropertyValue('--hs-vivid').trim();   // the date's own colour (--hxm-primary is made from it)
-    if (!acc || acc + surf + vivid === lastPal) return;
-    lastPal = acc + surf + vivid;
+    var vivid = wrap.style.getPropertyValue('--hs-vivid').trim(), second = wrap.style.getPropertyValue('--hs-second').trim();   // the date's own colour (--hxm-primary is made from it); an album's other colour
+    if (!acc || acc + surf + vivid + second === lastPal) return;
+    lastPal = acc + surf + vivid + second;
     root.style.setProperty('--hxr-accent', acc);
     root.style.setProperty('--hxr-surface', surf);
-    headerTokens(vivid || acc);
+    headerTokens(vivid || acc, second);
     // and to the shell around the calendar: its dock is tinted with them too
     try {
       var shell = window.parent !== window && window.parent.document && window.parent.document.documentElement;
@@ -854,6 +867,10 @@
         // what is drawn on black here (Noskaņa's sky) then takes the same tone
         var tinted = !shell.classList.contains('has-wallpaper-bg') && !shell.classList.contains('minka-rad');
         root.toggleAttribute('data-page-tint', tinted);
+        // while an album gives the colour (the radio's, RG Music's): its colours as two soft fields behind the page
+        var glow = !IS_RAD && root.dataset.headerColorSource === 'album' && albumGlow;
+        shell.toggleAttribute('data-album-glow', !!glow);
+        if (glow) { shell.style.setProperty('--hxr-glow-a', glow[0]); shell.style.setProperty('--hxr-glow-b', glow[1]); }
       }
     } catch (_e) {}
   }
@@ -2403,7 +2420,7 @@
   /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
      css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
      opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
-  var WV = '20261204fma';
+  var WV = '20261204fmh';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

@@ -88,7 +88,7 @@
   }
   function resolveColor(value, radio, scene, radioAccent = scene) {
     const s = normalize(value);
-    if (radio?.open && /^#[a-f\d]{6}$/i.test(radio.album || '')) return { source: 'album', seed: radio.album };
+    if (radio?.open && /^#[a-f\d]{6}$/i.test(radio.album || '')) return radio.second ? { source: 'album', seed: radio.album, second: radio.second } : { source: 'album', seed: radio.album };
     return { source: 'palette', seed: seeds[s.palette] || (s.palette === 'radio' ? radioAccent : scene) };
   }
   const core = { KEY, seeds, tileIds, tilesFor, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor };
@@ -187,6 +187,10 @@
       return channels.length === 3 && channels.every(n => Number.isFinite(n) && n >= 0 && n <= 255) ? hex(channels) : sceneSeed();
     }
     function watchRadio() {
+      try {   // RG Music's mini player: its colours are watched too (it may be built later than the radio)
+        const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
+        if (mini && mini !== miniNode) { miniNode = mini; new MutationObserver(schedule).observe(mini, { attributes: true, attributeFilter: ['style', 'hidden'] }); }
+      } catch (_) {}
       const next = getRadio();
       if (next === radioNode) return;
       radioObserver?.disconnect(); radioNode = next;
@@ -200,23 +204,37 @@
     }
     function radioStatus() {
       const node = getRadio();
-      if (!node) return { open: false, album: '' };
+      if (!node) return musicStatus() || { open: false, album: '' };
       const style = host.parent.getComputedStyle(node), classes = node.ownerDocument.body.classList;
-      return { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
+      const r = { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
         album: style.getPropertyValue('--radio-album-color').trim() };
+      return r.open && r.album ? r : musicStatus() || r;
+    }
+    // RG Music's mini player in the shell (read only here: nothing of RG Music is changed): while it shows, the two
+    // colours its player took from the cover: the accent for what says now, the background's for the surfaces, so
+    // more of the album than one colour is seen (the user)
+    const asHex = c => { const v = /^#[a-f\d]{6}$/i.test(c) ? null : (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number); return v ? (v.length === 3 ? hex(v) : '') : c; };
+    function musicStatus() {
+      try {
+        const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
+        if (!mini || mini.hidden) return null;
+        const acc = asHex(mini.style.getPropertyValue('--rgm-acc').trim());
+        return acc ? { open: true, album: acc, second: asHex(mini.style.getPropertyValue('--rgm-bg').trim()) } : null;
+      } catch (_) { return null; }
     }
     // A station change gives the logo's colour, then the cover's (and a fallback when the cover can't be read): the
     // header took each one, 3-5 jumps in a second. It now takes an album colour once it has held for a second;
     // the first one after opening the radio at once.
-    let heldAlbum = '', heldTimer = 0;
+    let heldAlbum = '', heldTimer = 0, miniNode = null, lastSeed = '';
     function settledRadio() {
       const r = radioStatus();
       if (!r.open || !r.album) { heldAlbum = ''; clearTimeout(heldTimer); heldTimer = 0; return r; }
-      if (!heldAlbum) heldAlbum = r.album;
-      else if (r.album !== heldAlbum) {
+      const now = r.album + '|' + (r.second || '');
+      if (!heldAlbum) heldAlbum = now;
+      else if (now !== heldAlbum) {
         clearTimeout(heldTimer);
-        const next = r.album; heldTimer = setTimeout(() => { heldTimer = 0; heldAlbum = next; schedule(); }, 1000);
-        r.album = heldAlbum;
+        heldTimer = setTimeout(() => { heldTimer = 0; heldAlbum = now; schedule(); }, 1000);
+        [r.album, r.second] = heldAlbum.split('|');
       } else { clearTimeout(heldTimer); heldTimer = 0; }
       return r;
     }
@@ -239,7 +257,14 @@
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;
+      /* The colour of everything changes here (the header's, and through mk-header-x.js the page's and the shell's).
+         When it is another colour than before, the whole window fades from the one to the other as a single view
+         transition (the user: no flicker, a smooth change): the old picture and the new one cross-fade on the
+         compositor, so the many small repaints behind it are never seen one by one, and nothing is animated in
+         script. Not on the first paint, not with reduced motion, not in a hidden window. */
+      const tint = () => {
       const p = palette(effective.seed);
+      p.second = effective.second || '';
       // The header's text roles (css/page/mk-header-x.css, --hxm-*) are mixed from the colour itself, not from
       // the pale glass tints: the picture's most vivid swatch for a scene, else the seed of the palette or album.
       const sceneImg = header.querySelector('.mk-header-scenic-img');
@@ -252,6 +277,19 @@
         }
         node.style.setProperty('--hs-surface-rgb', rgb(p.surface).join(','));
       });
+      };
+      const seedKey = effective.seed + '|' + (effective.second || '');
+      let shell = document;
+      try { if (host.parent !== host) shell = host.parent.document; } catch (_) {}
+      if (lastSeed && lastSeed !== seedKey && shell.startViewTransition && !shell.hidden && !reduced.matches && !root.classList.contains('mk-no-anim')) {
+        if (!shell.__mkTintFade) {   // a calm half second (the default quarter reads as a blink)
+          shell.__mkTintFade = new shell.defaultView.CSSStyleSheet();
+          shell.__mkTintFade.replaceSync('::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,0,.2,1)}');
+          shell.adoptedStyleSheets = [...shell.adoptedStyleSheets, shell.__mkTintFade];
+        }
+        try { shell.startViewTransition(tint); } catch (_) { tint(); }
+      } else tint();
+      lastSeed = seedKey;
       root.classList.toggle('mk-header-motion', state.motion && !reduced.matches && !modest && !root.classList.contains('mk-no-anim'));
       watchRadio();
       syncControls();
