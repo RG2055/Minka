@@ -353,10 +353,11 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
 - **A minimized radio does not tint the page** (the user). Only the open radio and RG Music's mini player do.
 - **Page background under an album**: the two album colours as one unbroken field (two large radial gradients
   that overlap past the middle, mixed in oklab), not corner glows on black.
-- **Day strip silhouette**: the bar is the top band of the strip's surface. Each end is one curve: two Bezier
-  corners of half the strip's height (29.5 px, handles 7.4 px from the corner) meeting at mid-height. One
-  `clip-path: shape()` cuts the surface and the bar; the header's base and the flow host round off sooner (30 px)
-  and the colour fields stop 30 px short of the ends, so no layer shows along another's edge. Without `shape()`
-  the 14 px round corners stay.
+- **Day strip silhouette** (the user's drawing): the bar is a whole pill with both half-circle ends, set in 4 px
+  from the strip surface's left, right and top edges (a rounded inset clip of the ruler, so its boxes, the scale
+  and the drop's fields keep their coordinates). The surface has four equal Bezier corners (20 px, handles 5 px
+  from the corner) by one `clip-path: shape()`; without `shape()` its round corners stay. The colour fields under
+  the drops' cover stop 30 px short of the ends, so nothing bright shows along the corner. Tried and rejected the
+  same evening: the bar as the surface's top band cut by the surface's corner (a slanted end).
 - **Hour labels on the bar** ease their ink over 500 ms when the bar turns light or dark.
 
