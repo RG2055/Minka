@@ -876,6 +876,7 @@
      fortnight's lightest day (green) to its heaviest (red). Worked out a slice
      at a time when the page is idle (as the statistics warm a month), then kept. Full-moon days wear a small moon. */
   var team = { key: '', val: null, busy: 0 };
+  var TEAM_KEY = mkKey('minkaTeamFatigueLineV1');
   var MONTH_LV = ['Janvāris', 'Februāris', 'Marts', 'Aprīlis', 'Maijs', 'Jūnijs', 'Jūlijs', 'Augusts', 'Septembris', 'Oktobris', 'Novembris', 'Decembris'];
   function energyOn() { return !window.MkOutline || !window.MkOutline.energyView || window.MkOutline.energyView(); }
   function teamFatigue(days) {
@@ -883,7 +884,15 @@
     if (!F || !F.monthSeries || !F.FATIGUE_LEVELS || !L || !L.fatigueNames || !days.length) return null;
     var key = days.join(',') + '|' + new Date().toDateString() + '|' + (new Date().getHours() >= 8);
     if (team.key === key) return team.val;
-    if (team.busy) return null;
+    /* The line used to come a moment after everything else (its numbers are a month of the fatigue model for
+       everyone, worked out in idle slices), so the card drew, then changed, and every page load paid for it again.
+       The result is kept on the device: within the same shift it is simply used (nothing is worked out); after
+       08:00 or a new day the kept one is drawn at once and the new one replaces it when ready (thirteen of its
+       fourteen days are the same). team.at: when it was last worked out (see the fatigue-updated listener). */
+    if (!team.val) {
+      try { var kept = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null'); if (kept && kept.val) { team.val = kept.val; team.at = +kept.at || 0; if (kept.key === key) { team.key = key; return team.val; } } } catch (_) {}
+    }
+    if (team.busy) return team.val;
     team.busy = 1;
     // the months the fortnight touches, and everyone of each
     var jobs = [], months = {};
@@ -918,10 +927,11 @@
         });
         if (any) out[day] = { hours: h + c, crit: c };
       });
-      team.key = key; team.val = out; team.busy = 0;
+      team.key = key; team.val = out; team.busy = 0; team.at = Date.now();
+      try { localStorage.setItem(TEAM_KEY, JSON.stringify({ key: key, val: out, at: team.at })); } catch (_) {}
       scape.sig = ''; paint();
     })();
-    return null;
+    return team.val;
   }
   function fullMoon(day) {
     var t = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), 12).getTime();
@@ -951,52 +961,41 @@
     // that had some hours in the high zone made it one orange line: the user)
     var line = pts.filter(function (p) { return fat[p.row.day] != null; }).map(function (p) {
       var d = fat[p.row.day], share = Math.max(0, Math.min(1, (d.hours - least) / (most - least))), v = en ? 1 - share : share;
-      return { x: p.x, y: bottom - v * (bottom - top), c: F.getPresentation(Math.round(12 + share * 76)).color, moon: fullMoon(p.row.day) };
+      return { x: p.x, y: bottom - v * (bottom - top), v: v, day: p.row.day, c: F.getPresentation(Math.round(12 + share * 76)).color, moon: fullMoon(p.row.day) };
     });
     if (!line.length) return;
-    /* Drawn as a wearable's curve (the user's brief): one smooth spline through the days (the ribbon's own monotone
-       curve, so it never overshoots a day), a narrow ribbon right under it that fades out within 14 px, the
-       crisp line in the levels' colours over it; the only mark on it is a full moon's disc (no dot on today). No glow,
-       no blur, no fill behind the beans; drawn once per change. */
+    /* Drawn as an area (the look the user chose of three, 2026-12): one smooth spline through the days (monotone,
+       so it never overshoots a day), the room under it filled with the days' own colours and fading into the card
+       before the beans, a dot on the line for every day so each value has its date, today's larger with a white
+       ring; a full moon's pale disc; no glow, no blur. One clip, two gradients and one stroke, drawn once per change. */
+    var base = beansTop - 5, hi = top + 2, live = scape.m && scape.m.live;
+    line.forEach(function (q) { q.y = (base - 9) - q.v * ((base - 9) - hi); });
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     var x0 = line[0].x, x1 = line[line.length - 1].x, span = Math.max(1, x1 - x0);
-    // the colours along the curve, each day its own, blending into the next; one opacity for every day (each
-    // value as readable as the others: a fade along the fortnight hid the past, the user)
-    var hue = function (alpha) {
-      var g = ctx.createLinearGradient(x0, 0, x1, 0);
-      line.forEach(function (q) { var t = Math.max(0, Math.min(1, (q.x - x0) / span)); g.addColorStop(t, alpha < 1 ? 'color-mix(in srgb, ' + q.c + ' ' + Math.round(alpha * 100) + '%, transparent)' : q.c); });
-      return g;
-    };
+    var hue = ctx.createLinearGradient(x0, 0, x1, 0);
+    line.forEach(function (q) { hue.addColorStop(Math.max(0, Math.min(1, (q.x - x0) / span)), q.c); });
     var curve = line.length > 1 ? monotone(line.map(function (q) { return [q.x, q.y]; }), 10) : null;
     if (curve) {
       var trace = function () { ctx.beginPath(); curve.forEach(function (c, i) { if (i) ctx.lineTo(c[0], c[1]); else ctx.moveTo(c[0], c[1]); }); };
-      // the ribbon under it: the same curve again, one pixel lower each time, fading out over 14 px (geometry,
-      // no blur): it follows the line's own bends and never reaches the beans
-      var depth = 14;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, geo.W, beansTop - 1); ctx.clip();
-      for (var k = 1; k <= depth; k++) {
-        ctx.save(); ctx.translate(0, k);
-        trace(); ctx.strokeStyle = hue(.2 * Math.pow(1 - k / (depth + 1), 1.6)); ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.restore();
-      }
+      ctx.save(); trace(); ctx.lineTo(x1, base); ctx.lineTo(x0, base); ctx.closePath(); ctx.clip();
+      ctx.globalAlpha = .5; ctx.fillStyle = hue; ctx.fillRect(x0 - 2, hi - 4, span + 4, base - hi + 8); ctx.globalAlpha = 1;
+      var fade = ctx.createLinearGradient(0, hi, 0, base); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = fade; ctx.fillRect(x0 - 2, hi - 4, span + 4, base - hi + 8);
       ctx.restore();
-      // the line itself: crisp, 2.2 px, every day in full
-      trace(); ctx.strokeStyle = hue(1); ctx.lineWidth = 2.2; ctx.stroke();
+      trace(); ctx.strokeStyle = hue; ctx.lineWidth = 2.6; ctx.stroke();
     }
-    var at = function (x) { if (!curve) return line[0].y; for (var i = 1; i < curve.length; i++) if (curve[i][0] >= x) { var a = curve[i - 1], b = curve[i], t = b[0] > a[0] ? (x - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * t; } return curve[curve.length - 1][1]; };
     line.forEach(function (q) {
-      if (!q.moon) return;   // a full moon: a small pale disc on the curve
-      var y = at(q.x);
-      ctx.fillStyle = '#f1ead2'; ctx.beginPath(); ctx.arc(q.x, y, 4.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.5; ctx.stroke();
+      var today = q.day === live;
+      ctx.fillStyle = q.moon ? '#f1ead2' : q.c; ctx.beginPath(); ctx.arc(q.x, q.y, today ? 4.2 : q.moon ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();
+      if (today) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke(); }
+      else if (q.moon) { ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.4; ctx.stroke(); }   // a full moon: a pale disc in the day's place
     });
     // what the line is, at its start: a bolt for energy, a crescent for fatigue, in its first day's colour
     var a = line[0], k = .42;
-    ctx.translate(a.x - 13, a.y); ctx.scale(k, k); ctx.translate(-12, -12);
-    ctx.fillStyle = a.c; ctx.strokeStyle = a.c; ctx.lineWidth = 2.2 / k;
-    if (en) ctx.fill(new Path2D('M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z'));
-    else { ctx.fill(new Path2D('M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z')); }
+    ctx.translate(a.x - 14, a.y); ctx.scale(k, k); ctx.translate(-12, -12);
+    ctx.fillStyle = a.c;
+    ctx.fill(new Path2D(en ? 'M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z' : 'M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z'));
     ctx.restore();
   }
   function drawCoffee(ctx, pts, geo, line) {
@@ -1248,7 +1247,9 @@
   window.addEventListener('minka:coffee-store-written', repaintSoon);   // the month's cups arrived (mood-feedback.js, Statistics)
   // the switch over the team's number (energy or fatigue) turns the curve's line too; a fatigue model that changed redraws it
   window.addEventListener('mk-energy-view', function () { scape.sig = ''; paint(); });
-  document.addEventListener('minka:fatigue-updated', function () { team.key = ''; repaintSoon(); });
+  // the fatigue model reports itself at every load and after each logged coffee: the team's fortnight moves by a
+  // hair then, so it is worked out again at most every half hour (a month of the model for everyone each time)
+  document.addEventListener('minka:fatigue-updated', function () { if (Date.now() - (team.at || 0) > 30 * 60000) team.key = ''; repaintSoon(); });
   window.addEventListener('storage', function (event) { if (event.key === 'minkaCoffeeCountsV1') repaintSoon(); });
   // A centre (card-layout.js) stands over the mood card: nobody sees the sky, so it rests
   document.addEventListener('mk-mood-covered', function (e) { scape.covered = !!e.detail; skyRun(!document.hidden && !scape.hold && !scape.covered); });
