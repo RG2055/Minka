@@ -362,3 +362,8 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
 - **Hour labels on the bar** ease their ink over 500 ms when the bar turns light or dark.
 - **The day strip has no surface of its own** (the user, later the same evening): the days, the arrows, the
   month and the bar stand on the header's base; the drops' cover takes the base's colour (`--hxf-s`).
+- **The day strip and the bar stand outside the header's base** (the user, the same evening): the dark base ends
+  under the tiles (`clip-path: inset(0 0 62px round 24px)` on `.mk-header-scenic-bg`, its box untouched), the
+  bar and the days are on the page. Only on the tinted page (`:root[data-page-tint]`): over a wallpaper the base
+  stays behind the days. For this the drops no longer need a known colour behind them: today's drop is a window
+  cut to its shape with its own still field inside (the cover with a hole and the two full-width fields are gone).

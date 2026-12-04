@@ -4,12 +4,13 @@
    under the day's number.
 
    How it is built, so that it costs nothing and never stutters: under the day strip's own content (the labels and
-   buttons stay in their own DOM) lie two still fields the full width of the strip, the luminous one (the bar's own
-   gradient carried on downward, turning through the neighbouring hue to a lighter colour at the foot) and the
-   neutral one (the track's tone), and over them one cover in the strip's surface colour with a hole in it: the
-   drop. Nothing is ever redrawn to move the drop: the cover slides (transform, on the compositor), so the shape
-   travels smoothly even while the page is busy painting the new day, and another press mid-way simply retargets
-   it. The colour inside the drop is whatever the field has at that place, so it always continues the bar exactly.
+   buttons stay in their own DOM) every drop is a window, an element cut to the drop's shape, and in it lies a still
+   field the full width of the strip: the bar's own gradient carried on downward, turning through the neighbouring
+   hue to a lighter colour at the foot, over the track's tone. Nothing is redrawn to move today's drop: the window
+   slides and the field in it slides back by as much (two transforms, on the compositor), so the colour inside is
+   whatever the field has at that place and always continues the bar exactly. (Until 2026-12-04 the fields lay
+   under a cover of the strip's own colour with a hole in it; the strip now has no surface and stands on the page,
+   so nothing may need to know the colour behind it.)
    The drop is today's, always (the user: whatever day is looked at, today stays joined to the bar; the day looked
    at is simply grey, css): the shift's own day, and 00:00 to 08:00 that day and the calendar day together; on the
    last night of a month only the shift's day is in the strip, and the drop takes that one. The two days stand in
@@ -31,11 +32,11 @@
   var host = doc.createElement('div');
   host.className = 'hx-flow';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<i class="hx-flow-neu"></i><i class="hx-flow-lum"></i><i class="hx-flow-cover"></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-hov"><b></b></i>';
+  host.innerHTML = '<i class="hx-flow-cover"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-hov"><b></b></i>';
   row.insertBefore(host, row.firstChild);
   // two windows for the day looked at: one fades out where it was while the other fades in where it is (the user:
   // it does not travel, it appears and goes, smoothly; opacity alone, on the compositor)
-  var cover = host.children[2], picks = [host.children[3], host.children[4]], shown = -1, used = 1, hov = host.lastChild, hovIn = hov.firstChild;
+  var cover = host.children[0], picks = [host.children[1], host.children[2]], shown = -1, used = 1, hov = host.lastChild, hovIn = hov.firstChild;
   var R = 14;                              // the shoulders' reach
   var was = {}, queued = false, ready = false, sel = [], off = null;
   var ela = bars.querySelector('.sl-ruler-elapsed'), fut = bars.querySelector('.sl-ruler-future'), pct = bars.querySelector('.sl-ruler-pct');
@@ -92,15 +93,15 @@
     if (was.W !== W) { was.W = W; picks[0].firstChild.style.width = picks[1].firstChild.style.width = hovIn.style.width = n(W) + 'px'; }
     if (day) {
       var a = A.l - half, b = B.r + half, w = n(b - a), depth = n(Math.max(A.b, B.b) + 4), c = (a + b) / 2, rb = Math.min(w / 2, 13);   // the foot's corners as the mood card's month bars have them (the user), not a half circle
-      // the hole in the cover (the cover is two strips wide, the hole in its middle): the shoulders, the stem, the foot.
-      // The field starts a pixel under the bar and the hole higher still, so no edge of the cover lies on the joint.
+      // today's window (two strips wide, the drop in its middle): the shoulders, the stem, the foot. It starts above
+      // the field's top, so none of its edges lies on the joint with the bar.
       var x1 = W + w / 2, x0 = W - w / 2, hole = W + '|' + w + '|' + depth;
       if (was.hole !== hole) {
         was.hole = hole;
-        cover.style.clipPath = 'path(evenodd, "M0 -4H' + n(2 * W) + 'V70H0Z M' + n(x1 + R) + ' -2' + side(x1 + R, x1, R) + 'V' + n(depth - rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x1 - rb) + ' ' + depth
+        cover.style.clipPath = 'path("M' + n(x1 + R) + ' -2' + side(x1 + R, x1, R) + 'V' + n(depth - rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x1 - rb) + ' ' + depth
           + 'H' + n(x0 + rb) + 'A' + n(rb) + ' ' + n(rb) + ' 0 0 1 ' + n(x0) + ' ' + n(depth - rb) + rise(x0, x0 - R, R) + 'V-2Z")';
       }
-      if (was.c !== c) { was.c = c; cover.style.transform = 'translateX(' + n(c) + 'px)'; }
+      if (was.c !== c) { was.c = c; cover.style.transform = 'translateX(' + n(c) + 'px)'; cover.firstChild.style.transform = 'translateX(' + n(-c) + 'px)'; }
       mine = [a, b];
       put(host, '--hxf-cx', n(c) + 'px');   // where today's drop is, for the other drops' fields (css: they turn from its colour to their own)
       put(host, '--hxf-hw', n(w / 2) + 'px');
