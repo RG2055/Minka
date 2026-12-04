@@ -2280,7 +2280,10 @@
   /* the days: the same surface, no border, no shadow */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row { background: var(--hx-s) !important; border: 0 !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 13px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row .arrow { background: var(--hx-s2) !important; box-shadow: none !important; border: 0 !important; }   /* the arrows and the month: the control tone */
+  /* The arrows and the month button wear the tiles' own tinted surface (the user: "tās pašas krāsas kā header");
+     the rule before this one never won: the shared rule names #miniCalBtn inside :is(), which outranks a class. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row :is(.arrow, #miniCalBtn) { background: var(--hx-s) !important; box-shadow: none !important; border: 0 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row :is(.arrow, #miniCalBtn):hover { background: var(--hx-s2) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-rtick { font-size: 13px !important; }
 }
 
@@ -2332,8 +2335,8 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed::after { display: none !important; }
   /* The bar is a whole pill with both its half-circle ends (the user's drawing); its boxes stay where they
      were, so the scale and the drops' fields keep their coordinates: the pill is a rounded inset clip of the
-     ruler, 4 px in at each end. */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler { clip-path: inset(0 4px round 7px); }
+     ruler, 1 px in at each end (in line with the tiles and the side cards). */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler { clip-path: inset(0 1px round 7px); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-elapsed { border-radius: 0 7px 7px 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler-future { border-radius: 0 !important; }
   /* An hour on the bar changes its ink with the bar, not in one step (white to black on a bar turned yellow: the user). */
@@ -2354,12 +2357,13 @@
      its own to say: radii that did not nest (24 round 20 at 8 px) and a band of dither above the tiles. So the
      whole header is lifted to the top of the page: no offset, edge or padding above the tiles (the wrap's 4 + 1 + 3 px and the tiles' own 3 + 5),
      and the page under it follows (the panels' room for the header is its measured height plus the gap, 8 px;
-     it was 4 px above and 8 under). At the sides the tiles reach the bar's ends (4 px each). Not tied to the
+     it was 4 px above and 8 under). At the sides one line for everything (the user: "lai vienāda atstarpe"): the tiles, the bar's ends, the strip's arrow and month button and the side cards under them all begin 8 px in and end 8 px in. Not tied to the
      late-loaded connected progress, so nothing moves after the first paint. Over a person's wallpaper the base
      and the old offsets stay, for legibility. */
   :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { top: 0 !important; padding-top: 0 !important; border-top-width: 0 !important; }
   :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .mk-header-scenic-bg { visibility: hidden !important; }
-  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #hxTop { top: 0 !important; padding-top: 0 !important; padding-left: 1px !important; padding-right: 1px !important; }
+  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #hxTop { top: 0 !important; left: 1px !important; right: 1px !important; padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+  :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row { padding-left: 1px !important; padding-right: 1px !important; }
   :root[data-page-tint][data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > :is(.main-panel, .side-panel) { padding-top: calc(var(--mk-header-h) + 8px) !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
     --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
