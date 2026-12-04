@@ -54,9 +54,15 @@
   // a drop for a day whose cell is la..rb, beside the drops in `near` ([left edge, right edge] each): where it
   // meets one it goes on into it, over that drop's round corner, and has no corner of its own there, so there is
   // neither a gap nor a notch between them (its field is the same as that drop's there, so nothing shows)
+  // A day's drop is no wider than it is deep (plus 2 px). The cells share the strip's width, so on a wide screen they
+  // are wide (54 px at 1920 against 40 at 1470) and a cell-wide drop was squat there (the user: the pill's shape as
+  // on the narrower screen, on every screen). A narrowed drop beside another still reaches into it (fit).
+  function slim(l, r, depth) { var over = Math.max(0, (r - l - depth - 2) / 2); return [l + over, r - over]; }
   function fit(la, rb, near) {
     var l = 13, r = 13;
-    near.forEach(function (q) { if (q && Math.abs(la - q[1]) < 2) { la = q[1] - 15; l = 0; } if (q && Math.abs(rb - q[0]) < 2) { rb = q[0] + 15; r = 0; } });   // (15: over the other drop's own round corner, which would be a notch between them)
+    // (beside: touching, or nearer than the two shoulders need, as narrowed drops of neighbouring days are on a wide
+    // screen; left apart, their shoulders crossed in a spike)
+    near.forEach(function (q) { if (q && la - q[1] > -2 && la - q[1] < 2 * R) { la = q[1] - 15; l = 0; } if (q && q[0] - rb > -2 && q[0] - rb < 2 * R) { rb = q[0] + 15; r = 0; } });   // (15: over the other drop's own round corner, which would be a notch between them)
     return { a: la, w: n(rb - la), l: l, r: r };
   }
   // (state goes on the small box of the fields, not on the strip: a class there restyles every day in it)
@@ -92,7 +98,7 @@
     put(bars, '--hxf-w', n(Math.max(xp, 1)) + 'px');   // (the track carries the same field: css)
     if (was.W !== W) { was.W = W; picks[0].firstChild.style.width = picks[1].firstChild.style.width = hovIn.style.width = n(W) + 'px'; }
     if (day) {
-      var a = A.l - half, b = B.r + half, w = n(b - a), depth = n(Math.max(A.b, B.b) + 4), c = (a + b) / 2, rb = Math.min(w / 2, 13);   // the foot's corners as the mood card's month bars have them (the user), not a half circle
+      var depth = n(Math.max(A.b, B.b) + 4), a = slim(A.l - half, A.r + half, depth)[0], b = slim(B.l - half, B.r + half, depth)[1], w = n(b - a), c = (a + b) / 2, rb = Math.min(w / 2, 13);   // the foot's corners as the mood card's month bars have them (the user), not a half circle
       // today's window (two strips wide, the drop in its middle): the shoulders, the stem, the foot. It starts above
       // the field's top, so none of its edges lies on the joint with the bar.
       var x1 = W + w / 2, x0 = W - w / 2, hole = W + '|' + w + '|' + depth;
@@ -118,7 +124,7 @@
     // away from today's drop (css): beside today the one colour turns into the other with no edge between them.
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
-      var f = fit(Q.l - half, Q.r + half, [mine]), sd = n(Q.b + 4), sx = n(f.a - R), at = sx + '|' + f.w + '|' + sd + '|' + f.l + '|' + f.r;
+      var sd = n(Q.b + 4), qs = slim(Q.l - half, Q.r + half, sd), f = fit(qs[0], qs[1], [mine]), sx = n(f.a - R), at = sx + '|' + f.w + '|' + sd + '|' + f.l + '|' + f.r;
       picked = [f.a, f.a + f.w];
       if (was.at !== at) {
         was.at = at;
@@ -186,7 +192,7 @@
       var ghost = !!p && !on && !p.classList.contains('active');
       if (ghost && was.over !== p) {
         var R0 = row.getBoundingClientRect(), q = p.getBoundingClientRect(), k = row.offsetWidth ? R0.width / row.offsetWidth : 1;
-        var f = fit((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, [mine, picked]), sd = n((q.bottom - R0.top) / k + 4), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
+        var sd = n((q.bottom - R0.top) / k + 4), hs = slim((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, sd), f = fit(hs[0], hs[1], [mine, picked]), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
         if (was.hshape !== key) { was.hshape = key; hov.style.width = n(f.w + 2 * R) + 'px'; hov.style.clipPath = windowPath(f.w, sd, f.l, f.r); }
         hov.style.transform = 'translateX(' + sx + 'px)';
         hov.style.setProperty('--hxf-hx', n((q.left + q.right) / 2 / k - R0.left / k) + 'px');   // where the pointer's day is: a light there (css)

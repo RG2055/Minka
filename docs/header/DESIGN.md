@@ -392,3 +392,8 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
 - **Every colour change is one typed view transition** (`mk-tint`, 0.8 s) of the whole window (`fadeWindow` in
   `header-appearance.js`); the radio's player repaints its own colours through the same one. The header's token
   sync no longer hangs on the picture's host (without it the colours came a tick late: a hop).
+- **A drop keeps the pill's shape on every screen** (the user, from the 1920 px Windows PC): the day cells share
+  the strip's width (54 px at 1920 against 40 at 1470), and a cell-wide drop was squat on a wide screen. A drop is
+  now no wider than it is deep plus 2 px (`slim` in `mk-header-flow.js`: 43 px at 1920, unchanged 40 at 1470);
+  beside another drop it still reaches into it, so neighbours join without a spike. Checked at 1910 px by zooming
+  the page's root to 0.765 in the real Chrome.
