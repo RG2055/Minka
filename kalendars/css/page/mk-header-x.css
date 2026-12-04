@@ -2220,7 +2220,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crowd { display: block; flex: none; height: 16px; width: auto; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-crowd { height: 13px; }
-#minkaBarWrap.hx-rg #hxTop .hx-crowd-back { fill: color-mix(in oklch, var(--hx-glow-a) 62%, var(--header-surface)); }
+#minkaBarWrap.hx-rg #hxTop .hx-crowd-back { fill: var(--hx-glow-b); }   /* the lighter neighbour: mixed with the dark surface the radiologists' coral went brown */
 #minkaBarWrap.hx-rg #hxTop .hx-crowd-front { fill: var(--hx-num); opacity: .9; }
 @keyframes hx-glow { 45% { opacity: .6; transform: scale(.9); } }
 @media (prefers-reduced-motion: no-preference) {
