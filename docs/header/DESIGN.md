@@ -360,4 +360,5 @@ A red turns to warm pink (18 back), a violet to pink (25 on); never toward viole
   the drops' cover stop 30 px short of the ends, so nothing bright shows along the corner. Tried and rejected the
   same evening: the bar as the surface's top band cut by the surface's corner (a slanted end).
 - **Hour labels on the bar** ease their ink over 500 ms when the bar turns light or dark.
-
+- **The day strip has no surface of its own** (the user, later the same evening): the days, the arrows, the
+  month and the bar stand on the header's base; the drops' cover takes the base's colour (`--hxf-s`).
