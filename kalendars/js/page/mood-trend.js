@@ -987,9 +987,13 @@
     }
     line.forEach(function (q) {
       var today = q.day === live;
-      ctx.fillStyle = q.moon ? '#f1ead2' : q.c; ctx.beginPath(); ctx.arc(q.x, q.y, today ? 4.2 : q.moon ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = q.moon ? '#f1ead2' : q.c; ctx.beginPath(); ctx.arc(q.x, q.y, today ? 4.2 : q.moon ? 4.4 : 2.6, 0, Math.PI * 2); ctx.fill();
       if (today) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke(); }
-      else if (q.moon) { ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.4; ctx.stroke(); }   // a full moon: a pale disc in the day's place
+      else if (q.moon) {   // a full moon: a pale disc in the day's place, with its seas, so it reads as the moon and not as a blank dot (same size)
+        ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = 'rgba(118,108,84,.62)';
+        [[-1.45, -1.1, 1.1], [1.55, .25, .85], [-.3, 1.85, .75]].forEach(function (m) { ctx.beginPath(); ctx.arc(q.x + m[0], q.y + m[1], m[2], 0, Math.PI * 2); ctx.fill(); });
+      }
     });
     // what the line is, at its start: a bolt for energy, a crescent for fatigue, in its first day's colour
     var a = line[0], k = .42;
