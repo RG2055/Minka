@@ -811,15 +811,13 @@
       return [b, Math.sqrt(A * A + B * B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
     };
     var one = lch(acc); if (!one) return;
-    // one hue at set lightnesses: chroma kept up (min .06) so a pale seed still reads as a colour. A grey seed stays
-    // grey in RG (a grey album is grey, as in RG Music: the user), and so does a violet one (house rule); /rad
-    // keeps its cool silver
+    // one hue at set lightnesses, chroma kept up (min .06). In RG a grey seed stays grey (a grey album: the user)
+    // and so does a violet one (house rule); /rad keeps its cool silver
     var base = one[0], C = one[1], H = one[2], grey = C < .02 || (!IS_RAD && H > 270 && H < 335);
     if (grey) { H = 250; if (!IS_RAD) C = 0; } else C = Math.max(C, .06);
     var tone = function (L, k, cap, g, a, h) { return 'oklch(' + L + ' ' + (grey ? (IS_RAD ? g : g * .2) : Math.min(C * k, cap)).toFixed(3) + ' ' + (h == null ? H : h).toFixed(1) + (a ? ' / ' + a : '') + ')'; };
-    // House rule: no brown, no mustard. Orange to olive (hue 40-120) is only a colour in light tones; dark it is
-    // brown or khaki. Those seeds keep their light tones (primary), the dark ones go neutral (surfaces) or move to
-    // the nearest of Google's luminous hues: orange to coral, yellow and olive to green (the progress fill).
+    // House rule: no brown, no mustard. Orange to olive (hue 40-120) keeps its light tones; its dark ones go neutral
+    // (surfaces) or to the nearest luminous hue (the progress fill: coral, green).
     var warm = !grey && H >= 40 && H <= 120, Hd = warm ? (H < 75 ? 28 : 150) : H, Cs = warm ? .3 : 1;
     // the surfaces: the theme's hue, or the album's other colour when there is one with colour in it
     var two = second ? lch(second) : null, Hs = two && two[1] >= .02 && !(two[2] > 270 && two[2] < 335) ? two[2] : null, Ck = Hs == null ? Cs : Hs >= 40 && Hs <= 120 ? .3 : 1.6;   // (never violet)
@@ -832,9 +830,8 @@
     // the wheel; yellow to pink was tried and was dull). The table is in docs/header/DESIGN.md; never violet.
     var Hp = grey ? 235 : H + (H < 15 || H >= 330 ? 18 : H < 40 ? -18 : H < 75 ? 20 : H < 120 ? 8 : H < 185 ? 26 : H < 232 ? -20 : H < 285 ? -30 : 25);
     tokens.pair = 'oklch(.9 ' + (grey ? (IS_RAD ? .04 : .008) : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
-    // an album's colours as deep fields behind the page (index.html html[data-album-glow]): the accent's, and the
-    // cover's other colour or, with one only, the same hue quieter. Never a hue the cover lacks (a grey album got
-    // blue and maroon: the user).
+    // an album's colours as deep fields behind the page (index.html): the accent's, and the cover's other colour or
+    // the same hue quieter; never a hue the cover lacks
     albumGlow = ['oklch(.5 ' + Math.min(C * 1.6, .15).toFixed(3) + ' ' + H.toFixed(1) + ' / .62)', 'oklch(.4 ' + (Hs == null ? Math.min(C * .8, .07) : Math.min(two[1] * 1.6, .13)).toFixed(3) + ' ' + (Hs == null ? H : Hs).toFixed(1) + ' / .7)'];
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
@@ -863,11 +860,10 @@
       var shell = window.parent !== window && window.parent.document && window.parent.document.documentElement;
       if (shell) {
         shell.style.setProperty('--hxr-accent', acc); shell.style.setProperty('--hxr-surface', surf);
-        // the shell tints its page with them (not under a person's wallpaper, not in /rad):
-        // what is drawn on black here (Noskaņa's sky) then takes the same tone
+        // the shell tints its page with them (not under a person's wallpaper, not in /rad)
         var tinted = !shell.classList.contains('has-wallpaper-bg') && !shell.classList.contains('minka-rad');
         root.toggleAttribute('data-page-tint', tinted);
-        // while an album gives the colour (the radio's, RG Music's): its colours as two soft fields behind the page
+        // while an album gives the colour: its colours as fields behind the page
         var glow = !IS_RAD && root.dataset.headerColorSource === 'album' && albumGlow;
         shell.toggleAttribute('data-album-glow', !!glow);
         if (glow) { shell.style.setProperty('--hxr-glow-a', glow[0]); shell.style.setProperty('--hxr-glow-b', glow[1]); }
