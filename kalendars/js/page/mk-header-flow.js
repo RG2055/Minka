@@ -72,16 +72,20 @@
       cls(row, 'is-flow-two', last !== first);   // 00:00 to 08:00: the shift's day and the calendar day
     }
     // the day looked at, when it is not today: a drop of the track's own tone (its own small layer, over the cover;
-    // it travels by transform). Beside today's drop its shoulder on that side is kept short, so the two do not cross.
+    // it travels by transform).
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
-      var sa = Q.l - 1, sb = Q.r + 1, sw = n(sb - sa), sd = n(Q.b + 4), srb = Math.min(sw / 2, 13);
-      var rl = day && sa >= B.r && sa - B.r - 1 < 2 * R ? Math.max(2, (sa - B.r - 1) / 2) : R, rr = day && A.l >= sb && A.l - 1 - sb < 2 * R ? Math.max(2, (A.l - 1 - sb) / 2) : R;
+      var sa = Q.l - 1, sb = Q.r + 1, rl = R, rr = R;
+      // right beside today's drop: no shoulder on that side, the grey stands edge to edge with it (it covers today's
+      // shoulder there), so the two meet in one straight line instead of crossing
+      if (day && sa >= B.r && sa - (B.r + 1) < 2 * R) { sa = B.r + 1; rl = 0; }
+      if (day && A.l >= sb && A.l - 1 - sb < 2 * R) { sb = A.l - 1; rr = 0; }
+      var sw = n(sb - sa), sd = n(Q.b + 4), srb = Math.min(sw / 2, 13);
       var shape = sw + '|' + sd + '|' + n(rl) + '|' + n(rr);
       if (was.shape !== shape) {
         was.shape = shape;
         pick.style.width = n(sw + 2 * R) + 'px';
-        pick.style.clipPath = 'path("M' + n(R - rl) + ' -2' + side(R - rl, R, rl).replace(/^V1C/, 'V1C') + 'V' + n(sd - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + srb) + ' ' + sd
+        pick.style.clipPath = 'path("M' + n(R - rl) + ' -2' + side(R - rl, R, rl) + 'V' + n(sd - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + srb) + ' ' + sd
           + 'H' + n(R + sw - srb) + 'A' + n(srb) + ' ' + n(srb) + ' 0 0 0 ' + n(R + sw) + ' ' + n(sd - srb) + rise(R + sw, R + sw + rr, rr) + 'V-2Z")';
       }
       put(host, '--hxf-sx', n(sa - R) + 'px');
