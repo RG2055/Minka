@@ -847,23 +847,17 @@
   }
   function r1(v) { return Math.round(v * 10) / 10; }
   function rowOf(cv) { var c = cv.closest && cv.closest('.rg-feedback-card'); return c && c.querySelector('.rg-pulse-taps'); }
-  // The day being rated is a drop (the user's sketch; the header strip's, turned over): one SVG contour over the
-  // strip, the day's pill running out through the gap into the rating row on two short shoulders. The colour is in
-  // the form: the day's light at the top (today's mark; another day's is the row's tone), thinning into the row's
-  // exact tone by the row's edge, so there is no seam and no glow. It carries the day's own letter and number (the
-  // canvas's are under it). On another day it slides there and stops (css .rg-drop); at an end of the row the
-  // row's corner gives the shoulder room. Measured once per place, not on every redraw.
+  // The day being rated is a drop: the header's day selector, turned over. A 20 px pill over the strip, round at
+  // the top, running out at the foot on a shoulder each side into the rating row. The row is the header's own
+  // gradient (card-layout.css --tb-seg) and the drop is a window onto that same gradient, laid where the row's is,
+  // so the two are one colour with no seam; today's has the selector's light round its number. It carries the
+  // day's letter and number (the canvas's are under it). On another day it slides there and stops (css .rg-drop).
+  // Measured once per place, not on every redraw.
   function dropSync(cv, at) {
     var taps = rowOf(cv), main = taps && taps.parentNode, el = main && main.querySelector(':scope > .rg-drop');
     if (!main) return;
-    if (!el) {
-      main.insertAdjacentHTML('beforeend', '<svg class="rg-drop" aria-hidden="true" width="64" height="34"><defs>'
-        + '<linearGradient id="rgDropH"><stop offset="0"/><stop offset=".5"/><stop offset="1"/></linearGradient>'
-        + '<linearGradient id="rgDropV" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".06"/><stop offset=".5" stop-opacity=".25"/><stop offset=".75" stop-opacity=".56"/><stop offset="1"/></linearGradient>'
-        + '</defs><path fill="url(#rgDropH)"/><path fill="url(#rgDropV)"/><text x="32" y="11"></text><text x="32" y="23"></text></svg>');
-      el = main.lastChild;
-    }
-    var key = at ? [at.x, at.a, at.b, at.t, at.l, at.n, at.c, cv.width].join('|') : '';
+    if (!el) { main.insertAdjacentHTML('beforeend', '<svg class="rg-drop" aria-hidden="true" width="64" height="34"><text x="32" y="11"></text><text x="32" y="23"></text></svg>'); el = main.lastChild; }
+    var key = at ? [at.x, at.l, at.n, at.red, at.today, cv.width].join('|') : '';
     if (el.__k === key) return;
     el.__k = key; el.__at = at;
     // (the boxes that place it: when one changes size, it is placed again)
@@ -872,40 +866,33 @@
     var cx = 0, cy = 0, n = cv;
     while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
     var tw = at ? taps.offsetWidth : 0;
-    if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); taps.classList.remove('has-drop'); return; }
+    if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); return; }
     var x = cx + at.x - taps.offsetLeft, d = r1(Math.max(2, Math.min(12, taps.offsetTop - cy - cv.offsetHeight))), h = 26.5 + d;
-    // the header selector's form, turned over: a 20 px pill, round at the top, and at the foot a shoulder on each
-    // side (the header's curve, as wide as it is tall) out to the row's top edge. Both alike, and inside the row:
-    // by the first and the last day the shoulder and the row's corner share the room there is, half each
-    var roomL = Math.max(0, x - 10), roomR = Math.max(0, tw - x - 10), r = r1(Math.max(0, Math.min(10, roomL / 2, roomR / 2))), k = r1(h - r * .4);
-    var p = el.querySelectorAll('path'), t = el.querySelectorAll('text'), v = el.querySelector('#rgDropV');
-    var path = 'path("M22 10A10 10 0 0 1 32 0A10 10 0 0 1 42 10V' + r1(h - r) + 'C42 ' + k + ' ' + r1(42 + r * .6) + ' ' + h + ' ' + (42 + r) + ' ' + h
-      + 'V' + (h + 1) + 'H' + (22 - r) + 'V' + h + 'C' + r1(22 - r * .6) + ' ' + h + ' 22 ' + k + ' 22 ' + r1(h - r) + 'Z")';   // (1 px on into the row, in its tone)
-    p[0].style.d = p[1].style.d = path;
-    v.setAttribute('y1', h - 14); v.setAttribute('y2', h);
-    el.setAttribute('height', Math.ceil(h + 1));
-    el.style.setProperty('--rg-drop-a', at.a); el.style.setProperty('--rg-drop-b', at.b); el.style.setProperty('--rg-drop-t', at.t);
-    el.style.setProperty('--rg-drop-c', at.c); el.style.setProperty('--rg-drop-c2', at.c2);
+    // a shoulder: the header's curve from the pill's side out to the row's top edge. The row keeps its own 22 px
+    // corners: by the first and the last day the pill stands on that corner, and the shoulder lands on the
+    // corner's curve, in its direction (sg: 1 right, -1 left; e: the pill's edge; room: from it to the row's side)
+    var side = function (sg, e, room) {
+      var mid = room >= 32, f = mid ? 10 : Math.max(3, Math.min(10, room / 2)), sh = mid ? 10 : 6, dx = Math.min(21.9, Math.max(0, f - (room - 22)));
+      var q = Math.sqrt(484 - dx * dx), dep = 22 - q, m = dx / q, nn = Math.sqrt(1 + m * m), sy = h - sh, py = h + dep;
+      return { s: sy, c: [e, r1(sy + (py - sy) * .6), r1(e + sg * (f - f * .5 / nn)), r1(py - f * .5 * m / nn)], p: r1(e + sg * f) + ' ' + r1(py), k: r1(dx > 0 ? e + sg * (room - 22) : e + sg * f) + ' ' + (h + 1), d: dep };
+    };
+    var R = side(1, 42, Math.max(0, tw - x - 10)), L = side(-1, 22, Math.max(0, x - 10)), t = el.querySelectorAll('text');
+    // (down the right shoulder, 1 px on into the row, up the left one: the same curve walked back)
+    el.style.clipPath = 'path("M22 10A10 10 0 0 1 32 0A10 10 0 0 1 42 10V' + r1(R.s) + 'C' + R.c.join(' ') + ' ' + R.p + 'L' + R.k + 'L' + L.k + 'L' + L.p
+      + 'C' + L.c[2] + ' ' + L.c[3] + ' ' + L.c[0] + ' ' + L.c[1] + ' 22 ' + r1(L.s) + 'Z")';
+    el.setAttribute('height', Math.ceil(h + 2 + Math.max(R.d, L.d)));
+    el.style.setProperty('--rg-drop-bx', r1(32 - x) + 'px'); el.style.setProperty('--rg-drop-tw', tw + 'px');   // the row's gradient, where the row has it
+    el.classList.toggle('is-today', !!at.today); el.classList.toggle('is-red', !!at.red && !at.today);
     t[0].textContent = at.l; t[1].textContent = at.n;
     el.style.translate = r1(taps.offsetLeft + x - 32) + 'px ' + r1(taps.offsetTop - h) + 'px';
-    taps.style.setProperty('--rg-drop-cl', r1(Math.min(22, roomL - r)) + 'px');
-    taps.style.setProperty('--rg-drop-cr', r1(Math.min(22, roomR - r)) + 'px');
-    taps.classList.add('has-drop');
     if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); }); }); }   // the first place stands at once; after it it travels
-  }
-  // the rating row's tone (read once per theme change: the root's style is the key)
-  var toneWas = '', toneKey = null;
-  function rowTone(cv) {
-    var c = cv.closest && cv.closest('.rg-feedback-card'), k = (document.documentElement.getAttribute('style') || '') + (c && c.__ink);
-    if (k !== toneKey) { var t = rowOf(cv); toneKey = k; toneWas = t ? getComputedStyle(t).backgroundColor : ''; }
-    return toneWas || '#3a4743';
   }
   function m3Strip(ctx, pts, geo, live, selected) {
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
     var ink = todayInk(), ea = ink[0], eb = ink[1];
     var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif", dropAt = null;
-    var card = ctx.canvas.closest && ctx.canvas.closest('.rg-feedback-card');   // the header drop's light for the rating row (card-layout.css --tb-light)
-    if (card && card.__ink !== ink[2] + ink[3]) { card.__ink = ink[2] + ink[3]; card.style.setProperty('--rg-ink-a', ink[2]); card.style.setProperty('--rg-ink-b', ink[3]); }
+    var card = ctx.canvas.closest && ctx.canvas.closest('.rg-feedback-card');   // the header's gradient and its drop's light, for the rating row (card-layout.css --tb-*)
+    if (card && card.__ink !== ink.join()) { card.__ink = ink.join(); ['0', '1', 'a', 'b'].forEach(function (k, i) { card.style.setProperty('--rg-ink-' + k, ink[i]); }); }
     ctx.save();
     ctx.textAlign = 'center';
     pts.forEach(function (p) {
@@ -919,11 +906,7 @@
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
       var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
-      if (day === selected) {
-        var tone = rowTone(ctx.canvas), lt = /^oklch\(([\d.]+)/.exec(tone), light = lt ? +lt[1] > .6 : today;   // a light row: dark words on any day's drop
-        dropAt = { x: p.x, a: today ? ink[2] : tone, b: today ? ink[3] : tone, t: tone, l: wk, n: String(+day.slice(8)), c: light ? (red && !today ? '#9c2a1c' : 'rgba(20,24,42,.8)') : c1, c2: light ? (red && !today ? '#9c2a1c' : '#14182a') : c2 };
-        return;
-      }
+      if (day === selected) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
         ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(p.x - 10, H - 26.5, 20, 26, 8); ctx.fill();

@@ -440,11 +440,14 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
    when the mood is painted). In the mood's layer: its rules are layered !important, which outrank unlayered ones. */
 @layer mk-mx {
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) {
-    /* the whole row is the light of the header's day selector (the user: as the selector, not dark), so the day's
-       drop and the row are one colour; what stands in it is a tone darker of the same (the dial's track, the layout
-       switch), what is chosen a tone lighter, the ink dark. --rg-ink-a: the header drop's light, from the card */
-    --tb-light: var(--rg-ink-a, oklch(from var(--header-pair, var(--header-primary, var(--ink, #83e2ae))) .88 calc(c * 1.15) h));
-    --tb-seg: var(--tb-light); --tb-pill: oklch(from var(--tb-light) .79 c h); --tb-chosen: oklch(from var(--tb-light) .96 calc(c * .5) h); --tb-on-pill: oklch(from var(--tb-light) .22 calc(c * .4) h);
+    /* the whole row is the header's own gradient (the user: the same gradient as the header, not dark; the bar's
+       colour to its luminous pair, as "Šodien" there), so the day's drop, a window onto the same gradient, and the
+       row are one. What stands in it darkens it a step (the dial's track, the layout switch), what is chosen
+       lightens it, the ink is dark; picture icons keep a dark round ground. --rg-ink-*: from the card (mood-trend.js) */
+    --tb-a: var(--rg-ink-0, var(--header-progress, var(--header-primary, var(--ink, #4fae86)))); --tb-b: var(--rg-ink-1, var(--header-pair, var(--header-primary, var(--ink, #9fe6d8))));
+    --tb-seg: linear-gradient(90deg in oklch, var(--tb-a), var(--tb-b)); --tb-pill: rgb(0 0 0 / .15); --tb-chosen: rgb(255 255 255 / .6);
+    --tb-blob-a: oklch(from var(--tb-b) .95 calc(c * .6) h); --tb-blob-b: oklch(from var(--tb-b) .985 calc(c * .3) h);
+    --tb-on-pill: oklch(from var(--tb-a) .2 calc(c * .5) h); --tb-dark: oklch(from var(--tb-a) .27 calc(c * .4) h);
     background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; }   /* 6 px to the sides, as the picture (it was 1) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { background: transparent !important; }
   /* the sweet and the runner never stand "pressed" (their game being open is seen in the middle) */
@@ -452,6 +455,9 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   /* the layout switch: one pill */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run) {
     --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
+  /* the picture icons (palette, comments, sweet, runner) are drawn for a dark ground: each keeps a round dark one of its own (the user: they were hard to see on the light row) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run):is(*, :hover, :active, [aria-pressed="true"]) { background: var(--tb-dark) !important; border-radius: 16px !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run):is(:hover, [aria-pressed="true"]) { background: oklch(from var(--tb-dark) calc(l + .1) c h) !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own > span:first-child::before { background: linear-gradient(var(--tb-on-pill) 0 0) center / 100% 3px no-repeat, linear-gradient(var(--tb-on-pill) 0 0) center / 3px 100% no-repeat !important; }   /* (the plus was white: for a dark row) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { flex: 0 0 auto !important; gap: 2px !important; padding: 2px 2px 2px 6px !important; border-radius: 16px 0 0 16px !important; background: var(--tb-pill) !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more:is(*, :hover, [aria-expanded="true"]) { flex: 0 0 30px !important; width: 30px !important; padding-right: 4px !important; margin-left: -2px !important; border-radius: 0 16px 16px 0 !important; background: var(--tb-pill) !important; color: var(--tb-on-pill) !important; -webkit-text-fill-color: var(--tb-on-pill) !important; box-shadow: none !important; }

@@ -739,8 +739,6 @@
    so the gradient itself changes). The track takes a quarter of the blob's tone. Nothing moves by itself. ── */
 @property --rg-dial-a { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
 @property --rg-dial-b { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
-@property --rg-drop-a { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
-@property --rg-drop-b { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
 @layer mk-mx {
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card .rg-pulse-taps, .mk-coffee-ask-dial) > .rg-pulse-dial {
     --rg-dial-tw: 108px; --rg-dial-surf: var(--md-sys-color-surface-container-highest, var(--m3-surface-container-highest, #2b333b));
@@ -797,7 +795,7 @@
   /* on the card the dial is as high as the faces were (32), so the second row stays inside the row's box (at 40 it
      ran out under it: the user); on the light row its track is the row's darker tone and the blob, before a
      rating, the lighter one (card-layout.css --tb-*) */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial { height: 32px; border-radius: 16px; --rg-dial-a: var(--tb-chosen, var(--rg-ink-a, #9fe6d8)); --rg-dial-b: oklch(from var(--tb-chosen, var(--rg-ink-b, #cdf5ef)) .985 calc(c * .5) h); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial { height: 32px; border-radius: 16px; --rg-dial-a: var(--tb-blob-a, var(--rg-ink-a, #9fe6d8)); --rg-dial-b: var(--tb-blob-b, var(--rg-ink-b, #cdf5ef)); }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-step { height: 32px; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-arc { top: 4px; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-thumb { border-radius: 14px; }
@@ -817,23 +815,18 @@
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-done svg { color: var(--eb); }
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-q { margin: 6px 0 18px; font-size: 28px; }
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-skip { margin-top: 10px; min-height: 40px; font-size: 14px; }
-  /* the day being rated: a drop over the day strip into the rating row (mood-trend.js dropSync has the why). One
-     contour, the colour in the form; on another day it slides there and stops (transform and colour only) */
+  /* the day being rated: a drop over the day strip into the rating row (mood-trend.js dropSync has the why). A
+     window onto the row's own gradient, laid where the row has it; today's with the header selector's light round
+     its number. On another day it slides there and stops: the box moves, the gradient stands still */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop {
-    position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; opacity: 0;
-    font-family: 'Geist Sans', Inter, system-ui, sans-serif; text-anchor: middle;
+    --rg-drop-g: linear-gradient(90deg in oklch, var(--rg-ink-0), var(--rg-ink-1)) var(--rg-drop-bx) 0 / var(--rg-drop-tw) 100% no-repeat;
+    position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; background: var(--rg-drop-g);
+    font-family: 'Geist Sans', Inter, system-ui, sans-serif; text-anchor: middle; fill: #14241d;
   }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-today { background: radial-gradient(15px 19px at 50% 13px, var(--rg-ink-b), transparent), var(--rg-drop-g); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-red { fill: #8a2114; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-on { opacity: 1; }
-  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready {
-    transition: translate 280ms cubic-bezier(.2, .8, .2, 1), --rg-drop-a 200ms cubic-bezier(.34, .8, .34, 1), --rg-drop-b 200ms cubic-bezier(.34, .8, .34, 1);
-  }
-  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready path { transition: d 280ms cubic-bezier(.2, .8, .2, 1); }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropH stop { stop-color: var(--rg-drop-a); }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropH stop:nth-child(2) { stop-color: var(--rg-drop-b); }   /* (lighter in the middle, as there) */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropV stop { stop-color: var(--rg-drop-t); }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text { font-size: 10px; font-weight: 600; fill: var(--rg-drop-c); }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text + text { font-size: 12px; font-weight: 700; fill: var(--rg-drop-c2); }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop {
-    border-top-left-radius: var(--rg-drop-cl) !important; border-top-right-radius: var(--rg-drop-cr) !important;
-  }
+  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready { transition: translate 280ms cubic-bezier(.2, .8, .2, 1), background-position 280ms cubic-bezier(.2, .8, .2, 1), clip-path 280ms cubic-bezier(.2, .8, .2, 1); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text { font-size: 10px; font-weight: 600; opacity: .8; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text + text { font-size: 12px; font-weight: 700; opacity: 1; }
 }
