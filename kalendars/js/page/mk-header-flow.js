@@ -211,5 +211,12 @@
     view.addEventListener('mouseleave', hot);
   }
   window.mkHxFlow = sync;
+  // the day strip answers a click at once, apart from the cards (calendar.js g_selectDayHeld calls this before the
+  // cards are worked out or held): the chosen day's drop stands in this very frame, nothing fading
+  sync.now = function () {
+    host.classList.add('hx-flow-snap');
+    draw();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { host.classList.remove('hx-flow-snap'); }); });
+  };
   sync();
 })();

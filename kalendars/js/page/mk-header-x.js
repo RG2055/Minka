@@ -2421,7 +2421,7 @@
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });
 
   // extra widgets and their picker: js/page/mk-header-widgets.js (+ css), fetched only when used; it calls _w.register
-  var WV = '20261206wf1';
+  var WV = '20261206hs4';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

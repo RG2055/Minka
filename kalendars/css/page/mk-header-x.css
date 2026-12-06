@@ -2382,23 +2382,23 @@
   /* the day looked at (two windows: one fades out where the day was while the other fades in where it is) and the
      day under the pointer (at once in the drop's form; it does not travel): the field, and the track's tone over it */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; }
-  /* (no will-change on the day looked at: in its own layer Chrome let less tone through the masks than in the pointer's drop beside it: a seam) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel.is-on, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-over > .hx-flow-hov { opacity: 1; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-sel { transition: opacity .22s cubic-bezier(.3, 0, .2, 1); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-snap > :is(.hx-flow-sel, .hx-flow-hov) { transition: none !important; }   /* (the day under the pointer was chosen: its drop stands at once, the pointer's goes at once) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
-  /* what comes in over the field in these two drops: the track's tone. Two masks, both must let it through: from
-     the top down, and away from today's drop: by the distance to the side only, none until 1 px past its edge
-     (by a circle's distance the foot of that edge had a tenth of it: a faint line beside today's drop). */
+  /* what comes in over the field in these two drops: the track's tone, from the top down (the one mask) and away
+     from today's drop (its own alpha, by the distance to the side, none until 1 px past that drop's edge). Not two
+     masks multiplied: Chrome drew those lighter in a layer of its own than out of one, so two drops side by side
+     could differ and met at a seam (the user, more than once). */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b::after, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { content: ''; position: absolute; inset: 0;
-    background: var(--header-progress-track);
-    --c: var(--hxf-cx, -400px); --h: var(--hxf-hw, 0px); --m: linear-gradient(90deg, #000 calc(var(--c) - var(--h) - 55px), rgba(0, 0, 0, .68) calc(var(--c) - var(--h) - 33px), rgba(0, 0, 0, .2) calc(var(--c) - var(--h) - 13px), transparent calc(var(--c) - var(--h) - 1px), transparent calc(var(--c) + var(--h) + 1px), rgba(0, 0, 0, .2) calc(var(--c) + var(--h) + 13px), rgba(0, 0, 0, .68) calc(var(--c) + var(--h) + 33px), #000 calc(var(--c) + var(--h) + 55px)), linear-gradient(180deg, transparent 0, transparent 9.5%, #000 59%);
-    -webkit-mask-image: var(--m); mask-image: var(--m);
-    -webkit-mask-composite: source-in; mask-composite: intersect; }
+    --c: var(--hxf-cx, -400px); --h: var(--hxf-hw, 0px); --k: var(--header-progress-track); --k7: oklch(from var(--k) l c h / .68); --k2: oklch(from var(--k) l c h / .2);
+    --t: linear-gradient(90deg, var(--k) calc(var(--c) - var(--h) - 55px), var(--k7) calc(var(--c) - var(--h) - 33px), var(--k2) calc(var(--c) - var(--h) - 13px), transparent calc(var(--c) - var(--h) - 1px), transparent calc(var(--c) + var(--h) + 1px), var(--k2) calc(var(--c) + var(--h) + 13px), var(--k7) calc(var(--c) + var(--h) + 33px), var(--k) calc(var(--c) + var(--h) + 55px));
+    background: var(--t);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 9.5%, #000 59%); mask-image: linear-gradient(180deg, transparent 0, transparent 9.5%, #000 59%); }
   /* light at the moment of touch: under the pointer's day, in the drop's own colour family, gone when it leaves */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { background: radial-gradient(ellipse 38px 28px at var(--hxf-hx, -400px) 33px in oklch, color-mix(in oklab, var(--header-on-surface) 16%, transparent) 0, transparent 100%), var(--header-progress-track); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-join > .hx-flow-hov > b::after { background: var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { background: radial-gradient(ellipse 38px 28px at var(--hxf-hx, -400px) 33px in oklch, color-mix(in oklab, var(--header-on-surface) 16%, transparent) 0, transparent 100%), var(--t); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-join > .hx-flow-hov > b::after { background: var(--t); }
   /* public holidays: told by the colour of their words alone, as the weekend is (the user, after three other ways) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.holiday-pill { background: none !important; }
   /* the days: none has a box. Today is the drop (dark words on its light), the day looked at is its own drop

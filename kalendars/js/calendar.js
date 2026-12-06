@@ -2188,6 +2188,10 @@ function filterFullList(btn) {
   function g_selectDayHeld(date) {
     const root = document.documentElement;
     const key = g_dayKey(date);
+    // The day strip answers at once, apart from the cards: the pill and its drop (mk-header-flow.js) move before the
+    // cards are worked out, and before a hold takes its picture (it kept the old day's selector up: the user).
+    const pillNow = document.getElementById('p-' + String(normalizeDateStr(date) || '').replace(/\./g, '-')), pillWas = document.querySelector('.pill.active');
+    if (pillNow && pillWas !== pillNow) { if (pillWas) pillWas.classList.remove('active'); pillNow.classList.add('active'); if (window.mkHxFlow && window.mkHxFlow.now) window.mkHxFlow.now(); }
     // Phones switch at once: the hold kept the old day's snapshot (and the old
     // pill highlight) on screen while pictures came over the mobile network, so
     // a tap looked ignored, and full-screen snapshots are heavy for a phone GPU.
