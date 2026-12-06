@@ -8,9 +8,8 @@ const HOSTS = ["https://de1.api.radio-browser.info", "https://nl1.api.radio-brow
 const ORIGIN = "https://rgapp.page", PAGE = 60, OK_TTL = 3 * 86400, FAIL_TTL = 86400, SLOW_TTL = 3600, PAGE_TTL = 300;
 const MAX_CHECKS = 45, CHECK_MS = 3000;   // one request stays under the 50-subrequest limit of the free plan
 // A Worker has 6 connections open at a time: 45 checks started together mostly waited in line and timed out before
-// they began (20 of 41 stations survived instead of 36). So six at a time, each timed from its own start, and a
-// request that runs out of time returns what it has; the rest is checked by the next one.
-const LANES = 6, BUDGET_MS = 9000;
+// they began (20 of 41 stations survived instead of 36). So six at a time, each timed from its own start.
+const LANES = 6, BUDGET_MS = 20000;   // (after the answer: a Worker may go on for 30 s)
 const AUDIO = /^(audio\/|application\/(ogg|vnd\.apple\.mpegurl|x-mpegurl)|video\/mp2t)/i;
 
 const verdictKey = (stream) => new Request("https://radio-proxy.cache/world-verdict2/" + encodeURIComponent(stream));
@@ -52,27 +51,25 @@ export async function directory(path, fetcher) {
   return null;
 }
 
-// { rows, hasNext, complete }: the directory's page, less the stations that cannot play. complete is false when
-// some station has no verdict yet (the time or the number of checks ran out, or it was slow): it is left out now.
+// { rows, hasNext, complete }: the directory's page at once, less the stations already known not to play. A
+// station with no verdict yet stays in the page (as it always was) and is checked after the answer has gone, so
+// nobody waits for checks (the user: the list got slow, 4-7 s a page) and the next reader gets the cleaner page.
 export async function worldPage(params, { fetcher, cache, waitUntil, now = Date.now }) {
   const rows = await directory("/json/stations/search?" + query(params), fetcher);
   if (!rows) return null;
   const https = rows.filter((r) => r && r.lastcheckok === 1 && /^https:\/\//i.test(r.url_resolved || r.url || ""));
-  const verdicts = new Array(https.length).fill(null), started = now();
-  let next = 0, checks = 0;
+  const stream = (r) => r.url_resolved || r.url;
+  const known = await Promise.all(https.map(async (r) => { const hit = await cache.match(verdictKey(stream(r))); return hit ? await hit.text() : ""; }));
+  const todo = https.filter((_, i) => !known[i]).slice(0, MAX_CHECKS), started = now();
+  let next = 0;
   const lane = async () => {
-    while (next < https.length) {
-      const i = next++, stream = https[i].url_resolved || https[i].url, hit = await cache.match(verdictKey(stream));
-      if (hit) { const v = await hit.text(); verdicts[i] = v === "1" ? true : v === "0" ? false : null; continue; }
-      if (checks >= MAX_CHECKS || now() - started > BUDGET_MS) continue;
-      checks++;
-      const ok = await playable(stream, fetcher);
-      verdicts[i] = ok;
-      waitUntil(cache.put(verdictKey(stream), new Response(ok === true ? "1" : ok === false ? "0" : "?", { headers: { "cache-control": "public, max-age=" + (ok === true ? OK_TTL : ok === false ? FAIL_TTL : SLOW_TTL) } })));
+    while (next < todo.length && now() - started < BUDGET_MS) {
+      const url = stream(todo[next++]), ok = await playable(url, fetcher);
+      await cache.put(verdictKey(url), new Response(ok === true ? "1" : ok === false ? "0" : "?", { headers: { "cache-control": "public, max-age=" + (ok === true ? OK_TTL : ok === false ? FAIL_TTL : SLOW_TTL) } }));
     }
   };
-  await Promise.all(Array.from({ length: LANES }, lane));
-  return { rows: https.filter((_, i) => verdicts[i] === true), hasNext: rows.length === PAGE, complete: verdicts.every((v) => v !== null) };
+  if (todo.length) waitUntil(Promise.all(Array.from({ length: LANES }, lane)));
+  return { rows: https.filter((_, i) => known[i] !== "0"), hasNext: rows.length === PAGE, complete: !todo.length };
 }
 
 export async function handleWorld(request, ctx, cors) {

@@ -7,7 +7,7 @@ import { worldPage, playable } from '../../cloudflare/radio-proxy/src/world.js';
 const reply = (headers, ok = true) => ({ ok, headers: { get: k => headers[k] ?? null }, body: { cancel: async () => {} } });
 const row = (id, url, extra = {}) => ({ stationuuid: id, name: id, url_resolved: url, lastcheckok: 1, ...extra });
 
-test('the server keeps only stations a page on rgapp.page may read as audio', async () => {
+test('the server answers at once: known dead stations are left out, unknown ones stay and are checked after the answer', async () => {
   const asked = [], stored = {};
   const rows = [row('a', 'https://s/a'), row('b', 'https://s/b'), row('c', 'http://s/c'), row('d', 'https://s/d'), row('e', 'https://s/e'), row('f', 'https://s/f', { lastcheckok: 0 })];
   const fetcher = async (url, init) => {
@@ -18,15 +18,18 @@ test('the server keeps only stations a page on rgapp.page may read as audio', as
     if (url.endsWith('/e')) return reply({ 'access-control-allow-origin': '*', 'content-type': 'text/html' }); // a web page, not a stream
     throw new Error('unexpected ' + url);
   };
-  const cache = { match: async req => req.url.endsWith(encodeURIComponent('https://s/d')) ? { text: async () => '0' } : undefined,
+  const cache = { match: async req => { const k = decodeURIComponent(req.url.split('/world-verdict2/')[1]); return k === 'https://s/d' ? { text: async () => '0' } : stored[k] ? { text: async () => stored[k] } : undefined; },
     put: async (req, res) => { stored[decodeURIComponent(req.url.split('/world-verdict2/')[1])] = await res.text(); } };
   const pending = [];
-  const page = await worldPage(new URLSearchParams('countrycode=LV&offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
+  const first = await worldPage(new URLSearchParams('countrycode=LV&offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
+  assert.deepEqual(first.rows.map(r => r.stationuuid), ['a', 'b', 'e'], 'nobody waits: only d, already known dead, is left out');
+  assert.deepEqual(stored, {}, 'the answer did not wait for any verdict'); assert.equal(first.complete, false);
   await Promise.all(pending);
-  assert.deepEqual(page.rows.map(r => r.stationuuid), ['a']);
-  assert.equal(page.hasNext, false); assert.equal(page.complete, true);
   assert.deepEqual(asked.sort(), ['https://s/a', 'https://s/b', 'https://s/e']);   // http, a remembered verdict and a station the directory calls broken are not asked
   assert.deepEqual(stored, { 'https://s/a': '1', 'https://s/b': '0', 'https://s/e': '0' });
+  const second = await worldPage(new URLSearchParams('countrycode=LV&offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
+  assert.deepEqual(second.rows.map(r => r.stationuuid), ['a'], 'the next reader gets the clean page');
+  assert.equal(second.complete, true); assert.equal(asked.length, 3);
 });
 
 test('a station that does not answer, or answers another origin only, is not playable', async () => {
@@ -36,7 +39,7 @@ test('a station that does not answer, or answers another origin only, is not pla
   assert.equal(await playable('https://s/x', async () => reply({ 'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' }, false)), false);
 });
 
-test('at most six stations are tried at a time, and a slow one is left for later instead of being called dead', async () => {
+test('at most six stations are tried at a time, and a slow one is not called dead', async () => {
   const rows = Array.from({ length: 20 }, (_, i) => row('s' + i, 'https://s/' + i));
   let open = 0, peak = 0; const stored = {};
   const fetcher = async url => {
@@ -50,7 +53,7 @@ test('at most six stations are tried at a time, and a slow one is left for later
   const page = await worldPage(new URLSearchParams('offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
   await Promise.all(pending);
   assert.ok(peak <= 6, 'peak ' + peak);
-  assert.equal(page.rows.length, 19); assert.equal(page.complete, false);
+  assert.equal(page.rows.length, 20);
   assert.deepEqual(stored['https://s/7'], ['?', 'public, max-age=3600']);
   assert.deepEqual(stored['https://s/1'], ['1', 'public, max-age=259200']);
 });
