@@ -949,7 +949,7 @@
   /* Citas dienas: lineāla rinda paliek (35 px) — galvene un kolonnas
      zem tās nelec; tajā vietā ir dienas ass (#hxAxis). */
   :root.mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 35px !important; }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap:has(> #shift-progress-wrap[hidden]) > #hxAxis { display: block !important; }
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap > #shift-progress-wrap[hidden] ~ #hxAxis { display: block !important; }
   :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-ruler-in .sl-ruler-elapsed {
     animation: hx-fill-in var(--mk-dur-spring-default, 560ms) var(--mk-ease-spring, ease) both !important;
   }

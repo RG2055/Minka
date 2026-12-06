@@ -297,7 +297,7 @@
   'use strict';
   var root = document.documentElement;
   if (root.classList.contains('mk-mobile-shell')) return;
-  var queued = 0, ro = null, watched = new Set();
+  var queued = 0, ro = null, watched = new Set(), applied = true;
   function cols() { return Array.prototype.slice.call(document.querySelectorAll('#grafiks-app .side-panel .duty-vertical')); }
   function fit() {
     queued = 0;
@@ -308,8 +308,11 @@
     var panels = list.map(function (c) { return c.closest('.side-panel'); }).filter(Boolean);
     var set = function (z) { panels.forEach(function (p) { if (z) p.style.setProperty('--mk-cf-z', z); else p.style.removeProperty('--mk-cf-z'); }); };
     var tight = function (on) { panels.forEach(function (p) { p.classList.toggle('mk-cf-tight', on); }); };
-    set(''); tight(false);
-    if (!root.classList.contains('host-radio-open')) return;
+    // closed: undo what an open radio set, once; a day switch with the radio closed then costs nothing here
+    var open = root.classList.contains('host-radio-open');
+    if (!open && !applied) return;
+    set(''); tight(false); applied = open;
+    if (!open) return;
     var over = function () { var w = 0; list.forEach(function (c) { if (c.clientHeight) w = Math.max(w, c.scrollHeight / c.clientHeight); }); return w; };
     var shrink = function () {
       var z = 1;

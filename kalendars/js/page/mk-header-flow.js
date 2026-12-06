@@ -175,7 +175,7 @@
     } else was.p = '';
     if (queued) return;
     queued = true;
-    MkFrame.measure(draw);
+    MkFrame.fit(draw, 0);   // reads its boxes, then sets its shapes: a fit, so the pure reads before it find the layout clean
   }
   var seen = null, grow = new ResizeObserver(sync), half = 1, mine = null, picked = null;
   wrap.classList.add('has-flow');

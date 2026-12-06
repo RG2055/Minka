@@ -3346,27 +3346,34 @@ function filterFullList(btn) {
     const caption = el.querySelector('.mk-side-fatigue-caption');
     if (caption) { caption.title = fatigue.contextLabel || 'Tagad'; if (caption.textContent !== shown.what) caption.textContent = shown.what; }
   }
+  /* The column's cards by person, across days too: a person still on the list keeps their card (and what the
+     side faces drew in it) when its shape is the same, and gets only the new numbers; another shape, or a new person,
+     is built. A card rebuilt every switch was styled and laid out anew, creature and all, for the same picture. */
   function patchSideCards(container, items) {
-    const els = container.querySelectorAll(':scope > .mk-side-card');
-    if (els.length !== items.length) return false;
-    for (let i = 0; i < items.length; i++) {
-      if (els[i].dataset.worker !== items[i].name || !els[i].__mkSideShape) return false;
-    }
-    items.forEach((item, i) => {
-      const el = els[i];
-      if (el.__mkSideCore !== item.core) {
-        if (el.__mkSideShape === item.shape) patchSideFatigue(el, item.fatigue);
-        else {
-          const tpl = document.createElement('template');
-          tpl.innerHTML = item.html.trim();
-          const fresh = tpl.content.firstElementChild;
-          fresh.__mkSideCore = item.core; fresh.__mkSideShape = item.shape;
-          el.replaceWith(fresh);
-          return;
+    const old = new Map();
+    container.querySelectorAll(':scope > .mk-side-card').forEach(el => { if (el.__mkSideShape && !old.has(el.dataset.worker)) old.set(el.dataset.worker, el); });
+    if (!old.size) return false;
+    const next = items.map(item => {
+      let el = old.get(item.name);
+      if (el) {
+        old.delete(item.name);
+        if (el.__mkSideCore !== item.core) {
+          if (el.__mkSideShape === item.shape) { patchSideFatigue(el, item.fatigue); el.__mkSideCore = item.core; }
+          else el = null;
         }
-        el.__mkSideCore = item.core;
       }
+      if (!el) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = item.html.trim();
+        el = tpl.content.firstElementChild;
+        el.__mkSideCore = item.core; el.__mkSideShape = item.shape;
+      }
+      return el;
     });
+    // in order, moving only what is out of place; whatever else stood in the column goes
+    let at = container.firstChild;
+    next.forEach(el => { if (el === at) at = at.nextSibling; else container.insertBefore(el, at); });
+    while (at) { const n = at.nextSibling; at.remove(); at = n; }
     return true;
   }
 
@@ -3448,7 +3455,9 @@ function filterFullList(btn) {
       return { name: workerName, fatigue, html, core: html, shape: card(SIDE_NO_FATIGUE) };
     });
     const keys = activeDateStr + '|' + !!options.isToday + '|' + items.map(item => item.name).join('\n');
-    if (container.__mkSideKeys === keys && items.length && patchSideCards(container, items)) {
+    if (items.length && patchSideCards(container, items)) {
+      container.__mkSideKeys = keys;
+      g_syncSideCount();
       if (window.__minkaSideCaf) window.__minkaSideCaf();
       sideFaces();
       return;

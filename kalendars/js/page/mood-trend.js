@@ -1179,7 +1179,7 @@
       scape.sig = sig;
       // Drawn once the browser has styled the page (js/mk-frame.js): every font set on a canvas in the page asks
       // for its style, and drawn mid-render that restyled the freshly rebuilt page, several times a day switch.
-      MkFrame.measure(function () { if (scape.sig === sig && plot.isConnected) drawScape(card, plot, m, geo); });
+      MkFrame.fit(function () { if (scape.sig === sig && plot.isConnected) drawScape(card, plot, m, geo); }, 0);   // (a fit: it reads, then adds its marks; among the reads its writes made the next reader lay the page out)
       trend.setAttribute('aria-label', scapeSummary(m));
       trend.removeAttribute('title');
       trend.classList.toggle('is-empty', !m.rows.some(function (r) { return r.mood; }));

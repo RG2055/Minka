@@ -998,7 +998,7 @@
     else label.style.removeProperty('--mk-role-shift');
   }
 
-  function syncSectionClearance(skipMoodLayout) {
+  function syncSectionClearance() {
     sectionFrame = 0;
     var list = document.querySelector('#grafiks-list.grid-view');
     if (!list) return;
@@ -1006,11 +1006,7 @@
     /* Read every rectangle first, then update styles. Keeping these phases
        separate avoids a forced page layout for each decorated section. */
     var plans = sections.map(function(section, sectionIndex) {
-      // the clearance is only ever written here, inline: read there (a computed style would need the
-      // page's layout first, with the cards' container queries)
-      var current = parseFloat(section.style.getPropertyValue('--mk-addon-section-top-clearance')) || 0;
       // Cards never move for a topper (see TOPPER_ROOM): no room is made above them.
-      var desired = 0;
       var heading = headingAroundToppers(section);
       var bottomClearance = 0;
       if (sectionIndex === sections.length - 1) {
@@ -1027,43 +1023,28 @@
       }
       return {
         section: section,
-        current: current,
-        desired: desired,
         heading: heading,
         bottomClearance: bottomClearance
       };
     });
-    var sectionGeometryChanged = false;
     plans.forEach(function(plan) {
-      var section = plan.section;
-      if (Math.abs(plan.current - plan.desired) >= 1) {
-        if (plan.desired) section.style.setProperty('--mk-addon-section-top-clearance', plan.desired + 'px');
-        else section.style.removeProperty('--mk-addon-section-top-clearance');
-        sectionGeometryChanged = true;
-      }
       writeHeadingAroundToppers(plan.heading);
-      if (plan.bottomClearance) {
-        section.style.setProperty('--mk-addon-section-bottom-clearance', plan.bottomClearance + 'px');
-      } else {
-        section.style.removeProperty('--mk-addon-section-bottom-clearance');
+      // (registered as not inherited, card-addons.css: a new value restyles the section box alone, not its cards)
+      var tail = plan.bottomClearance ? plan.bottomClearance + 'px' : '';
+      if (plan.section.style.getPropertyValue('--mk-addon-section-bottom-clearance') !== tail) {
+        if (tail) plan.section.style.setProperty('--mk-addon-section-bottom-clearance', tail);
+        else plan.section.style.removeProperty('--mk-addon-section-bottom-clearance');
       }
-      // Each role heading belongs to its own section and must remain in normal
-      // flow. Pulling it up by all previous topper clearances made the second
-      // heading overlap the upper row (or disappear behind a topper) on wide
-      // Windows layouts.
-      section.style.removeProperty('--mk-addon-label-pullup');
     });
-    list.style.removeProperty('--mk-addon-list-bottom-clearance');
     scheduleTopperClearance();
     scheduleAddonPortals(80);
-    if (!skipMoodLayout && sectionGeometryChanged && typeof window.__minkaScheduleMoodSectionLayout === 'function') {
-      window.__minkaScheduleMoodSectionLayout();
-    }
   }
 
+  // measured after the browser's own layout (js/mk-frame.js), never from a frame callback before it
   function scheduleSectionClearance() {
     if (sectionFrame) return;
-    sectionFrame = requestAnimationFrame(syncSectionClearance);
+    sectionFrame = 1;
+    MkFrame.fit(syncSectionClearance);
   }
 
   function scanCards() {
@@ -1095,7 +1076,7 @@
       });
     } finally { flushBatch(); }
     // measured right after this frame's own layout, before paint (read now it forced the fresh roster's layout)
-    MkFrame.fit(function() { syncSectionClearance(true); });
+    scheduleSectionClearance();
   }
 
   function nodeTouchesCards(node) {

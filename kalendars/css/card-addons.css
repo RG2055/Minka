@@ -83,13 +83,6 @@ html body #grafiks-app #grafiks-list.grid-view .cards-section
   max-width: 100% !important;
 }
 
-/* The role heading stays in normal flow. Only the cards below it move enough
-   to make a native topper fit between the heading and its card. */
-html body #grafiks-app #grafiks-list.grid-view .cards-section
-  > .cards-subgrid {
-  padding-top: var(--mk-addon-section-top-clearance, 0px) !important;
-}
-
 /* A charm on the final row may extend past the scrollable content box. Keep
    only the measured tail scrollable; this does not push either card row. */
 html body #grafiks-app #grafiks-list.grid-view {
@@ -105,6 +98,9 @@ html body #grafiks-app #grafiks-list.grid-view {
 html body #grafiks-app #grafiks-list.grid-view .cards-section:last-child {
   padding-bottom: var(--mk-addon-section-bottom-clearance, 0px) !important;
 }
+/* Read by the section itself only: not inherited, so a new value (another day's charms) restyles that one box
+   instead of every card in it. */
+@property --mk-addon-section-bottom-clearance { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 /* The desktop list's original clip starts exactly at the first card row,
    which cuts native toppers. Pull only the scroll viewport upward and replace

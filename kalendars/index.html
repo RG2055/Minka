@@ -245,14 +245,14 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
 <!-- The UI font is declared by geist-ui.css at the very end of the page; fetch it now so it is ready when the calendar is first shown. -->
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist/Geist-Variable.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist/GeistMono-Variable.woff2" crossorigin>
-<link rel="stylesheet" href="css/bundle.css?v=20261206pf1">
+<link rel="stylesheet" href="css/bundle.css?v=20261207iv1">
 <link rel="stylesheet" href="../css/mk-sys.css?v=20260926sp1">
 <script src="../js/mk-motion.js?v=20260928mx11"></script>
-<script src="../js/mk-frame.js?v=20261207mf1"></script>
+<script src="../js/mk-frame.js?v=20261207iv1"></script>
 <link rel="stylesheet" href="css/skin-draw.css?v=20261126dg1">
-<link rel="stylesheet" href="css/card-addons.css?v=20261001tp2">
+<link rel="stylesheet" href="css/card-addons.css?v=20261207iv1">
 <script src="js/emoji3d.js?v=20261010pic1"></script>
-<script src="js/card-addons.js?v=20261207mf1" defer></script>
+<script src="js/card-addons.js?v=20261207iv1" defer></script>
 <script src="js/skin-organize.js?v=20261010hd1" defer></script>
 <script src="js/skin-builder.js?v=20261010ec1" defer></script>
 <link rel="stylesheet" href="css/side-cards-v2.css?v=20261206pf1">
@@ -357,6 +357,13 @@ html, body { overflow: hidden !important; }
 #mk-toast.mk-show{opacity:1;transform:translateX(-50%) translateY(0);}
 #mk-toast.mk-err{border-color:rgba(255,60,60,.4);color:#ff6b6b;}
 #mk-toast.mk-ok{border-color:rgba(48,209,88,.35);color:#30d158;}
+</style>
+<style id="mk-fit-bounds">
+/* Layout boundaries for the boxes whose contents are fitted after the browser's layout (js/mk-frame.js fits): the
+   side columns and the header's wings take their size from the page, never from their cards or names, so a fit that
+   rewrites them lays out only inside them. Without these each fit's write made the next fit's first read lay the
+   whole page out again (the side columns' fit, the wings' tries, the faces' text: ~15 ms a day switch at 4x CPU). */
+html:not(.mk-mobile-shell):not(.minka-rad) :is(#radiographers-duty, #radiologists-duty, .hx-wing){contain:size layout;}
 </style>
 <style>
 /* Radiographers keep the violet identity that distinguishes them from the
@@ -928,7 +935,7 @@ function _mkToast(msg, type) {
 <script src="js/page/mk-side-faces.js?v=20261207mf1"></script>
 <script src="js/rg-engine.js?v=20261126lv1"></script>
 <script src="js/store-build.js?v=20261206fp1"></script>
-<script src="js/calendar.js?v=20261206fp1"></script>
+<script src="js/calendar.js?v=20261207iv1"></script>
 <script src="js/page/coffee-fx.js?v=20261206pf5" defer></script>
 <script src="js/page/coffee-gold.js?v=20261116gc1" defer></script>
 <script src="js/depth-cards.js?v=20261022hv1" defer></script>
@@ -961,11 +968,11 @@ function _mkToast(msg, type) {
 </style>
 <link rel="stylesheet" href="css/daybook.css?v=20261126sx7">
 <script src="js/daybook-model.js?v=20261203pf6" defer></script>
-<script src="js/daybook.js?v=20261127s90" defer></script>
+<script src="js/daybook.js?v=20261207iv1" defer></script>
 <script src="js/levels.js?v=20261113dk1" defer></script>
 
 <script>
-window.__minkaLocalBuild = '20261207mf1';
+window.__minkaLocalBuild = '20261207iv1';
 (function(){
   // Last-resort sweep for the month boundaries listed in
   // js/known-carryovers.js: a card that survived every filter because its row
@@ -1310,7 +1317,11 @@ window.addEventListener('message', function(e) {
       document.querySelectorAll('.side-panel').forEach(function(panel, n){
         var duty = panel.querySelector('.duty-vertical');
         if (!duty) return;
-        var sig = n + '|' + around + '|' + duty.innerHTML;
+        // keyed by the cards' shapes, not their text: a column of the same kinds of card fits the same whoever is in it
+        // (measured over a month of real days: one result per shape), so a new day's people rarely need a measure
+        var sig = n + '|' + around + '|' + Array.prototype.map.call(duty.children, function(card){
+          return card.className.replace(/\S*fat\S*|mk-has-skin/g, '') + '/' + (card.getAttribute('data-sf') || '') + (card.hasAttribute('data-cf') ? '/cf' : '');
+        }).join('|');
         if (panel.__mkDutySig === sig) return;
         panel.__mkDutySig = sig;
         // a list fitted before in this window (a day seen again): its classes without measuring anything
@@ -1334,17 +1345,21 @@ window.addEventListener('message', function(e) {
       });
     }
     var fitMemo = new Map();   // list + window -> 1 full, 2 compact, 3 mini
-    if (document.fonts) document.fonts.addEventListener('loadingdone', function(){ fitMemo.clear(); });   // text sizes moved
+    // text sizes moved while the page's own fonts came in; after that only a person's name font loads (a day with them
+    // in it), and a card's height does not follow its text, so the shapes fitted stay fitted (it emptied this on most switches)
+    var fontsIn = false;
+    if (document.fonts) { document.fonts.ready.then(function(){ fontsIn = true; }); document.fonts.addEventListener('loadingdone', function(){ if (!fontsIn) fitMemo.clear(); }); }
     // Measured once the browser has laid the new lists out (js/mk-frame.js): from a frame callback, before that
     // layout, the first read paid for the whole page in the middle of a day switch.
     var layoutQueued = false;
     function queueLayoutSync(){
       if (layoutQueued) return;
       layoutQueued = true;
+      // first of the fits (rank -1): its reads find this frame's layout as the browser left it, before another fit wrote
       MkFrame.fit(function(){
         layoutQueued = false;
         syncRadioLayout();
-      });
+      }, -1);
     }
     function syncRadioLayout(){
       try {
@@ -1720,7 +1735,7 @@ window.addEventListener('message', function(e) {
 
 <script src="js/page/mk-liquid.js?v=20261206pf4"></script>
 <script src="js/page/mood-feedback.js?v=20261206pf8"></script>
-<script src="js/page/mood-trend.js?v=20261206pfa" defer></script>
+<script src="js/page/mood-trend.js?v=20261207iv1" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261129nm4">
 
@@ -1974,7 +1989,7 @@ html:root.host-radio-open body #grafiks-list.grid-view .rg-feedback-card.card.mk
 <script id="mk-integrated-duty-header-js-v1" src="js/page/mk-integrated-duty-header.js?v=20261206pf4"></script>
 <!-- Cover Flow: the roster as one turning row of square cards while the radio is open (desktop). -->
 <link rel="stylesheet" id="mk-radio-coverflow" href="css/page/radio-coverflow.css?v=20261206pf1">
-<script src="js/page/radio-coverflow.js?v=20261126rg1" defer></script>
+<script src="js/page/radio-coverflow.js?v=20261207iv1" defer></script>
 
 <!-- Loaded last on purpose: the night split is an overlay and this small,
      local stylesheet replaces the older visual layers without touching logic. -->
@@ -2031,10 +2046,10 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" id="mk-m3-surfaces" href="css/page/m3-surfaces.css?v=20261206pf2">
 <link rel="stylesheet" href="../css/mk-spring.css?v=20260926sp1">
 <!-- Galvene X: jaunā RG datora galvene (izslēdzama ar ?hx=0, sk. <head>). -->
-<link rel="stylesheet" id="mk-header-x" href="css/page/mk-header-x.css?v=20261206hs5">
+<link rel="stylesheet" id="mk-header-x" href="css/page/mk-header-x.css?v=20261207iv1">
 <script src="js/page/mk-search-core.js?v=20260928hx2" defer></script>
 <script src="js/page/rg-clock.js?v=20261129dn1" defer></script>
-<script src="js/page/mk-header-x.js?v=20261207mf1" defer></script>
+<script src="js/page/mk-header-x.js?v=20261207iv1" defer></script>
 <!-- Noskaņa X: jaunais noskaņas bloks RG datorā (izslēdzams ar ?mood=0, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-x" href="css/page/mk-mood-x.css?v=20261201sx1">
 <!-- Noskaņa B: Noskaņa X vienkāršāk un vieglāk (html.mk-mb, sk. <head>). -->

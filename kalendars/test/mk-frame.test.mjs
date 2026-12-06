@@ -6,13 +6,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function browser() {
-  const observers = [], rafs = [];
+function browser(host = 'rgapp.page') {
+  const observers = [], rafs = [], warns = [], records = [];
   const el = () => ({ style: {}, setAttribute() {}, appendChild(c) { c.parent = this; } });
   const win = {
     document: { createElement: el, body: el() },
     requestAnimationFrame: fn => rafs.push(fn),
     setTimeout: fn => fn(),
+    location: { hostname: host, search: '' },
+    console: { warn: m => warns.push(m) },
+    MutationObserver: class { observe() {} takeRecords() { return records.splice(0); } },
     ResizeObserver: class { constructor(cb) { this.cb = cb; this.on = false; observers.push(this); } observe() { this.on = true; } disconnect() { this.on = false; } }
   };
   win.window = win;
@@ -23,6 +26,7 @@ function browser() {
     for (let i = 0; i < observers.length; i++) if (observers[i].on) { observers[i].on = false; observers[i].cb([]); }
   };
   win.live = () => observers.filter(o => o.on).length;
+  win.warns = warns; win.write = () => records.push({ type: 'attributes', attributeName: 'style', target: { nodeType: 1, nodeName: 'DIV', id: 'x', className: 'card' } });
   return win;
 }
 
@@ -70,4 +74,22 @@ test('idle: nothing observed, no frame callback', () => {
   w.MkFrame.measure(() => {});
   w.frame(); w.frame();
   assert.equal(w.live(), 0);
+});
+
+test('development: a measure that writes the page is named; fits and writes may write', () => {
+  const w = browser('127.0.0.1');
+  w.MkFrame.measure(() => w.write());
+  w.MkFrame.fit(() => w.write());
+  w.MkFrame.mutate(() => w.write());
+  w.MkFrame.measure(() => {});
+  w.frame();
+  assert.equal(w.warns.length, 1);
+  assert.match(w.warns[0], /measure wrote to the page \(1x, first: attributes style on div#x\.card\)/);
+});
+
+test('production: no detector', () => {
+  const w = browser();
+  w.MkFrame.measure(() => w.write());
+  w.frame();
+  assert.equal(w.warns.length, 0);
 });

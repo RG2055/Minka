@@ -90,8 +90,9 @@
   isolation: isolate;
 }
 /* Card charms that hang past the roster's edge are lifted to the document (card-addons.js, z 60000):
-   with the statistics over the whole frame they would hang over it, so they hide while it is open. */
-html:has(#stats-modal.mk-stats:not([data-state="closed"])) body > .mk-card-addon.mk-card-addon-portal.is-visible { display: none !important; }
+   with the statistics over the whole frame they would hang over it, so they hide while it is open
+   (a sibling rule: the dialog is the portals' elder sibling in body; html:has() here made every class change in the page restyle). */
+#stats-modal.mk-stats:not([data-state="closed"]) ~ .mk-card-addon.mk-card-addon-portal.is-visible { display: none !important; }
 /* The close: the same big tinted pill with a cross and the word in every window (colleagues who do not see well
    must find it at once, and it must not pass for the PWA window's own small close in the corner). */
 .mk-stats-close { display: inline-flex !important; gap: 10px; width: auto !important; height: 56px !important; margin-left: auto !important; padding: 0 26px 0 18px !important; border-radius: 28px !important; background: #a8dcc1 !important; color: #0f2b20 !important; font: 700 20px/1 'Google Sans', system-ui, sans-serif; transition: border-radius 350ms cubic-bezier(.42, 1.67, .21, .9); }
