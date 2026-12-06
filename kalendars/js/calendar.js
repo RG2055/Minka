@@ -7217,6 +7217,8 @@ function filterFullList(btn) {
           <h3 class="mk-coffee-ask-q" id="mkCoffeeAskQ" tabindex="-1">Kā iet maiņa?</h3>
           ${moodDial ? `<div class="mk-coffee-ask-dial">${moodDial.markup()}</div>` : `<div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>`}
           <button type="button" class="mk-coffee-ask-skip">Nevērtēt</button></div>`;
+        // with the dial the window is as small as its question: it stays where the coffee window's middle was (it shrank into that window's corner)
+        if (moodDial) { const nb = picker.getBoundingClientRect(); picker.style.left = Math.max(8, Math.round(box.left + (box.width - nb.width) / 2)) + 'px'; picker.style.top = Math.max(8, Math.round(box.top + (box.height - nb.height) / 2)) + 'px'; }
         const done = () => { if (picker.isConnected) { closeCoffeePicker(); anchor?.focus({ preventScroll: true }); } };
         const quiet = setTimeout(done, 15000);
         const answer = (mood, face) => {
