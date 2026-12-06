@@ -2206,7 +2206,7 @@
 #minkaBarWrap.hx-rg #hxTop .hx-crowd-front { fill: var(--hx-num); opacity: .9; }
 /* who comes ("+2 17:00") and who leaves ("−3 17:00"): the sign and the number as one bold figure before the time */
 #minkaBarWrap .hx-crew-sign { margin-right: 5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--header-primary); }
-#minkaBarWrap .hx-crew-sign.is-minus { color: inherit; }
+#minkaBarWrap .hx-crew-sign.is-minus { color: #ffab9e; }   /* (leaving: the strip's weekend tone, as in the sketch the user chose; it was the label's grey) */
 #minkaBarWrap.hx-rg .hx-crew-row.is-soon .hx-crew-sign { color: inherit; }
 
 /* The shift's line as one rounded bar (the mockup's, and Material 3's progress: the part gone ends round, a gap,
