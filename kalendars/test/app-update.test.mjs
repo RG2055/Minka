@@ -8,7 +8,7 @@ const code = readFileSync(new URL('../../js/app-update.js', import.meta.url), 'u
 // A small page: a registration whose new worker can be made "installed",
 // visibility, media, timers run by hand, and records of reloads/badges.
 function page({ now = 0 } = {}) {
-  const listeners = {}, docListeners = {}, timers = [];
+  const listeners = {}, docListeners = {}, timers = [], timeouts = [];
   const log = { reloads: 0, badge: [], skip: 0 };
   let clock = now;
   const body = { children: [], appendChild(el) { this.children.push(el); el.isConnected = true; } };
@@ -40,6 +40,7 @@ function page({ now = 0 } = {}) {
     sessionStorage: { setItem() {} },
     Date: { now: () => clock },
     setInterval: (f, ms) => timers.push({ f, ms }),
+    setTimeout: (f, ms) => timeouts.push({ f, ms }),
     requestAnimationFrame: f => f()
   };
   ctx.window.__proto__ = ctx;
@@ -50,6 +51,7 @@ function page({ now = 0 } = {}) {
     api, reg, log, document, media, body,
     advance(ms) { clock += ms; },
     tick(ms) { timers.filter(t => t.ms === ms).forEach(t => t.f()); },
+    timeout(ms) { timeouts.filter(t => t.ms === ms).forEach(t => t.f()); },
     input() { listeners.pointerdown(); },
     hide() { document.visibilityState = 'hidden'; docListeners.visibilitychange(); },
     show() { document.visibilityState = 'visible'; docListeners.visibilitychange(); },
@@ -150,4 +152,16 @@ test('RG Music playing (its own site, a frame not to be looked into): no note, n
   p.show();
   p.tick(60 * 1000);
   assert.ok(p.toast(), 'the note comes once the music stops');
+});
+
+test('a press on the button always ends in a reload, even if no worker takes over', () => {
+  const p = page();
+  p.api.watch(p.reg);
+  p.advance(60 * 60 * 1000);
+  p.input();
+  p.newVersion();
+  p.toast().children[1].listeners.click();
+  assert.equal(p.log.reloads, 0, 'not at once: the new worker is given time to take over');
+  p.timeout(8000);
+  assert.equal(p.log.reloads, 1, 'after 8 s the page reloads anyway');
 });
