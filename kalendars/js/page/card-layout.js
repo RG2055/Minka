@@ -825,6 +825,7 @@
     mirrorRowStyles();
     var copy = taps.cloneNode(true), sw = copy.querySelector('.mk-cl-bar');
     if (sw) sw.remove();                                    // (the layout switch docked in the card's row is not part of the copy)
+    copy.classList.remove('has-drop', 'has-drop-today', 'is-drop-ready');   // (nor the rated day's tab: there is no day strip over a game)
     copy.querySelectorAll('[id]').forEach(function (e) { e.removeAttribute('id'); });
     [].forEach.call(copy.children, function (b, i) { b.dataset.tap = i; });
     // the card's own custom properties (sizes, colours) on the host
