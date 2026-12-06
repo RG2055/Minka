@@ -2188,6 +2188,10 @@ function filterFullList(btn) {
   function g_selectDayHeld(date) {
     const root = document.documentElement;
     const key = g_dayKey(date);
+    // The day strip answers at once, apart from the cards: the pill and its drop (mk-header-flow.js) move before the
+    // cards are worked out, and before a hold takes its picture (it kept the old day's selector up: the user).
+    const pillNow = document.getElementById('p-' + String(normalizeDateStr(date) || '').replace(/\./g, '-')), pillWas = document.querySelector('.pill.active');
+    if (pillNow && pillWas !== pillNow) { if (pillWas) pillWas.classList.remove('active'); pillNow.classList.add('active'); if (window.mkHxFlow && window.mkHxFlow.now) window.mkHxFlow.now(); }
     // Phones switch at once: the hold kept the old day's snapshot (and the old
     // pill highlight) on screen while pictures came over the mobile network, so
     // a tap looked ignored, and full-screen snapshots are heavy for a phone GPU.
@@ -7217,6 +7221,8 @@ function filterFullList(btn) {
           <h3 class="mk-coffee-ask-q" id="mkCoffeeAskQ" tabindex="-1">Kā iet maiņa?</h3>
           ${moodDial ? `<div class="mk-coffee-ask-dial">${moodDial.markup()}</div>` : `<div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>`}
           <button type="button" class="mk-coffee-ask-skip">Nevērtēt</button></div>`;
+        // with the dial the window is as small as its question: it stays where the coffee window's middle was (it shrank into that window's corner)
+        if (moodDial) { const nb = picker.getBoundingClientRect(); picker.style.left = Math.max(8, Math.round(box.left + (box.width - nb.width) / 2)) + 'px'; picker.style.top = Math.max(8, Math.round(box.top + (box.height - nb.height) / 2)) + 'px'; }
         const done = () => { if (picker.isConnected) { closeCoffeePicker(); anchor?.focus({ preventScroll: true }); } };
         const quiet = setTimeout(done, 15000);
         const answer = (mood, face) => {
