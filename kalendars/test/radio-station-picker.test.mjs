@@ -133,3 +133,20 @@ test('shared station text helper remains available without the removed renderer'
   assert.equal(h.c.escapeHtml(`A&B <Radio> "live" 'mix'`), 'A&amp;B &lt;Radio&gt; &quot;live&quot; &#39;mix&#39;');
   h.c.stationsList=[{title:'A&B <Radio>',group:'record'}];h.c.renderStationOverlay();assert.equal(h.writes,1);
 });
+test('a world page tries its stations here: one that cannot play is marked in place, known ones are not tried again',async()=>{
+  const tried=[],marked=[];
+  const tile=i=>({classList:{contains:()=>false,add:name=>marked.push(i+':'+name)},querySelector:()=>({insertAdjacentHTML:(_,html)=>marked.push(i+':'+/station-offline-note/.test(html))})});
+  const overlay={style:{display:'grid'},querySelector:sel=>tile(+/index="(\d+)"/.exec(sel)[1])};
+  const stations=[{k:'a',u:'https://a'},{k:'b',u:'https://b'},{k:'c',u:'https://c'},{k:'other',u:'https://o'}];
+  const c=vm.createContext({document:{getElementById:()=>overlay},stationsList:stations,worldPageKeys:new Set(['a','b','c']),worldRequest:7,stationPickerSource:'world',
+    radioStationKey:s=>s.k,stationStreamUrl:s=>s.u,STATION_OFFLINE_NOTE:'<b class="station-offline-note">x</b>',
+    radioHealth:{status:url=>url==='https://c'?'ok':'',check:async url=>{tried.push(url);return url!=='https://b';}}});
+  vm.runInContext(section('async function checkWorldPage(request) {','// Prepare search strings once per catalogue'),c);
+  await c.checkWorldPage(7);
+  assert.deepEqual(tried.sort(),['https://a','https://b']);            // c is known, "other" is not on the page
+  assert.deepEqual(marked,['1:is-offline','1:true']);                   // only b, where it stands
+  tried.length=0;await c.checkWorldPage(6);assert.equal(tried.length,0); // another page was asked for meanwhile
+});
+test('a world page leaves out stations known not to play here, but never the one on air',()=>{
+  assert.match(source,/stationPickerSource === 'world' \? worldPageKeys\.has\(radioStationKey\(station\)\) && \(station === stationsList\[currentIndex\] \|\| radioHealth\.status\(stationStreamUrl\(station\)\) !== 'fail'\)/);
+});

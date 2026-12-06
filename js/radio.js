@@ -1534,6 +1534,7 @@ async function loadWorldPage() {
         if (request !== worldRequest || stationPickerSource !== 'world') return;
         worldHasNext = result.hasNext; worldLoading = false; worldRevision++;
         installWorldStations(result.items, true);
+        void checkWorldPage(request);
     } catch (error) {
         if (request !== worldRequest || stationPickerSource !== 'world') return;
         worldLoading = false; worldHasNext = false; worldError = error.message; worldPageKeys = new Set(); worldRevision++;
@@ -1544,6 +1545,26 @@ async function loadWorldPage() {
     }
 }
 
+
+// The directory calls a station working when its own server reaches it; here it must also let this page read the
+// sound (the player's crossOrigin, for the EQ and the spectrum), which the directory does not check. So the page on
+// screen is tried from this browser, two at a time, in order: a station that cannot play is marked where it stands
+// (nothing jumps under the pointer) and is left out of the page the next time it is drawn. Stops when
+// the list closes or another page is asked for; results are remembered (radioHealth: fails for a day).
+async function checkWorldPage(request) {
+    const queue = stationsList.filter(s => s && worldPageKeys.has(radioStationKey(s)));
+    const worker = async () => {
+        while (queue.length) {
+            const overlay = document.getElementById('stationOverlay');
+            if (request !== worldRequest || stationPickerSource !== 'world' || !overlay || overlay.style.display !== 'grid') return;
+            const station = queue.shift(), url = stationStreamUrl(station);
+            if (!url || radioHealth.status(url) || await radioHealth.check(url) || request !== worldRequest) continue;
+            const tile = overlay.querySelector(`.station-tile[data-station-index="${stationsList.indexOf(station)}"]`);
+            if (tile && !tile.classList.contains('is-offline')) { tile.classList.add('is-offline'); tile.querySelector('small')?.insertAdjacentHTML('afterbegin', STATION_OFFLINE_NOTE); }
+        }
+    };
+    await Promise.all([worker(), worker()]);
+}
 
 // Prepare search strings once per catalogue, not once per keystroke/open.
 function stationPickerIndex() {
@@ -1650,7 +1671,7 @@ function stationPickerItems() {
     // used to look like "nothing found").
     if (query && stationPickerSource !== 'world') return stationPickerIndex().filter(({ search }) => search.includes(query));
     return stationPickerIndex()
-        .filter(({ station }) => stationPickerSource === 'featured' ? featuredKeys.has(radioStationKey(station)) : stationPickerSource === 'world' ? worldPageKeys.has(radioStationKey(station)) : stationPickerSource === 'favorites' ? (window.__mkUnifiedMedia?.getRadio()?.favorites||[]).includes(radioStationKey(station)) : stationPickerSource === 'ehr' ? !!station.ehr : stationPickerSource === 'gta' ? station.group === 'gta' : stationPickerSource === 'latvija'
+        .filter(({ station }) => stationPickerSource === 'featured' ? featuredKeys.has(radioStationKey(station)) : stationPickerSource === 'world' ? worldPageKeys.has(radioStationKey(station)) && (station === stationsList[currentIndex] || radioHealth.status(stationStreamUrl(station)) !== 'fail') : stationPickerSource === 'favorites' ? (window.__mkUnifiedMedia?.getRadio()?.favorites||[]).includes(radioStationKey(station)) : stationPickerSource === 'ehr' ? !!station.ehr : stationPickerSource === 'gta' ? station.group === 'gta' : stationPickerSource === 'latvija'
             ? station.group === 'latvija' && !station.ehr
             : station.group !== 'latvija' && station.group !== 'world' && station.group !== 'gta')
         .filter(({ search }) => !query || search.includes(query));
@@ -1728,6 +1749,7 @@ function renderStationPickerList() {
     if (ehrView) { paintEhrNow(); if (!ehrNowTimer) refreshEhrNow(); }
 }
 
+const STATION_OFFLINE_NOTE = '<b class="station-offline-note">Pēdējoreiz nesasniedzama</b>';
 // One station row, the same in every list (favourites, catalogues, the world, a search)
 function stationRowHTML(station, index) {
     const isCurrent = index === currentIndex;
@@ -1742,7 +1764,7 @@ function stationRowHTML(station, index) {
         <span class="station-logo-wrap">
             <img class="station-logo" ${stationLogoAttrs(station)} alt="" width="44" height="44" loading="lazy" decoding="async" fetchpriority="low">
         </span>
-        <span class="station-copy"><strong><span class="station-name">${title}</span></strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? '<b class="station-offline-note">Pēdējoreiz nesasniedzama</b>' : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small></span>
+        <span class="station-copy"><strong><span class="station-name">${title}</span></strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? STATION_OFFLINE_NOTE : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small></span>
         <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
     </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
 }
