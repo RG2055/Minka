@@ -273,10 +273,6 @@
   text-shadow: var(--hx-chip-shadow, 0 1px 1px rgba(0, 0, 0, .35));
 }
 .hx-rel:empty { display: none; }
-.hx-rel.is-today {
-  background: var(--hx-glass);
-  box-shadow: inset 0 0 0 1px var(--hx-glass-ring);
-}
 .hx-today {
   display: inline-flex;
   align-items: center;
@@ -724,8 +720,6 @@
 .hx-opt-tags i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--hx-pop-muted); }
 .hx-opt-tags .hx-ic { width: 13px; height: 13px; color: var(--hx-pop-accent); }
 
-/* ── Rīku izvēlne ────────────────────────────────────────────────────── */
-.hx-pop[data-kind="tools"] { width: 344px; padding: 8px; }
 .hx-pop[data-kind="tools"] { width: 236px; padding: 10px; }
 .hx-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .hx-mi {

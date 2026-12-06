@@ -70,11 +70,6 @@
   border-color: color-mix(in srgb, var(--mk-tint) 26%, rgba(255,255,255,.06)) !important;
   border-top-color: color-mix(in srgb, var(--mk-tint) 42%, rgba(255,255,255,.10)) !important;
 }
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card .duty-name,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card .duty-name {
-  color: color-mix(in srgb, var(--mk-tint) 62%, #ffffff 38%) !important;
-  -webkit-text-fill-color: color-mix(in srgb, var(--mk-tint) 62%, #ffffff 38%) !important;
-}
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card .duty-surname,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card .duty-surname {
   color: color-mix(in srgb, var(--mk-tint) 52%, transparent) !important;

@@ -265,11 +265,6 @@
   min-height: clamp(25px, 10cqw, 34px) !important;
   justify-content: center !important;
 }
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-coffee {
-  position: relative !important;
-  min-height: clamp(25px, 10cqw, 34px) !important;
-  justify-content: center !important;
-}
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-copy {
   display: flex !important;
   flex-direction: column !important;

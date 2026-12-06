@@ -311,7 +311,6 @@ html body #worker-modal #modal-skin-view #grafiks-list.mk-skin-preview-list.grid
 .mk-wf-effects span {position:absolute;opacity:.38;font-size:calc(5cqw * var(--mk-fx-scale,1));line-height:1;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="initials"] {color:rgb(var(--mk-txt-color,246,247,249)) !important;}
 
-.mk-skin-presets:has(.mk-material-preset) {grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:10px;}
 .mk-material-preset {flex-direction:column;gap:8px;padding:10px;font-size:11px;text-align:center;}
 .mk-material-preset[data-preset-face="photo"] b {transform:scale(.78,1.25);}
 .mk-material-preset[data-preset-face="orbit"] b {font-style:italic;}
@@ -591,7 +590,6 @@ html body #grafiks-list.grid-view.grid-view.grid-view .card.card.card.mk-mid-car
 .mk-wf-dial .px.rest-dot {fill:currentColor;opacity:.7;}
 .mk-wf-dial .px.on {fill:currentColor;opacity:1;}
 .mk-wf-dial .seg {fill:none;stroke:currentColor;stroke-opacity:.22;stroke-width:6.5;stroke-linecap:round;}
-.mk-wf-dial .seg.on {stroke-opacity:1;}
 .mk-wf-dial .hand {stroke:var(--dial-ink);stroke-width:1.8;stroke-linecap:round;}
 .mk-wf-dial .hand.bar {stroke:currentColor;stroke-width:4;}
 .mk-wf-dial .knob {fill:currentColor;}

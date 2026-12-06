@@ -296,11 +296,9 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span { font: 800 
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name .ns-stat-emoji { flex: none !important; font-size: clamp(12px, calc(var(--ns-rowh) * .3), 15px) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { gap: 3px !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name .ns-stat-emoji { font-size: clamp(11px, calc(var(--ns-rowh) * .27), 15px) !important; line-height: 1.2 !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row { height: clamp(140px, 25cqh, 230px) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-n { display: none !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars { height: calc(var(--ns-rowh) - 4px) !important; gap: 5px !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-c { font-size: clamp(10px, calc(var(--ns-rowh) * .24), 14px) !important; line-height: 1.1 !important; margin: 0 !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar { row-gap: 1px !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --mk-mini-h: clamp(24px, calc(var(--ns-rowh) - 14px), 74px); }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-inner { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; grid-template-areas: "top top" "time time" "em dur" "em desc" !important; grid-auto-rows: auto !important; align-content: start !important; row-gap: clamp(2px, 1.8cqh, 6px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-meta { display: contents !important; }
@@ -317,7 +315,6 @@ html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card.nsc-has-checklist .nsc-duration-emoji { width: clamp(36px, min(18cqw, 28cqh), 70px) !important; height: clamp(29px, min(14.4cqw, 22.4cqh), 56px) !important; font-size: clamp(14px, min(7cqw, 11cqh), 22px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-bed { width: min(66%, calc(22cqh * 184 / 138)) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-perch-copy { zoom: .82; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-rowh: calc((100cqh - 112px) / var(--ns-rows, 4)); }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card .nsc-duration-emoji.nsc-duration-initials { font-size: clamp(14px, min(7.5cqw, 12cqh), 26px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card { --ml: 33cqw; }
 @container nscard (max-width: 229px) or (max-height: 139px) {
@@ -361,9 +358,7 @@ html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-dur { font-size: clamp(12px, min(6.2cqw, 17cqh), 34px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-desc { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.15 !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-inner { column-gap: 16px !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout { align-content: center !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { min-width: 150px !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-stage { grid-template-columns: minmax(0, 1fr) clamp(400px, 36cqw, 500px) clamp(170px, 15cqw, 240px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { width: auto !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-hcols: 40px minmax(0, 1fr) 140px 92px; }   /* 140: four "38%" labels side by side without touching */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-fat { font-size: clamp(9px, min(4.2cqw, 7.4cqh), 13px) !important; }
@@ -378,7 +373,6 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .n
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout .ns-room-titlebar { border-radius: 0 !important; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M20 1C26 1 30 4 36 4S46 1 54 1 64 4 72 4 82 1 90 1 100 4 108 4 118 1 126 1 136 4 144 4 154 1 162 1 172 4 180 4C191 4 199 11 199 20S191 36 180 36C172 36 168 39 162 39S152 36 144 36 134 39 126 39 116 36 108 36 98 39 90 39 80 36 72 36 62 39 54 39 44 36 36 36 26 39 20 39C9 39 1 30 1 20S9 1 20 1Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; padding: 10px 24px !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-cat-rhythm-key { width: min(100%, calc(28cqh * 160 / 96)) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat { justify-content: flex-start !important; gap: 4px !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-perch { justify-content: flex-start !important; gap: 4px !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-stage { width: min(100%, calc(48cqh * 220 / 170)) !important; aspect-ratio: 220 / 170 !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-stage .ns-bedcare-bed { width: 74% !important; bottom: 2% !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-stage .ns-pets { height: 170px !important; }
@@ -409,7 +403,6 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-perch-
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-room-cat .ns-bedcare-perch { gap: 2px !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card > canvas.nsc-led { z-index: 1 !important; }   /* under the surface (::after, same z, painted last): its smooth wavy edge cuts the lights */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card:is(.mk-has-skin, .mk-skin-hue, .nsc-theme-sunrise:not(.mk-has-skin)) > canvas.nsc-led { inset: 0 auto 0 0 !important; width: 40% !important; height: 100% !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed { --bmc: clamp(13px, calc((var(--ns-rowh) - 18px) / 2), 24px); }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-cell { width: var(--bmc) !important; height: var(--bmc) !important; display: grid !important; place-items: center !important; overflow: hidden !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-count { font: 800 calc(var(--bmc) * .56)/1 'M3 Digits', var(--pp-font) !important; letter-spacing: -.02em !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-count { text-box: trim-both cap alphabetic; font-variant-numeric: proportional-nums !important; line-height: 1 !important; }

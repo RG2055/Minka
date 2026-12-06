@@ -546,7 +546,6 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:hover { flex: 0 1 52px !important; width: auto !important; min-width: 32px !important; }
 /* the icon: 24 px, in the middle (mxCenterFaces still takes off the emoji font's own offset); no grow, no dimming */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap > span:first-child { font-size: 24px !important; line-height: 24px !important; width: auto !important; height: 24px !important; scale: 1 !important; opacity: 1 !important; }
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap.rg-pulse-own > span:first-child { width: 24px !important; height: 24px !important; flex-basis: 24px !important; }
 /* comments: the chat bubble as a plain icon; its number goes into the badge */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { width: 22px !important; min-width: 0 !important; height: 17px !important; padding: 0 !important; margin-bottom: 3px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon::before { content: '\2022\2022\2022' !important; font-size: 7px !important; letter-spacing: 1px !important; }
@@ -569,7 +568,6 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked { left: 0 !important; right: 0 !important; width: auto !important; margin-left: 0 !important; bottom: 8px !important; height: 40px !important;
   padding: 0 var(--rg-tb-pad, 8px) !important; justify-content: center !important; gap: 0 !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked > .m3-ind { display: none !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { flex: 0 0 168px !important; gap: 2px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-q, .mk-cl-more, .mk-cl-candy, .mk-cl-run),
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-q, .mk-cl-more, .mk-cl-candy, .mk-cl-run):hover { height: 40px !important; margin: 0 !important; padding: 0 !important; border-radius: 16px !important; background: transparent !important; scale: 1 !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q, :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:hover { flex: 1 1 0 !important; border-radius: 8px !important; background: var(--md-sys-color-surface-container-highest) !important; }
@@ -630,12 +628,10 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-tap, .rg-pulse-write--comment):is(*, :hover),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is([data-rg-pulse="excellent"], [data-rg-pulse="terrible"]):is(*, :hover, :active) { margin: 0 !important; }
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap:is(*, :hover) { flex: 0 1 40px !important; width: 40px !important; min-width: 32px !important; height: 40px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse="excellent"]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse="terrible"]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-own, .mx-draw-tap):is(*, :hover, :active) { border-radius: 20px !important; }
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse].is-selected:is(*, :hover, :active) { border-radius: 20px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap.rg-pulse-own { order: 6 !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap { order: 7 !important; }
 /* row 2 */
@@ -658,7 +654,6 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more, .mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { flex: 0 0 32px !important; width: 32px !important; min-width: 32px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q .mk-cl-cards { fill: var(--md-sys-color-on-surface, #e3e3e3) !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"] .mk-cl-cards { fill: var(--rg-tb-on-filled, #241400) !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"] .mk-cl-mood { fill: var(--rg-tb-on-filled, #241400) !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse].is-selected:is(*, :hover, :active) { background: var(--md-sys-color-primary) !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more { color: var(--md-sys-color-on-surface, #e3e3e3) !important; }
@@ -708,7 +703,6 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { height: 32px !important; padding: 2px !important; border-radius: 16px !important; gap: 2px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:is(*, :hover, :active, :first-child, :last-child) { flex-basis: 28px !important; width: 28px !important; height: 28px !important; border-radius: 14px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"]:is(*, :hover, :active) { border-radius: 10px !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q svg { width: 22px !important; height: auto !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more[aria-expanded="true"], .mk-cl-candy[aria-pressed="true"], .mk-cl-run[aria-pressed="true"]):is(*, :hover, :active) { border-radius: 10px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run) svg, :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run) img { max-width: 22px !important; max-height: 22px !important; }
 

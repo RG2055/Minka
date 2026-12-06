@@ -2,7 +2,6 @@
    these rules were in css/header-appearance.css, which now holds only what the header itself needs. */
 .hs-backgrounds { display: flex; gap: 8px; flex-wrap: wrap; }
 #headerAppearance .hs-backgrounds button { padding: 10px 14px; border-radius: 12px; border: 1px solid #ffffff25; background: var(--hs-raised); color: var(--hs-text); cursor: pointer; }
-#headerAppearance .hs-backgrounds button[aria-pressed="true"] { background: var(--hs-accent); color: var(--hs-ink); }
 
 /* The settings panel is outside the header. Its layout is independent. */
 #headerAppearance {
@@ -54,7 +53,6 @@
 #headerAppearance .hs-pp-dither i {background:linear-gradient(90deg,transparent 0 45%,var(--hs-accent,#d9ce7f) 90%),repeating-conic-gradient(var(--hs-accent,#d9ce7f) 0 25%,transparent 0 50%) 0 0/2px 2px;border-radius:0;}
 #headerAppearance .hs-pp-ekg {background:rgba(4,16,10,.7);}
 #headerAppearance .hs-pp-ekg i {background:#1fe091;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2060%2014%22%20preserveAspectRatio=%22none%22%3E%3Cpolyline%20points=%220%2C9%2016%2C9%2020%2C9%2023%2C5%2026%2C12%2029%2C1%2032%2C13%2035%2C9%2044%2C9%2048%2C7%2052%2C9%2060%2C9%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.8%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E") 0 0/40px 100% repeat-x;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2060%2014%22%20preserveAspectRatio=%22none%22%3E%3Cpolyline%20points=%220%2C9%2016%2C9%2020%2C9%2023%2C5%2026%2C12%2029%2C1%2032%2C13%2035%2C9%2044%2C9%2048%2C7%2052%2C9%2060%2C9%22%20fill=%22none%22%20stroke=%22white%22%20stroke-width=%221.8%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3C/svg%3E") 0 0/40px 100% repeat-x;border-radius:0;}
-#headerAppearance .hs-dock-bars {margin-top:-4px;}
 
 
 /* skin pack panel: sub headings, icon-colour swatches, background previews, locked row */

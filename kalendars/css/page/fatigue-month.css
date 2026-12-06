@@ -79,12 +79,7 @@
 
 
 
-#worker-modal .fh-month { padding: 12px 16px 8px; }
-#worker-modal .fh-month-head { margin-bottom: 8px; }
 
-/* Compact card: the month curve, the night parts and the summary fit one
-   screen without scrolling. */
-#worker-modal .fh-month .fmc { --fmc-h: 116px; }
 #worker-modal .fh-month { padding: 12px 16px 10px; }
 #worker-modal .fh-month-head { margin-bottom: 8px; }
 #worker-modal .fh-month .fmc-key { margin-top: 2px; }
@@ -109,7 +104,6 @@
 
 
 
-#worker-modal .fh-month .fmc { --fmc-h: 100px; }
 #worker-modal .fh-month .fmc-x { margin-bottom: -4px; }
 
 

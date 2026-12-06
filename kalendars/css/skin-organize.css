@@ -45,7 +45,6 @@
 #worker-modal#worker-modal .org-sub-row .mk-addon-remove:disabled {border-color:rgba(255,255,255,.08);}
 #worker-modal#worker-modal .org-effects {margin-bottom:6px;}
 #worker-modal#worker-modal .org-colors {margin-bottom:8px;}
-#worker-modal#worker-modal .org-colors .mk-auto-palette {display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 16px;border-radius:20px;background:var(--pp-c2,#1c222c);}
 #worker-modal#worker-modal .org-colors .mk-auto-palette > div {flex:1 1 auto;}
 #worker-modal#worker-modal .org-colors .mk-auto-palette strong {font:600 14px/1.2 var(--pp-font,system-ui) !important;color:var(--pp-on,#e3e7ee);}
 
@@ -55,23 +54,9 @@
   -webkit-appearance:none;appearance:none;height:32px;margin:0;padding:0;background:transparent !important;border:0 !important;box-shadow:none !important;
   accent-color:auto;cursor:pointer;--p:50%;min-width:80px;
 }
-#worker-modal#worker-modal input[type="range"]::-webkit-slider-runnable-track {
-  height:4px;border-radius:2px;border:0;box-shadow:none;
-  background:linear-gradient(90deg,var(--pp-primary,#a8c7fa) 0 var(--p),rgba(255,255,255,.16) var(--p)) !important;
-}
-#worker-modal#worker-modal input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
-  background:#fff !important;border:0 !important;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.45) !important;
-  transition:transform .12s ease;
-}
-#worker-modal#worker-modal input[type="range"]:hover::-webkit-slider-thumb {transform:scale(1.15);}
 #worker-modal#worker-modal input[type="range"]:active::-webkit-slider-thumb {transform:scale(1.15);box-shadow:0 0 0 4px color-mix(in srgb,var(--pp-primary,#a8c7fa) 35%,transparent),0 1px 3px rgba(0,0,0,.45) !important;}
-#worker-modal#worker-modal input[type="range"]::-moz-range-track {height:4px;border-radius:2px;background:rgba(255,255,255,.16);}
-#worker-modal#worker-modal input[type="range"]::-moz-range-progress {height:4px;border-radius:2px;background:var(--pp-primary,#a8c7fa);}
-#worker-modal#worker-modal input[type="range"]::-moz-range-thumb {width:16px;height:16px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 3px rgba(0,0,0,.45);}
 #worker-modal#worker-modal input[type="range"]:disabled {opacity:.38;cursor:default;}
 #worker-modal#worker-modal input[type="range"]:focus-visible {outline:none;}
-#worker-modal#worker-modal input[type="range"]:focus-visible::-webkit-slider-thumb {box-shadow:0 0 0 3px var(--pp-primary,#a8c7fa) !important;}
 
 /* every slider row: name | slider | value */
 #worker-modal#worker-modal :is(.wf-range,.mk-pic-tune label,.mk-fx-size-wrap,.mk-addon-controls label,.mk-addon-tune label) {
@@ -165,7 +150,6 @@
 #worker-modal#worker-modal [data-skin-panel="face"][data-org] .wf-label {font:600 14px/1.2 var(--pp-font,system-ui) !important;color:var(--pp-on,#e3e7ee) !important;display:flex;align-items:center;justify-content:space-between;gap:12px;}
 #worker-modal#worker-modal .org-colors .mk-skin-tool-emoji .mk-skin-custom {flex-wrap:wrap !important;row-gap:8px !important;}
 #worker-modal#worker-modal .org-colors .mk-skin-tool-emoji .mk-skin-custom input[type="range"] {flex:1 1 120px !important;}
-#worker-modal#worker-modal .org-colors .mk-skin-tool {grid-template-columns:118px minmax(0,1fr) !important;}
 
 /* ---- preview: movable elements + alignment guides while dragging ---- */
 #worker-modal#worker-modal .mk-skin-preview-list .mk-watch-face [data-wf-part]:not([hidden]) {cursor:grab;}
@@ -214,8 +198,6 @@
 #worker-modal#worker-modal .mk-pic-effects > button[aria-pressed="true"] {border-radius:20px !important;}
 #worker-modal#worker-modal .mk-dither-switch {display:flex;flex-direction:column;align-items:stretch;gap:10px;}
 #worker-modal#worker-modal .mk-dither-switch > .wf-segment {flex:none !important;}
-/* selected frame: a lit ring round the card + the Metāla ietvars section outlined */
-#worker-modal#worker-modal .mk-skin-preview-list .mk-mid-card.wf-frame-selected {outline:3px solid #64d2ff !important;outline-offset:3px !important;}
 #worker-modal#worker-modal .wf-metal.is-selected {outline:2px solid #64d2ff;outline-offset:6px;border-radius:14px;}
 /* selected background: dashed inner frame over the picture */
 .wf-bg-hilite {position:absolute;inset:6px;z-index:65;pointer-events:none;border:3px dashed #64d2ff;border-radius:inherit;}
@@ -230,10 +212,8 @@
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb::before {
   content:"";display:block;aspect-ratio:1;background:var(--thumb,none) center/cover no-repeat,conic-gradient(at 1px 1px,transparent 75%,rgba(236,234,228,.13) 0) 0 0/4px 4px,#0d1117;image-rendering:auto;
 }
-#worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb {font:600 12.5px/1 var(--pp-font,system-ui) !important;color:var(--pp-on,#e3e7ee) !important;}
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb::after {content:attr(data-label);}
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb {padding-bottom:9px !important;gap:8px;text-align:center;}
-#worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb[aria-pressed="true"] {border-color:var(--pp-primary,#a8c7fa) !important;border-radius:22px !important;background:color-mix(in srgb,var(--pp-primary,#a8c7fa) 18%,var(--pp-c3,#252c37)) !important;color:var(--pp-on,#e3e7ee) !important;}
 #worker-modal#worker-modal .mk-pic-tune:not([hidden]) {display:grid;grid-template-columns:1fr;gap:2px;}
 #worker-modal#worker-modal .mk-pic-tune input[type="range"] {flex:1 1 auto;}
 /* effect tiles are a real grid (an older flex rule measured the thumbnails wrong and let the sliders overlap) */
@@ -294,14 +274,11 @@
 /* The band behind the tab row is the modal's own colour (#10141b) and full width:
    invisible at rest, it hides what scrolls under the row once it sticks. */
 #worker-modal#worker-modal .mk-skin-editor.org > .org-tabs-band {order:0;position:sticky;top:-12px;/* the scroll area's own 12px padding */z-index:6;background:#10141b;margin:-10px -8px 8px;padding:10px 8px 10px;}
-#worker-modal#worker-modal .org-tabs-band > .org-tabs {margin:0;}
 #worker-modal#worker-modal .mk-focus-hint {margin:2px 0 4px;font:500 12.5px/1.3 var(--pp-font,system-ui);color:var(--pp-on-var,#b8c1cd);}
 #worker-modal#worker-modal .mk-focus-hint[hidden] {display:none !important;}
 /* While editing, the chosen element (and its resize grip) is on top of the others,
    so the grip can always be grabbed — e.g. a timer dial under the big numeral. */
 #worker-modal#worker-modal .mk-skin-preview-list .mk-watch-face.wf-editing [data-wf-part].wf-selected {z-index:30 !important;}
-/* Decorations on the card: one tile per slot (up to three) + "+ Dekors". */
-#worker-modal#worker-modal .mk-addon-slots {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
 #worker-modal#worker-modal .mk-addon-slots button {position:relative;display:grid;place-items:center;width:56px;height:56px;padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;color:var(--pp-on,#e3e7ee);}
 #worker-modal#worker-modal .mk-addon-slots button[aria-pressed="true"] {border-color:var(--pp-primary,#a8c7fa);background:color-mix(in srgb,var(--pp-primary,#a8c7fa) 16%,transparent);}
 #worker-modal#worker-modal .mk-addon-slots img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}

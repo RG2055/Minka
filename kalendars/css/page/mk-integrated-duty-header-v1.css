@@ -94,10 +94,6 @@
   line-height: 16px !important;
   overflow: hidden !important;
 }
-:root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-main #mkPeopleEvents .mk-bday-pill {
-  font-size: 8.5px !important;
-  line-height: 16px !important;
-}
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-main #mkPeopleEvents .mk-nameday-bar {
   font-size: 9px !important;
 }
@@ -586,12 +582,7 @@
     grid-template-rows: 18px 18px 19px !important;
     column-gap: 10px !important;
   }
-  :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-num {
-    height: 30px !important;
-    min-height: 30px !important;
-    font-size: 30px !important;
-    line-height: 30px !important;
-  }
+  
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-weekday {
     height: 14px !important;
     min-height: 14px !important;
@@ -629,10 +620,7 @@
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkSearchToday {
     font-size: 10px !important;
   }
-  :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap .mk-news-headline {
-    font-size: 15.5px !important;
-    line-height: 17px !important;
-  }
+  
 }
 
 @media (min-width: 2400px) {
@@ -661,15 +649,8 @@
   :root:not(.mk-mobile-shell) .mk-duty-wing.mk-duty-few .mk-duty-avatar-names {
     font-size: 16px !important;
   }
-  :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-num {
-    height: 32px !important;
-    min-height: 32px !important;
-    font-size: 32px !important;
-    line-height: 32px !important;
-  }
-  :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-weekday {
-    font-size: 14px !important;
-  }
+  
+  
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkStatusGroup,
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkStatusGroup .mk-info-chip {
     font-size: 11px !important;
@@ -691,10 +672,7 @@
     font-size: 10.5px !important;
     line-height: 20px !important;
   }
-  :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap .mk-news-headline {
-    font-size: 17px !important;
-    line-height: 18px !important;
-  }
+  
 }
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler {
   --sl-ruler-band-top: 20px !important;

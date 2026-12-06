@@ -119,18 +119,6 @@
   cursor: pointer !important;
 }
 
-/* ── Kafija: mierā tikai krūzīte ar skaitu, uz hover — arī − un + ──────────
-   Divas vienmēr redzamas pogas aizņēma pusi kartītes apakšas un vilka acis uz
-   sevi, lai gan kafiju pieliek reizi dienā. Miera stāvoklī paliek mazs stikla
-   pilulis; pogas izslīd, kad kursors ir virsū vai fokuss ir iekšā (tastatūra).
-   Skārienekrānam hover nav, tāpēc mobilajā čaulā abas pogas paliek redzamas. */
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-copy {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 1px !important;
-  min-width: 0 !important;
-}
 /* Kafija pārceļas augšējā kreisajā stūrī pie vārda — tā ir reta darbība, kurai
    nevajag kartītes apakšu. Atbrīvoto vietu pilnībā aizņem noguruma josla, kas
    tagad var noslīdēt pašā apakšā, prom no lielā stundu skaitļa. */

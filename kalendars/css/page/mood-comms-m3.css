@@ -400,7 +400,6 @@
 /* QR beside the cat, the words next to it, and the button on its own row across
    both, so the supporter count inside it stays readable in a narrow card. */
 :root:not(.mk-mobile-shell) #grafiks-list .rg-feedback-card .rg-bmc-qrblock .rg-bmc-copy { display: contents !important; }
-:root:not(.mk-mobile-shell) #grafiks-list .rg-feedback-card .rg-bmc-qrblock { grid-template-columns: 98px auto minmax(0, 1fr) auto !important; }
 :root:not(.mk-mobile-shell) #grafiks-list .rg-feedback-card .rg-bmc-qrblock .rg-bmc-qrimg { grid-column: 2 !important; grid-row: 1 !important; justify-self: start !important; margin: 0 10px 0 0 !important; }
 :root:not(.mk-mobile-shell) #grafiks-list .rg-feedback-card .rg-bmc-qrblock em { grid-column: 3 / 5 !important; grid-row: 1 !important; align-self: center !important; margin: 0 !important; white-space: normal !important; }
 :root:not(.mk-mobile-shell) #grafiks-list .rg-feedback-card .rg-bmc-qrblock strong { grid-column: 2 / 5 !important; grid-row: 2 !important; margin-top: 8px !important; }

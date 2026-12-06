@@ -468,7 +468,6 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-.rg-feedback-card .rg-pulse-tap.is-selected .rg-pulse-name { display: block; }
 .rg-feedback-card .rg-pulse-tap:first-child .rg-pulse-name {
   left: 0;
   transform: none;
