@@ -2382,7 +2382,7 @@
   /* the day looked at (two windows: one fades out where the day was while the other fades in where it is) and the
      day under the pointer (at once in the drop's form; it does not travel): the field, and the track's tone over it */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel { will-change: opacity; }
+  /* (no will-change on the day looked at: in a layer of its own Chrome let less of the track's tone through its masks than in the pointer's drop beside it, and the two met at a seam: the user) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel.is-on, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-over > .hx-flow-hov { opacity: 1; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-sel { transition: opacity .22s cubic-bezier(.3, 0, .2, 1); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
