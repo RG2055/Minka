@@ -19,21 +19,40 @@ test('the server keeps only stations a page on rgapp.page may read as audio', as
     throw new Error('unexpected ' + url);
   };
   const cache = { match: async req => req.url.endsWith(encodeURIComponent('https://s/d')) ? { text: async () => '0' } : undefined,
-    put: async (req, res) => { stored[decodeURIComponent(req.url.split('/world-verdict/')[1])] = await res.text(); } };
+    put: async (req, res) => { stored[decodeURIComponent(req.url.split('/world-verdict2/')[1])] = await res.text(); } };
   const pending = [];
   const page = await worldPage(new URLSearchParams('countrycode=LV&offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
   await Promise.all(pending);
   assert.deepEqual(page.rows.map(r => r.stationuuid), ['a']);
-  assert.equal(page.hasNext, false);
+  assert.equal(page.hasNext, false); assert.equal(page.complete, true);
   assert.deepEqual(asked.sort(), ['https://s/a', 'https://s/b', 'https://s/e']);   // http, a remembered verdict and a station the directory calls broken are not asked
   assert.deepEqual(stored, { 'https://s/a': '1', 'https://s/b': '0', 'https://s/e': '0' });
 });
 
 test('a station that does not answer, or answers another origin only, is not playable', async () => {
-  assert.equal(await playable('https://s/x', async () => { throw new Error('timeout'); }), false);
+  assert.equal(await playable('https://s/x', async () => { throw new Error('timeout'); }), null);   // no answer is not a verdict
   assert.equal(await playable('https://s/x', async () => reply({ 'access-control-allow-origin': 'https://else.example', 'content-type': 'audio/aac' })), false);
   assert.equal(await playable('https://s/x', async () => reply({ 'access-control-allow-origin': 'https://rgapp.page', 'content-type': 'application/vnd.apple.mpegurl' })), true);
   assert.equal(await playable('https://s/x', async () => reply({ 'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' }, false)), false);
+});
+
+test('at most six stations are tried at a time, and a slow one is left for later instead of being called dead', async () => {
+  const rows = Array.from({ length: 20 }, (_, i) => row('s' + i, 'https://s/' + i));
+  let open = 0, peak = 0; const stored = {};
+  const fetcher = async url => {
+    if (url.includes('radio-browser.info')) return { ok: true, json: async () => rows };
+    open++; peak = Math.max(peak, open); await new Promise(r => setTimeout(r, 5)); open--;
+    if (url.endsWith('/7')) throw new Error('aborted');
+    return reply({ 'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' });
+  };
+  const cache = { match: async () => undefined, put: async (req, res) => { stored[decodeURIComponent(req.url.split('/world-verdict2/')[1])] = [await res.text(), res.headers.get('cache-control')]; } };
+  const pending = [];
+  const page = await worldPage(new URLSearchParams('offset=0'), { fetcher, cache, waitUntil: p => pending.push(p) });
+  await Promise.all(pending);
+  assert.ok(peak <= 6, 'peak ' + peak);
+  assert.equal(page.rows.length, 19); assert.equal(page.complete, false);
+  assert.deepEqual(stored['https://s/7'], ['?', 'public, max-age=3600']);
+  assert.deepEqual(stored['https://s/1'], ['1', 'public, max-age=259200']);
 });
 
 test('the list asks RG\'s server for a page and nothing is tried in the browser; without that server the directory answers', async () => {
