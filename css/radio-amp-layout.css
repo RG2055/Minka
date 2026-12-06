@@ -1,40 +1,7 @@
 /* "Amp" faceplate — soft dark-navy Winamp: player · equalizer · playlist.
    No blur, no filters, no image assets; shadows and gradients only. */
 .amp-shell{display:none}
-html body #radioWindow[data-radio-layout="amp"]{
- --amp-body:#2b3048;--amp-body-2:#252a40;--amp-inset:#1e2237;--amp-screen:#171a2c;--amp-line:#3a4160;
- --amp-text:#e9ecf6;--amp-dim:#9aa1bd;--amp-orange:#e5601c;--amp-amber:#e2a51e;
- --amp-accent-rgb:var(--radio-accent-rgb,105,201,30);--amp-green:rgb(var(--amp-accent-rgb));
- --amp-tint:color-mix(in srgb,#2b3048 88%,rgb(var(--amp-accent-rgb)) 12%);--amp-tint-2:color-mix(in srgb,#252a40 92%,rgb(var(--amp-accent-rgb)) 8%);
- --amp-shadow:0 10px 26px rgba(8,10,20,.45),0 2px 6px rgba(8,10,20,.35);
- --amp-inset-shadow:inset 0 2px 5px rgba(6,8,18,.55),inset 0 -1px 0 rgba(255,255,255,.04);
- min-width:0!important;width:100%!important;max-width:none!important;left:0!important;right:0!important;transform:none!important;
- height:auto!important;min-height:0!important;padding:0!important;margin:0!important;
- border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;
-}
-html body #radioWindow[data-radio-layout="amp"]::before{display:none!important}
-html body #radioWindow[data-radio-layout="amp"] .radio-win-body{
- /* the original console stays alive (engine, ids, hidden #vol) but out of view */
- position:absolute!important;left:0;top:0;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;padding:0!important;margin:0!important
-}
-html body #radioWindow[data-radio-layout="amp"] .radio-drag-strip{position:absolute!important;left:50%;top:0;transform:translateX(-50%);width:min(1140px,100%);height:28px!important;z-index:5;cursor:grab;background:transparent!important;border:0!important}
-html body #radioWindow[data-radio-layout="amp"] #radioSourceBar{
- /* lives in the main pane's top strip, right of the three dots */
- position:absolute!important;left:auto!important;right:12px!important;top:8px!important;height:24px!important;z-index:6;max-width:none!important;
- padding:1px 3px!important;gap:3px!important;border:0!important;border-radius:999px!important;background:var(--amp-inset)!important;box-shadow:var(--amp-inset-shadow)!important
-}
-html body #radioWindow[data-radio-layout="amp"] #radioSourceBar button{height:20px!important;min-height:20px!important;padding:2px 8px!important;border-radius:999px!important;font-size:10px!important;gap:4px!important;color:var(--amp-dim)!important;background:transparent!important;border:0!important;box-shadow:none!important}
-html body #radioWindow[data-radio-layout="amp"] #radioSourceBar button[aria-pressed="true"]{color:var(--amp-text)!important;background:var(--amp-body)!important;box-shadow:0 1px 3px rgba(0,0,0,.4)!important}
-html body #radioWindow[data-radio-layout="amp"] #radioSourceBar svg{width:13px;height:13px}
-html body #radioWindow[data-radio-layout="amp"] #radioSourceStatus{display:none!important}
 
-/* ---- shell: three panes ---- */
-
-html body #radioWindow[data-radio-layout="amp"] .amp-shell{
- display:flex;gap:10px;align-items:stretch;justify-content:center;width:min(1140px,100%);margin:0 auto;padding:0 6px 4px;box-sizing:border-box;
- font-family:var(--font-ui,'Geist Sans',Inter,system-ui,sans-serif);color:var(--amp-text);
- -webkit-font-smoothing:antialiased;user-select:none
-}
 .amp-pane{position:relative;flex:1 1 0;min-width:0;height:282px;border-radius:22px;background:linear-gradient(180deg,var(--amp-tint,var(--amp-body)),var(--amp-tint-2,var(--amp-body-2)));transition:background-color .6s ease;box-shadow:var(--amp-shadow),inset 0 1px 0 rgba(255,255,255,.06);padding:36px 18px 16px;box-sizing:border-box;display:flex;flex-direction:column}
 .amp-pane[hidden]{display:none}
 .amp-shell[data-panes="eq pl"] .amp-main,.amp-shell[data-panes="eq pl"] .amp-eq,.amp-shell[data-panes="eq pl"] .amp-pl{flex-basis:0}
@@ -114,8 +81,8 @@ html body #radioWindow[data-radio-layout="amp"] .amp-shell{
 .amp-curve{flex:1 1 auto;min-width:0;height:38px;margin:0 10px;overflow:visible}
 .amp-curve polyline{stroke:#d5dae8;stroke-width:1.4;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:points .15s}
 .amp-eq-tools{display:inline-flex}
-html body #radioWindow[data-radio-layout="amp"] .amp-eq-tools #themeBtn{width:36px!important;height:34px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:11px!important;background:var(--amp-screen)!important;box-shadow:0 2px 4px rgba(6,8,18,.5),inset 0 1px 0 rgba(255,255,255,.05)!important;color:#dfe4f4!important;position:static!important;display:inline-flex!important;align-items:center;justify-content:center}
-html body #radioWindow[data-radio-layout="amp"] .amp-eq-tools #themeBtn svg{width:18px;height:18px}
+
+
 .amp-bands{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;margin-top:10px;flex:1 1 auto;min-height:0}
 .amp-band{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 0;min-width:0}
 .amp-band span{font:500 12px/1 var(--font-time,'Geist Mono',ui-monospace,monospace);color:var(--amp-dim);letter-spacing:.02em}
@@ -155,7 +122,7 @@ html body #radioWindow[data-radio-layout="amp"] .amp-eq-tools #themeBtn svg{widt
  .amp-band span{font-size:10px}
 }
 @media(max-width:900px){
- html body #radioWindow[data-radio-layout="amp"] .amp-shell{flex-wrap:wrap}
+ 
  .amp-main{flex:1 1 100%}
  .amp-eq,.amp-pl{flex:1 1 45%}
 }

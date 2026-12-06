@@ -419,21 +419,7 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio
 html body #radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .control-panel .station-btn svg {
   width: 18px !important; height: 18px !important; flex: 0 0 18px;
 }
-/* Pioneer: metāla poga ar uzrakstu displeja krāsā */
-html body #radioWindow#radioWindow[data-radio-layout="pioneer"] .station-btn {
-  --mk-st-tint: var(--pioneer-ink, #70c8e6);
-  width: 112px !important; gap: 6px !important; color: var(--pioneer-ink, #70c8e6) !important;
-  animation: mk-stations-glow 1.4s ease-in-out 1.2s 2;
-}
-html body #radioWindow#radioWindow[data-radio-layout="pioneer"] .station-btn::after {
-  content: "STACIJAS"; font: 800 11px/1 var(--mk-font-plain, Inter, system-ui, sans-serif); letter-spacing: .1em;
-}
-/* Amp: staciju pogas aizpildītas M3 primārajā krāsā */
-html body #radioWindow#radioWindow[data-radio-layout="amp"] .amp-sq[data-act="stations"] {
-  --mk-st-tint: var(--m3-primary, #8fe3a6);
-  background: color-mix(in srgb, var(--m3-primary, #8fe3a6) 30%, var(--m3-surface-hi, #262a36)) !important;
-  color: #fff !important; animation: mk-stations-glow 1.4s ease-in-out 1.2s 2;
-}
+
 @media (prefers-reduced-motion: reduce) {
   html body #radioWindow .station-btn, html body #radioWindow [data-act="stations"] { animation: none !important; }
 }
@@ -467,23 +453,11 @@ html body #radioWindow#radioWindow[data-radio-layout="amp"] .amp-sq[data-act="st
   }
   html body #radioWindow#radioWindow[data-radio-layout="clean"] #radioSourceBar { left: 258px !important; }
 }
-@media (min-width: 1100px) {
-  html body #radioWindow#radioWindow[data-radio-layout="pixel"] .bottom-console {
-    grid-template-columns: 218px minmax(0, 1fr) 330px !important;
-  }
-  html body #radioWindow#radioWindow[data-radio-layout="pixel"] #npCover {
-    width: 238px !important; height: 238px !important; margin: -14px 0 -14px -20px !important;
-    align-self: start !important; border-radius: 32px 0 0 32px !important;
-  }
-}
 /* Pioneer un Amp: vāks lielāks savā rāmī (displejs / galvenais logs) */
 @media (min-width: 1000px) {
   html body #radioWindow#radioWindow[data-radio-layout="pioneer"] .np-cover {
     width: 64px !important; height: 64px !important; min-width: 64px !important; flex: 0 0 64px !important; border-radius: 4px !important;
   }
-}
-@media (min-width: 1081px) {
-  html body #radioWindow#radioWindow[data-radio-layout="amp"] .amp-cover { flex-basis: 60px !important; width: 60px !important; height: 60px !important; border-radius: 14px !important; }
 }
 
 /* Kad nekas neskan, vākam nav attēla: tonēts laukums ar radio ikonu, nevis tukšums */
@@ -522,7 +496,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout
   display: block; margin-top: 1px; text-align: center;
   letter-spacing: .01em; text-shadow: 0 1px 6px rgba(0, 0, 0, .75);
 }
-html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn::before, html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-eject[data-act="stations"]::before {
+html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn::before{
   content: "" !important; display: block !important; position: absolute !important; right: 3px; top: 50%;
   width: 34px !important; height: 34px !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
   border-radius: 50% !important; transform: translateY(-50%); box-shadow: none !important; animation: none !important;
@@ -530,15 +504,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout
   transition: transform .2s cubic-bezier(.2, 0, 0, 1);
 }
 html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn:hover::before { transform: translate(2px, -50%); }
-/* Amp: apaļa poga ar to pašu attēlu, baltu malu un bultiņu */
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-eject[data-act="stations"] {
-  position: relative !important; overflow: hidden !important; border: 0 !important; outline: 2px solid #fff !important; outline-offset: -2px; border-radius: 50% !important;
-  width: 40px !important; height: 40px !important; color: transparent !important; animation: none !important;
-  background: #2a1c12 url("../kalendars/data/radio-skins/stations-btn.webp") 35% center / cover no-repeat !important;
-}
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-eject[data-act="stations"] svg { display: none !important; }
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-eject[data-act="stations"]::before { right: auto; left: 50%; width: 24px !important; height: 24px !important; transform: translate(-50%, -50%); background-size: 13px !important; }
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="pioneer"] .station-btn { position: relative !important; overflow: visible !important; isolation: isolate; }
+
 /* Jauns: pogas divās rindās labajā kolonnā (atskaņošana + skaļums augšā,
    izskats + Stacijas + vizualizācija apakšā), lai attēla poga ietilpst. */
 @media (min-width: 900px) {
@@ -565,25 +531,9 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="pi
   }
 }
 
-/* Amp: saraksta loga apakšā "+" → attēla poga "Stacijas ›" (vienādi ar citiem skatiem) */
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"] {
-  position: relative !important; overflow: hidden !important; width: 132px !important; height: 38px !important; padding: 0 36px 0 6px !important;
-  display: inline-flex !important; align-items: center !important; justify-content: center !important;
-  border: 0 !important; outline: 2px solid #fff !important; outline-offset: -2px; border-radius: 999px !important;
-  background: #2a1c12 url("../kalendars/data/radio-skins/stations-btn.webp") center / cover no-repeat !important;
-  font-size: 0 !important; color: #fff !important; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .6) !important;
-}
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"]::after {
-  content: "Stacijas"; font: 800 13px/1 var(--mk-font-plain, Inter, system-ui, sans-serif); color: #fff; text-shadow: 0 1px 5px rgba(0, 0, 0, .75);
-}
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"]::before {
-  content: ""; position: absolute; right: 3px; top: 50%; width: 30px; height: 30px; transform: translateY(-50%); border-radius: 50%;
-  background: #0b0b0d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / 14px no-repeat;
-}
 /* "Stacijas" poga radio stilā: attēls iekrāsots albuma krāsā, tonēta mala,
    tonēts aplis ar bultiņu, kas nepieskaras malai. (Pēdējais vārds šai pogai.) */
-html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn,
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] :is(.amp-eject, .amp-pl-foot .amp-sq)[data-act="stations"] {
+html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn{
   background:
     linear-gradient(90deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, .05) 60%),
     linear-gradient(color-mix(in srgb, var(--mk-st-tint, #64d2ff) 55%, transparent), color-mix(in srgb, var(--mk-st-tint, #64d2ff) 55%, transparent)),
@@ -596,16 +546,13 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="am
 html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn {
   padding: 0 44px 0 10px !important;
 }
-html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn::before,
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"]::before {
+html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn::before{
   right: 7px !important; width: 30px !important; height: 30px !important;
   background-color: color-mix(in srgb, var(--mk-st-tint, #64d2ff) 55%, #0b0d12) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 4px rgba(0, 0, 0, .35) !important;
 }
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"]::before { width: 26px !important; height: 26px !important; right: 6px !important; }
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-eject[data-act="stations"]::before {
-  background-color: color-mix(in srgb, var(--mk-st-tint, #64d2ff) 55%, #0b0d12) !important;
-}
+
+
 /* Jauns: pogas nepieskaras dziesmas tekstam — abas pogu rindas 40 px, teksts ar atstarpi */
 @media (min-width: 900px) {
   html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="clean"] .station-btn { height: 40px !important; }
@@ -619,8 +566,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="am
   html body #radioWindow#radioWindow#radioWindow[data-radio-layout="clean"] #npRow .np-lines { margin-bottom: 8px !important; }
 }
 /* "Stacijas" uzraksts precīzi pogas vidū (aplis ar bultiņu ir absolūts, uzraksts to nesasniedz) */
-html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn,
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"] {
+html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn{
   padding: 0 10px !important; justify-content: center !important;
 }
 
@@ -631,7 +577,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout
 }
 /* Ikona + "Stacijas" vidū laukumā līdz aplim (ne pret visu pogu, citādi šķiet pabīdīts pa labi) */
 html body #radioWindow#radioWindow#radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) .station-btn { padding: 0 42px 0 8px !important; }
-html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="amp"] .amp-pl-foot .amp-sq[data-act="stations"] { padding: 0 34px 0 6px !important; }
+
 
 /* Jauns: labā kolonna — augšā Stacijas + izskats + vizualizācija (tur bija tukšs),
    vidū nosaukumi, apakšā atskaņošana un skaļums visā platumā. */
@@ -710,14 +656,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="am
   html body #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="clean"] .control-panel { grid-template-rows: 42px minmax(0, 1fr) 52px !important; }
 }
 
-/* cliamp termināļa spektri Pixel skatā: zīmē paši savus punktus – bez joslas fona un svītrām. */
-html body.radio-viz-term #radioWindow#radioWindow[data-radio-layout="pixel"] .monitor-frame {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-html body.radio-viz-term #radioWindow#radioWindow[data-radio-layout="pixel"] .monitor-frame::before,
-html body.radio-viz-term #radioWindow#radioWindow[data-radio-layout="pixel"] .monitor-frame::after { display: none !important; }
-html body.radio-viz-term #radioWindow#radioWindow[data-radio-layout="pixel"] .monitor-frame { border-radius: 0 !important; overflow: visible !important; }
 /* Pixel josla ir 26 px – termināļa spektram par zemu: tā aizņem arī tukšo rindu virs sevis (~49 px). */
 @media (min-width: 900px) {
   html body.radio-viz-term #radioWindow#radioWindow#radioWindow#radioWindow[data-radio-layout="pixel"] #radioApp > .monitor-frame {
