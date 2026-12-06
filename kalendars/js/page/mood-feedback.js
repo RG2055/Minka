@@ -40,116 +40,24 @@
   // interpolate `d` between moods instead of snapping.
   var moodVisuals = {
     excellent: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '😍', color1: '#a7f3d0', color2: '#34d399', glow: 'rgba(74,222,128,.34)', label: 'Lieliski',
-      brows: false, lids: true, openMouth: true,
-      face: {
-        browL: 'M30 34C33.5 33 38 33 42.5 33', browR: 'M70 34C66.5 33 62 33 57.5 33',
-        lidL: 'M27.5 48C31 41 42 41 45.5 48', lidR: 'M54.5 48C58 41 69 41 72.5 48',
-        eyeWhiteL: 'M36.5 35.8C41.03 35.8 44.7 39.83 44.7 44.8C44.7 49.77 41.03 53.8 36.5 53.8C31.97 53.8 28.3 49.77 28.3 44.8C28.3 39.83 31.97 35.8 36.5 35.8Z',
-        eyeWhiteR: 'M63.5 35.8C68.03 35.8 71.7 39.83 71.7 44.8C71.7 49.77 68.03 53.8 63.5 53.8C58.97 53.8 55.3 49.77 55.3 44.8C55.3 39.83 58.97 35.8 63.5 35.8Z',
-        pupilL: 'M36.8 41.1C39.17 41.1 41.1 43.03 41.1 45.4C41.1 47.77 39.17 49.7 36.8 49.7C34.43 49.7 32.5 47.77 32.5 45.4C32.5 43.03 34.43 41.1 36.8 41.1Z',
-        pupilR: 'M63.2 41.1C65.57 41.1 67.5 43.03 67.5 45.4C67.5 47.77 65.57 49.7 63.2 49.7C60.83 49.7 58.9 47.77 58.9 45.4C58.9 43.03 60.83 41.1 63.2 41.1Z',
-        glintL: 'M34.7 41.4C35.58 41.4 36.3 42.12 36.3 43C36.3 43.88 35.58 44.6 34.7 44.6C33.82 44.6 33.1 43.88 33.1 43C33.1 42.12 33.82 41.4 34.7 41.4Z',
-        glintR: 'M61.1 41.4C61.98 41.4 62.7 42.12 62.7 43C62.7 43.88 61.98 44.6 61.1 44.6C60.22 44.6 59.5 43.88 59.5 43C59.5 42.12 60.22 41.4 61.1 41.4Z',
-        mouth: 'M39 61C43.5 67 56.5 67 61 61',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '😍', color1: '#a7f3d0', color2: '#34d399', glow: 'rgba(74,222,128,.34)', label: 'Lieliski'
     },
     good: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '🙂', color1: '#99f6e4', color2: '#2dd4bf', glow: 'rgba(45,212,191,.32)', label: 'Labi',
-      brows: false, lids: false, openMouth: false,
-      face: {
-        browL: 'M30 34C33.5 33 38 33 42.5 33', browR: 'M70 34C66.5 33 62 33 57.5 33',
-        lidL: 'M27.5 48C31 41 42 41 45.5 48', lidR: 'M54.5 48C58 41 69 41 72.5 48',
-        eyeWhiteL: 'M36.5 35.8C41.03 35.8 44.7 39.83 44.7 44.8C44.7 49.77 41.03 53.8 36.5 53.8C31.97 53.8 28.3 49.77 28.3 44.8C28.3 39.83 31.97 35.8 36.5 35.8Z',
-        eyeWhiteR: 'M63.5 35.8C68.03 35.8 71.7 39.83 71.7 44.8C71.7 49.77 68.03 53.8 63.5 53.8C58.97 53.8 55.3 49.77 55.3 44.8C55.3 39.83 58.97 35.8 63.5 35.8Z',
-        pupilL: 'M36.8 41.1C39.17 41.1 41.1 43.03 41.1 45.4C41.1 47.77 39.17 49.7 36.8 49.7C34.43 49.7 32.5 47.77 32.5 45.4C32.5 43.03 34.43 41.1 36.8 41.1Z',
-        pupilR: 'M63.2 41.1C65.57 41.1 67.5 43.03 67.5 45.4C67.5 47.77 65.57 49.7 63.2 49.7C60.83 49.7 58.9 47.77 58.9 45.4C58.9 43.03 60.83 41.1 63.2 41.1Z',
-        glintL: 'M34.7 41.4C35.58 41.4 36.3 42.12 36.3 43C36.3 43.88 35.58 44.6 34.7 44.6C33.82 44.6 33.1 43.88 33.1 43C33.1 42.12 33.82 41.4 34.7 41.4Z',
-        glintR: 'M61.1 41.4C61.98 41.4 62.7 42.12 62.7 43C62.7 43.88 61.98 44.6 61.1 44.6C60.22 44.6 59.5 43.88 59.5 43C59.5 42.12 60.22 41.4 61.1 41.4Z',
-        mouth: 'M39 61C43.5 67 56.5 67 61 61',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '🙂', color1: '#99f6e4', color2: '#2dd4bf', glow: 'rgba(45,212,191,.32)', label: 'Labi'
     },
     ok: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '😐', color1: '#e2e8f0', color2: '#94a3b8', glow: 'rgba(148,163,184,.26)', label: 'Normāli',
-      brows: false, lids: false, openMouth: false,
-      face: {
-        browL: 'M30 34C33.5 33 38 33 42.5 33', browR: 'M70 34C66.5 33 62 33 57.5 33',
-        lidL: 'M27.5 48C31 41 42 41 45.5 48', lidR: 'M54.5 48C58 41 69 41 72.5 48',
-        eyeWhiteL: 'M36.5 38C40.92 38 44.5 41.22 44.5 45.2C44.5 49.18 40.92 52.4 36.5 52.4C32.08 52.4 28.5 49.18 28.5 45.2C28.5 41.22 32.08 38 36.5 38Z',
-        eyeWhiteR: 'M63.5 38C67.92 38 71.5 41.22 71.5 45.2C71.5 49.18 67.92 52.4 63.5 52.4C59.08 52.4 55.5 49.18 55.5 45.2C55.5 41.22 59.08 38 63.5 38Z',
-        pupilL: 'M36.5 41.2C38.71 41.2 40.5 42.99 40.5 45.2C40.5 47.41 38.71 49.2 36.5 49.2C34.29 49.2 32.5 47.41 32.5 45.2C32.5 42.99 34.29 41.2 36.5 41.2Z',
-        pupilR: 'M63.5 41.2C65.71 41.2 67.5 42.99 67.5 45.2C67.5 47.41 65.71 49.2 63.5 49.2C61.29 49.2 59.5 47.41 59.5 45.2C59.5 42.99 61.29 41.2 63.5 41.2Z',
-        glintL: 'M34.5 41.9C35.33 41.9 36 42.57 36 43.4C36 44.23 35.33 44.9 34.5 44.9C33.67 44.9 33 44.23 33 43.4C33 42.57 33.67 41.9 34.5 41.9Z',
-        glintR: 'M61.5 41.9C62.33 41.9 63 42.57 63 43.4C63 44.23 62.33 44.9 61.5 44.9C60.67 44.9 60 44.23 60 43.4C60 42.57 60.67 41.9 61.5 41.9Z',
-        mouth: 'M41 63C44 63 56 63 59 63',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '😐', color1: '#e2e8f0', color2: '#94a3b8', glow: 'rgba(148,163,184,.26)', label: 'Normāli'
     },
     bad: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '😞', color1: '#fed7aa', color2: '#f97316', glow: 'rgba(249,115,22,.30)', label: 'Slikti',
-      brows: false, lids: true, openMouth: false,
-      face: {
-        browL: 'M29.5 36.5C33 35 38 32.8 42.5 31.5', browR: 'M70.5 36.5C67 35 62 32.8 57.5 31.5',
-        lidL: 'M28 44C31.5 45.2 42 46.8 45.5 47.6', lidR: 'M72 44C68.5 45.2 58 46.8 54.5 47.6',
-        eyeWhiteL: 'M36.5 38.6C40.81 38.6 44.3 42 44.3 46.2C44.3 50.4 40.81 53.8 36.5 53.8C32.19 53.8 28.7 50.4 28.7 46.2C28.7 42 32.19 38.6 36.5 38.6Z',
-        eyeWhiteR: 'M63.5 38.6C67.81 38.6 71.3 42 71.3 46.2C71.3 50.4 67.81 53.8 63.5 53.8C59.19 53.8 55.7 50.4 55.7 46.2C55.7 42 59.19 38.6 63.5 38.6Z',
-        pupilL: 'M36.5 43.5C38.76 43.5 40.6 45.34 40.6 47.6C40.6 49.86 38.76 51.7 36.5 51.7C34.24 51.7 32.4 49.86 32.4 47.6C32.4 45.34 34.24 43.5 36.5 43.5Z',
-        pupilR: 'M63.5 43.5C65.76 43.5 67.6 45.34 67.6 47.6C67.6 49.86 65.76 51.7 63.5 51.7C61.24 51.7 59.4 49.86 59.4 47.6C59.4 45.34 61.24 43.5 63.5 43.5Z',
-        glintL: 'M34.5 45.2C35.27 45.2 35.9 45.83 35.9 46.6C35.9 47.37 35.27 48 34.5 48C33.73 48 33.1 47.37 33.1 46.6C33.1 45.83 33.73 45.2 34.5 45.2Z',
-        glintR: 'M61.5 45.2C62.27 45.2 62.9 45.83 62.9 46.6C62.9 47.37 62.27 48 61.5 48C60.73 48 60.1 47.37 60.1 46.6C60.1 45.83 60.73 45.2 61.5 45.2Z',
-        mouth: 'M40 67.5C44 60.5 56 60.5 60 67.5',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '😞', color1: '#fed7aa', color2: '#f97316', glow: 'rgba(249,115,22,.30)', label: 'Slikti'
     },
     terrible: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '😠', color1: '#fecdd3', color2: '#ef4444', glow: 'rgba(244,63,94,.32)', label: 'Ļoti slikti',
-      brows: true, lids: false, openMouth: false,
-      face: {
-        browL: 'M29.5 31.5C33 33 38 35.4 42.5 37', browR: 'M70.5 31.5C67 33 62 35.4 57.5 37',
-        lidL: 'M27.5 48C31 41 42 41 45.5 48', lidR: 'M54.5 48C58 41 69 41 72.5 48',
-        eyeWhiteL: 'M36.5 39.2C41.03 39.2 44.7 42.15 44.7 45.8C44.7 49.45 41.03 52.4 36.5 52.4C31.97 52.4 28.3 49.45 28.3 45.8C28.3 42.15 31.97 39.2 36.5 39.2Z',
-        eyeWhiteR: 'M63.5 39.2C68.03 39.2 71.7 42.15 71.7 45.8C71.7 49.45 68.03 52.4 63.5 52.4C58.97 52.4 55.3 49.45 55.3 45.8C55.3 42.15 58.97 39.2 63.5 39.2Z',
-        pupilL: 'M36.5 42C38.76 42 40.6 43.84 40.6 46.1C40.6 48.36 38.76 50.2 36.5 50.2C34.24 50.2 32.4 48.36 32.4 46.1C32.4 43.84 34.24 42 36.5 42Z',
-        pupilR: 'M63.5 42C65.76 42 67.6 43.84 67.6 46.1C67.6 48.36 65.76 50.2 63.5 50.2C61.24 50.2 59.4 48.36 59.4 46.1C59.4 43.84 61.24 42 63.5 42Z',
-        glintL: 'M34.5 43.4C35.22 43.4 35.8 43.98 35.8 44.7C35.8 45.42 35.22 46 34.5 46C33.78 46 33.2 45.42 33.2 44.7C33.2 43.98 33.78 43.4 34.5 43.4Z',
-        glintR: 'M61.5 43.4C62.22 43.4 62.8 43.98 62.8 44.7C62.8 45.42 62.22 46 61.5 46C60.78 46 60.2 45.42 60.2 44.7C60.2 43.98 60.78 43.4 61.5 43.4Z',
-        mouth: 'M38.5 68.5C43 60 57 60 61.5 68.5',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '😠', color1: '#fecdd3', color2: '#ef4444', glow: 'rgba(244,63,94,.32)', label: 'Ļoti slikti'
     },
     _none: {
-      path: 'M50 14C69.88 14 86 30.12 86 50C86 69.88 69.88 86 50 86C30.12 86 14 69.88 14 50C14 30.12 30.12 14 50 14Z',
-      emoji: '🙂', color1: '#e6ecfb', color2: '#8393c2', glow: 'rgba(139,157,201,.26)', label: '',
-      brows: false, lids: false, openMouth: false,
-      face: {
-        browL: 'M30 34C33.5 33 38 33 42.5 33', browR: 'M70 34C66.5 33 62 33 57.5 33',
-        lidL: 'M27.5 48C31 41 42 41 45.5 48', lidR: 'M54.5 48C58 41 69 41 72.5 48',
-        eyeWhiteL: 'M36.5 35.8C41.14 35.8 44.9 39.83 44.9 44.8C44.9 49.77 41.14 53.8 36.5 53.8C31.86 53.8 28.1 49.77 28.1 44.8C28.1 39.83 31.86 35.8 36.5 35.8Z',
-        eyeWhiteR: 'M63.5 35.8C68.14 35.8 71.9 39.83 71.9 44.8C71.9 49.77 68.14 53.8 63.5 53.8C58.86 53.8 55.1 49.77 55.1 44.8C55.1 39.83 58.86 35.8 63.5 35.8Z',
-        pupilL: 'M36.5 40.9C38.93 40.9 40.9 42.87 40.9 45.3C40.9 47.73 38.93 49.7 36.5 49.7C34.07 49.7 32.1 47.73 32.1 45.3C32.1 42.87 34.07 40.9 36.5 40.9Z',
-        pupilR: 'M63.5 40.9C65.93 40.9 67.9 42.87 67.9 45.3C67.9 47.73 65.93 49.7 63.5 49.7C61.07 49.7 59.1 47.73 59.1 45.3C59.1 42.87 61.07 40.9 63.5 40.9Z',
-        glintL: 'M34.4 41.3C35.28 41.3 36 42.02 36 42.9C36 43.78 35.28 44.5 34.4 44.5C33.52 44.5 32.8 43.78 32.8 42.9C32.8 42.02 33.52 41.3 34.4 41.3Z',
-        glintR: 'M61.4 41.3C62.28 41.3 63 42.02 63 42.9C63 43.78 62.28 44.5 61.4 44.5C60.52 44.5 59.8 43.78 59.8 42.9C59.8 42.02 60.52 41.3 61.4 41.3Z',
-        mouth: 'M41 62C44.5 66 55.5 66 59 62',
-        mouthOpen: 'M33 57C33 57 67 57 67 57C67 68.5 59.4 76 50 76C40.6 76 33 68.5 33 57Z',
-        teeth: 'M36.5 58.2C36.5 58.2 63.5 58.2 63.5 58.2C63.5 64.6 57.4 68.4 50 68.4C42.6 68.4 36.5 64.6 36.5 58.2Z'
-      }
+      emoji: '🙂', color1: '#e6ecfb', color2: '#8393c2', glow: 'rgba(139,157,201,.26)', label: ''
     }
   };
-  var moodFaceParts = ['browL', 'browR', 'lidL', 'lidR', 'eyeWhiteL', 'eyeWhiteR', 'pupilL', 'pupilR', 'glintL', 'glintR', 'mouth', 'mouthOpen', 'teeth'];
-  var moodFillParts = ['eyeWhiteL', 'eyeWhiteR', 'pupilL', 'pupilR', 'glintL', 'glintR', 'mouthOpen', 'teeth'];
   var moodBlobKey = null;   // last committed mood, so a preview can be undone
   var moodRenderedKey = null;
   var moodBoredTimer = 0;
@@ -687,54 +595,11 @@
   }
   function moodBlobMarkup() {
     var base = moodVisuals._none;
-    var facePath = function (part) {
-      var kind = moodFillParts.indexOf(part) >= 0 ? 'rg-mood-fill rg-mood-' + part.replace(/[LR]$/, '') : 'rg-mood-line';
-      return '<path class="' + kind + '" data-rg-face="' + part + '" d="' + base.face[part] + '" opacity="' + moodPartOpacity(part, base) + '"></path>';
-    };
     return '<div class="rg-mood-stage is-idle">'
       + '<span class="rg-mood-glow" style="color:' + base.glow + '"></span>'
       + '<span class="rg-mood-blob-wrap">'
-      + '<svg class="rg-mood-blob" viewBox="0 0 100 100" focusable="false">'
-      // The fill fades out before the outline, so the blob melts into the card
-      // instead of ending on a hard vector edge — no blur filter needed.
-      + '<defs><radialGradient id="rgMoodBlobGrad" cx="47%" cy="43%" r="56%">'
-      + '<stop class="rg-mood-blob-stop" data-rg-stop="c1" offset="0%" style="stop-color:' + base.color1 + '"></stop>'
-      + '<stop class="rg-mood-blob-stop" data-rg-stop="c1" offset="34%" style="stop-color:' + base.color1 + '"></stop>'
-      + '<stop class="rg-mood-blob-stop" data-rg-stop="c2" offset="68%" style="stop-color:' + base.color2 + '"></stop>'
-      + '<stop class="rg-mood-blob-stop" data-rg-stop="c2" offset="86%" stop-opacity=".58" style="stop-color:' + base.color2 + '"></stop>'
-      + '<stop class="rg-mood-blob-stop" data-rg-stop="c2" offset="100%" stop-opacity="0" style="stop-color:' + base.color2 + '"></stop>'
-      + '</radialGradient>'
-      + '<radialGradient id="rgMoodBlobSheen" cx="34%" cy="24%" r="54%">'
-      + '<stop offset="0%" stop-color="#ffffff" stop-opacity=".40"></stop>'
-      + '<stop offset="62%" stop-color="#ffffff" stop-opacity="0"></stop>'
-      + '</radialGradient>'
-      + '<radialGradient id="rgMoodGlassShell" cx="34%" cy="24%" r="72%">'
-      + '<stop offset="0%" stop-color="#ffffff" stop-opacity=".20"></stop>'
-      + '<stop offset="42%" stop-color="#bfe8ff" stop-opacity=".06"></stop>'
-      + '<stop offset="78%" stop-color="#07111f" stop-opacity=".16"></stop>'
-      + '<stop offset="100%" stop-color="#020712" stop-opacity=".48"></stop>'
-      + '</radialGradient>'
-      + '<linearGradient id="rgMoodGlassRim" x1="16%" y1="10%" x2="82%" y2="92%">'
-      + '<stop offset="0%" stop-color="#ffffff" stop-opacity=".80"></stop>'
-      + '<stop offset="38%" stop-color="#bfe8ff" stop-opacity=".28"></stop>'
-      + '<stop offset="72%" stop-color="#17263a" stop-opacity=".70"></stop>'
-      + '<stop offset="100%" stop-color="#f5fbff" stop-opacity=".46"></stop>'
-      + '</linearGradient></defs>'
-      + '<circle class="rg-mood-glass-shell" cx="50" cy="50" r="44"></circle>'
-      + '<circle class="rg-mood-glass-inner" cx="50" cy="50" r="41.5"></circle>'
-      + '<path class="rg-mood-blob-shape" fill="url(#rgMoodBlobGrad)" d="' + base.path + '"></path>'
-      + '<path class="rg-mood-blob-sheen" fill="url(#rgMoodBlobSheen)" d="' + base.path + '"></path>'
-      + '<path class="rg-mood-blob-shape rg-mood-blob-fatigue" d="' + base.path + '"></path>'
-      + '<path class="rg-mood-glass-highlight" d="M18 38 C22 22 35 12 51 11"></path>'
-      + '<path class="rg-mood-glass-shadowline" d="M27 84 C45 92 67 87 79 72"></path>'
-      + '<g class="rg-mood-face">' + facePath('browL') + facePath('browR')
-      + '<g class="rg-mood-eyes">'
-      + facePath('eyeWhiteL') + facePath('eyeWhiteR')
-      + facePath('pupilL') + facePath('pupilR')
-      + facePath('glintL') + facePath('glintR')
-      + facePath('lidL') + facePath('lidR') + '</g>'
-      + facePath('mouth') + facePath('mouthOpen') + facePath('teeth') + '</g>'
-      + '</svg>'
+      // Sizing box only: the face is the Fluent emoji and the glass lens below.
+      + '<span class="rg-mood-blob"></span>'
       + '<span class="rg-mood-liquid-vessel" aria-hidden="true">'
       + '<i class="rg-mood-liquid rg-mood-liquid--coffee"></i>'
       + '<i class="rg-mood-liquid rg-mood-liquid--fatigue"></i>'
@@ -2299,12 +2164,8 @@
         if (fnum) { if (MB) fnum.innerHTML = teamNum + '<small>%</small>'; else fnum.textContent = teamNum + '%'; }   // B: the % smaller, in the accent
         fatigue.style.setProperty('--rg-fat', moodFatigueColor(stats.fatigue));
         fatigue.style.setProperty('--rg-fat-ink', moodFatigueInk(stats.fatigue));
-        refs.stage.style.setProperty('--rg-fatigue-wash', moodFatigueColor(stats.fatigue));
-        refs.stage.style.setProperty('--rg-fatigue-alpha', (.12 + Math.min(100, stats.fatigue) * .0022).toFixed(3));
         mbFatigue(refs, stats.fatigue, teamEn ? teamNum : null);
       } else {
-        refs.stage.style.removeProperty('--rg-fatigue-wash');
-        refs.stage.style.removeProperty('--rg-fatigue-alpha');
         mbFatigue(refs, null);
       }
     }
@@ -2383,8 +2244,6 @@
       moodNodes = {
         stage: stage,
         wrap: stage.querySelector('.rg-mood-blob-wrap'),
-        shapes: stage.querySelectorAll('.rg-mood-blob-shape, .rg-mood-blob-sheen'),
-        stops: stage.querySelectorAll('.rg-mood-blob-stop'),
         glow: stage.querySelector('.rg-mood-glow'),
         fluentFace: stage.querySelector('[data-rg-fluent-face]'),
         label: (stage.closest('.rg-feedback-card') || stage).querySelector('.rg-mood-label'),
@@ -2393,12 +2252,8 @@
         chips: {
           coffee: stage.querySelector('[data-rg-chip="coffee"]'),
           fatigue: stage.querySelector('[data-rg-chip="fatigue"]')
-        },
-        face: {}
+        }
       };
-      moodFaceParts.forEach(function (part) {
-        moodNodes.face[part] = stage.querySelector('[data-rg-face="' + part + '"]');
-      });
     }
     return what ? moodNodes[what] : moodNodes;
   }
@@ -2428,10 +2283,6 @@
     stage.style.setProperty('--rg-mood-primary', visual.color1);
     stage.style.setProperty('--rg-mood-secondary', visual.color2);
     stage.style.setProperty('--rg-mood-glow-color', visual.glow);
-    refs.shapes.forEach(function (el) { el.setAttribute('d', visual.path); });
-    refs.stops.forEach(function (stop) {
-      stop.style.stopColor = stop.dataset.rgStop === 'c1' ? visual.color1 : visual.color2;
-    });
     if (refs.glow) refs.glow.style.color = visual.glow;
     var own = ownMoodFor(shiftDayKey());
     if (refs.fluentFace) {
@@ -2450,12 +2301,6 @@
       refs.label.title = ownNote;
       scheduleTrendFit(refs.stage, !!preview);
     }
-    moodFaceParts.forEach(function (part) {
-      var el = refs.face[part];
-      if (!el) return;
-      el.setAttribute('d', visual.face[part]);
-      el.setAttribute('opacity', moodPartOpacity(part, visual));
-    });
     syncMoodBoredState(key, preview, refs);
     if (!faceOnly) paintMoodCoffee();   // a hover preview changes the face only: no coffee/month repaint, no forced layout
   }
@@ -2500,15 +2345,6 @@
     var remaining = MOOD_BORED_DELAY - (Date.now() - moodBoredSince);
     if (remaining <= 0) showBored();
     else if (!moodBoredTimer) moodBoredTimer = window.setTimeout(showBored, remaining);
-  }
-  // Closed lids cross-fade against the open eyes, and the toothy open mouth
-  // against the drawn one, so each mood can wear the face from the reference.
-  function moodPartOpacity(part, visual) {
-    if (part === 'browL' || part === 'browR') return visual.brows ? '1' : '0';
-    if (part === 'lidL' || part === 'lidR') return visual.lids ? '1' : '0';
-    if (part === 'mouth') return visual.openMouth ? '0' : '1';
-    if (part === 'mouthOpen' || part === 'teeth') return visual.openMouth ? '1' : '0';
-    return visual.lids ? '0' : '1';   // eye whites, pupils, glints
   }
   function popMoodBlob(refs) {
     var wrap = refs && refs.wrap;

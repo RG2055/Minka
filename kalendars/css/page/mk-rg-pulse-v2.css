@@ -698,67 +698,6 @@
   overflow: visible;
   animation: none;
 }
-/* Blinking is what makes the blob read as alive rather than as an icon.
-   view-box keeps the origin stable even for the dot-shaped neutral eyes. */
-.rg-mood-eyes {
-  transform-box: view-box;
-  transform-origin: 50px 45px;
-  animation: none;
-}
-.rg-mood-blob-shape {
-  transition: d 440ms cubic-bezier(.4, 0, .2, 1);
-}
-.rg-mood-blob-stop {
-  transition: stop-color 440ms ease;
-}
-.rg-mood-face path {
-  transition: d 440ms cubic-bezier(.4, 0, .2, 1), opacity 300ms ease;
-}
-/* Brows and mouth are drawn strokes; eyes are filled shapes. */
-.rg-mood-line {
-  fill: none;
-  stroke: rgba(9, 14, 22, .80);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.rg-mood-fill { stroke: none; }
-.rg-mood-eyeWhite { fill: #fbfdff; }
-.rg-mood-pupil    { fill: #141b24; }
-.rg-mood-glint    { fill: #ffffff; }
-.rg-mood-mouthOpen { fill: #141b24; }
-.rg-mood-teeth     { fill: #fbfdff; }
-.rg-mood-blob-shape,
-.rg-mood-blob-sheen { transition: d 440ms cubic-bezier(.4, 0, .2, 1); }
-.rg-mood-blob-fatigue {
-  fill: var(--rg-fatigue-wash, transparent);
-  opacity: var(--rg-fatigue-alpha, 0);
-  transition: d 440ms cubic-bezier(.4, 0, .2, 1), fill 300ms ease, opacity 300ms ease;
-}
-.rg-mood-glass-shell {
-  fill: url(#rgMoodGlassShell);
-  stroke: url(#rgMoodGlassRim);
-  stroke-width: 1.35;
-}
-.rg-mood-glass-inner {
-  fill: none;
-  stroke: rgba(230, 244, 255, .18);
-  stroke-width: .65;
-}
-.rg-mood-glass-highlight {
-  fill: none;
-  stroke: rgba(255,255,255,.58);
-  stroke-width: 2.1;
-  stroke-linecap: round;
-  opacity: .62;
-}
-.rg-mood-glass-shadowline {
-  fill: none;
-  stroke: rgba(4, 12, 23, .55);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  opacity: .60;
-}
 /* Every coffee source floats free around the blob: bare icon plus its count,
    no box, no border, no glow. The ring fills the blob wrapper, so its centre
    is the blob's centre and JS can lay the badges out by angle from there. */
@@ -1188,17 +1127,12 @@
    only the never-ending idle motion stops. */
 html.mk-low-spec .rg-mood-src,
 html.mk-low-spec .rg-mood-blob,
-html.mk-low-spec .rg-mood-eyes,
 html.mk-low-spec .rg-mood-stage.is-idle .rg-mood-glow { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .rg-mood-src,
   .rg-mood-blob,
-  .rg-mood-eyes,
   .rg-mood-blob-wrap.is-pop,
   .rg-mood-stage.is-idle .rg-mood-glow { animation: none; }
-  .rg-mood-blob-shape,
-  .rg-mood-blob-stop,
-  .rg-mood-face path,
   .rg-mood-glow,
   .rg-mood-coffee,
   .rg-feedback-card .rg-pulse-write { transition: none; }

@@ -44,35 +44,6 @@
   box-shadow: none;
 }
 
-/* Keep the morphing SVG as the colour/material layer. The expression itself
-   comes from the already bundled Microsoft Fluent Emoji webfont. */
-.rg-mood-face {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.rg-mood-blob-shape {
-  opacity: .56;
-}
-
-.rg-mood-blob-sheen {
-  opacity: .38;
-}
-
-.rg-mood-glass-shell {
-  stroke-width: 1.8;
-}
-
-.rg-mood-glass-inner {
-  stroke: rgba(235, 247, 255, .26);
-  stroke-width: .8;
-}
-
-.rg-mood-glass-highlight {
-  stroke-width: 2.5;
-  opacity: .72;
-}
-
 .rg-mood-liquid-vessel {
   position: absolute;
   left: 50%;
