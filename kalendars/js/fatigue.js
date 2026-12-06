@@ -47,6 +47,7 @@
   const sleepCache = new Map();
   const seriesCache = new Map();
   let habitRaw = null;
+  let habitParts = null;
   let nightPlanRaw = null;
   let nightPlans = {};
   let cachedGrafiksStore = null;
@@ -63,6 +64,7 @@
     seriesCache.clear();
     cachedGrafiksStore = window.__grafiksStore || null;
     cachedGrafiksStoreRad = window.__grafiksStoreRad || null;
+    preOk = null;
   }
 
   // Who a night-plan change can move: the roster of every changed night plus
@@ -83,16 +85,170 @@
     } catch (_) { return null; }
   }
 
+  /* ── Precomputed model (minka-api /api/fatigue) ──
+     The server runs this same file on the same roster, habits and night plans and sends every person's model score
+     hour by hour over the months of the roster (cloudflare/minka-api/src/fatigue.js). It is used only while it fits:
+     the same store, habits and 08:00 day (rev), and per person no night plan that differs from the server's; otherwise,
+     offline or for what-if scenarios the model below runs here as before. Between two hours the score is interpolated
+     (the live "now"); shift starts off the hour are sent exactly. The person's own correction (fa) is added here. */
+  const PRE_KEY = 'minkaFatigueV1', PRE_PATH = '/api/fatigue';
+  let preMem = '', preText = null, preRaw = null, pre = null, preOk = null, preOkDay = '', preStale = null, usePre = true;
+  const preWorkers = new Map();
+  function readPre(text) {
+    let p = null;
+    try { p = JSON.parse(text || 'null'); } catch (_) {}
+    return p && p.v === 1 && typeof p.rev === 'string' && p.workers && typeof p.workers === 'object' && p.plans && typeof p.plans === 'object' ? p : null;
+  }
+  // Night habits: the newer of this device's copy (nightsplit.js, /api/ns-stats) and the server's.
+  function effectiveHabits(text) {
+    let local = null;
+    try { local = JSON.parse(text || 'null'); } catch (_) {}
+    if (pre && !(Number(local && local.at) > pre.at)) return pre.habit;
+    return local && local.data ? local.data.parts : null;
+  }
+  // Night plans: the server's copy is the shared one; a plan saved here later than it wins (not sent yet, or newer
+  // than the precomputed result). With a server copy, plans older than it keeps (pre.h, ~42 days) count nowhere.
+  function effectivePlans(raw) {
+    let local = {};
+    try { local = JSON.parse(raw || '{}') || {}; } catch (_) { local = {}; }
+    if (!pre) return local;
+    const out = { ...pre.plans };
+    for (const [date, plan] of Object.entries(local)) {
+      const d = parseDate(normalizeDateStr(date)), srv = pre.plans[date];
+      if (!d || +d < pre.h) continue;
+      if (!srv || Number(plan && plan.savedAt || 0) > Number(srv.savedAt || 0)) out[date] = plan;
+    }
+    return out;
+  }
+  // The roster day the model's habits and caches roll with: the date of the latest 08:00.
+  function preDay() {
+    const d = new Date();
+    if (d.getHours() < 8) d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function hash53(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(36) + '.' + (h1 >>> 0).toString(36);
+  }
+  // Everything the model reads except the night plans (compared per person in preCheck): the store fields
+  // gatherWorkerHistory and workersOn read, in store order, the habit counts and the roster day.
+  function inputsDigest(day) {
+    syncFatigueCache();
+    const rows = [];
+    for (const store of [window.__grafiksStore, window.__grafiksStoreRad]) {
+      rows.push('#');
+      for (const [month, days] of Object.entries(store || {})) {
+        if (!Array.isArray(days)) continue;
+        rows.push('@' + month);
+        for (const d of days) {
+          if (!d) continue;
+          rows.push(String(d.date));
+          if (Array.isArray(d.workers)) for (const w of d.workers) rows.push(w ? [w.name, w.shift, w.type, w.startTime, w.endTime].join('\u0001') : '');
+        }
+      }
+    }
+    const habits = habitParts && typeof habitParts === 'object' ? Object.keys(habitParts).sort().map(k => [k, habitParts[k]]) : (habitParts ?? null);
+    return hash53(rows.join('\n') + '\n' + JSON.stringify(habits) + '\n' + day);
+  }
+  function preCheck() {
+    const day = preDay();
+    if (preOk === null || preOkDay !== day) {
+      preOkDay = day;
+      preOk = !!pre && pre.day === day && inputsDigest(day) === pre.rev;
+      preStale = preOk ? nightPlanNames(pre.plans, nightPlans) : null;   // people whose nights differ here
+    }
+    return preOk && !!preStale;
+  }
+  // One person's precomputed timeline for a model asked at `now`, or null. Valid from their first duty on (an earlier
+  // `now` starts the local model's timeline earlier) up to the end of the roster's last month.
+  function preTimeline(workerName, now) {
+    if (!usePre || !pre || !preCheck() || preStale.has(workerName)) return null;
+    const w = pre.workers[workerName];
+    if (!w || +now < w.a || +now > pre.w1) return null;
+    let d = preWorkers.get(workerName);
+    if (!d) {
+      const s = w.s, asleep = new Uint8Array(s.length), w0 = pre.w0;
+      for (let i = 0, on = 0, k = 0; i < s.length; i++) { if (w.z[k] === i) { on ^= 1; k++; } asleep[i] = on; }
+      d = { start: w.t0, end: pre.w1, precomputed: true, at(t) {
+        const x = w.x[t];
+        if (x !== undefined) return { score: x >> 1, asleep: !!(x & 1), precomputed: true };
+        const f = (t - w0) / HOUR, i = Math.floor(f), a = s.charCodeAt(i) - 48;
+        if (!(a >= 0)) return null;   // outside the sent hours
+        if (f === i) return { score: a, asleep: !!asleep[i], precomputed: true };
+        const b = s.charCodeAt(i + 1) - 48;
+        return b >= 0 ? { score: Math.round(a + (b - a) * (f - i)), asleep: !!asleep[i], precomputed: true } : null;
+      } };
+      preWorkers.set(workerName, d);
+    }
+    return d;
+  }
+  // minka-api: one person's model score every hour from `from` to `to` (a char each, 48 + score; 47 before the
+  // timeline starts), asleep as the indexes where it flips, exact scores at shift starts off the hour.
+  function modelSamples(workerName, from, to) {
+    syncFatigueCache();
+    const history = gatherWorkerHistory(workerName);
+    if (!history.length) return null;
+    const tl = sleepTimelineModel(history, workerName, new Date(to), null);
+    let s = '', on = false;
+    const z = [], x = {};
+    for (let i = 0, t = from; t <= to; t += HOUR, i++) {
+      const v = t < tl.start ? null : tl.at(t);
+      s += String.fromCharCode(v ? 48 + v.score : 47);
+      if (!!(v && v.asleep) !== on) { on = !on; z.push(i); }
+    }
+    for (const e of history) {
+      const t = +getShiftStartEnd(e).start;
+      if (t >= from && t <= to && (t - from) % HOUR && t >= tl.start) { const v = tl.at(t); x[t] = v.score * 2 + (v.asleep ? 1 : 0); }
+    }
+    return { a: +mergeWorkWindows(history)[0].start, t0: tl.start, s, z, x };
+  }
+  // The modal's details (UMP parts, habit nights) come from the model run here, for that one person.
+  function localOnly(fn) { const was = usePre; usePre = false; try { return fn(); } finally { usePre = was; } }
+  // One request when the store is ready and the kept result does not fit (new roster, the 08:00 day, a habit
+  // change); never per day switch. Kept on the device for offline use.
+  const preFetch = { store: null, day: '', tries: 0, timer: 0, busy: false };
+  function preFetchSoon(delay) { clearTimeout(preFetch.timer); preFetch.timer = setTimeout(fetchPre, delay); }
+  async function fetchPre() {
+    const api = window.MinkaApi;
+    if (!api || typeof api.apiFetch !== 'function' || !(api.getToken && api.getToken()) || preFetch.busy) return;
+    syncFatigueCache();
+    const store = window.__grafiksStore || null, day = preDay();
+    if (!store) return;
+    if (!(pre && preCheck())) {
+      if (preFetch.store !== store || preFetch.day !== day) { preFetch.store = store; preFetch.day = day; preFetch.tries = 0; }
+      // shortcut: a store the server cannot build (a month kept only on this device) stays on the local model
+      if (preFetch.tries >= 3) return;
+      preFetch.tries++; preFetch.busy = true;
+      try {
+        const r = await api.apiFetch(PRE_PATH);
+        const text = r.ok ? await r.text() : '';
+        if (readPre(text)) { preMem = preText = text; try { localStorage.setItem(PRE_KEY, text); } catch (_) { try { localStorage.removeItem(PRE_KEY); } catch (_e) {} } }
+      } catch (_) {} finally { preFetch.busy = false; }
+      syncFatigueCache();
+    }
+    // after 08:00 the server's cron recomputes within two minutes; a miss is tried again in three
+    const next = new Date(); next.setHours(8, 3, 0, 0); if (+next <= Date.now()) next.setDate(next.getDate() + 1);
+    preFetchSoon(pre && preCheck() ? +next - Date.now() : 180000);
+  }
+
   function syncFatigueCache() {
+    // The kept result is read once (and again when another tab stores one), not on every call: it is large.
+    if(preText===null){try{preText=localStorage.getItem(PRE_KEY)||preMem;}catch(_){preText=preMem;}}
+    // A new precomputed result brings the server's habits and night plans: read both again.
+    if(preText!==preRaw){preRaw=preText;pre=readPre(preText);preWorkers.clear();habitRaw=null;nightPlanRaw=null;}
     let habits='';
     try{habits=localStorage.getItem('minkaNightStatsV1')||'';}catch(_){}
-    if(habits!==habitRaw){habitRaw=habits;clearFatigueCache();}
+    if(habits!==habitRaw){habitRaw=habits;habitParts=effectiveHabits(habits);clearFatigueCache();}
     let raw = '';
     try { raw = localStorage.getItem('minkaNightSplitByDateV1') || ''; } catch (_) {}
     if (raw !== nightPlanRaw) {
       const first = nightPlanRaw === null, prev = nightPlans;
       nightPlanRaw = raw;
-      try { nightPlans = JSON.parse(raw || '{}') || {}; } catch (_) { nightPlans = {}; }
+      nightPlans = effectivePlans(raw);
+      preOk = null;
       // A changed night touches only the people of that night: everyone else
       // (the radiologists above all) keeps their numbers, nothing recomputed.
       const names = first ? null : nightPlanNames(prev, nightPlans);
@@ -490,7 +646,7 @@
   // represent sensitivity scenarios, not statistically calibrated intervals.
   function habitHistory(history,workerName){
     let counts;
-    try{counts=JSON.parse(habitRaw||'{}').data?.parts?.[workerName];}catch(_){}
+    counts=habitParts?.[workerName];
     if(!Array.isArray(counts)||counts.length!==4)return null;
     counts=counts.map(n=>Number.isFinite(Number(n))?Math.min(1000000,Math.max(0,Number(n))):0);
     if(counts.reduce((a,b)=>a+b,0)<4)return null;
@@ -529,7 +685,9 @@
   function manualAt(m,t){ return m&&+t>=m[1]-15*60000?m[0]:0; }
   function manualKey(workerName){const m=manualOf(workerName);return m?m.join(','):'';}
   function sleepTimeline(history,workerName,now,overrides,scenario){
-    const model=sleepTimelineModel(history,workerName,now,overrides,scenario),m=manualOf(workerName);
+    const p=!(overrides&&Object.keys(overrides).length)&&!scenario&&preTimeline(workerName,now);
+    let local=null;
+    const model=p?{...p,at:t=>p.at(t)||(local||=sleepTimelineModel(history,workerName,now,overrides,scenario)).at(t)}:sleepTimelineModel(history,workerName,now,overrides,scenario),m=manualOf(workerName);
     if(!m)return model;
     return {...model,manual:m,at(t){
       const v=model.at(t),d=manualAt(m,t);
@@ -1368,9 +1526,11 @@
     const scoreReasons = [];
     const detail=components(load,now);
     const rawScore=detail.raw,score=detail.score;
-    scoreReasons.push({type:'info', text:'UMP prognozētās lēnās reakcijas', pts:detail.lapses.toFixed(1)});
-    scoreReasons.push({type:'info', text:'Miega un nomoda ietekme', pts:detail.homeostaticLapses.toFixed(1)});
-    scoreReasons.push({type:'info', text:'Diennakts ritma ietekme', pts:(detail.circadianLapses>=0?'+':'')+detail.circadianLapses.toFixed(1)});
+    if (!load.precomputed) {   // the precomputed score carries no UMP parts (the modal reads them via localOnly)
+      scoreReasons.push({type:'info', text:'UMP prognozētās lēnās reakcijas', pts:detail.lapses.toFixed(1)});
+      scoreReasons.push({type:'info', text:'Miega un nomoda ietekme', pts:detail.homeostaticLapses.toFixed(1)});
+      scoreReasons.push({type:'info', text:'Diennakts ritma ietekme', pts:(detail.circadianLapses>=0?'+':'')+detail.circadianLapses.toFixed(1)});
+    }
     if (load.night) {
       const n = load.night;
       scoreReasons.push({type:'info', text:'Līdz šim nakts plānā: ' + formatDuration(n.workHours) + ' darbam un ' + formatDuration(n.restHours) + ' atpūtai. Bez pārtraukuma — līdz ' + formatDuration(n.longestRestHours) + '. Tas nenozīmē, ka šis laiks nogulēts.', pts:''});
@@ -1772,7 +1932,10 @@
       return;
     }
     container.dataset.worker=fullName;
-    container.innerHTML = createDetailPanel(calculateFatigue(fullName));
+    const f = calculateFatigue(fullName);
+    // a precomputed score has no UMP parts or habit nights: the model is run here for this one person
+    container.innerHTML = createDetailPanel(f && f.sleepModel && f.sleepModel.precomputed
+      ? { ...f, sleepModel: localOnly(() => calculateScheduleLoad(gatherWorkerHistory(fullName), fullName, new Date(f.evaluatedAt))) } : f);
     const rangeBar=container.querySelector('.fh-range');
     if(rangeBar)requestAnimationFrame(()=>{if(rangeBar.isConnected)fhRangePill(rangeBar,null,rangeBar.querySelector('[aria-pressed="true"]'),false);});
     if(!container.dataset.fatigueSectionsBound){
@@ -1908,9 +2071,12 @@
   }
   document.addEventListener('minka:night-plan-changed', refreshNightFatigue);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNightFatigue(); });
-  window.addEventListener('storage', e => { if (!e.key || e.key === 'minkaNightSplitByDateV1') refreshNightFatigue(); });
+  window.addEventListener('storage', e => { if (!e.key || e.key === 'minkaNightSplitByDateV1') refreshNightFatigue(); if (!e.key || e.key === PRE_KEY) preText = null; });
+  document.addEventListener('minka:storeReady', () => preFetchSoon(0));
+  preFetchSoon(500);   // the store may have been ready before this script ran
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) preFetchSoon(1000); });
 
-  window.__fatigue = { setCurveRange, calculateFatigue, gatherWorkerHistory, getPresentation, scoreAt, monthSeries, monthSummary, monthCurveHtml, isMonthSeriesReady, FATIGUE_LEVELS, forecast, nightScenarios, compareRecovery, compareLight, modelParameters: window.MinkaSleepModel.parameters, sleepAssumptions, savedNightWindow, clearCache: clearFatigueCache, manualShift };
+  window.__fatigue = { setCurveRange, calculateFatigue, gatherWorkerHistory, getPresentation, scoreAt, monthSeries, monthSummary, monthCurveHtml, isMonthSeriesReady, FATIGUE_LEVELS, forecast, nightScenarios, compareRecovery, compareLight, modelParameters: window.MinkaSleepModel.parameters, sleepAssumptions, savedNightWindow, clearCache: clearFatigueCache, manualShift, modelSamples, inputsDigest, preDay };
   window.__fatigueRenderModal = renderModalFatigue;
   window.__minkaFatigueReady = true;
   document.dispatchEvent(new CustomEvent('minka:fatigue-ready'));

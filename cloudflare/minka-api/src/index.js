@@ -351,6 +351,8 @@ async function pushNightStats(env, payload) {
         INSERT INTO night_stats_log (date, saved_at, order_json, sh, ei, beds_json, source)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
       `).bind(row.date, row.savedAt, JSON.stringify(row.order), row.sh, row.ei, JSON.stringify(row.beds), row.source).run();
+      // a saved order changes the night plans and habits the precomputed fatigue was made from
+      if (row.order.length) await env.DB.prepare("UPDATE upstream_cache SET hash = '' WHERE key = ?1").bind(FATIGUE_KEY).run().catch(() => {});
     }
   } catch (err) {
     console.error(JSON.stringify({ message: "NS stats log failed", error: String(err) }));
@@ -746,6 +748,65 @@ async function authKind(request, env) {
 const GRID_SOURCES = ["doc", "tech"];
 const ROTA_CACHE = { key: "", body: "", absences: "", rad: "", dept: "" };
 
+// The rota replies, rebuilt only when a stored grid changed; null without the radiologist grid.
+async function loadRota(env) {
+  const [doc, tech] = await Promise.all(GRID_SOURCES.map((src) => env.MINKA_EMOJI.getWithMetadata("grid:" + src, { type: "text" })));
+  if (!doc || !doc.value) return null;
+  const key = (doc.metadata?.hash || "") + "|" + (tech?.metadata?.hash || "");
+  if (ROTA_CACHE.key !== key) {
+    const { buildRota, radSchedule, deptDoctors } = await import("./rota.js");
+    const rota = buildRota(JSON.parse(doc.value), tech && tech.value ? JSON.parse(tech.value) : null);
+    const sourceFetchedAt = { doc: doc.metadata?.fetchedAt || null, tech: tech?.metadata?.fetchedAt || null };
+    ROTA_CACHE.key = key;
+    ROTA_CACHE.body = JSON.stringify({ ...rota, sourceFetchedAt });
+    ROTA_CACHE.absences = JSON.stringify({ ok: true, absences: rota.absences, leavePlan: rota.leavePlan, techMonths: rota.techMonths, sourceFetchedAt });
+    ROTA_CACHE.rad = JSON.stringify({ ...radSchedule(rota), serverTime: new Date().toISOString(), sourceFetchedAt });
+    ROTA_CACHE.dept = JSON.stringify(deptDoctors(rota));
+  }
+  return ROTA_CACHE;
+}
+
+/* ── Precomputed fatigue ─────────────────────────────────────────────────
+   The calendar's fatigue model run here (./fatigue.js) for everyone over the
+   roster's months, so a slow work PC only reads numbers. Kept in D1 next to
+   the schedule copy (key "fatigue", ~140 KB) and recomputed by the 2-minute
+   cron only when its stamp changes: the schedule copy's hash, the 08:00 roster
+   day in Riga, the rota grids (department doctors), or a saved night plan
+   (/api/ns-order clears the stamp). The page checks the result's rev against
+   its own inputs and runs the model itself when they differ. */
+const FATIGUE_KEY = "fatigue";
+
+async function refreshFatigue(env, force) {
+  if (!env.DB || !env.MINKA_EMOJI) return false;
+  await ensureUpstreamCache(env.DB);
+  const sched = await env.DB.prepare("SELECT body, hash FROM upstream_cache WHERE key = ?1").bind(SCHEDULE_KEY).first();
+  if (!sched || !sched.body) return false;
+  const now = Date.now();
+  const { precomputeFatigue, planDates, rigaDay } = await import("./fatigue.js");
+  const rota = await loadRota(env).catch(() => null);
+  const stamp = [sched.hash, rigaDay(now), rota ? rota.key : ""].join("|");
+  const cur = await env.DB.prepare("SELECT hash FROM upstream_cache WHERE key = ?1").bind(FATIGUE_KEY).first();
+  if (!force && cur && cur.hash === stamp) return false;
+  const schedule = dropSheetCopies(JSON.parse(sched.body));
+  if (!validSchedule(schedule)) return false;
+  const deptDays = rota ? JSON.parse(rota.dept).days || {} : {};
+  const dates = planDates({ schedule, deptDays, now });
+  const stored = await Promise.all(dates.map((d) => env.MINKA_EMOJI.get("ns::" + d)));
+  const plans = {};
+  dates.forEach((d, i) => { if (stored[i]) plans[d] = JSON.parse(stored[i]); });
+  const rows = await env.DB.prepare("SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id").all();
+  const { computeNightStats } = await import("./night-stats.js");
+  const habit = computeNightStats(rows.results || []).parts;
+  const started = Date.now();
+  const body = JSON.stringify(precomputeFatigue({ schedule, deptDays, plans, habit, now }));
+  console.log(JSON.stringify({ message: "Fatigue precomputed", ms: Date.now() - started, bytes: body.length, plans: Object.keys(plans).length }));
+  await env.DB.prepare(`
+    INSERT INTO upstream_cache (key, body, hash, fetched_at, changed_at) VALUES (?1, ?2, ?3, ?4, ?4)
+    ON CONFLICT(key) DO UPDATE SET body = excluded.body, hash = excluded.hash, fetched_at = excluded.fetched_at, changed_at = excluded.changed_at
+  `).bind(FATIGUE_KEY, body, stamp, now).run();
+  return true;
+}
+
 async function refreshGrid(env, src) {
   if (!env.SOURCE_URL || !env.MINKA_EMOJI) return false;
   try {
@@ -774,7 +835,9 @@ const worker = {
       ctx.waitUntil(Promise.all([...GRID_SOURCES.map((src) => refreshGrid(env, src)), purgeOldRows(env)]));
       return;
     }
-    ctx.waitUntil(refreshSchedule(env));
+    ctx.waitUntil(refreshSchedule(env).then(() => refreshFatigue(env)).catch((error) => {
+      console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error && error.stack || error).slice(0, 500) }));
+    }));
   },
 
   // A thrown error (Google answering with an HTML page, a D1 hiccup) must
@@ -1464,6 +1527,16 @@ async function route(request, env, ctx) {
       return json(request, { ...dropSheetCopies(data), knownCarryovers }, 200, upgrade);
     }
 
+    // The precomputed fatigue (see refreshFatigue): read once per new roster or roster day, never per day switch.
+    if (url.pathname === "/api/fatigue" && method === "GET") {
+      const read = () => env.DB ? env.DB.prepare("SELECT body FROM upstream_cache WHERE key = ?1").bind(FATIGUE_KEY).first().catch(() => null) : null;
+      let row = await read();
+      if (!row || !row.body) { await refreshFatigue(env, true).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))); row = await read(); }
+      else ctx.waitUntil(refreshFatigue(env).catch(() => {}));
+      if (!row || !row.body) return json(request, { ok: false, error: "Fatigue unavailable" }, 503);
+      return new Response(row.body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+    }
+
     if (url.pathname === "/api/bolus" && method === "GET") {
       return json(request, await readBolus(env));
     }
@@ -1480,19 +1553,7 @@ async function route(request, env, ctx) {
     // is the small part the radiographer calendar needs; /api/rad/schedule
     // is the rota in /api/schedule's shape for the /rad app.
     if ((url.pathname === "/api/rota" || url.pathname === "/api/absences" || url.pathname === "/api/rad/schedule" || url.pathname === "/api/dept-doctors") && method === "GET") {
-      const [doc, tech] = await Promise.all(GRID_SOURCES.map((src) => env.MINKA_EMOJI.getWithMetadata("grid:" + src, { type: "text" })));
-      if (!doc || !doc.value) return json(request, { ok: false, error: "Rota unavailable" }, 503);
-      const key = (doc.metadata?.hash || "") + "|" + (tech?.metadata?.hash || "");
-      if (ROTA_CACHE.key !== key) {
-        const { buildRota, radSchedule, deptDoctors } = await import("./rota.js");
-        const rota = buildRota(JSON.parse(doc.value), tech && tech.value ? JSON.parse(tech.value) : null);
-        const sourceFetchedAt = { doc: doc.metadata?.fetchedAt || null, tech: tech?.metadata?.fetchedAt || null };
-        ROTA_CACHE.key = key;
-        ROTA_CACHE.body = JSON.stringify({ ...rota, sourceFetchedAt });
-        ROTA_CACHE.absences = JSON.stringify({ ok: true, absences: rota.absences, leavePlan: rota.leavePlan, techMonths: rota.techMonths, sourceFetchedAt });
-        ROTA_CACHE.rad = JSON.stringify({ ...radSchedule(rota), serverTime: new Date().toISOString(), sourceFetchedAt });
-        ROTA_CACHE.dept = JSON.stringify(deptDoctors(rota));
-      }
+      if (!(await loadRota(env))) return json(request, { ok: false, error: "Rota unavailable" }, 503);
       const body = url.pathname === "/api/absences" ? ROTA_CACHE.absences : url.pathname === "/api/rad/schedule" ? ROTA_CACHE.rad
         : url.pathname === "/api/dept-doctors" ? ROTA_CACHE.dept : ROTA_CACHE.body;
       return new Response(body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

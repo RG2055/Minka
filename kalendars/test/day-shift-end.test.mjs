@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const js = fs.readFileSync(new URL('../js/calendar.js', import.meta.url), 'utf8');
+const js = fs.readFileSync(new URL('../js/store-build.js', import.meta.url), 'utf8');
 const at = js.indexOf('  function fixDayShiftEnd(w) {');
 const fixDayShiftEnd = new Function(js.slice(at, js.indexOf('\n  }\n', at) + 4) + 'return fixDayShiftEnd;')();
 const end = w => (fixDayShiftEnd(w), w.endTime);
