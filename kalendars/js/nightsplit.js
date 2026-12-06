@@ -823,7 +823,12 @@
       // the rows share the column's height (CSS reads --ns-rows on .ns-stats-box; set on the body it was never seen and the count stayed 4)
       var rowsHost=(typeof box.closest==='function' && box.closest('.ns-stats-box')) || box;
       if(rowsHost.style) rowsHost.style.setProperty('--ns-rows', String((rows.match(/class="ns-stat-row"/g)||[]).length||4));
-      box.innerHTML=rows+'<div class="ns-stats-foot">Vēsture: '+nights+' naktis'+escHtml(age)+'</div>';
+      // beds are logged only on nights someone arranged them, so their counts are smaller than the parts'
+      var bedNights=Number(stats.bedNights);
+      var one=function(n){ return n%10===1 && n%100!==11; };   // Latvian: 1, 21, 191 take the singular
+      bedNights=Number.isFinite(bedNights) ? Math.max(0,Math.round(bedNights)) : nights;
+      var bedTxt=bedNights<nights ? ', gultas zināmas '+bedNights+(one(bedNights)?' naktī':' naktīs') : '';
+      box.innerHTML=rows+'<div class="ns-stats-foot">Vēsture: '+nights+(one(nights)?' nakts':' naktis')+bedTxt+escHtml(age)+'</div>';
     }
     // Paint valid local history synchronously, including an older snapshot.
     // Slow refreshes never replace useful rows with an empty loading panel.

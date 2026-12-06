@@ -388,7 +388,8 @@ function computeNightStats(rows) {
     try { JSON.parse(lastOrder[d] || "[]").forEach((n, i) => { if (n) (parts[n] = parts[n] || [0, 0, 0, 0])[i]++; }); } catch (_) {}
     try { const o = JSON.parse(lastBeds[d] || "{}"); Object.keys(o).forEach((bed) => { const n = o[bed]; if (n) (beds[n] = beds[n] || {})[bed] = (beds[n][bed] || 0) + 1; }); } catch (_) {}
   });
-  return { ok: true, nights, parts, beds };
+  // bedNights: beds are logged only when someone arranges them, so they cover fewer nights than the order
+  return { ok: true, nights, bedNights: Object.keys(lastBeds).length, parts, beds };
 }
 
 /* ── Schedule copy ──────────────────────────────────────────────────────
