@@ -2,6 +2,7 @@
 // CORS headers). Every open radio polls /api/stations/now/ (~460 KB), so GET
 // replies are shared through the edge cache for a few seconds, and when Radio
 // Record answers 429 or an error the last good copy is served instead.
+import { handleWorld } from "./world.js";
 const FRESH_SECONDS = (path) => (path.startsWith("/api/stations/now") ? 5 : 3600);
 const STALE_SECONDS = 600;
 
@@ -30,6 +31,11 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // The world directory, filtered to what RG's radio can play (src/world.js)
+    if (url.pathname === "/world/search") {
+      if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders() });
+      return handleWorld(request, ctx, corsHeaders());
+    }
     // Only allow /api/... paths
     if (!url.pathname.startsWith("/api/")) {
       return new Response("Use /api/... e.g. /api/stations/", { status: 404 });

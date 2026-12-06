@@ -54,13 +54,27 @@
         pending.set(path, task);
         try { return await task; } finally { pending.delete(path); }
     }
+    // A page comes from RG's own server, which has already left out the stations this player cannot play (their
+    // servers do not let a page read the sound; cloudflare/radio-proxy/src/world.js). Nothing is tried in this
+    // browser. If that server does not answer, the directory itself is asked, unfiltered, as before.
+    async function playablePage(params) {
+        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+        try {
+            const response = await fetch('https://radio.rgapp.page/world/search?' + params, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+            const page = response.ok ? await response.json() : null;
+            return page && Array.isArray(page.rows) ? page : null;
+        } catch (_) { return null; }
+        finally { clearTimeout(timer); }
+    }
     async function search({ country = '', genre = '', query = '', offset = 0, bitrateMin = 0 } = {}) {
-        const params = new URLSearchParams({ hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: String(PAGE_SIZE), offset: String(Math.max(0, offset)) });
+        const params = new URLSearchParams({ offset: String(Math.max(0, offset)) });
         if (/^[A-Z]{2}$/.test(country)) params.set('countrycode', country);
         if (genre) params.set('tag', genre.slice(0, 60));
         if ([128, 192, 256].includes(Number(bitrateMin))) params.set('bitrateMin', String(bitrateMin));
         if (query.trim()) params.set('name', query.trim().slice(0, 100));
-        const rows = await request('/json/stations/search?' + params);
+        const page = await playablePage(params);
+        for (const [k, v] of Object.entries({ hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: String(PAGE_SIZE) })) params.set(k, v);
+        const rows = page ? page.rows : await request('/json/stations/search?' + params);
         const seen = new Set(), items = [];
         for (const row of rows) {
             if (row.lastcheckok !== 1) continue;
@@ -68,7 +82,7 @@
             if (!station || seen.has(station.stream_128)) continue;
             seen.add(station.stream_128); items.push(station);
         }
-        return { items, hasNext: rows.length === PAGE_SIZE, offset };
+        return { items, hasNext: page ? !!page.hasNext : rows.length === PAGE_SIZE, offset };
     }
     async function countries() {
         const rows = await request('/json/countrycodes?hidebroken=true');

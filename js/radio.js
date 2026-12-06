@@ -1201,7 +1201,7 @@ function loadWorldCatalog() {
     if (worldCatalogLoad) return worldCatalogLoad;
     worldCatalogLoad = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'js/radio-catalog.js?v=20261129to1';
+        script.src = 'js/radio-catalog.js?v=20261206rd5';
         script.onload = () => resolve(window.rgRadioCatalog);
         script.onerror = () => { script.remove(); worldCatalogLoad = null; reject(new Error('Neizdevās ielādēt staciju katalogu.')); };
         document.head.appendChild(script);
@@ -1534,7 +1534,6 @@ async function loadWorldPage() {
         if (request !== worldRequest || stationPickerSource !== 'world') return;
         worldHasNext = result.hasNext; worldLoading = false; worldRevision++;
         installWorldStations(result.items, true);
-        void checkWorldPage(request);
     } catch (error) {
         if (request !== worldRequest || stationPickerSource !== 'world') return;
         worldLoading = false; worldHasNext = false; worldError = error.message; worldPageKeys = new Set(); worldRevision++;
@@ -1545,26 +1544,6 @@ async function loadWorldPage() {
     }
 }
 
-
-// The directory calls a station working when its own server reaches it; here it must also let this page read the
-// sound (the player's crossOrigin, for the EQ and the spectrum), which the directory does not check. So the page on
-// screen is tried from this browser, two at a time, in order: a station that cannot play is marked where it stands
-// (nothing jumps under the pointer) and is left out of the page the next time it is drawn. Stops when
-// the list closes or another page is asked for; results are remembered (radioHealth: fails for a day).
-async function checkWorldPage(request) {
-    const queue = stationsList.filter(s => s && worldPageKeys.has(radioStationKey(s)));
-    const worker = async () => {
-        while (queue.length) {
-            const overlay = document.getElementById('stationOverlay');
-            if (request !== worldRequest || stationPickerSource !== 'world' || !overlay || overlay.style.display !== 'grid') return;
-            const station = queue.shift(), url = stationStreamUrl(station);
-            if (!url || radioHealth.status(url) || await radioHealth.check(url) || request !== worldRequest) continue;
-            const tile = overlay.querySelector(`.station-tile[data-station-index="${stationsList.indexOf(station)}"]`);
-            if (tile && !tile.classList.contains('is-offline')) { tile.classList.add('is-offline'); tile.querySelector('small')?.insertAdjacentHTML('afterbegin', STATION_OFFLINE_NOTE); }
-        }
-    };
-    await Promise.all([worker(), worker()]);
-}
 
 // Prepare search strings once per catalogue, not once per keystroke/open.
 function stationPickerIndex() {

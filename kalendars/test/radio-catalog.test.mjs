@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../../js/radio-catalog.js',import.meta.url),'utf8');
 const row=(n=1,extra={})=>({stationuuid:`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`,name:'Radio '+n,url_resolved:`https://radio.example/${n}.mp3`,lastcheckok:1,countrycode:'DE',tags:'rock,pop',...extra});
-function harness(reply){const calls=[];const window={};vm.runInNewContext(source,{window,URL,URLSearchParams,AbortController,Intl,Date,setTimeout,clearTimeout,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>reply(url,calls.length)}}});return {api:window.rgRadioCatalog,calls};}
+function harness(reply){const calls=[];const window={};vm.runInNewContext(source,{window,URL,URLSearchParams,AbortController,Intl,Date,setTimeout,clearTimeout,fetch:async(url,options)=>{if(String(url).startsWith('https://radio.rgapp.page/'))return {ok:false,json:async()=>({})};/* RG's own filtered page is down here: these tests are about the directory itself (radio-world-server.test.mjs has the other way) */calls.push({url,options});return {ok:true,json:async()=>reply(url,calls.length)}}});return {api:window.rgRadioCatalog,calls};}
 test('loading the directory makes no requests; country/genre/name use one bounded page',async()=>{
  const h=harness(()=>[row()]);assert.equal(h.calls.length,0);
  const result=await h.api.search({country:'DE',genre:'rock',query:'Jazz & soul',offset:60});
