@@ -129,11 +129,9 @@
   margin: 0;
   overflow: hidden;
   font-size: 15px;
-  font-weight: 700;
   line-height: 26px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--hx-text);
   text-shadow: var(--hx-shadow);
 }
 .hx-count {
@@ -149,13 +147,12 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 24px;
-  color: var(--hx-text);
   white-space: nowrap;
   text-shadow: var(--hx-chip-shadow, 0 1px 1px rgba(0, 0, 0, .35));
 }
 .hx-count[hidden] { display: none; }
 .hx-count span { line-height: 24px; }
-.hx-count b { font-size: 14px; font-weight: 750; line-height: 24px; color: var(--hx-role-name); font-variant-numeric: tabular-nums; }
+.hx-count b { font-size: 14px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .hx-crew { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; }
 .hx-wing-rd .hx-crew { align-items: flex-end; }
 .hx-crew-row {
@@ -174,11 +171,10 @@
 .hx-crew-row.is-leave .hx-crew-ic { color: #ffe08f; }
 .hx-crew-row.is-later .hx-crew-ic { color: #d2efff; }
 .hx-crew-row.is-full .hx-crew-ic { color: #ffd37f; }
-.hx-crew-label { font-size: 12.5px; font-weight: 600; color: var(--hx-muted); white-space: nowrap; text-shadow: var(--hx-shadow); }
+.hx-crew-label { font-size: 12.5px; white-space: nowrap; text-shadow: var(--hx-shadow); }
 .hx-crew-names {
   min-width: 0;
   font-weight: 700;
-  color: var(--hx-role-name);
   text-shadow: var(--hx-shadow);
   /* Two lines at most: every name stays visible, the block never grows. */
   display: -webkit-box;
@@ -222,13 +218,6 @@
   z-index: 1;
   container: hxc / inline-size;
   display: grid;
-  /* Kreiso kolonnu nosaka datuma rinda un dzimšanas dienas čips (tas
-     vienmēr pilns), ne vārdadienas. Ja vietas pietiek, tā ir 384 px (garākā
-     rinda "Pirms 12 dienām"), tāpēc ziņas un meklēšana stāv vienā vietā arī,
-     pārslēdzot dienas; ja nepietiek, meklēšanas lodziņš sarūk. Labā kolonna
-     nekad neiziet ārpus vidus (agrāk tā ielīda radiologu spārnā). */
-  grid-template-columns: minmax(max-content, clamp(0px, calc(100% - 560px), 384px)) minmax(0, 1fr);
-  grid-template-rows: 36px 24px 19px 19px;
   column-gap: 20px;
   row-gap: 2px;
   align-content: center;
@@ -252,11 +241,8 @@
 .hx-line-date { height: 36px; }
 .hx-date-num {
   font-size: 29px;
-  font-weight: 700;
   line-height: 1;
-  letter-spacing: -.025em;
   font-variant-numeric: tabular-nums;
-  color: var(--hx-text);
   text-shadow: var(--hx-shadow);
 }
 .hx-rel {
@@ -293,13 +279,13 @@
 .hx-today:active { transform: scale(.95); }
 .hx-today .hx-ic { width: 15px; height: 15px; }
 .hx-line-wd { height: 24px; gap: 10px; }
-.hx-date-wd { font-size: 14px; font-weight: 650; color: var(--hx-muted); text-shadow: var(--hx-shadow); }
+.hx-date-wd { font-size: 14px; text-shadow: var(--hx-shadow); }
 .hx-bday-slot { display: inline-flex; min-width: 0; }
 .hx-bday-slot[hidden] { display: none; }
 .hx-namedays { height: 19px; gap: 6px; font-size: 13px; color: var(--hx-text); text-shadow: var(--hx-shadow); }
 .hx-namedays > .hx-ic { width: 13px; height: 13px; color: var(--hx-faint); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
 .hx-nameday-slot { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.hx-dayfact-slot { height: 19px; overflow: hidden; }
+.hx-dayfact-slot { overflow: hidden; }
 
 .hx-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .hx-row-tools { overflow: visible; }
@@ -350,7 +336,7 @@
 .hx-account { padding: 0 12px 0 7px; }
 .hx-account .hx-ic { width: 20px; height: 20px; stroke-width: 1.8; }
 .hx-account.is-in .hx-ic { padding: 3px; border-radius: 50%; box-sizing: border-box; width: 24px; height: 24px; color: var(--hs-surface, #1a2026); background: var(--hs-accent, #c8d3e2); }
-.hx-account-name { font-weight: 650; white-space: nowrap; }
+.hx-account-name { white-space: nowrap; }
 .hx-mobile .hx-ic { width: 24px; height: 24px; stroke-width: 1.6; }
 .hx-coffee-count[hidden] { display: none; }
 .hx-coffee-count .hx-ic { width: 16px; height: 16px; }
@@ -366,7 +352,6 @@
   max-width: 500px;
   height: 34px;
   border-radius: 17px;
-  background: var(--hx-glass);
   box-shadow: inset 0 0 0 1px var(--hx-glass-ring);
   transition: background-color 150ms var(--mk-ease-effects, ease);
 }
@@ -428,7 +413,7 @@
   white-space: nowrap;
   text-shadow: none;
 }
-.hx-feed { display: flex; align-items: flex-start; flex: 1 1 auto; min-width: 0; max-height: 45px; overflow: hidden; }
+.hx-feed { display: flex; align-items: flex-start; flex: 1 1 auto; min-width: 0; overflow: hidden; }
 
 @container hxc (max-width: 760px) {
   .hx-row-feed { display: none; }
@@ -1065,12 +1050,10 @@
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerWrap {
     position: relative !important;
     display: flex !important;
-    align-items: center !important;
     width: 100% !important;
     min-width: 0 !important;
     align-items: flex-start !important;
     height: auto !important;
-    max-height: 45px !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -1130,8 +1113,6 @@
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-news-meta {
     display: inline-flex !important;
     align-items: center !important;
-    height: 24px !important;
-    gap: 6px !important;
     flex: 0 0 auto !important;
     margin: 0 !important;
   }
@@ -1153,8 +1134,6 @@
   /* Austrumu slimnīcas ziņas: "aslimnica" ar sarkanu "a" kā slimnīcas logo. */
   :root.mk-hx #mkTickerTrack .mk-ticker-cat .mk-cat-a { color: #ff6b6b !important; }
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-tick-time {
-    color: var(--hx-faint) !important;
-    font-size: 11.5px !important;
     font-variant-numeric: tabular-nums !important;
     text-shadow: var(--hx-shadow) !important;
   }
@@ -1168,11 +1147,7 @@
     max-height: none !important;
     overflow: hidden !important;
     white-space: normal !important;
-    padding-top: 2px !important;
-    color: var(--hx-text) !important;
     font-size: 13px !important;
-    font-weight: 550 !important;
-    line-height: 20px !important;
     text-shadow: var(--hx-shadow) !important;
   }
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-news-item:hover .mk-news-headline {
@@ -1571,7 +1546,7 @@
 /* the old elements moved into the header (name days, the day's fact, the news) live in the layer */
 @layer mk-hx {
   :root.mk-hx:not(.mk-mobile-shell) #hxTop :is(#mkNamedayBar, #mkDayChip) { color: var(--hxm-variant) !important; }
-  :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-tick-time { color: var(--hxm-variant) !important; font-weight: 700 !important; }
+  :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-tick-time { font-weight: 700 !important; }
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkTickerTrack .mk-news-headline { color: var(--hxm-on-surface) !important; }
 }
 
@@ -2126,7 +2101,7 @@
 :root.mk-hx #minkaBarWrap.hx-rg #hxTop .hx-rel { transition: none !important; }
 @layer mk-hx {
   /* weekday letters readable from a step away (were 10 px) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row #grafiks-scroller .pill > span.weekday { font-size: 12px !important; opacity: .68 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row #grafiks-scroller .pill > span.weekday { opacity: .68 !important; }
   /* 07:00–08:00: what is left of the shift on the ruler (the classic line; the other line styles keep their own) */
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="handover"] > #shift-progress-wrap .sl-ruler-future { background: linear-gradient(90deg, var(--header-energy-a), var(--header-energy-b)) !important; }
   /* the closing "08:00" stands on that light for the first minutes of the hour: dark, as all text on the light mark */
@@ -2163,7 +2138,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing :is(.hx-wing-title, .hx-crew) { grid-column: 2; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-title { font-size: 13px; font-weight: 600; line-height: 17px; letter-spacing: 0; color: var(--hxt-2); }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: auto; margin: 0; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; color: var(--header-primary); font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense { column-gap: 9px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-count b { min-width: 18px; font-size: 30px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-wing-title { font-size: 12px; line-height: 15px; }

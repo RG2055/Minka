@@ -285,7 +285,6 @@ html body :is(#radiographers-duty, #radiologists-duty) .mk-side-name-wrap {
 
 html body :is(#radiographers-duty, #radiologists-duty) .mk-side-name-row {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) max-content !important;
   align-items: start !important;
   gap: 5px !important;
   min-width: 0 !important;

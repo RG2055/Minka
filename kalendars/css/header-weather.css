@@ -162,7 +162,6 @@ html body #minkaBarWrap > #minkaNamedayChip { z-index: 2; }
 /* Reāla izvēlētās dienas mēness fāze. Tā dzīvo starp aizmugures un priekšējo
    mākoņu vienā jau esošajā atmosfēras slānī; nav jauna animāciju konteinera. */
 .mk-weather-moon {
-  display: none;
   position: absolute;
   z-index: 1;
   top: 2px;

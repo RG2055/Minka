@@ -49,8 +49,8 @@
 .fmc-key .is-allday::before { background: #f5b73f; }
 
 /* Worker card: its own tonal block like the night-part comparison. */
-#worker-modal .fh-month { margin-top: 12px; padding: 16px 18px 12px; border-radius: 28px; background: var(--pp-c1, #152431); }
-#worker-modal .fh-month-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
+#worker-modal .fh-month { border-radius: 28px; background: var(--pp-c1, #152431); }
+#worker-modal .fh-month-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 #worker-modal .fh-month-head h3 { margin: 0; font-size: 16px; font-weight: 500; color: var(--pp-on, #e2e8f0); }
 
 

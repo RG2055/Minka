@@ -254,10 +254,6 @@
   border-radius: 999px !important;
   background: #0f1218 !important;
   border: 1px solid rgba(56,189,248,0.38) !important;
-  box-shadow:
-    0 0 0 1px rgba(56,189,248,0.10),
-    0 0 18px rgba(56,189,248,0.16),
-    inset 0 1px 0 rgba(255,255,255,0.04) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -488,7 +484,6 @@
 #minkaNamedayChip.news-clickable {
   width: calc(100% - 4px) !important;
   max-width: calc(100% - 4px) !important;
-  margin: 6px auto 0 !important;
   padding-left: 18px !important;
   padding-right: 18px !important;
   display: grid !important;
@@ -552,8 +547,7 @@
   transition: opacity .22s ease, flex .22s ease;
 }
 .mk-ticker-label {
-  flex-shrink: 0;
-  display: inline-flex; align-items: center; gap: 6px;
+  flex-shrink: 0; align-items: center; gap: 6px;
   padding: 0 10px 0 6px;
   font: 600 10px/1 'Space Grotesk', system-ui;
   letter-spacing: 0.10em; text-transform: uppercase;
@@ -1622,7 +1616,6 @@
   text-transform: uppercase !important;
   white-space: nowrap !important;
   color: var(--seg-color, #8b5cf6) !important;
-  text-shadow: 0 0 10px var(--seg-color, #8b5cf6), 0 1px 6px rgba(0,0,0,0.6) !important;
   cursor: grab !important;
   user-select: none !important;
   transition: opacity .15s !important;
@@ -1706,11 +1699,7 @@
 .nsc-full-card { min-height: 210px !important; }
 
 .nsc-full-desc {
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: .12em !important;
   text-transform: uppercase !important;
-  color: rgba(255,255,255,0.45) !important;
   margin-top: 3px !important;
   margin-bottom: 3px !important;
   white-space: nowrap !important;
@@ -1776,10 +1765,10 @@ html.mk-no-anim * { animation: none !important; transition: none !important; }
    overflow-x:auto which otherwise clips the raised card's top edge */
 .ns-cards-row { padding-top: 8px !important; margin-top: -8px !important; }
 /* Override default card bg — SVG provides the background */
-.nsc-theme-moon    { background: transparent !important; border-color: rgba(154,140,255,0.22) !important; }
-.nsc-theme-starry  { background: transparent !important; border-color: rgba(240,230,140,0.18) !important; }
-.nsc-theme-horizon { background: transparent !important; border-color: rgba(255,179,128,0.22) !important; }
-.nsc-theme-sunrise { background: transparent !important; border-color: rgba(255,140,163,0.22) !important; }
+.nsc-theme-moon    { border-color: rgba(154,140,255,0.22) !important; }
+.nsc-theme-starry  { border-color: rgba(240,230,140,0.18) !important; }
+.nsc-theme-horizon { border-color: rgba(255,179,128,0.22) !important; }
+.nsc-theme-sunrise { border-color: rgba(255,140,163,0.22) !important; }
 
 /* Sleeker action buttons below last card */
 
@@ -2843,7 +2832,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  padding: calc(env(safe-area-inset-top, 0px) + 2px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
   gap: 5px !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -3010,8 +2998,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
   box-shadow:
     0 10px 24px rgba(0,0,0,0.18),
     inset 0 1px 0 rgba(255,255,255,0.08) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   gap: 6px !important;
 }
 
@@ -3352,8 +3338,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 }
 
 :root.mk-mobile-shell #nsPanel {
-  width: min(calc(100vw - 16px), 560px) !important;
-  max-height: 74vh !important;
   border-radius: 20px !important;
   padding: 12px 12px 10px !important;
   display: flex !important;
@@ -3465,7 +3449,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 
 :root.mk-mobile-shell .nsc-full-meta {
   gap: 4px !important;
-  margin-top: 1px !important;
 }
 
 
@@ -3487,13 +3470,9 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 
 
 :root.mk-mobile-shell .ns-room-stage {
-  display: grid !important;
   grid-template-columns: minmax(0, 1fr) 190px !important;
-  align-items: flex-start !important;
   column-gap: 8px !important;
   max-width: 100% !important;
-  min-height: 180px !important;
-  width: 100% !important;
 }
 
 :root.mk-mobile-shell .ns-room-pill {
@@ -3551,9 +3530,7 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 :root.mk-mobile-shell .sl-times-strip .sl-ts-label { font-size: 9px !important; letter-spacing: 0.04em !important; }
 
 :root.mk-mobile-shell .ns-room-layout {
-  grid-template-columns: 240px 150px !important;
   justify-content: start !important;
-  gap: 8px !important;
 }
 
 :root.mk-mobile-shell .ns-room-cat {
@@ -3567,8 +3544,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 }
 
 :root.mk-mobile-shell .ns-room-main .ns-room-shell {
-  width: 240px !important;
-  height: 235px !important;
   padding: 0 !important;
 }
 
@@ -4269,7 +4244,6 @@ html.mk-low-spec .nsc-deco .ns-stars circle {
 .status-tag.radiologists {
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
   justify-content: flex-start !important;
   gap: 4px !important;
   margin-bottom: 22px !important;
@@ -4447,7 +4421,6 @@ html.mk-low-spec .nsc-deco .ns-stars circle {
   display: block !important;
   font: 700 4.8px/1 Inter, system-ui, sans-serif !important;
   color: rgba(255,255,255,.48) !important;
-  letter-spacing: -.02em !important;
   text-transform: uppercase !important;
   text-align: center !important;
   margin-top: 3px !important;
@@ -4671,7 +4644,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 }
 #radiographers-duty .mk-side-ring span small,
 #radiologists-duty .mk-side-ring span small {
-  color: rgba(235,240,255,.78) !important;
   font-weight: 850 !important;
   letter-spacing: 0 !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.60) !important;
@@ -4748,10 +4720,8 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 #radiographers-duty .mk-side-card .duty-surname,
 #radiologists-duty .mk-side-card .duty-surname {
   margin-top: 4px !important;
-  font-size: 10.5px !important;
   font-weight: 900 !important;
   line-height: 1.08 !important;
-  letter-spacing: .06em !important;
   color: var(--mk-side-fat-color) !important;
   text-transform: uppercase !important;
 }
@@ -6018,9 +5988,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   --mk-mobile-mid-sub: clamp(10px, calc(var(--mk-mobile-mid-card-size) / 10.5), 13px);
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .cards-subgrid {
-  grid-template-columns: repeat(auto-fill, minmax(var(--mk-mobile-mid-card-size), var(--mk-mobile-mid-card-size))) !important;
   justify-content: start !important;
-  gap: 6px !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-status-icons {
   top: calc(var(--mk-mobile-mid-initials) + 3px) !important;
@@ -6039,7 +6007,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   overflow: visible !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-month-label {
-  font-size: 5px !important;
   margin-top: 1px !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-bg-emoji {
@@ -6050,15 +6017,11 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   margin-top: 2px !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-name-wrap .name-main {
-  font-size: var(--mk-mobile-mid-name) !important;
-  line-height: 1.02 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-name-wrap .name-sub {
-  font-size: var(--mk-mobile-mid-sub) !important;
-  line-height: 1.02 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -6073,7 +6036,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   gap: 2px !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-coffee {
-  gap: 2px !important;
   padding-top: 0 !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-coffee-cup {
@@ -6491,7 +6453,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 /* ── Statistikas saturs mobilā: viss ietilpst (nekas neiziet pa labi) ── */
 :root.mk-mobile-shell .mk-stx-sort { flex-wrap: wrap !important; gap: 6px !important; }
 :root.mk-mobile-shell .mk-stx-row {
-  flex-wrap: wrap !important; gap: 7px 10px !important; padding: 11px 12px !important;
+  flex-wrap: wrap !important; gap: 7px 10px !important;
 }
 /* Riņķa bugs: SVG tika samazināts uz 44px, bet konteiners palika 58px —
    XP gredzens nobīdījās uz augšējo kreiso stūri un līda ārā aiz avatāra.
@@ -6730,8 +6692,8 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
    with their names, in the window the coffee was saved in. Read from a step away, answered with one press. The
    faces' own ring is the header's light mark (--ea/--eb from its pair of the shift). The selectors carry both
    row classes: the faces' base rules stand after these in the file. */
-.mk-coffee-picker.is-asking { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; place-content: center !important; }
-.mk-coffee-ask-q { margin: 0 0 8px; font-size: 38px; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: var(--m3-on-surface); outline: none; }
+.mk-coffee-picker.is-asking { grid-template-columns: minmax(0, 1fr) !important; place-content: center !important; }
+.mk-coffee-ask-q { outline: none; }
 .mk-coffee-mood-row.mk-coffee-ask-row { width: 100% !important; box-sizing: border-box !important; gap: 2px !important; padding: 14px 8px 12px !important; border: 2px solid transparent !important; border-radius: 32px !important;
   background: linear-gradient(var(--m3-surface-container-high), var(--m3-surface-container-high)) padding-box, linear-gradient(90deg, var(--ea), var(--eb)) border-box !important; }
 .mk-coffee-mood-row.mk-coffee-ask-row button { grid-template-rows: 68px auto !important; place-items: center !important; height: auto !important; padding: 0 0 4px !important; row-gap: 8px !important; --mx-tap: 62px; font-size: 48px !important; color: var(--m3-on-surface) !important; }

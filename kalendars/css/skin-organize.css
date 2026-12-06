@@ -51,10 +51,10 @@
 /* ---- one slider for the whole card window, made for a mouse:
    4px track with a coloured fill, 16px round handle, the full 32px row is the hit area ---- */
 #worker-modal#worker-modal input[type="range"] {
-  -webkit-appearance:none;appearance:none;height:32px;margin:0;padding:0;background:transparent !important;border:0 !important;box-shadow:none !important;
+  -webkit-appearance:none;appearance:none;margin:0;padding:0;background:transparent !important;border:0 !important;box-shadow:none !important;
   accent-color:auto;cursor:pointer;--p:50%;min-width:80px;
 }
-#worker-modal#worker-modal input[type="range"]:active::-webkit-slider-thumb {transform:scale(1.15);box-shadow:0 0 0 4px color-mix(in srgb,var(--pp-primary,#a8c7fa) 35%,transparent),0 1px 3px rgba(0,0,0,.45) !important;}
+#worker-modal#worker-modal input[type="range"]:active::-webkit-slider-thumb {transform:scale(1.15);}
 #worker-modal#worker-modal input[type="range"]:disabled {opacity:.38;cursor:default;}
 #worker-modal#worker-modal input[type="range"]:focus-visible {outline:none;}
 
@@ -118,9 +118,8 @@
 
 
 /* ---- Krāsas: tools as an M3 list — title left, controls right, one row each ---- */
-#worker-modal#worker-modal .org-colors .mk-skin-tools {display:flex !important;flex-direction:column !important;gap:0 !important;padding:4px 16px !important;}
-#worker-modal#worker-modal .org-colors .mk-skin-tool {display:grid !important;grid-template-columns:132px minmax(0,1fr) !important;align-items:center !important;gap:14px !important;
-  padding:12px 0 !important;margin:0 !important;border:0 !important;border-bottom:1px solid var(--pp-c3,#252c37) !important;background:none !important;min-width:0 !important;width:auto !important;}
+#worker-modal#worker-modal .org-colors .mk-skin-tools {flex-direction:column !important;}
+#worker-modal#worker-modal .org-colors .mk-skin-tool {border-bottom:1px solid var(--pp-c3,#252c37) !important;min-width:0 !important;}
 #worker-modal#worker-modal .org-colors .mk-skin-tool:last-child {border-bottom:0 !important;}
 #worker-modal#worker-modal .org-colors .mk-skin-tool-head {margin:0 !important;font:600 13px/1.25 var(--pp-font,system-ui) !important;color:var(--pp-on,#e3e7ee) !important;white-space:normal !important;}
 #worker-modal#worker-modal .org-colors .mk-skin-custom {display:flex !important;align-items:center !important;gap:12px !important;min-width:0 !important;flex-wrap:nowrap !important;}
@@ -198,27 +197,26 @@
 #worker-modal#worker-modal .mk-pic-effects > button[aria-pressed="true"] {border-radius:20px !important;}
 #worker-modal#worker-modal .mk-dither-switch {display:flex;flex-direction:column;align-items:stretch;gap:10px;}
 #worker-modal#worker-modal .mk-dither-switch > .wf-segment {flex:none !important;}
-#worker-modal#worker-modal .wf-metal.is-selected {outline:2px solid #64d2ff;outline-offset:6px;border-radius:14px;}
+#worker-modal#worker-modal .wf-metal.is-selected {outline-offset:6px;border-radius:14px;}
 /* selected background: dashed inner frame over the picture */
-.wf-bg-hilite {position:absolute;inset:6px;z-index:65;pointer-events:none;border:3px dashed #64d2ff;border-radius:inherit;}
+.wf-bg-hilite {position:absolute;z-index:65;pointer-events:none;border-radius:inherit;}
 
 /* ---- effect tiles: a preview of the card's own picture above the name ---- */
 #worker-modal#worker-modal .mk-pic-effects:not([hidden]),#worker-modal#worker-modal .mk-card-dither:not([hidden]) {display:grid !important;grid-template-columns:repeat(auto-fill,minmax(88px,1fr)) !important;gap:8px !important;}
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb {
-  display:flex !important;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:0;min-height:0 !important;height:auto !important;padding:0 !important;overflow:hidden;
-  border-radius:16px !important;background:var(--pp-c3,#252c37) !important;border:2px solid transparent !important;
+  display:flex !important;flex-direction:column;min-height:0 !important;height:auto !important;overflow:hidden;
   transition:border-radius .3s var(--pp-spring,ease),border-color .2s var(--pp-effects,ease);
 }
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb::before {
   content:"";display:block;aspect-ratio:1;background:var(--thumb,none) center/cover no-repeat,conic-gradient(at 1px 1px,transparent 75%,rgba(236,234,228,.13) 0) 0 0/4px 4px,#0d1117;image-rendering:auto;
 }
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb::after {content:attr(data-label);}
-#worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb {padding-bottom:9px !important;gap:8px;text-align:center;}
+#worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb {padding-bottom:9px !important;text-align:center;}
 #worker-modal#worker-modal .mk-pic-tune:not([hidden]) {display:grid;grid-template-columns:1fr;gap:2px;}
 #worker-modal#worker-modal .mk-pic-tune input[type="range"] {flex:1 1 auto;}
 /* effect tiles are a real grid (an older flex rule measured the thumbnails wrong and let the sliders overlap) */
 #worker-modal#worker-modal :is(.mk-skin-editor,.org-left) .mk-dither-switch .wf-segment:is(.mk-pic-effects,.mk-card-dither):not([hidden]) {
-  display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-rows:auto !important;gap:8px !important;flex-wrap:nowrap !important;height:auto !important;
+  display:grid !important;grid-auto-rows:auto !important;flex-wrap:nowrap !important;
 }
 #worker-modal#worker-modal :is(.mk-skin-editor,.org-left) .mk-dither-switch .wf-segment:is(.mk-pic-effects,.mk-card-dither) > button {flex:none !important;width:auto !important;}
 
@@ -285,7 +283,7 @@
 #worker-modal#worker-modal .mk-addon-slots button {overflow:hidden;}
 #worker-modal#worker-modal .mk-addon-slots i {font:600 18px/1 var(--pp-font,system-ui);font-style:normal;opacity:.5;}
 #worker-modal#worker-modal .mk-addon-slots b {position:absolute;left:5px;top:4px;font:700 10px/1 var(--pp-font,system-ui);opacity:.6;}
-#worker-modal#worker-modal .mk-addon-slots .mk-addon-slot-add {width:auto;padding:0 16px;border-style:dashed;font:600 13px/1 var(--pp-font,system-ui);}
+#worker-modal#worker-modal .mk-addon-slots .mk-addon-slot-add {border-style:dashed;}
 /* Effect tiles, compact: a small square preview with the name under it, many per
    row (21 effects fit without a long scroll). The chosen one gets a soft panel. */
 #worker-modal#worker-modal :is(.mk-skin-editor,.org-left) .mk-dither-switch .wf-segment:is(.mk-pic-effects,.mk-card-dither):not([hidden]) {grid-template-columns:repeat(auto-fill,minmax(74px,1fr)) !important;gap:4px !important;}
@@ -297,8 +295,7 @@
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb::before {width:100%;max-width:58px;border-radius:12px;}
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb:hover {background:rgba(255,255,255,.04) !important;}
 #worker-modal#worker-modal :is(.mk-pic-effects,.mk-card-dither) > button.has-thumb[aria-pressed="true"] {
-  background:color-mix(in srgb,var(--pp-primary,#a8c7fa) 14%,var(--pp-c3,#252c37)) !important;border-color:color-mix(in srgb,var(--pp-primary,#a8c7fa) 55%,transparent) !important;
-  border-radius:14px !important;color:var(--pp-on,#e3e7ee) !important;
+  border-radius:14px !important;
 }
 /* The row is a flex line: sized with an unknown width the auto-fill grid counts one
    column (21 rows), and the line kept that height. Full width and no stretch. */
@@ -620,7 +617,7 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 /* The sheet is a flex column: nothing in it may shrink (the picture position slid under the pictures). */
 #worker-modal#worker-modal .mk-skin-editor.org > * {flex-shrink:0;}
 /* Attēli / Krāsa / Zīmējums: one connected button group across the sheet */
-#worker-modal#worker-modal :is(.mk-skin-editor.org,.org-left) .mk-bg-toolbar {display:block !important;margin:0 0 12px !important;padding:0 !important;}
+#worker-modal#worker-modal :is(.mk-skin-editor.org,.org-left) .mk-bg-toolbar {margin:0 0 12px !important;padding:0 !important;}
 #worker-modal#worker-modal :is(.mk-skin-editor.org,.org-left) .mk-bg-mode-tabs {display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px !important;width:100%;padding:0 !important;border-radius:0 !important;background:none !important;}
 #worker-modal#worker-modal :is(.mk-skin-editor.org,.org-left) .mk-bg-mode {height:44px !important;min-height:0 !important;padding:0 8px !important;border-radius:8px !important;background:var(--pp-c2,#1c222c) !important;color:var(--pp-on,#e3e7ee) !important;font:600 14px/1 var(--pp-font,system-ui) !important;
   transition:border-radius .35s var(--pp-spring,ease),background-color .15s ease !important;}
@@ -827,7 +824,7 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 /* the numeral's style, right under its colour */
 #worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish {display:block !important;margin:10px 0 4px !important;padding:0 !important;border:0 !important;background:none !important;}
 #worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish > .wf-label {margin:0 0 8px;font:600 11px/1.2 var(--pp-font,system-ui) !important;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-on-var,#b8c1cd) !important;}
-#worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish > .wf-segment {display:grid !important;grid-template-columns:repeat(auto-fill,minmax(76px,1fr)) !important;gap:6px !important;}
+#worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish > .wf-segment {display:grid !important;gap:6px !important;}
 #worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish > .wf-segment {grid-template-columns:repeat(auto-fill,minmax(62px,1fr)) !important;}
 #worker-modal#worker-modal [data-skin-panel="face"][data-org="layout"] .wf-part-color + .wf-finish .wf-number-sample {font-size:24px !important;}
 #worker-modal#worker-modal [data-skin-panel="face"][data-org] [data-wf-group="parts"] > .wf-section:first-child {margin-top:0 !important;padding-top:0 !important;border-top:0 !important;}

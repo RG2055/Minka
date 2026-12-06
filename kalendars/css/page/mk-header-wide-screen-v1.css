@@ -63,12 +63,6 @@
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card {
   --mk-tint: var(--mk-side-fat-color, #7fe3b0);
-  background-color: color-mix(in srgb, var(--mk-tint) 7%, #080b10) !important;
-  background-image:
-    linear-gradient(180deg, color-mix(in srgb, var(--mk-tint) 16%, transparent) 0%, transparent 34%),
-    linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--mk-tint) 9%, transparent) 100%) !important;
-  border-color: color-mix(in srgb, var(--mk-tint) 26%, rgba(255,255,255,.06)) !important;
-  border-top-color: color-mix(in srgb, var(--mk-tint) 42%, rgba(255,255,255,.10)) !important;
 }
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card .duty-surname,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card .duty-surname {
@@ -197,9 +191,6 @@
   background-repeat: no-repeat, no-repeat !important;
   border-color: color-mix(in srgb, var(--mk-tint) 18%, rgba(255,255,255,.10)) !important;
   border-top-color: color-mix(in srgb, var(--mk-tint) 26%, rgba(255,255,255,.20)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -1px 0 rgba(0,0,0,.42) !important;
 }
 /* Teksts atpakaļ tuvāk baltam: uz klusāka tonis pilnā tintē tas kļūtu blāvs. */
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card .duty-name,

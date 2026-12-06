@@ -41,7 +41,6 @@
   overflow: hidden;
   border: 0 !important;
   border-radius: 0 !important;
-  background: var(--mk-sys-surface-container-low) !important;
   box-shadow: none !important;
   color: var(--mk-sys-on-surface);
   font: var(--mk-type-body-m);
@@ -151,7 +150,6 @@
   z-index: 3;
   margin: 0 -24px 20px;
   padding: 0 24px;
-  background: var(--mk-sys-surface-container-low);
 }
 #stats-modal .db-top { gap: 8px 16px; margin: 0; padding: 8px 0 4px; }
 #stats-modal .db-monthnav {
@@ -210,8 +208,6 @@
 #stats-modal .db-chips button:active::before { opacity: var(--mk-state-pressed); }
 #stats-modal .db-chips button[aria-pressed="true"] {
   border-radius: 20px;
-  background: var(--mk-sys-secondary-container);
-  color: var(--mk-sys-on-secondary-container);
 }
 #stats-modal .db-chips button[aria-pressed="true"] svg { display: block; }
 /* M3 search bar: 56 dp, full shape, surface-container-high, a leading search symbol, the names suggested as you type */
@@ -220,7 +216,7 @@
 #stats-modal .db-search:hover::before { opacity: var(--mk-state-hover); }
 #stats-modal .db-search:focus-within { background: var(--mk-sys-surface-container-highest); }
 #stats-modal .db-search > svg { flex: none; width: 24px; height: 24px; fill: currentColor; }
-#stats-modal .db-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--mk-sys-on-surface); font: var(--mk-type-body-l); }
+#stats-modal .db-search input { flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--mk-sys-on-surface); font: var(--mk-type-body-l); }
 #stats-modal .db-search input::placeholder { color: var(--mk-sys-on-surface-variant); opacity: 1; }
 
 /* ── M3 dynamic colour: the dialog's system colours from the header picture's tones (the app's theme: --hxr-accent
@@ -260,8 +256,6 @@
 #stats-modal .db-sec { margin-bottom: 28px; }
 #stats-modal .db-sechead { gap: 12px; margin: 0 0 12px; align-items: baseline; }
 #stats-modal .db-sechead h3 {
-  font: var(--mk-type-title-l);
-  letter-spacing: 0;
   text-transform: none;
   color: var(--mk-sys-on-surface);
 }
@@ -364,9 +358,6 @@
 #stats-modal :is(.db-person, .db-fat-row, .db-part-row):hover::before { opacity: var(--mk-state-hover); }
 #stats-modal .db-coffee-row {
   position: relative;
-  border: 0;
-  border-radius: var(--mk-shape-lg);
-  background: var(--mk-sys-surface-container);
   isolation: isolate;
   transition: none;
 }
@@ -388,9 +379,7 @@
 /* a person: initials in a tonal circle (M3 primary-container), no emoji, one size per place */
 #stats-modal .db-av { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--mk-shape-full); background: var(--mk-sys-primary-container); color: var(--mk-sys-on-primary-container); font: var(--mk-type-label-l); letter-spacing: 0; box-shadow: none; }
 #stats-modal .db-coffee-sum {
-  border: 0;
   border-radius: var(--mk-shape-md);
-  background: var(--mk-sys-surface-container);
 }
 
 /* Lists and tables: flat, separated by hairlines, no own box. */
@@ -424,7 +413,7 @@
 #stats-modal .db-backbtn:hover::before { opacity: var(--mk-state-hover); }
 #stats-modal .db-backbtn:active::before { opacity: var(--mk-state-pressed); }
 #stats-modal .db-back { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; }
-#stats-modal .db-back h2 { font: var(--mk-type-headline-s); letter-spacing: -.01em; color: var(--mk-sys-on-surface); }
+#stats-modal .db-back h2 { color: var(--mk-sys-on-surface); }
 #stats-modal .db-back > div > span { font: var(--mk-type-body-s); color: var(--mk-sys-on-surface-variant); }
 
 /* Leaderboard rows (levels.js) share the same surfaces. */
@@ -516,42 +505,39 @@
 }
 
 /* ── Nakts: kurš kuru daļu ņem (4 mazi stabiņi) ─────────────────────── */
-#stats-modal .db-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+#stats-modal .db-parts { display: grid; }
 #stats-modal .db-part-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 10px 14px; border-radius: var(--mk-shape-lg); background: var(--mk-sys-surface-container);
 }
 #stats-modal .db-part-name { display: grid; gap: 2px; min-width: 0; }
-#stats-modal .db-part-name b { font: var(--mk-type-title-s); color: var(--mk-sys-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#stats-modal .db-part-bars { display: grid; grid-template-columns: repeat(4, 22px); gap: 4px; align-items: end; height: 46px; }
+#stats-modal .db-part-name b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stats-modal .db-part-bars { display: grid; align-items: end; }
 #stats-modal .db-part-bars i {
   position: relative; display: block; height: 100%; font-style: normal;
-  background: linear-gradient(to top, #2b5f66 calc(var(--h) * 70%), transparent 0) bottom / 100% 100% no-repeat;
   border-radius: 4px;
 }
 #stats-modal .db-part-bars i.is-fav { background-image: linear-gradient(to top, #23cdcf calc(var(--h) * 70%), transparent 0); }
-#stats-modal .db-part-bars b { position: absolute; left: 0; right: 0; bottom: calc(var(--h) * 70% + 2px); text-align: center; font: 700 10px/1 var(--mk-font-plain); color: var(--mk-sys-on-surface-variant); }
+#stats-modal .db-part-bars b { position: absolute; left: 0; right: 0; bottom: calc(var(--h) * 70% + 2px); text-align: center; }
 #stats-modal .db-part-bars i.is-fav b { color: var(--mk-sys-on-surface); }
-#stats-modal .db-part-bars em { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 600 9px/1 var(--mk-font-plain); font-style: normal; color: var(--mk-sys-on-surface-variant); }
+#stats-modal .db-part-bars em { position: absolute; left: 0; right: 0; text-align: center; font-style: normal; }
 #stats-modal .db-part-row { padding-bottom: 20px; }
 
 /* ── Nakts: gultas ─────────────────────────────────────────────────── */
-#stats-modal .db-beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-#stats-modal .db-bed { position: relative; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--mk-shape-lg); background: var(--mk-sys-surface-container); }
+#stats-modal .db-beds { display: grid; }
+#stats-modal .db-bed { position: relative; }
 
 
 
 
 
 
-#stats-modal .db-bed-name { display: flex; align-items: baseline; gap: 6px; }
+#stats-modal .db-bed-name { align-items: baseline; }
 #stats-modal .db-bed-name b { font: var(--mk-type-title-s); color: var(--mk-sys-on-surface); }
 #stats-modal .db-bed-name small { font: var(--mk-type-body-s); color: var(--mk-sys-on-surface-variant); }
-#stats-modal .db-bed-who { display: flex; flex-wrap: wrap; gap: 4px; }
+#stats-modal .db-bed-who { display: flex; }
 #stats-modal .db-bed-who > span:not(.db-dim) {
-  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
-  border-radius: var(--mk-shape-sm); background: var(--mk-sys-surface-container-high);
-  font: 600 12px/1 var(--mk-font-plain); color: var(--mk-sys-on-surface);
+  display: inline-flex; align-items: center; gap: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -675,7 +661,7 @@
 
 /* ── a section's lead: back + title beside one big tonal card (the user's Bolus mockup) ─────────────────────── */
 #stats-modal .db-lead { display: flex; align-items: center; gap: 24px; margin: 0 0 32px; font-family: var(--st-font); }
-#stats-modal .db-lead > .db-back { flex: none; align-self: flex-start; margin: 0; flex-direction: column; align-items: flex-start; gap: 14px; }
+#stats-modal .db-lead > .db-back { flex: none; margin: 0; flex-direction: column; align-items: flex-start; gap: 14px; }
 #stats-modal .db-hero { --c: #1c3a2f; --on: #eef7f1; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 0; padding: 22px 36px; border-radius: 56px; background: var(--c); color: var(--on); font-family: var(--st-font); }
 #stats-modal .db-hero.is-mood { --c: #1d3a2f; }
 #stats-modal .db-hero.is-bolus { --c: #1e3a4f; --on: #eaf2fb; }
@@ -838,7 +824,7 @@
 #stats-modal .mk-stats-head > .db-chrome { position: static; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; background: none; }
 #stats-modal .mk-stats-head .db-top { flex-wrap: nowrap; align-items: center; gap: 12px; padding: 0; }
 #stats-modal .mk-stats-head .db-top > :not(.db-search) { flex: none; }
-#stats-modal .mk-stats-head .db-search { flex: 0 1 280px; width: auto; min-width: 150px; height: 48px; margin-left: auto; }
+#stats-modal .mk-stats-head .db-search { width: auto; margin-left: auto; }
 #stats-modal .mk-stats-head > .mk-stats-close { margin-left: 0 !important; }
 #stats-modal #stats-table-wrap { padding-top: 8px !important; }
 @media (max-width: 1400px) {
@@ -1041,11 +1027,11 @@
 #stats-modal .db-card:hover .db-art-state { opacity: .06; }
 #stats-modal .db-card:active .db-art-state { opacity: .1; }
 /* identities (the spec's colours) and each card's content size in the mockup */
-#stats-modal .db-card.is-k-mood { --c: #193e36; --deco: #5eaf8d; --cw: 472; --ch: 336; }
-#stats-modal .db-card.is-k-bolus { --c: #97cdff; --on: #102a23; --deco: #528fd7; --cw: 469; --ch: 340; }
-#stats-modal .db-card.is-k-fatigue { --c: #682925; --deco: #f69574; --cw: 496; --ch: 340; }
+#stats-modal .db-card.is-k-mood { --c: #193e36; --deco: #5eaf8d; }
+#stats-modal .db-card.is-k-bolus { --c: #97cdff; --on: #102a23; --deco: #528fd7; --cw: 469; }
+#stats-modal .db-card.is-k-fatigue { --c: #682925; --deco: #f69574; }
 #stats-modal .db-card.is-k-people { --c: #15362f; --deco: #1f4a3f; --cw: 708; --ch: 404; }
-#stats-modal .db-card.is-k-coffee { --c: #174934; --deco: #5eaf8d; --cw: 378; --ch: 486; padding-bottom: 0; }
+#stats-modal .db-card.is-k-coffee { --c: #174934; --deco: #5eaf8d; --cw: 378; padding-bottom: 0; }
 #stats-modal .db-card.is-k-radio { --c: #174447; --deco: #85dfc7; --cw: 380; --ch: 190; }
 #stats-modal .db-card.is-k-night { --c: #29355a; --deco: #b2a0f1; --cw: 380; --ch: 212; }
 /* head: emblem, title, chevron */
@@ -1071,14 +1057,14 @@
 #stats-modal .db-ticks { align-self: flex-start; width: calc(30 * var(--k)); height: calc(30 * var(--k)); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; margin-left: calc(-8 * var(--k)); }
 #stats-modal .db-card.is-k-bolus .db-ticks { stroke: #2d75de; }
 /* the team's feeling: face and word as one group in the middle, the days at the foot, the dots across the card */
-#stats-modal .db-mood-row { display: flex; align-items: center; gap: calc(26 * var(--k)); margin: auto 0; }
-#stats-modal .db-mface { flex: none; width: calc(150 * var(--k)); height: auto; color: #102a23; overflow: visible; animation: db-pop .22s cubic-bezier(.2, 0, 0, 1); }
+#stats-modal .db-mood-row { display: flex; align-items: center; margin: auto 0; }
+#stats-modal .db-mface { flex: none; height: auto; color: #102a23; overflow: visible; animation: db-pop .22s cubic-bezier(.2, 0, 0, 1); }
 @keyframes db-pop { from { transform: scale(.9); } }
 #stats-modal .db-mface-body { fill: var(--f); }
 #stats-modal .db-mood-word { display: flex; flex-direction: column; gap: calc(16 * var(--k)); min-width: 0; }
 #stats-modal .db-card.is-k-mood .db-big { font: 800 calc(86 * var(--k))/1 var(--st-font); letter-spacing: -.035em; }
 #stats-modal .db-scale { display: flex; align-items: center; gap: calc(8 * var(--k)); }
-#stats-modal .db-scale i { width: calc(46 * var(--k)); height: calc(16 * var(--k)); border-radius: 9999px; background: color-mix(in srgb, currentColor 25%, transparent); }
+#stats-modal .db-scale i { border-radius: 9999px; background: color-mix(in srgb, currentColor 25%, transparent); }
 #stats-modal .db-scale i.is-on { background: currentColor; }
 #stats-modal .db-scale em { margin-left: calc(12 * var(--k)); font: 500 calc(22 * var(--k))/1.2 var(--st-font); font-style: normal; white-space: nowrap; }
 #stats-modal .db-mood-foot { display: flex; flex-direction: column; align-items: center; gap: calc(10 * var(--k)); }
@@ -1123,7 +1109,7 @@
 #stats-modal .db-card.is-k-coffee .db-big { font-size: calc(76 * var(--k)); }
 #stats-modal .db-cdrinks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(8 * var(--k)) calc(4 * var(--k)); margin: auto 0; }
 #stats-modal .db-cdrinks .db-csrc { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--k)); }
-#stats-modal .db-cdrinks .db-csrc :is(svg, img) { width: calc(58 * var(--k)); height: calc(62 * var(--k)); object-fit: contain; }
+#stats-modal .db-cdrinks .db-csrc :is(svg, img) { object-fit: contain; }
 #stats-modal .db-cdrinks .db-csrc b { font: 800 calc(29 * var(--k))/1 var(--st-num); font-variant-numeric: tabular-nums; }
 #stats-modal .db-cband { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 calc(-1 * var(--pad-x)); padding: calc(28 * var(--k)) 16px calc(16 * var(--k)); color: #102a23; text-align: center; }
 #stats-modal .db-cband::before { content: ''; position: absolute; inset: calc(22 * var(--k)) 0 0; z-index: -1; border-radius: 0 0 calc(30 * var(--k)) calc(30 * var(--k)); background: #ffa143; }
@@ -1133,10 +1119,10 @@
 #stats-modal .db-cband b { font: 800 calc(44 * var(--k))/1 var(--st-num); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #stats-modal .db-cband small { font: 500 calc(21 * var(--k))/1.2 var(--st-font); }
 /* radio and nights: a big emblem, then title, number and line, the group centred */
-#stats-modal .db-card.is-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto; align-content: center; align-items: center; gap: 0 calc(18 * var(--u)); padding: calc(14 * var(--u)) calc(26 * var(--u)) calc(14 * var(--u)) calc(20 * var(--u)); }
+#stats-modal .db-card.is-tile { display: grid; align-items: center; gap: 0 calc(18 * var(--u)); padding: calc(14 * var(--u)) calc(26 * var(--u)) calc(14 * var(--u)) calc(20 * var(--u)); }
 #stats-modal .db-card.is-tile .db-card-head { display: contents; }
 #stats-modal .db-card.is-tile .db-card-head > svg:last-child { grid-column: 3; grid-row: 1 / 4; }
-#stats-modal .db-card.is-tile .db-card-sub { grid-column: 2; grid-row: 3; font-size: calc(24 * var(--k)); white-space: nowrap; }
+#stats-modal .db-card.is-tile .db-card-sub { white-space: nowrap; }
 #stats-modal .db-card.is-k-radio .db-badge.is-radio { --sh: #2f8f86; color: #fff5e5; }
 #stats-modal .db-card.is-k-night .db-badge.is-night { --sh: #b2a0f1; color: #29355a; }
 /* narrow windows: the board flows and scrolls; cards get a height of their own (they are size containers) */
@@ -1147,8 +1133,8 @@
 }
 @media (max-width: 640px) { #stats-modal .db-row.is-top, #stats-modal .db-row.is-bottom { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { #stats-modal .db-card, #stats-modal .db-norm i, #stats-modal .db-card-head > svg:last-child { transition: none; } #stats-modal .db-card:active { transform: none; } #stats-modal :is(.db-mface, .db-sface) { animation: none; } }
-#stats-modal .db-card.is-k-bolus .db-big { align-self: center; font-size: calc(146 * var(--k)); }
-#stats-modal .db-card.is-tile .db-card-head > svg:last-child { position: absolute; right: calc(22 * var(--u)); top: 50%; translate: 0 -50%; }
+#stats-modal .db-card.is-k-bolus .db-big { align-self: center; }
+#stats-modal .db-card.is-tile .db-card-head > svg:last-child { position: absolute; right: calc(22 * var(--u)); }
 #stats-modal .db-card.is-tile:hover .db-card-head > svg:last-child { transform: translateX(3px); }
 /* radio and nights are wide and low: emblem, then the number big across the height, then the title over its line,
    so the content fills the tile's width instead of leaving empty sides; --cw/--ch are this row's size */
@@ -1174,28 +1160,28 @@
 #stats-modal .db-card.is-k-fatigue .db-big small { line-height: 1.05; }
 /* the number's two lines and the critical count */
 #stats-modal .db-card.is-k-fatigue .db-fat-crit { margin-top: calc(4 * var(--k)); font-weight: 700; color: #ffd1c2; }
-#stats-modal .db-card.is-k-fatigue .db-fat-top { justify-content: space-between; align-items: center; gap: calc(24 * var(--k)); }
-#stats-modal .db-card.is-k-fatigue .db-sface { width: calc(270 * var(--k)); margin-right: calc(-6 * var(--k)); }
+#stats-modal .db-card.is-k-fatigue .db-fat-top { justify-content: space-between; }
+#stats-modal .db-card.is-k-fatigue .db-sface { margin-right: calc(-6 * var(--k)); }
 #stats-modal .db-card.is-k-fatigue .db-fat-top .db-card-sub { font-size: calc(30 * var(--k)); }
-#stats-modal .db-card.is-k-fatigue .db-fat-top { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: calc(16 * var(--k)); margin: auto 0; }
-#stats-modal .db-card.is-k-fatigue .db-sface { position: static; translate: none; justify-self: center; width: calc(250 * var(--k)); }
+#stats-modal .db-card.is-k-fatigue .db-fat-top { grid-template-columns: 1fr 1fr; align-items: center; gap: calc(16 * var(--k)); }
+#stats-modal .db-card.is-k-fatigue .db-sface { justify-self: center; }
 /* the user's own arrangement (stats-editor, 2026-11-27): fatigue — the number, its lines and a bigger heaviest day on
    the left; a big face in the top right with the critical count under it. Bolus — who changed most, centred. The card
    is a size container, so the face and the count are placed in its own cq units and never cover the left column. */
 #stats-modal .db-card.is-k-fatigue .db-fat-top { display: block; margin: 0; }
-#stats-modal .db-card.is-k-fatigue .db-sface { position: absolute; top: 3cqh; right: 4cqw; width: min(80cqh, 34cqw); translate: none; margin: 0; }
-#stats-modal .db-card.is-k-fatigue .db-fat-crit { position: absolute; right: 2cqw; top: calc(3cqh + min(80cqh, 34cqw) / 1.2 + 1cqh); width: 40cqw; text-align: center; font-size: calc(32 * var(--k)) !important; }
+#stats-modal .db-card.is-k-fatigue .db-sface { position: absolute; translate: none; margin: 0; }
+#stats-modal .db-card.is-k-fatigue .db-fat-crit { position: absolute; text-align: center; font-size: calc(32 * var(--k)) !important; }
 #stats-modal .db-card.is-k-fatigue .db-mini { align-self: flex-start; margin-top: auto; max-width: 58cqw; gap: calc(24 * var(--k)); }
 #stats-modal .db-card.is-k-fatigue .db-mini .db-badge-txt { font-size: calc(40 * var(--k)) !important; }
 #stats-modal .db-card.is-k-fatigue .db-mini > span:last-child b { font-size: calc(46 * var(--k)); }
 #stats-modal .db-card.is-k-fatigue .db-mini > span:last-child small { font-size: calc(32 * var(--k)); }
-#stats-modal .db-card.is-k-fatigue { --cw: 600; --ch: 520; }
+#stats-modal .db-card.is-k-fatigue { --cw: 600; }
 #stats-modal .db-card.is-k-bolus .db-mini { align-self: center; }
-#stats-modal .db-card.is-k-fatigue .db-fat-top > span { display: flex; flex-direction: column; align-items: flex-start; margin: 0; justify-self: start; }
+#stats-modal .db-card.is-k-fatigue .db-fat-top > span { display: flex; flex-direction: column; margin: 0; justify-self: start; }
 /* the user's second arrangement (stats-editor): fatigue — "88 h" about half the card's height, centred with its lines
    in the left part; the face big in the top right. Coffee — bigger emblem, title and drinks. Bolus — the person bigger. */
 #stats-modal .db-card.is-k-fatigue .db-fat-top > span { width: 58cqw; max-width: none; align-items: center; text-align: center; }
-#stats-modal .db-card.is-k-fatigue .db-big { font-size: min(44cqh, 20cqw); line-height: 1; }
+#stats-modal .db-card.is-k-fatigue .db-big { line-height: 1; }
 #stats-modal .db-card.is-k-coffee { --ch: 520; }
 #stats-modal .db-card.is-k-coffee .db-card-ic { width: calc(74 * var(--k)); height: calc(74 * var(--k)); }
 #stats-modal .db-card.is-k-coffee .db-card-head b { font-size: calc(37 * var(--k)); }
@@ -1213,7 +1199,7 @@
 #stats-modal .db-card.is-k-mood { --cw: 720; --ch: 420; }
 #stats-modal .db-mface { width: calc(266 * var(--k)); }
 #stats-modal .db-card.is-k-fatigue .db-sface { top: 2cqh; right: 7cqw; width: min(94cqh, 41cqw); }
-#stats-modal .db-card.is-k-fatigue .db-fat-crit { top: 75cqh; right: 9cqw; width: 37cqw; }
+#stats-modal .db-card.is-k-fatigue .db-fat-crit { right: 9cqw; width: 37cqw; }
 #stats-modal .db-card.is-k-fatigue .db-fat-crit { top: calc(3cqh + min(94cqh, 41cqw) / 1.2); }   /* always just under the face */
 #stats-modal .db-fact b .db-fact-unit { display: inline; font-size: .42em; font-weight: 600; letter-spacing: 0; opacity: 1; }   /* "5 naktis no 30": the numbers big, the words small */
 #stats-modal .db-hero.is-fatigue .db-fact b { font-size: clamp(52px, 5.2vw, 84px); line-height: 1; }   /* subtle: nights worked by three */
@@ -1245,7 +1231,7 @@
 #stats-modal .db-rv-spark { width: clamp(22px, 2vw, 32px); fill: none; stroke: #ffd25a; stroke-width: 3.6; stroke-linecap: round; }
 #stats-modal .db-rv-chip { padding: 6px 16px; border-radius: 9999px; background: #ffd25a; color: #102a23; font: 800 clamp(14px, 1.3vw, 20px)/1 var(--mk-font-plain, Inter), sans-serif; }
 #stats-modal .db-rv-sec .db-strip { gap: 6px; }
-#stats-modal .db-rv-sec .db-strip-day { height: clamp(46px, 5vw, 64px); border-radius: 10px; background: #183a36; color: #fff5e5; font: 800 clamp(14px, 1.4vw, 20px)/1 'M3 Digits', var(--mk-font-plain, Inter), sans-serif; }
+#stats-modal .db-rv-sec .db-strip-day { border-radius: 10px; background: #183a36; color: #fff5e5; font: 800 clamp(14px, 1.4vw, 20px)/1 'M3 Digits', var(--mk-font-plain, Inter), sans-serif; }
 #stats-modal .db-rv-sec .db-strip-day.is-on { background: color-mix(in srgb, #1f8fe0 calc(55% + var(--k, 0) * 45%), #183a36); }
 #stats-modal .db-rv-sec .db-strip-day.is-today { box-shadow: inset 0 0 0 3px #fff5e5; }
 #stats-modal .db-rv-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 6px 18px; }
@@ -1308,7 +1294,7 @@
 #stats-modal .db-bed-name b, #stats-modal .db-bed-name small { font: 800 clamp(17px, 1.4vw, 22px)/1.15 var(--mk-font-plain, Inter), sans-serif; color: #1b1d33; }
 #stats-modal .db-bed-total { font: 800 clamp(34px, 3.2vw, 52px)/1 'M3 Digits', var(--mk-font-plain, Inter), sans-serif; color: #1b1d33; }
 #stats-modal .db-bed-total small { font: 700 clamp(15px, 1.3vw, 20px)/1 var(--mk-font-plain, Inter), sans-serif; color: #1b1d33; }
-#stats-modal .db-bed-who { flex-direction: column; align-items: flex-start; gap: 6px; }
+#stats-modal .db-bed-who { align-items: flex-start; gap: 6px; }
 #stats-modal .db-bed-who > span:not(.db-dim) { height: 30px; padding: 0 14px; border-radius: 9999px; background: var(--bl); color: #1b1d33; font: 800 13px/1 var(--mk-font-plain, Inter), sans-serif; text-transform: uppercase; }
 #stats-modal .db-bed-who b { color: #1b1d33; font-family: 'M3 Digits', var(--mk-font-plain, Inter), sans-serif; }
 
@@ -1324,7 +1310,7 @@
 
    /* NMP: its own small room beside the main one, as in the night panel */
 /* beds, the user's notes: no blank — the name, nights and three people on the left, a bigger room plan on the right */
-#stats-modal .db-bed { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name moon" "total map" "who map"; align-items: start; column-gap: 14px; row-gap: 10px; }
+#stats-modal .db-bed { display: grid; column-gap: 14px; row-gap: 10px; }
 #stats-modal .db-bed > .db-bed-name { grid-area: name; max-width: none; }
 #stats-modal .db-bed > .db-bed-who { grid-area: who; }
 

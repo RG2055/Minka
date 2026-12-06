@@ -69,10 +69,6 @@
    width. Older compact rules pulled its first two rows 4.5px above the
    header, which clipped birthdays on some display scales. */
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #minkaBarInner #mkSearchDate {
-  grid-template-rows: 16px 16px 18px !important;
-  align-content: start !important;
-  padding-top: 3px !important;
-  padding-bottom: 0 !important;
   overflow: visible !important;
 }
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-num,
@@ -83,15 +79,9 @@
 }
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkPeopleEvents {
   grid-template-rows: 16px 16px !important;
-  height: 32px !important;
-  min-height: 32px !important;
 }
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-main #mkPeopleEvents .mk-bday-badge,
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-main #mkPeopleEvents .mk-nameday-bar {
-  height: 16px !important;
-  min-height: 16px !important;
-  max-height: 16px !important;
-  line-height: 16px !important;
   overflow: hidden !important;
 }
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-date-main #mkPeopleEvents .mk-nameday-bar {
@@ -382,7 +372,6 @@
   text-transform: none !important;
 }
 :root:not(.mk-mobile-shell) .mk-duty-wing .mk-duty-avatar-names {
-  width: 100% !important;
   min-width: 0 !important;
   overflow: hidden !important;
   color: rgba(230,238,249,.92) !important;
@@ -586,7 +575,6 @@
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate .mk-search-weekday {
     height: 14px !important;
     min-height: 14px !important;
-    font-size: 13px !important;
     line-height: 14px !important;
   }
   :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkStatusGroup,
@@ -873,16 +861,12 @@
 :root:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap #mkSearchDate #mkPeopleEvents {
   grid-column: 1 / 4 !important;
   grid-row: 4 !important;
-  display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
   justify-content: flex-start !important;
   gap: 7px !important;
   width: max-content !important;
   min-width: 0 !important;
-  max-width: 100% !important;
-  height: 18px !important;
-  min-height: 18px !important;
   margin: 0 !important;
   overflow: hidden !important;
   align-self: start !important;

@@ -104,11 +104,7 @@
   padding: 0 !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-status-icons {
-  left: clamp(1px, .8cqw, 3px) !important;
-  top: clamp(43px, 17cqw, 58px) !important;
-  flex-direction: row !important;
   justify-content: flex-start !important;
-  gap: clamp(3px, 1.4cqw, 5px) !important;
   max-width: 100% !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-person-emoji {

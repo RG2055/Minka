@@ -293,27 +293,19 @@
   }
 
   /* --- the bottom row: "Savs vērtējums" glass too, a plus in it; the chat a drawn speech bubble --- */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child { border: 0 !important; background: none !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child { border: 0 !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own .rg-pulse-own-icon { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child::before {
     content: '';
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 15px;
-    height: 15px;
     translate: -50% -50%;
-    background:
-      linear-gradient(#eef3fa, #eef3fa) center / 100% 2.6px no-repeat,
-      linear-gradient(#eef3fa, #eef3fa) center / 2.6px 100% no-repeat;
     border-radius: 2px;
   }
   /* the speech bubble filling most of the glass, its short tail tucked under the corner, all inside the round */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-comment-icon {
-    width: calc(var(--mx-tap, 36px) * .8) !important;
     min-width: 0 !important;
-    height: calc(var(--mx-tap, 36px) * .67) !important;
-    padding: 0 0 calc(var(--mx-tap, 36px) * .17) !important;
     translate: 0 1px !important;
     border-radius: 0 !important;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 30'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23d6e4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 1.5h20a6.5 6.5 0 0 1 6.5 6.5v8a6.5 6.5 0 0 1-6.5 6.5H15.5l-5.6 5.2c-.7.6-1.7.1-1.6-.8l.3-4.4H8A6.5 6.5 0 0 1 1.5 16V8A6.5 6.5 0 0 1 8 1.5Z' fill='url(%23g)'/%3E%3Cpath d='M8 3h20' stroke='%23fff' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat !important;

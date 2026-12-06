@@ -2,8 +2,6 @@
    Tāpēc arī pilnā dienā netiek pievienota jauna rinda un kartītes nekustas. */
 #grafiks-list.grid-view .cards-section-label-rg {
   position: relative !important;
-  min-height: 49px !important;
-  align-items: flex-start !important;
 }
 .rg-pulse-taps { display: flex; align-items: center; gap: 5px; }
 .rg-pulse-tap {
@@ -376,8 +374,6 @@
   order: 3;
   width: 100%;
   margin-top: clamp(7px, 5cqw, 10px);
-  padding-bottom: 6px;
-  display: flex;
   align-items: center;
   justify-content: space-between;
   display: grid;
@@ -497,17 +493,12 @@
   position: relative;
   inset: auto !important;
   width: 100%;
-  height: clamp(32px, 23cqw, 36px);
   min-height: 32px;
-  padding: 0 1px;
   border: 1px solid rgba(var(--rg-card-rgb),.22);
-  border-radius: 10px;
-  background: rgba(var(--rg-card-rgb),.09);
   color: #e7f5ff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   font: 750 clamp(9.5px, 7.2cqw, 11.5px)/1 Inter, system-ui, sans-serif;
 }
 .rg-feedback-card .rg-pulse-write > span {
@@ -530,8 +521,6 @@
 .rg-feedback-card .rg-comment-icon {
   position: relative;
   display: block;
-  width: 12px;
-  height: 9px;
   border-radius: 5px;
   background: currentColor;
   flex: 0 0 12px;
@@ -588,7 +577,6 @@
 }
 .rg-feedback-action-count:empty { display: none; }
 .rg-feedback-card .rg-pulse-write:hover {
-  background: rgba(var(--rg-card-rgb),.18);
   color: #fff;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .rg-feedback-card.card.mk-mid-card {
@@ -1118,7 +1106,6 @@ html.mk-low-spec .rg-mood-stage.is-idle .rg-mood-glow { animation: none !importa
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
-  height: 56px;
   /* the space under the reactions used to sit below them; now it is here */
   margin: 2px 0 clamp(11px, 8cqw, 15px);
 }

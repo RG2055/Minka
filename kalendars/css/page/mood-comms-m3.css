@@ -354,8 +354,8 @@
   color: #f4f4f5 !important;
   text-decoration: none !important;
 }
-#grafiks-list .rg-feedback-card .rg-bmc-qrimg { grid-column: 4 !important; grid-row: 1 !important; justify-self: end !important; margin-left: 8px !important; }
-#grafiks-list .rg-feedback-card .rg-bmc-copy { grid-column: 3 !important; grid-row: 1 !important; min-width: 0 !important; }
+#grafiks-list .rg-feedback-card .rg-bmc-qrimg { grid-column: 4 !important; justify-self: end !important; margin-left: 8px !important; }
+#grafiks-list .rg-feedback-card .rg-bmc-copy { grid-column: 3 !important; grid-row: 1 !important; }
 #grafiks-list .rg-feedback-card .rg-bmc-qrimg { grid-row: 1 / span 2 !important; align-self: center !important; }
 @container (min-width: 330px) {
   #grafiks-list .rg-feedback-card .rg-bmc-copy { grid-row: 1 / span 2 !important; align-self: center !important; }
@@ -417,7 +417,6 @@
   margin: 10px 0 4px !important;
   min-height: 60px !important;
   padding: 10px 16px !important;
-  gap: 12px !important;
   justify-content: center !important;
   border: 0 !important;
   background: transparent !important;

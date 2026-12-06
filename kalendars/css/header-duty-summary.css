@@ -243,7 +243,6 @@
     min-height: 0 !important;
     padding: 0 !important;
     grid-template-columns: max-content minmax(0, 1fr) !important;
-    grid-template-rows: 28px 17px 18px !important;
     align-content: start !important;
     column-gap: 8px !important;
     row-gap: 1px !important;

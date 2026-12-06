@@ -379,17 +379,8 @@
      Nothing moves under the pointer (the user: no jumping towards it); a press makes the round shape squarer --- */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps {
     display: flex !important;
-    align-items: flex-start !important;
-    gap: 0 !important;
-    box-sizing: border-box !important;
-    width: auto !important;                 /* the card's width less its margins: a fixed 310 ran out of a narrower card */
+    box-sizing: border-box !important;                 /* the card's width less its margins: a fixed 310 ran out of a narrower card */
     margin-right: 4px !important;
-    height: 90px !important;                /* two rows: the ratings, and under them the layout switch (+4 for the badges' room) */
-    margin: 6px 4px 0 4px !important;
-    padding: 6px 8px 4px 6px !important;    /* room over the buttons for their count badges; off the round right corner */
-    border-radius: 24px !important;
-    background: var(--md-sys-color-surface-container) !important;
-    overflow: visible !important;
     position: relative !important;          /* the docked switch is placed in this box */
   }
   /* the same block under a game in the middle: the game's own copy of the row (card-layout.js mirrors these rules
@@ -398,20 +389,9 @@
   :root.mk-mx.mk-mb.mk-m3 .mk-cl-center .mk-cl-moodrow .rg-pulse-taps { margin: 0 !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-tap, .rg-pulse-write--comment),
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-tap, .rg-pulse-write--comment):hover {
-    flex: 1 1 0 !important;
-    display: grid !important;
-    place-items: center !important;
-    min-width: 0 !important;
-    width: auto !important;
-    height: 40px !important;
-    margin: 0 !important;
-    padding: 0 !important;
     border: 0 !important;
-    border-radius: 20px !important;
-    background: none !important;
     transform: none !important;
-    translate: none;                        /* (nothing moves under the pointer: these two outrank the older hover lift) */
-    scale: 1;
+    translate: none;
     transition: border-radius var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)), background-color var(--m3-effects), scale var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)) !important;
   }
     :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-tap:hover > span:first-child { rotate: none !important; }
@@ -516,10 +496,8 @@
   --rg-tb-on-filled: #241400;
   --rg-badge: var(--md-sys-color-primary);   /* the RG theme's own tone (red is for warnings only) */
   --rg-on-badge: var(--md-sys-color-on-primary, color-mix(in srgb, var(--md-sys-color-primary) 16%, #000));
-  width: auto !important; height: 100px !important; margin: 6px 0 0 !important;
-  padding: 8px var(--rg-tb-pad) 8px !important;
-  justify-content: center !important; align-items: flex-start !important; gap: 0 !important;
-  border-radius: 28px !important; background: var(--md-sys-color-surface-container) !important; box-shadow: none !important;
+  width: auto !important; margin: 6px 0 0 !important;
+  padding: 8px var(--rg-tb-pad) 8px !important; gap: 0 !important; background: var(--md-sys-color-surface-container) !important; box-shadow: none !important;
   overflow: visible !important;
 }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-tap, .rg-pulse-write--comment),
@@ -545,10 +523,10 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment,
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:hover { flex: 0 1 52px !important; width: auto !important; min-width: 32px !important; }
 /* the icon: 24 px, in the middle (mxCenterFaces still takes off the emoji font's own offset); no grow, no dimming */
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap > span:first-child { font-size: 24px !important; line-height: 24px !important; width: auto !important; height: 24px !important; scale: 1 !important; opacity: 1 !important; }
+:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap > span:first-child { width: auto !important; scale: 1 !important; opacity: 1 !important; }
 /* comments: the chat bubble as a plain icon; its number goes into the badge */
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { width: 22px !important; min-width: 0 !important; height: 17px !important; padding: 0 !important; margin-bottom: 3px !important; }
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon::before { content: '\2022\2022\2022' !important; font-size: 7px !important; letter-spacing: 1px !important; }
+:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { min-width: 0 !important; padding: 0 !important; margin-bottom: 3px !important; }
+:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon::before { font-size: 7px !important; letter-spacing: 1px !important; }
 /* Badge: one geometry for all three (a face's votes, comments, gallery) */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps :is(.rg-pulse-count, .rg-feedback-action-count, .rg-feedback-new-count, .mx-draw-count) {
   position: absolute !important; z-index: 3 !important; inset: auto auto auto auto !important; grid-area: auto !important;   /* (in a grid area its box was the cell, not the button) */
@@ -578,7 +556,7 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q > :not(svg) { display: none !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more, .mk-cl-candy, .mk-cl-run):is(*, :hover) { flex: 0 0 32px !important; width: 32px !important; margin-left: 4px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-candy:is(*, :hover) { flex: 0 1 52px !important; width: auto !important; min-width: 32px !important; }   /* under the comments (wide 52, narrower only in a narrow card, as they do): both rows on the same columns */
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more[aria-expanded="true"], .mk-cl-candy[aria-pressed="true"], .mk-cl-run[aria-pressed="true"]) { border-radius: 12px !important; background: var(--md-sys-color-surface-container-highest) !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more[aria-expanded="true"], .mk-cl-candy[aria-pressed="true"], .mk-cl-run[aria-pressed="true"]) { border-radius: 12px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more, .mk-cl-candy, .mk-cl-run):active { border-radius: 8px !important; }
 /* PlainTooltip (Compose M3 tokens): inverse surface, inverse on-surface, 4 px corners, bodySmall 12/16, 4 x 8 inside,
    24-56 high, 40-320 wide, 4 px over its button. It read dark on dark before. */
@@ -636,15 +614,14 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap { order: 7 !important; }
 /* row 2 */
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked:is(*, :hover) { display: contents !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { order: 11 !important; flex: 0 0 auto !important; display: flex !important; gap: 4px !important; height: 40px !important; padding: 4px !important; box-sizing: border-box !important;
-  border-radius: 20px !important; background: color-mix(in srgb, var(--md-sys-color-surface-container) 62%, #000) !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:is(*, :hover, :active, :first-child, :last-child) { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; border-radius: 16px !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { order: 11 !important; flex: 0 0 auto !important; display: flex !important; box-sizing: border-box !important; background: color-mix(in srgb, var(--md-sys-color-surface-container) 62%, #000) !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:is(*, :hover, :active, :first-child, :last-child) { flex: 0 0 32px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:not([aria-pressed="true"]):is(*, :hover) { background: transparent !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more { order: 12 !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment { order: 13 !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-candy { order: 14 !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-run { order: 15 !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more, .mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { flex: 0 1 40px !important; width: 40px !important; min-width: 32px !important; margin: 0 !important; border-radius: 20px !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more, .mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { margin: 0 !important; border-radius: 20px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment > :is(span:not(.rg-feedback-badges), .rg-comment-preview) { display: none !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { margin: 0 !important; flex: 0 0 auto !important; grid-area: auto !important; }
 
@@ -685,7 +662,7 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment :is(.rg-feedback-action-count, .rg-feedback-new-count) {
   position: absolute !important; left: calc(50% + 3px) !important; right: auto !important; top: calc(50% - 19px) !important; align-self: auto !important; margin: 0 !important;
 }
-:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover) { flex: 0 0 40px !important; width: 40px !important; height: 40px !important; padding: 0 !important; display: grid !important; place-items: center !important; position: relative !important; border-radius: 20px !important; overflow: visible !important; }
+:root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover) { padding: 0 !important; display: grid !important; place-items: center !important; position: relative !important; border-radius: 20px !important; overflow: visible !important; }
 
 /* --- compact (the user: one control strip, not a window; ~27 % lower): 105 -> 77 px. Both rows the same rhythm:
    32 px buttons, 20 px icons; 4 px inside; the hairline 1 px with 2 px each side; M3 corners kept (selected 10 px on a
@@ -700,7 +677,7 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap.rg-pulse-own > span:first-child { width: 20px !important; height: 20px !important; flex-basis: 20px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover) { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon { width: 18px !important; height: 14px !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { height: 32px !important; padding: 2px !important; border-radius: 16px !important; gap: 2px !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-quick { height: 32px !important; padding: 2px !important; gap: 2px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q:is(*, :hover, :active, :first-child, :last-child) { flex-basis: 28px !important; width: 28px !important; height: 28px !important; border-radius: 14px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"]:is(*, :hover, :active) { border-radius: 10px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-more[aria-expanded="true"], .mk-cl-candy[aria-pressed="true"], .mk-cl-run[aria-pressed="true"]):is(*, :hover, :active) { border-radius: 10px !important; }

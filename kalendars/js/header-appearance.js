@@ -315,7 +315,7 @@
     function settingsCss() {
       return cssReady || (cssReady = new Promise(done => {
         const link = doc.createElement('link');
-        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261207sh1';
+        link.rel = 'stylesheet'; link.href = 'css/page/mk-header-settings.css?v=20261207sd1';
         link.onload = link.onerror = done;
         doc.head.appendChild(link);
       }));

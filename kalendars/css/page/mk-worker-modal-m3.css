@@ -724,13 +724,13 @@
 
 
 /* Emoji tab: the live preview of the person's own card, right of the list */
-#worker-modal#worker-modal #modal-emoji-view .mkp-modal-body {display:grid !important;grid-template-columns:minmax(0,1fr) 220px !important;gap:18px !important;align-items:start !important;}
-#worker-modal#worker-modal #modal-emoji-view .mkp-preview-wrap {display:flex !important;flex-direction:column !important;gap:10px !important;padding:0 !important;min-height:0 !important;}
+#worker-modal#worker-modal #modal-emoji-view .mkp-modal-body {display:grid !important;grid-template-columns:minmax(0,1fr) 220px !important;gap:18px !important;}
+#worker-modal#worker-modal #modal-emoji-view .mkp-preview-wrap {display:flex !important;flex-direction:column !important;gap:10px !important;padding:0 !important;}
 #worker-modal#worker-modal #modal-emoji-view .mkp-preview-wrap .mkp-preview-card {display:none !important;}
 #worker-modal#worker-modal #modal-emoji-view .mkp-preview-label {margin:0 !important;font:600 11px/1.2 var(--pp-font) !important;letter-spacing:.12em !important;text-transform:uppercase !important;color:var(--pp-on-var) !important;}
 #worker-modal#worker-modal .mkp-live-stage {position:relative;width:100%;}
 #worker-modal#worker-modal .mkp-live-stage > .mkp-live {position:absolute !important;inset:0 !important;display:block !important;width:100% !important;height:100% !important;min-height:0 !important;padding:0 !important;margin:0 !important;overflow:visible !important;background:none !important;pointer-events:none !important;}
-#worker-modal#worker-modal #modal-emoji-view .mkp-picked-meta {margin:6px 0 0 !important;padding:12px !important;border-radius:18px !important;background:var(--pp-c1) !important;border:0 !important;}
+#worker-modal#worker-modal #modal-emoji-view .mkp-picked-meta {background:var(--pp-c1) !important;border:0 !important;}
 @media (max-width: 760px) { #worker-modal#worker-modal #modal-emoji-view .mkp-modal-body {grid-template-columns:1fr !important;} #worker-modal#worker-modal #modal-emoji-view .mkp-preview-wrap {display:none !important;} }
 #worker-modal#worker-modal .mkp-live-drag {cursor:grab !important;}
 #worker-modal#worker-modal .mkp-live-drag.is-dragging {cursor:grabbing !important;outline:2px solid var(--pp-primary) !important;outline-offset:3px;border-radius:999px;}

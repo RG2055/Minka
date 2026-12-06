@@ -145,7 +145,6 @@
     overflow: hidden !important;
     border: 0 !important;
     border-radius: 999px !important;
-    background: var(--mk-sys-surface-container-high, #1a1f27) !important;
     box-shadow: none !important;
     color: var(--mk-sys-on-surface, #e6ebf2) !important;
     font: 700 12px/1.1 Inter, system-ui, sans-serif !important;
@@ -167,11 +166,7 @@
     isolation: auto !important;
     display: inline-flex !important;
     justify-self: end !important;
-    width: auto !important;
-    height: auto !important;
     min-height: 0 !important;
-    margin: 4px 0 !important;
-    padding: 6px 8px 6px 12px !important;
     border: 0 !important;
     border-radius: 999px !important;
     background: none !important;
@@ -179,8 +174,8 @@
   }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend::before { display: none !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend:hover { background: rgba(255, 255, 255, .06) !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend-head { display: inline-flex !important; margin: 0 !important; padding: 0 !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend:focus-visible { outline-offset: 2px !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend-head { margin: 0 !important; padding: 0 !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend-title { display: none !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-trend-meta {
     color: var(--mx-muted) !important;
@@ -207,7 +202,6 @@
     left: 9px !important;
     top: 0 !important;
     bottom: 0 !important;
-    display: block !important;
     width: 14px !important;
     height: auto !important;
     margin: 0 !important;
@@ -277,41 +271,30 @@
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     align-items: stretch !important;
-    gap: 4px !important;
     width: auto !important;
     height: auto !important;
-    margin: 8px 6px 0 !important;
-    padding: 6px 0 0 !important;
-    border-top: 1px solid var(--mk-sys-outline-variant, rgba(255, 255, 255, .1)) !important;
   }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item {
     position: relative !important;
     display: grid !important;
-    grid-template-rows: 18px 13px !important;
     justify-items: center !important;
     align-items: center !important;
-    row-gap: 2px !important;
     min-width: 0 !important;
     height: auto !important;
     margin: 0 !important;
-    padding: 4px 4px 5px !important;
-    overflow: hidden !important;
     border: 0 !important;
-    border-radius: 14px !important;
-    background: none !important;
     box-shadow: none !important;
     color: var(--mx-ink) !important;
     transition: background-color 150ms var(--mk-ease-effects, ease), transform var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.34, 1.4, .64, 1)) !important;
   }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item:hover { background: rgba(230, 235, 242, .08) !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item:active { background: rgba(230, 235, 242, .12) !important; transform: scale(.96) !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 1px !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item:focus-visible { outline-offset: 1px !important; }
   /* Row 1: icon + number (bolus: its split). */
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item b {
     grid-row: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 4px !important;
     max-width: 100% !important;
     overflow: hidden !important;
     font: 700 14px/1 Inter, system-ui, sans-serif !important;
@@ -340,8 +323,6 @@
     grid-row: 1 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 4px !important;
-    width: 100% !important;
     min-width: 0 !important;
     margin: 0 !important;
     font: 700 11.5px/1 Inter, system-ui, sans-serif !important;
@@ -353,9 +334,6 @@
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-item small em:first-of-type { order: 0 !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-month-split {
     order: 1 !important;
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 12px !important;
     max-width: none !important;
     margin: 0 !important;
   }
@@ -643,12 +621,8 @@
     z-index: 2 !important;
     justify-self: center !important;
     align-self: center !important;
-    width: 20px !important;
-    min-width: 0 !important;
-    height: 15px !important;
     min-height: 0 !important;
     margin: 2px 0 0 !important;
-    border-radius: 6px !important;
     background: #ffffff !important;
     transform: none !important;
   }
@@ -716,7 +690,7 @@
   }
   /* today's new ones right above the total, on the same corner (the bubbles
      beside it keep their own corners free) */
-  :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-feedback-new-count { left: calc(50% + var(--mx-tap, 36px) * .36) !important; right: auto !important; top: calc((52px - var(--mx-tap, 36px)) / 2 - 20px) !important; background: #ffb59a !important; color: #4a1500 !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-feedback-new-count { right: auto !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment :is(.rg-feedback-action-count, .rg-feedback-new-count):empty { display: none !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment.has-new::before {
     background:
@@ -861,8 +835,6 @@
   margin: 0;
   padding: 6px 12px 7px 6px;
   border: 0;
-  border-radius: 16px;
-  background: #ffffff;
   color: #1b222c;
   font: 600 11.5px/1.32 Inter, system-ui, sans-serif;
   letter-spacing: 0;
@@ -957,7 +929,7 @@
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item:is(:hover, :active) :is(b, small) { background: none !important; scale: 1 !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-ico { width: 11px !important; height: 11px !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-ico.is-emoji { font-size: 10px !important; line-height: 11px !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--radio b em { display: block; flex: 0 1 auto; min-width: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--radio b em { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item small { width: auto !important; gap: 4px !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-month-top .rg-month-split { width: 14px !important; flex: 0 0 14px !important; height: 4px !important; }
 }
@@ -1720,7 +1692,7 @@
 
 .gp-start.is-on { box-shadow: var(--w-sunken); }
 .gp-task-sep { width: 2px; height: 22px; box-shadow: inset 1px 0 var(--w-shadow), inset -1px 0 var(--w-light); }
-.gp-task { display: flex; align-items: center; gap: 5px; flex: 0 1 200px; min-width: 0; height: 24px; padding: 0 8px 0 4px; border: 0; background: var(--w-face); box-shadow: var(--w-raised); cursor: pointer; text-align: left; }
+.gp-task { display: flex; align-items: center; gap: 5px; min-width: 0; height: 24px; padding: 0 8px 0 4px; border: 0; background: var(--w-face); box-shadow: var(--w-raised); cursor: pointer; text-align: left; }
 .gp-task .gp-tico, .gp-sm-item .gp-tico { flex: none; }
 .gp-task .gp-tico { width: 16px; height: 16px; background-size: 256px 16px; background-position: calc(var(--i, 0) * -16px) 0; }
 .gp-task-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1737,7 +1709,7 @@
 .gp-zoombar { position: absolute; z-index: 30; background: linear-gradient(90deg, #000080, #1084d0); outline: 1px solid #c0c0c0; pointer-events: none; }
 .gp-menubar { display: flex; flex: none; padding: 2px 0 1px; }
 .gp-mb { padding: 3px 8px; border: 0; background: none; cursor: default; }
-.gp-mb:hover { box-shadow: var(--w-thin), inset 1px 1px var(--w-light), inset -1px -1px var(--w-shadow); box-shadow: inset 1px 1px var(--w-light), inset -1px -1px var(--w-shadow); }
+.gp-mb:hover { box-shadow: inset 1px 1px var(--w-light), inset -1px -1px var(--w-shadow); }
 .gp-mb.is-open { box-shadow: inset 1px 1px var(--w-shadow), inset -1px -1px var(--w-light); }
 .gp-mb u { text-decoration: underline; }
 .gp-fontbar { display: flex; align-items: center; gap: 6px; flex: none; margin: 0 0 3px 96px; padding: 3px 6px; box-shadow: var(--w-raised); width: max-content; }
@@ -1802,7 +1774,7 @@
 /* the colour box, the send buttons */
 .gp-colorbox { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: none; padding: 5px 2px 3px; }
 .gp-cur { position: relative; flex: none; width: 46px; height: 46px; padding: 0; border: 0; box-shadow: var(--w-sunken); background: repeating-conic-gradient(#fff 0 25%, var(--w-face) 0 50%) 0 0 / 2px 2px; cursor: pointer; }
-.gp-fgc, .gp-bgc { position: absolute; width: 20px; height: 20px; background: var(--c); box-shadow: var(--w-raised); box-shadow: inset 1px 1px var(--w-light), inset -1px -1px var(--w-shadow), 0 0 0 1px var(--w-face); }
+.gp-fgc, .gp-bgc { position: absolute; width: 20px; height: 20px; background: var(--c); box-shadow: inset 1px 1px var(--w-light), inset -1px -1px var(--w-shadow), 0 0 0 1px var(--w-face); }
 .gp-fgc { left: 7px; top: 7px; z-index: 1; }
 .gp-bgc { left: 19px; top: 19px; }
 .gp-fgc.is-clear, .gp-bgc.is-clear, .gp-sw.is-clear { background: repeating-conic-gradient(#ffffff 0 25%, #a8a8a8 0 50%) 0 0 / 8px 8px; }
@@ -2064,7 +2036,7 @@
 .pc98-menu button:hover, .pc98-menu button.is-on { background: #000080; color: #fff; }
 /* Pinbols 98: the fixed canvas at a whole multiple, nearest-neighbour */
 .pc98-pin { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px 4px; }
-.pc98-pcv { display: block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: default; touch-action: none; }
+.pc98-pcv { display: block; image-rendering: crisp-edges; cursor: default; touch-action: none; }
 .pc98-pmsg { min-height: 18px; padding: 2px 6px; background: #fff; box-shadow: var(--l-sunken); font-size: 11px; white-space: nowrap; overflow: hidden; }
 .pc98-mines { display: flex; flex-direction: column; gap: 6px; padding: 6px; box-shadow: var(--l-raised); margin: 2px; }
 .pc98-mtop { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; box-shadow: var(--l-sunken); }

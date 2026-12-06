@@ -81,7 +81,7 @@
 :root.mk-mobile-shell #stats-modal .mk-stats-head { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px 8px 16px; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head > .mk-stats-close { order: 1; margin-left: auto !important; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head > .db-chrome { order: 2; flex: 1 1 100%; margin: 0; padding: 0; }
-:root.mk-mobile-shell #stats-modal .mk-stats-head .db-top { flex-wrap: wrap; gap: 8px; }
+:root.mk-mobile-shell #stats-modal .mk-stats-head .db-top { flex-wrap: wrap; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-monthnav { flex: 1 1 100%; justify-content: space-between; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-chips { flex: 1 1 100%; }
 :root.mk-mobile-shell #stats-modal .mk-stats-head .db-chips button { flex: 1 1 0; justify-content: center; }
