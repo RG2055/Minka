@@ -896,7 +896,7 @@
   // the rating row's tone (read once per theme change: the root's style is the key)
   var toneWas = '', toneKey = null;
   function rowTone(cv) {
-    var k = document.documentElement.getAttribute('style') || '';
+    var c = cv.closest && cv.closest('.rg-feedback-card'), k = (document.documentElement.getAttribute('style') || '') + (c && c.__ink);
     if (k !== toneKey) { var t = rowOf(cv); toneKey = k; toneWas = t ? getComputedStyle(t).backgroundColor : ''; }
     return toneWas || '#3a4743';
   }
@@ -904,6 +904,8 @@
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
     var ink = todayInk(), ea = ink[0], eb = ink[1];
     var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif", dropAt = null;
+    var card = ctx.canvas.closest && ctx.canvas.closest('.rg-feedback-card');   // the header drop's light for the rating row (card-layout.css --tb-light)
+    if (card && card.__ink !== ink[2] + ink[3]) { card.__ink = ink[2] + ink[3]; card.style.setProperty('--rg-ink-a', ink[2]); card.style.setProperty('--rg-ink-b', ink[3]); }
     ctx.save();
     ctx.textAlign = 'center';
     pts.forEach(function (p) {
@@ -917,7 +919,11 @@
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
       var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
-      if (day === selected) { var tone = rowTone(ctx.canvas); dropAt = { x: p.x, a: today ? ink[2] : tone, b: today ? ink[3] : tone, t: tone, l: wk, n: String(+day.slice(8)), c: c1, c2: c2 }; return; }
+      if (day === selected) {
+        var tone = rowTone(ctx.canvas), lt = /^oklch\(([\d.]+)/.exec(tone), light = lt ? +lt[1] > .6 : today;   // a light row: dark words on any day's drop
+        dropAt = { x: p.x, a: today ? ink[2] : tone, b: today ? ink[3] : tone, t: tone, l: wk, n: String(+day.slice(8)), c: light ? (red && !today ? '#9c2a1c' : 'rgba(20,24,42,.8)') : c1, c2: light ? (red && !today ? '#9c2a1c' : '#14182a') : c2 };
+        return;
+      }
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
         ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(p.x - 10, H - 26.5, 20, 26, 8); ctx.fill();
@@ -927,8 +933,6 @@
     });
     ctx.restore();
     dropSync(ctx.canvas, dropAt);
-    var card = ctx.canvas.closest && ctx.canvas.closest('.rg-feedback-card');   // the same light for the dial's blob before a rating and the layout switch
-    if (card && card.__ink !== ink[2] + ink[3]) { card.__ink = ink[2] + ink[3]; card.style.setProperty('--rg-ink-a', ink[2]); card.style.setProperty('--rg-ink-b', ink[3]); }
   }
   /* M3: the team's day, a thin line over the ribbon: the same number as the statistics' team chart (daybook-stats.js
      teamFatigue), the hours everyone together spent awake in the high zone (fatigue above Vidējs, fatigue.js

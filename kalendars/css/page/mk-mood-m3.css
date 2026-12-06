@@ -794,6 +794,13 @@
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="excellent"] .rg-pulse-dial-thumb { border-radius: 24px 12px 22px 14px / 16px 22px 16px 22px; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="excellent"] .rg-pulse-dial-mouth { d: path('M7 13.6Q12 20.4 17 13.6'); }
   :root.mk-mx.mk-mb.mk-m3[data-motion="reduced"] :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial { --rg-dial-move: 0s; }
+  /* on the card the dial is as high as the faces were (32), so the second row stays inside the row's box (at 40 it
+     ran out under it: the user); on the light row its track is the row's darker tone and the blob, before a
+     rating, the lighter one (card-layout.css --tb-*) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial { height: 32px; border-radius: 16px; --rg-dial-a: var(--tb-chosen, var(--rg-ink-a, #9fe6d8)); --rg-dial-b: oklch(from var(--tb-chosen, var(--rg-ink-b, #cdf5ef)) .985 calc(c * .5) h); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-step { height: 32px; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-arc { top: 4px; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-thumb { border-radius: 14px; }
   /* the coffee window's question: the same dial as on the card (the user: the same as the mood's) */
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask-dial { display: flex !important; width: 100% !important; }
   /* the window round it: an M3 basic dialog sized to what it holds (no empty room under it), on a quiet surface of
