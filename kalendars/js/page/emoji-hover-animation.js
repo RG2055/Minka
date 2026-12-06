@@ -327,8 +327,9 @@
       }
       if (playing && document.contains(playing)) return;
       if (nudging && document.contains(nudging)) return;
+      var lost = !!(playing || nudging);    // only an emoji that played and was drawn away is looked for again
       playing = null;                       /* vecais mezgls ir atdalīts */
-      if (lastX < 0) return;
+      if (!lost || lastX < 0) return;       // (a hit test after every day switch laid the fresh roster out early)
       var el = targetOf(document.elementFromPoint(lastX, lastY));
       if (el) start(el);
     });

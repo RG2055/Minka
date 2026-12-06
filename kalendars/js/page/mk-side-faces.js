@@ -417,7 +417,8 @@
   }
   var SIDE = ':is(#radiographers-duty, #radiologists-duty) > .mk-side-card';
   function fitNamesNow() {
-    var cards = [].slice.call(document.querySelectorAll(SIDE + ':has(> .mk-sf)'));
+    var cards = [].map.call(document.querySelectorAll(SIDE + ' > .mk-sf'), function (L) { return L.parentElement; });
+    if (!cards.length) return;   // a day with no faces: nothing to size
     var zc = cards.map(function (c) { return parseFloat(getComputedStyle(c).zoom) || 1; });
     var keys = cards.map(function (c, i) { return cardKey(c, zc[i]); });
     var m = memoLoad(), hit = cards.length && keys.every(function (k) { return k && m.has(k); });

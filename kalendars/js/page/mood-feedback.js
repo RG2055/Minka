@@ -502,17 +502,22 @@
   var monthFillAt = 0, monthMemo = null;
   // The month's bars follow the other computers too, all three as the coffee: every 30 s while the page is seen, and
   // on coming back to it (the radio's stations come from the server here; coffee and bolus refresh their own stores)
-  setInterval(function () { if (!document.hidden) paintMonth(true); }, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintMonth(true); });
-  // Called on every mood repaint (day switches too): the stores are parsed at
-  // most every few seconds; fresh data passes fresh=true.
-  function paintMonth(fresh) {
+  setInterval(function () { if (!document.hidden) paintMonth(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintMonth(); });
+  // Called on every mood repaint (day switches too). The month's numbers do not depend on the day shown: they are
+  // worked out again only when what they are made of changed (the three stores, the server's radio answer, the
+  // duty day), not per repaint (each pass dated every Bolus entry anew, the largest allocation of a day switch).
+  var MONTH_STORES = ['minkaCoffeeCountsV1', 'minkaBolusHistoryV1', 'minkaShiftRadioV1'];
+  function paintMonth() {
     var row = list && list.querySelector('[data-rg-month]');
     if (!row) return;
-    if (fresh === true || !monthMemo || Date.now() - monthMemo.at > 5000) {
+    var M = window.MinkaDaybookModel;
+    var inputs = MONTH_STORES.map(function (k) { try { return localStorage.getItem(k) || ''; } catch (_e) { return ''; } });
+    inputs.push(monthRadio.key + '|' + monthRadio.at, M && M.dutyDay ? M.dutyDay() : '');
+    if (!monthMemo || inputs.some(function (v, i) { return v !== monthMemo.in[i]; })) {
       var computed = monthNumbers();
       // The model script loads deferred: until it is there, nothing is cached.
-      monthMemo = computed ? { at: Date.now(), n: computed } : null;
+      monthMemo = computed ? { in: inputs, n: computed } : null;
     }
     var n = monthMemo && monthMemo.n;
     if (!n) return;
