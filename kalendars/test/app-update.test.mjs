@@ -22,6 +22,7 @@ function page({ now = 0 } = {}) {
   const document = {
     body, visibilityState: 'visible', createElement: el, getElementById: () => null,
     querySelectorAll: sel => (sel === 'audio,video' ? media : []),
+    rgMusic: false, querySelector(sel) { return this.rgMusic && /rgmusic-playing/.test(sel) ? {} : null; },
     addEventListener(t, f) { docListeners[t] = f; }
   };
   const worker = () => ({ state: 'installing', listeners: {}, addEventListener(t, f) { this.listeners[t] = f; },
@@ -132,4 +133,21 @@ test('looks for a new version every 15 minutes and when shown again', () => {
   p.advance(2 * 60 * 1000);
   p.show();
   assert.equal(p.reg.updates, 2);
+});
+
+test('RG Music playing (its own site, a frame not to be looked into): no note, no update, until it stops', () => {
+  const p = page();
+  p.api.watch(p.reg);
+  p.advance(60 * 60 * 1000);
+  p.input();
+  p.document.rgMusic = true;
+  p.newVersion();
+  assert.equal(p.toast(), undefined, 'no note over the player');
+  p.hide();
+  p.advance(11 * 60 * 1000); p.tick(60 * 1000);
+  assert.equal(p.log.skip, 0, 'locked phone, music on: waits');
+  p.document.rgMusic = false;
+  p.show();
+  p.tick(60 * 1000);
+  assert.ok(p.toast(), 'the note comes once the music stops');
 });

@@ -1533,13 +1533,17 @@ function filterFullList(btn) {
   // only 12h, not 20h). A wrong start makes the worker look "not on duty yet"
   // and stops their live timer. Canonical end: long evening nights (15–23h)
   // always finish at 08:00 by hospital rule; 12–14h nights end at their endTime.
-  function patchNightStartTimes(storeRef) {
+  // Day shifts: the sheet gives a short day shift the full day's end (8 h from
+  // 08:00 stored as 08:00–20:00), so their end is start + hours, set here once
+  // for every view (header, cards, month) instead of each one correcting it.
+  function patchShiftTimes(storeRef) {
     for (const month of Object.keys(storeRef || {})) {
       const days = storeRef[month];
       if (!Array.isArray(days)) continue;
       days.forEach(day => {
         if (!Array.isArray(day.workers)) return;
         day.workers.forEach(w => {
+          fixDayShiftEnd(w);
           if (String(w.type || '').toUpperCase() !== 'NAKTS') return;
           if (w.__minkaCarryover === true) return; // genuine morning tail — leave as-is
           const hrs = Math.round((w.hours || 0) || parseFloat(String(w.shift || '').replace(',', '.')) || 0);
@@ -1561,6 +1565,19 @@ function filterFullList(btn) {
         });
       });
     }
+  }
+
+  function fixDayShiftEnd(w) {
+    const tp = String(w.type || '').toUpperCase();
+    if (tp === 'NAKTS' || tp === 'DIENNAKTS' || w.__minkaCarryover || w.__minkaDutyEndTime) return;
+    const hrs = Number(w.hours) || parseFloat(String(w.shift || '').replace(',', '.')) || 0;
+    if (hrs <= 0 || hrs > 12) return;
+    const s = String(w.startTime || '').split(':').map(Number), e = String(w.endTime || '').split(':').map(Number);
+    if (!Number.isFinite(s[0]) || !Number.isFinite(e[0])) return;
+    const startMin = s[0] * 60 + (s[1] || 0), endMin = e[0] * 60 + (e[1] || 0);
+    if (endMin <= startMin || endMin - startMin <= hrs * 60 + 30) return;
+    const m = startMin + Math.round(hrs * 60);
+    w.endTime = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   }
 
   function getAllMonths() {
@@ -1712,8 +1729,8 @@ function filterFullList(btn) {
           patchAdjacentDayContinuations(storeRad);
           patchSplitDutyContinuations(store);
           patchSplitDutyContinuations(storeRad);
-          patchNightStartTimes(store);
-          patchNightStartTimes(storeRad);
+          patchShiftTimes(store);
+          patchShiftTimes(storeRad);
           mergeDeptDoctors(storeRad);
           window.__grafiksStore = store;
           window.__grafiksStoreRad = storeRad;
@@ -1802,8 +1819,8 @@ function filterFullList(btn) {
       patchAdjacentDayContinuations(storeRad);
       patchSplitDutyContinuations(store);
       patchSplitDutyContinuations(storeRad);
-      patchNightStartTimes(store);
-      patchNightStartTimes(storeRad);
+      patchShiftTimes(store);
+      patchShiftTimes(storeRad);
       mergeDeptDoctors(storeRad);
 
       window.__grafiksStore = store;
@@ -1890,8 +1907,8 @@ function filterFullList(btn) {
           patchAdjacentDayContinuations(storeRad);
           patchSplitDutyContinuations(store);
           patchSplitDutyContinuations(storeRad);
-          patchNightStartTimes(store);
-          patchNightStartTimes(storeRad);
+          patchShiftTimes(store);
+          patchShiftTimes(storeRad);
           mergeDeptDoctors(storeRad);
           window.__grafiksStore = store; window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
@@ -3366,7 +3383,7 @@ function filterFullList(btn) {
         }).join('').toUpperCase();
         const avatar = personEmoji || initials;
         const avatarClass = personEmoji ? '' : ' is-initials';
-        return '<b class="mk-duty-person-avatar' + avatarClass + '" data-w="' + mkEscAttr(p.name) + '" title="' + mkEscAttr(p.first) + '" style="--mk-avatar-i:' + index + '">' + mkEscAttr(avatar) + '</b>';
+        return '<b class="mk-duty-person-avatar' + avatarClass + '" data-w="' + mkEscAttr(p.name) + '" title="' + mkEscAttr(p.first) + '" style="--mk-avatar-i:' + index + '">' + (personEmoji ? mkAvatarEmojiHtml(personEmoji) : mkEscAttr(avatar)) + '</b>';
       }).join('');
     };
     const counterPeople = nowPeople.length > 1 ? nowPeople : [];
@@ -3532,6 +3549,13 @@ function filterFullList(btn) {
     });
   }
 
+  // A person's emoji written as text in a small avatar: a 3D one (js/emoji3d.js: a plain emoji with the picture's id
+  // in invisible tag characters) as its picture, any other without the tags. As text, Windows drew the tags or a newer
+  // base emoji as an empty box (the user: Nākamā maiņa); macOS hides them.
+  function mkAvatarEmojiHtml(e) {
+    const pic = window.MinkaEmoji3D && window.MinkaEmoji3D.html(e, false, 'mk-avatar-e3d');
+    return pic || mkEscAttr(String(e).replace(/[\u{E0000}-\u{E007F}]/gu, ''));
+  }
   function renderNextShiftCard(target, summaryId, workers) {
     if (!target) return;
     const summary = document.getElementById(summaryId);
@@ -3577,7 +3601,7 @@ function filterFullList(btn) {
       return '<span class="mk-next-person ' + kind + ' mk-next-person-avatar-card" data-next-worker="' + mkEscAttr(String(w.name || '').trim()) + '" title="' + mkEscAttr(first + ' ' + kindLabel) + '">'
         + '<span class="mk-next-size-proxy" aria-hidden="true">' + emojiHtml + '<b>' + mkEscAttr(first) + '</b>' + hoursHtml + '</span>'
         + '<span class="mk-next-person-visual"><span class="mk-next-person-copy"><b style="--nl:' + first.length + '">' + mkEscAttr(first) + '</b><small>' + timeIcon + mkEscAttr(compactTime) + '</small></span>'
-        + '<span class="mk-next-person-avatar' + avatarClass + '" aria-hidden="true">' + mkEscAttr(avatar) + '</span></span>'
+        + '<span class="mk-next-person-avatar' + avatarClass + '" aria-hidden="true">' + (personEmoji ? mkAvatarEmojiHtml(personEmoji) : mkEscAttr(avatar)) + '</span></span>'
         + '</span>';
     }).join('');
     if (typeof window.mkGetWorkerSkin === 'function' && typeof window.mkApplySkinToEl === 'function') {

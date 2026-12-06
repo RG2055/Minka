@@ -28,6 +28,8 @@
   function playing() {
     // the intro / shift-change video (muted or not) is never cut by an update
     if (document.getElementById('rg-flow') || document.getElementById('rad-intro')) return true;
+    // RG Music: a frame of another site; the shell marks its key while it plays
+    if (document.querySelector('.rgmusic-playing, #rgMini.rgm-playing:not([hidden])')) return true;
     try { var st = window.__mkRadioPlaybackState && window.__mkRadioPlaybackState(); if (st && !st.paused) return true; } catch (_e) {}
     try { if (navigator.mediaSession && navigator.mediaSession.playbackState === 'playing') return true; } catch (_e) {}
     function busy(doc) {
@@ -62,6 +64,7 @@
   function safeMoment() {
     if (!pending && !reloadWanted) return;
     if (playing()) return;
+    if (pending && !toast && document.visibilityState === 'visible') showToast();
     var hidden = document.visibilityState === 'hidden';
     var idle = Date.now() - lastInput > IDLE;
     if (hidden || idle) apply();
@@ -99,7 +102,7 @@
     // Just opened: nothing to lose yet, take the new version now.
     if (Date.now() - started < FRESH && !playing()) { apply(); return; }
     badge(true);
-    showToast();
+    if (!playing()) showToast();   // while playing it waits for safeMoment
   }
 
   function check() {

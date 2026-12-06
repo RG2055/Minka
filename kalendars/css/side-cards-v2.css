@@ -1153,3 +1153,5 @@ html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographer
 }
 html body :is(#radiographers-duty, #radiologists-duty) .mk-nfoot-split { width: 100% !important; }
 html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot--split { border-top: 0 !important; padding-top: 0 !important; }
+/* a person's 3D emoji in the small avatars (calendar.js mkAvatarEmojiHtml): the picture at the emoji's own size */
+html body .mk-avatar-e3d { display: block; width: 1.2em; height: 1.2em; object-fit: contain; pointer-events: none; }

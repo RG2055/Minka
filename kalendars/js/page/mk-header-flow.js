@@ -32,11 +32,14 @@
   var host = doc.createElement('div');
   host.className = 'hx-flow';
   host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<i class="hx-flow-cover"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-hov"><b></b></i>';
+  // painted in this order: the pointer's drop, the chosen day's, today's over both. A drop beside another reaches 15 px
+  // into it (fit), so the one on top must be the one it reaches into, or its edge and shoulder showed over that
+  // drop as a line (the user, on Windows; at every scale in fact)
+  host.innerHTML = '<i class="hx-flow-hov"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-sel"><b></b></i><i class="hx-flow-cover"><b></b></i>';
   row.insertBefore(host, row.firstChild);
   // two windows for the day looked at: one fades out where it was while the other fades in where it is (the user:
   // it does not travel, it appears and goes, smoothly; opacity alone, on the compositor)
-  var cover = host.children[0], picks = [host.children[1], host.children[2]], shown = -1, used = 1, hov = host.lastChild, hovIn = hov.firstChild;
+  var cover = host.lastChild, picks = [host.children[1], host.children[2]], shown = -1, used = 1, hov = host.firstChild, hovIn = hov.firstChild;
   var R = 14;                              // the shoulders' reach
   var was = {}, queued = false, ready = false, sel = [], off = null;
   var ela = bars.querySelector('.sl-ruler-elapsed'), fut = bars.querySelector('.sl-ruler-future'), pct = bars.querySelector('.sl-ruler-pct');
