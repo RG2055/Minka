@@ -15,11 +15,15 @@ function browser(host = 'rgapp.page') {
     setTimeout: fn => fn(),
     location: { hostname: host, search: '' },
     console: { warn: m => warns.push(m) },
+    MkFrame: undefined,
     MutationObserver: class { observe() {} takeRecords() { return records.splice(0); } },
     ResizeObserver: class { constructor(cb) { this.cb = cb; this.on = false; observers.push(this); } observe() { this.on = true; } disconnect() { this.on = false; } }
   };
   win.window = win;
-  vm.runInNewContext(fs.readFileSync(new URL('../../js/mk-frame.js', import.meta.url), 'utf8'), win);
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(new URL('../../js/mk-frame.js', import.meta.url), 'utf8'), win);
+  // what mk-frame.js loads on a development host (a script tag in the page)
+  if (host !== 'rgapp.page') vm.runInContext(fs.readFileSync(new URL('../../js/mk-frame-check.js', import.meta.url), 'utf8'), win);
   // a frame: rAF callbacks, then layout, then every observation (made before or during delivery) in creation order
   win.frame = () => {
     rafs.splice(0).forEach(fn => fn());

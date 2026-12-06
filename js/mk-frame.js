@@ -60,21 +60,15 @@
   }
   function run(list, pure) {
     for (var i = 0; i < list.length; i++) {
-      if (pure && check) check.takeRecords();
+      if (pure && check) check.before();
       try { list[i](); } catch (e) { setTimeout(function () { throw e; }); }
-      if (pure && check) wrote(list[i], check.takeRecords());
+      if (pure && check) check.after(list[i]);
     }
   }
-  /* Development only (a local server, or ?mfcheck): a measure that writes the page makes every read after it lay
-     the page out again, which is what this file exists to prevent. Such a read is named in the console, with where
-     it was queued, so a module cannot bring that back unnoticed. Nothing of this runs on rgapp.page. */
-  var check = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]mfcheck\b/.test(location.search)
-    ? new MutationObserver(function () {}) : null;
-  if (check) check.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  function wrote(fn, records) {
-    if (!records.length) return;
-    var r = records[0], t = r.target, what = r.type + (r.attributeName ? ' ' + r.attributeName : '') + ' on ' + (t.nodeType === 1 ? t.nodeName.toLowerCase() + (t.id ? '#' + t.id : '') + (typeof t.className === 'string' && t.className ? '.' + t.className.split(' ')[0] : '') : t.nodeName);
-    console.warn('MkFrame.measure wrote to the page (' + records.length + 'x, first: ' + what + '); use fit() or queue the write with mutate(). Queued at:\n' + (fn.at || '?'));
+  // Development only (a local server, or ?mfcheck): js/mk-frame-check.js watches the reads; nothing of it on rgapp.page
+  var check = null, me = document.currentScript;
+  if (me && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]mfcheck\b/.test(location.search))) {
+    var dev = document.createElement('script'); dev.src = me.src.replace('mk-frame.js', 'mk-frame-check.js'); document.head.appendChild(dev);
   }
   function flush() {
     if (ro) { ro.disconnect(); ro = null; }
@@ -90,6 +84,7 @@
   }
   window.MkFrame = {
     measure: function (fn) { if (check) fn.at = (new Error().stack || '').split('\n').slice(2, 4).join('\n'); reads.push(fn); arm(); },
+    check: function (c) { check = c; },
     fit: function (fn, rank) { fn.rank = rank == null ? 1 : rank; fits.push(fn); arm(); },
     mutate: function (fn) { writes.push(fn); arm(); },
     // Everything queued, now: only for a page whose rendering is held (a day switch inside a View Transition gets
