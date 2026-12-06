@@ -448,7 +448,7 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
     --tb-seg: linear-gradient(90deg in oklch, var(--tb-a), var(--tb-b)); --tb-pill: rgb(0 0 0 / .15); --tb-chosen: rgb(255 255 255 / .6);
     --tb-blob-a: oklch(from var(--tb-b) .95 calc(c * .6) h); --tb-blob-b: oklch(from var(--tb-b) .985 calc(c * .3) h);
     --tb-on-pill: oklch(from var(--tb-a) .2 calc(c * .5) h); --tb-dark: oklch(from var(--tb-a) .27 calc(c * .4) h);
-    background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; border-top-left-radius: 11px !important; border-top-right-radius: 11px !important; }   /* (top corners 11: room beside them for the day drop's shoulder at either end, mood-trend.js) */   /* 6 px to the sides, as the picture (it was 1) */
+    background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; border-top-left-radius: 10px !important; border-top-right-radius: 10px !important; }   /* (top corners 10: room beside them for the day drop's shoulder and 8 px of straight edge at either end, mood-trend.js) */   /* 6 px to the sides, as the picture (it was 1) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { background: transparent !important; }
   /* the sweet and the runner never stand "pressed" (their game being open is seen in the middle) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"]:is(*, :hover) { background: transparent !important; box-shadow: none !important; }

@@ -673,8 +673,10 @@
     //    moodChart), but only the curve itself: one dashed ice-blue line
     //    through the marked days, dots in the mood's colour that grow with the
     //    votes, and a day's own emoji above its point. No axis, grid or labels.
-    var inset = M3 ? 14 : 6;   // (M3: the first and the last day stand clear of the rating row's corners, so the day's drop has both its shoulders there too)
-    var X = function (i) { return geo.left + inset + i / (n - 1) * (geo.right - geo.left - 2 * inset); };
+    // (M3: the first and the last day stand 33 px in from the rating row's sides: the drop's half, its 5 px
+    // shoulder, 8 px of straight edge and the row's 10 px corner, so the drop is the same on every day: the user)
+    var x0 = M3 ? Math.max(geo.left + 6, 33) : geo.left + 6, x1 = M3 ? Math.min(geo.right - 6, W - 33) : geo.right - 6;
+    var X = function (i) { return x0 + i / (n - 1) * (x1 - x0); };
     var Y = function (score) { return scapeY(geo, score); };
     var owns = readJson(OWN_KEY);
     var levels = curveLevels(m.rows);
@@ -870,13 +872,13 @@
     if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); return; }
     var x = cx + at.x - taps.offsetLeft, d = r1(Math.max(2, Math.min(12, taps.offsetTop - cy - cv.offsetHeight))), h = 26.5 + d;
     // a shoulder: the header's curve from the pill's side out to the row's top edge, the same on both sides of
-    // every day (the strip keeps its ends clear of the row's 11 px top corners). Only if a day ever stood nearer a
+    // every day (the strip keeps its ends clear of the row's 10 px top corners, with 8 px of straight edge between). Only if a day ever stood nearer a
     // corner than that would the shoulder land on the corner's curve, in its direction
     // (sg: 1 right, -1 left; e: the pill's edge; room: from it to the row's side)
     var side = function (sg, e, room) {
-      var f = 6, sh = 8, dx = Math.min(10.9, Math.max(0, f - (room - 11)));
-      var q = Math.sqrt(121 - dx * dx), dep = 11 - q, m = dx / q, nn = Math.sqrt(1 + m * m), sy = h - sh, py = h + dep;
-      return { s: sy, c: [e, r1(sy + (py - sy) * .6), r1(e + sg * (f - f * .5 / nn)), r1(py - f * .5 * m / nn)], p: r1(e + sg * f) + ' ' + r1(py), k: r1(dx > 0 ? e + sg * (room - 11) : e + sg * f) + ' ' + (h + 1), d: dep };
+      var f = 5, sh = 7, dx = Math.min(9.9, Math.max(0, f - (room - 10)));
+      var q = Math.sqrt(100 - dx * dx), dep = 10 - q, m = dx / q, nn = Math.sqrt(1 + m * m), sy = h - sh, py = h + dep;
+      return { s: sy, c: [e, r1(sy + (py - sy) * .6), r1(e + sg * (f - f * .5 / nn)), r1(py - f * .5 * m / nn)], p: r1(e + sg * f) + ' ' + r1(py), k: r1(dx > 0 ? e + sg * (room - 10) : e + sg * f) + ' ' + (h + 1), d: dep };
     };
     var R = side(1, 42, Math.max(0, tw - x - 10)), L = side(-1, 22, Math.max(0, x - 10)), t = el.querySelectorAll('text');
     // (down the right shoulder, 1 px on into the row, up the left one: the same curve walked back)
