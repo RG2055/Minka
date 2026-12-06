@@ -307,18 +307,25 @@
     groups.push.apply(groups, still.concat(rows.sort(function (a, b) { return m(a) - m(b); })));
   }
   function signToday(groups, people) {
-    var still = [], rows = [];
+    var still = [], rows = [], by = {};
+    function who(p) { return (people || []).filter(function (q) { return q.name === p.name; })[0] || {}; }
     groups.forEach(function (g) {
       var at = /(\d{1,2}:\d\d)/.exec(g.label);
-      if (g.kind === 'night' || !at) { if (g.kind === 'night') { g.tip = 'Paliek naktī'; g.label = ''; } still.push(g); return; }
+      if (g.kind === 'night') return g.list.forEach(function (p) {   // here through the night: how long their shift is, as on other days
+        var w = who(p), a = String(w.start).split(':'), b = String(w.end).split(':'), m = ((b[0] - a[0]) * 60 + (b[1] - a[1]) + 1440) % 1440 || 1440;
+        var l = w.start && w.end ? Math.round(m / 60) + ' h' : '';
+        if (!by[l]) still.push(by[l] = { kind: 'full', label: l, tip: 'Paliek naktī', list: [] });
+        by[l].list.push(p);
+      });
+      if (!at) return still.push(g);
       moment(rows, g.kind === 'later' ? '+' : '−', at[1], g.list);
       if (g.kind === 'later') g.list.forEach(function (p) {   // comes and goes before night
-        var w = (people || []).filter(function (q) { return q.name === p.name; })[0], e = w && String(w.end || '').slice(0, 5);
+        var w = who(p), e = String(w.end || '').slice(0, 5);
         if (e && e > String(w.start || '').slice(0, 5)) moment(rows, '−', e, [p]);
       });
     });
     rows.forEach(function (r) { if (r.ev === '+') r.kind = 'later'; });   // paintNow lights it
-    inTurn(groups, still, rows);
+    inTurn(groups, still.sort(function (x, y) { return (parseInt(y.label, 10) || 0) - (parseInt(x.label, 10) || 0); }), rows);
   }
   // another day: how many start the day
   function signDay(groups) {
@@ -557,12 +564,7 @@
   }
 
   /* ── Pagājušais laiks bildē (kā Nakts sadalījuma kartītēs) ───────────────
-     Maiņas pagājušā daļa (no 08:00 līdz tagad, tieši virs lineāla progresa)
-     kļūst par LED punktu matricu ar graudainu fronti. Lēti: bilde tiek
-     nolasīta vienreiz kā mazs krāsu režģis (5 px šūnas), un zīmētas tiek
-     tikai šūnas, kuru laiks ir pienācis. Fronte pavirzās par vienu šūnu
-     apmēram ik pēc 4 minūtēm, tāpēc minūtes pārbaude parasti neko nezīmē.
-     Paslēptā lapā nekas nenotiek; citām dienām slānis ir paslēpts. */
+     Maiņas pagājušā daļa kā LED matrica: bilde nolasīta vienreiz, zīmē tikai šūnas, kuru laiks pienācis. */
   // The front is a soft band: cells fade in over LED_FEATHER px, and its
   // middle sits exactly at the end of the ruler's progress fill.
   var LED_CELL = 5, LED_FRONT = 14, LED_FEATHER = 90, LED_LEVELS = 6;
@@ -1388,12 +1390,7 @@
   }
 
   /* ── RG telefonā: QR atver RG telefonā, un tur ievada šeit redzamo
-     vienreizējo kodu (der 2 minūtes, vienu reizi); paroli tur nevajag.
-     Pašu kodu QR saitē vairs neliek: telefons (vai kameras priekšskatījums)
-     to iztērēja jau atverot saiti, un ar roku ievadītais kods tad vairs
-     nederēja. Kods tiek izveidots tikai atverot logu (tas pats
-     /api/pair/new), "Jauns kods" dod jaunu jebkurā brīdī, un, kamēr logs
-     ir vaļā, beidzies kods pats nomainās pret jaunu. */
+     vienreizējo kodu (der 2 minūtes, vienu reizi); paroli tur nevajag. Kods QR saitē netiek likts (atverot to iztērēja). */
   var MOB_AUTO_RENEW = 4;
   var mob = { job: 0, timer: 0, tick: 0, until: 0, total: 120, renew: 0 };
   // Tās pašas ikonas kā doka pogām (izvēlētajā ikonu komplektā), tumšā
