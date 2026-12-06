@@ -10,5 +10,14 @@ account_id = "a678c2143bd64a6ef4b783aac9953e94"
 # installed before the move.
 workers_dev = true
 routes = [{ pattern = "radio.rgapp.page", custom_domain = true }]
+# The radio tops of the Pasaule tab (src/tops.js): rebuilt in the background, kept here with the stations' verdicts.
+# The cron runs hourly; a run finds the tops fresh (12 h) and does nothing, unless the last build was incomplete.
+[[kv_namespaces]]
+binding = "RADIO"
+id = "14c29c0230fa43218f64ebf53af19ae0"
+
+[triggers]
+crons = ["17 * * * *"]
+
 [observability]
 enabled = true

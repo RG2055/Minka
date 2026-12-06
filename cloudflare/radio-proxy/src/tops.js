@@ -90,7 +90,7 @@ export async function buildTops({ fetcher, verdicts = {}, now = Date.now() }) {
 }
 
 // The cron: nothing to do while the tops are fresh; otherwise build, keep the verdicts, keep the tops (the last
-// good ones stay if this build got nothing).
+// good ones stay, for up to three days, if this build got nothing or fewer tops).
 export async function refreshTops(env, fetcher = fetch, now = Date.now()) {
   const kv = env && env.RADIO;
   if (!kv) return null;
@@ -99,7 +99,7 @@ export async function refreshTops(env, fetcher = fetch, now = Date.now()) {
   const verdicts = JSON.parse((await kv.get("verdicts")) || "{}");
   const built = await buildTops({ fetcher, verdicts, now });
   await kv.put("verdicts", JSON.stringify(verdicts));
-  if (!built.tops.length) return last;
+  if (!built.tops.length || (last && built.tops.length < last.tops.length && now - last.at < 3 * 86400e3)) return last;   // a poorer build (the directory half away) does not replace good tops
   await kv.put("tops", JSON.stringify(built));
   return built;
 }
