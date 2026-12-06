@@ -3051,7 +3051,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
 }
 
 :root.mk-mobile-shell #minkaBarMenu,
-:root.mk-mobile-shell #minkaBarMute,
 :root.mk-mobile-shell #minkaBarClear {
   flex: 0 0 auto !important;
   width: 30px !important;

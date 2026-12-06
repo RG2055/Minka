@@ -347,8 +347,7 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-cicon { font-size: 22px; }
 /* "show also": fatigue, coffee (M3 filter chips; the box ticks itself) */
 .mk-cl-cshow { display: flex; align-items: center; gap: 6px; }
-/* "Kaķis" off: the daily cat and its speech bubble are not drawn */
-:root.mk-cl-nocat #mkDailyCatPet, :root.mk-cl-nocat .mk-cat-say { display: none !important; }
+:root.mk-cl-nocat .mk-cat-say { display: none !important; }
 /* three chips: two to a row, the third under them */
 .mk-cl-cshow { flex-wrap: wrap; }
 .mk-cl-cshow .mk-cl-switch { flex: 1 1 40%; min-width: 0; }
