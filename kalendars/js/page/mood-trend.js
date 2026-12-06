@@ -673,9 +673,9 @@
     //    moodChart), but only the curve itself: one dashed ice-blue line
     //    through the marked days, dots in the mood's colour that grow with the
     //    votes, and a day's own emoji above its point. No axis, grid or labels.
-    // (M3: the first and the last day stand 33 px in from the rating row's sides: the drop's half, its 5 px
-    // shoulder, 8 px of straight edge and the row's 10 px corner, so the drop is the same on every day: the user)
-    var x0 = M3 ? Math.max(geo.left + 6, 33) : geo.left + 6, x1 = M3 ? Math.min(geo.right - 6, W - 33) : geo.right - 6;
+    // (M3: the first and the last day stand 34 px in from the rating row's sides: the tab's half, its 6 px
+    // fillet, 8 px of straight edge and the row's 10 px corner, so the tab is the same on every day: the user)
+    var x0 = M3 ? Math.max(geo.left + 6, 34) : geo.left + 6, x1 = M3 ? Math.min(geo.right - 6, W - 34) : geo.right - 6;
     var X = function (i) { return x0 + i / (n - 1) * (x1 - x0); };
     var Y = function (score) { return scapeY(geo, score); };
     var owns = readJson(OWN_KEY);
@@ -850,16 +850,16 @@
   }
   function r1(v) { return Math.round(v * 10) / 10; }
   function rowOf(cv) { var c = cv.closest && cv.closest('.rg-feedback-card'); return c && c.querySelector('.rg-pulse-taps'); }
-  // The day being rated is a drop: the header's day selector, turned over. A 20 px pill over the strip, round at
-  // the top, running out at the foot on a shoulder each side into the rating row. The row is the header's own
-  // gradient (card-layout.css --tb-seg) and the drop is a window onto that same gradient, laid where the row's is,
-  // so the two are one colour with no seam; today's has the selector's light round its number. It carries the
-  // day's letter and number (the canvas's are under it). On another day it slides there and stops (css .rg-drop).
-  // Measured once per place, not on every redraw.
+  // The day being rated is a tab of the rating row: the header's day selector, turned over. The row and the tab
+  // are ONE outline (css .rg-pulse-taps.has-drop::before, clipped to --rg-tab), filled once with the row's gradient,
+  // so there is nothing to join: a 20 px pill with a half-round top, down each side a true quarter-circle fillet
+  // (6 px) out onto the row's top edge, 8 px or more of straight edge, then the row's own corner. Built the way
+  // round-out tabs are: circular arcs, whole pixels. The day's letter and number ride over it (.rg-drop; the
+  // canvas's are left out). On another day the outline morphs there and stops. Measured once per place.
   function dropSync(cv, at) {
     var taps = rowOf(cv), main = taps && taps.parentNode, el = main && main.querySelector(':scope > .rg-drop');
     if (!main) return;
-    if (!el) { main.insertAdjacentHTML('beforeend', '<svg class="rg-drop" aria-hidden="true" width="64" height="34"><text x="32" y="11"></text><text x="32" y="23"></text></svg>'); el = main.lastChild; }
+    if (!el) { main.insertAdjacentHTML('beforeend', '<svg class="rg-drop" aria-hidden="true" width="64" height="32"><text x="32" y="10.5"></text><text x="32" y="22.5"></text></svg>'); el = main.lastChild; }
     var key = at ? [at.x, at.l, at.n, at.red, at.today, cv.width].join('|') : '';
     if (el.__k === key) return;
     el.__k = key; el.__at = at;
@@ -868,28 +868,21 @@
     // layout offsets inside the card (not screen boxes: the card may be scaled while it comes in)
     var cx = 0, cy = 0, n = cv;
     while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
-    var tw = at ? taps.offsetWidth : 0;
-    if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); return; }
-    var x = cx + at.x - taps.offsetLeft, d = r1(Math.max(2, Math.min(12, taps.offsetTop - cy - cv.offsetHeight))), h = 26.5 + d;
-    // a shoulder: the header's curve from the pill's side out to the row's top edge, the same on both sides of
-    // every day (the strip keeps its ends clear of the row's 10 px top corners, with 8 px of straight edge between). Only if a day ever stood nearer a
-    // corner than that would the shoulder land on the corner's curve, in its direction
-    // (sg: 1 right, -1 left; e: the pill's edge; room: from it to the row's side)
-    var side = function (sg, e, room) {
-      var f = 5, sh = 7, dx = Math.min(9.9, Math.max(0, f - (room - 10)));
-      var q = Math.sqrt(100 - dx * dx), dep = 10 - q, m = dx / q, nn = Math.sqrt(1 + m * m), sy = h - sh, py = h + dep;
-      return { s: sy, c: [e, r1(sy + (py - sy) * .6), r1(e + sg * (f - f * .5 / nn)), r1(py - f * .5 * m / nn)], p: r1(e + sg * f) + ' ' + r1(py), k: r1(dx > 0 ? e + sg * (room - 10) : e + sg * f) + ' ' + (h + 1), d: dep };
-    };
-    var R = side(1, 42, Math.max(0, tw - x - 10)), L = side(-1, 22, Math.max(0, x - 10)), t = el.querySelectorAll('text');
-    // (down the right shoulder, 1 px on into the row, up the left one: the same curve walked back)
-    el.style.clipPath = 'path("M22 10A10 10 0 0 1 32 0A10 10 0 0 1 42 10V' + r1(R.s) + 'C' + R.c.join(' ') + ' ' + R.p + 'L' + R.k + 'L' + L.k + 'L' + L.p
-      + 'C' + L.c[2] + ' ' + L.c[3] + ' ' + L.c[0] + ' ' + L.c[1] + ' 22 ' + r1(L.s) + 'Z")';
-    el.setAttribute('height', Math.ceil(h + 2 + Math.max(R.d, L.d)));
-    el.style.setProperty('--rg-drop-bx', r1(32 - x) + 'px'); el.style.setProperty('--rg-drop-tw', tw + 'px');   // the row's gradient, where the row has it
-    el.classList.toggle('is-today', !!at.today); el.classList.toggle('is-red', !!at.red && !at.today);
+    var W = at ? taps.offsetWidth : 0, Hh = taps.offsetHeight;
+    if (!at || !W || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); taps.classList.remove('has-drop', 'has-drop-today'); return; }
+    var Rt = 10, Rb = 22, r = 6;   // the row's top and bottom corners (css has the same), the fillet
+    var T = 26 + Math.max(2, Math.min(12, Math.round(taps.offsetTop - cy - cv.offsetHeight)));   // the tab's height over the row
+    var c = Math.max(Rt + r + 10, Math.min(W - Rt - r - 10, Math.round(cx + at.x - taps.offsetLeft))), B = T + Hh;
+    taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + Rt + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
+      + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + W + ' ' + (T + Rt)
+      + 'V' + (B - Rb) + 'A' + Rb + ' ' + Rb + ' 0 0 1 ' + (W - Rb) + ' ' + B + 'H' + Rb + 'A' + Rb + ' ' + Rb + ' 0 0 1 0 ' + (B - Rb) + 'Z")');
+    taps.style.setProperty('--rg-tab-t', T + 'px'); taps.style.setProperty('--rg-tab-x', c + 'px');
+    taps.classList.add('has-drop'); taps.classList.toggle('has-drop-today', !!at.today);
+    var t = el.querySelectorAll('text');
+    el.classList.toggle('is-red', !!at.red && !at.today);
     t[0].textContent = at.l; t[1].textContent = at.n;
-    el.style.translate = r1(taps.offsetLeft + x - 32) + 'px ' + r1(taps.offsetTop - h) + 'px';
-    if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); }); }); }   // the first place stands at once; after it it travels
+    el.style.translate = (taps.offsetLeft + c - 32) + 'px ' + (taps.offsetTop - T) + 'px';
+    if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); taps.classList.add('is-drop-ready'); }); }); }   // the first place stands at once; after it it travels
   }
   function m3Strip(ctx, pts, geo, live, selected) {
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;

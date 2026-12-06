@@ -815,18 +815,15 @@
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-done svg { color: var(--eb); }
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-q { margin: 6px 0 18px; font-size: 28px; }
   :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-skip { margin-top: 10px; min-height: 40px; font-size: 14px; }
-  /* the day being rated: a drop over the day strip into the rating row (mood-trend.js dropSync has the why). A
-     window onto the row's own gradient, laid where the row has it; today's with the header selector's light round
-     its number. On another day it slides there and stops: the box moves, the gradient stands still */
+  /* the day being rated: its letter and number over the rating row's tab (mood-trend.js dropSync has the why; the
+     tab itself is the row's own outline, card-layout.css). They travel with the tab and stop */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop {
-    --rg-drop-g: linear-gradient(90deg in oklch, var(--rg-ink-0), var(--rg-ink-1)) var(--rg-drop-bx) 0 / var(--rg-drop-tw) 100% no-repeat;
-    position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; opacity: 0; background: var(--rg-drop-g);
+    position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: 0;
     font-family: 'Geist Sans', Inter, system-ui, sans-serif; text-anchor: middle; fill: #14241d;
   }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-today { background: radial-gradient(15px 19px at 50% 13px, var(--rg-ink-b), transparent), var(--rg-drop-g); }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-red { fill: #8a2114; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-on { opacity: 1; }
-  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready { transition: translate 280ms cubic-bezier(.2, .8, .2, 1), background-position 280ms cubic-bezier(.2, .8, .2, 1), clip-path 280ms cubic-bezier(.2, .8, .2, 1); }
+  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready { transition: translate 280ms cubic-bezier(.2, .8, .2, 1); }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text { font-size: 10px; font-weight: 600; opacity: .8; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text + text { font-size: 12px; font-weight: 700; opacity: 1; }
 }
