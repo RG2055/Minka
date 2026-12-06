@@ -874,14 +874,13 @@
     var tw = at ? taps.offsetWidth : 0;
     if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); taps.classList.remove('has-drop'); return; }
     var x = cx + at.x - taps.offsetLeft, d = r1(Math.max(2, Math.min(12, taps.offsetTop - cy - cv.offsetHeight))), h = 26.5 + d;
-    // a side: a 6 px shoulder out to the row's top edge. The first and the last day have no room for a shoulder and
-    // the row's corner both (a double curve): there the pill's side runs out to the row's own edge and straight
-    // down it, the row has no corner on that side, so it is one contour
-    var roomL = Math.max(0, x - 10), roomR = Math.max(0, tw - x - 10), endL = roomL < 28, endR = roomR < 28;
-    var L = r1(22 - (endL ? roomL : 0)), R = r1(42 + (endR ? roomR : 0)), rl = endL ? 0 : 6, rr = endR ? 0 : 6, k = r1(26.5 + d * .6);
+    // the header selector's form, turned over: a 20 px pill, round at the top, and at the foot a shoulder on each
+    // side (the header's curve, as wide as it is tall) out to the row's top edge. Both alike, and inside the row:
+    // by the first and the last day the shoulder and the row's corner share the room there is, half each
+    var roomL = Math.max(0, x - 10), roomR = Math.max(0, tw - x - 10), r = r1(Math.max(0, Math.min(10, roomL / 2, roomR / 2))), k = r1(h - r * .4);
     var p = el.querySelectorAll('path'), t = el.querySelectorAll('text'), v = el.querySelector('#rgDropV');
-    var path = 'path("M' + L + ' 8A8 8 0 0 1 ' + (L + 8) + ' 0H' + (R - 8) + 'A8 8 0 0 1 ' + R + ' 8V26.5C' + R + ' ' + k + ' ' + r1(R + rr * .4) + ' ' + h + ' ' + (R + rr) + ' ' + h
-      + 'V' + (h + 1) + 'H' + (L - rl) + 'V' + h + 'C' + r1(L - rl * .4) + ' ' + h + ' ' + L + ' ' + k + ' ' + L + ' 26.5Z")';   // (1 px on into the row, in its tone)
+    var path = 'path("M22 10A10 10 0 0 1 32 0A10 10 0 0 1 42 10V' + r1(h - r) + 'C42 ' + k + ' ' + r1(42 + r * .6) + ' ' + h + ' ' + (42 + r) + ' ' + h
+      + 'V' + (h + 1) + 'H' + (22 - r) + 'V' + h + 'C' + r1(22 - r * .6) + ' ' + h + ' 22 ' + k + ' 22 ' + r1(h - r) + 'Z")';   // (1 px on into the row, in its tone)
     p[0].style.d = p[1].style.d = path;
     v.setAttribute('y1', h - 14); v.setAttribute('y2', h);
     el.setAttribute('height', Math.ceil(h + 1));
@@ -889,8 +888,8 @@
     el.style.setProperty('--rg-drop-c', at.c); el.style.setProperty('--rg-drop-c2', at.c2);
     t[0].textContent = at.l; t[1].textContent = at.n;
     el.style.translate = r1(taps.offsetLeft + x - 32) + 'px ' + r1(taps.offsetTop - h) + 'px';
-    taps.style.setProperty('--rg-drop-cl', (endL ? 0 : r1(Math.min(22, roomL - 6))) + 'px');
-    taps.style.setProperty('--rg-drop-cr', (endR ? 0 : r1(Math.min(22, roomR - 6))) + 'px');
+    taps.style.setProperty('--rg-drop-cl', r1(Math.min(22, roomL - r)) + 'px');
+    taps.style.setProperty('--rg-drop-cr', r1(Math.min(22, roomR - r)) + 'px');
     taps.classList.add('has-drop');
     if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); }); }); }   // the first place stands at once; after it it travels
   }
