@@ -46,7 +46,8 @@ async function open(v) {
   // A run must never change real data: the worker scenario clicks a real card (a miss within 10 px of its coffee
   // "minus" presses it) and the radio scenario counts a play in RG's shared radio history. Writes to RG's APIs are
   // dropped; any other outside write is shown.
-  await ctx.route(/^https:\/\/[^/]*rgapp\.page\//, r => /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) ? r.continue() : r.abort());
+  // --login lets the login request itself through (a session, not data); every other write is still dropped.
+  await ctx.route(/^https:\/\/[^/]*rgapp\.page\//, r => /^(GET|HEAD|OPTIONS)$/.test(r.request().method()) || (LOGIN && /\/api\/login$/.test(new URL(r.request().url()).pathname)) ? r.continue() : r.abort());
   ctx.on("request", q => { if (!/^(GET|HEAD|OPTIONS)$/.test(q.method()) && !/^https?:\/\/(127\.0\.0\.1|localhost)/.test(q.url())) console.log("EXTERNAL WRITE", q.method(), q.url().split("?")[0]); });
   const p = ctx.pages()[0] || await ctx.newPage();
   p.__errs = []; p.on('pageerror', e => p.__errs.push(e.message.slice(0, 160)));
@@ -86,7 +87,9 @@ async function record(s, on) {
 // one measured window around a scenario: frames, long frames, interactions, CPU (renderer/GPU), layouts, style
 async function measure(s, name, fn, quiet) {
   const m0 = await metrics(s), p0 = await procs(s), t0 = Date.now();
-  if (TRACE) await s.cdp.send('Tracing.start', { transferMode: 'ReturnAsStream', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz', 'blink'] } }).catch(() => {});
+  // events arrive in batches and only the ones the counts use are kept (a whole full-run trace passed 512 MB)
+  if (TRACE) { s.tev = []; s.tkeep = e => s.tev.push(...e.value.filter(x => x.name === 'thread_name' || (x.ph === 'X' && KEEP.test(x.name)))); s.cdp.on('Tracing.dataCollected', s.tkeep);
+    await s.cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz'] } }).catch(() => {}); }
   await record(s, quiet ? 'quiet' : true);
   const extra = await fn();
   const fr = await record(s, false);
@@ -104,16 +107,19 @@ async function measure(s, name, fn, quiet) {
     scriptMs: +((m1.ScriptDuration - m0.ScriptDuration) * 1000).toFixed(1), rendererMB: sumBy(p1, 'renderer', 'rssMB'), gpuMB: sumBy(p1, 'GPU', 'rssMB'),
     traceFile, ...extra };
 }
+const KEEP = /^(FunctionCall|EvaluateScript|TimerFire|FireAnimationFrame|EventDispatch|v8\.callFunction|Layout|UpdateLayoutTree|Paint|ThreadControllerImpl::RunTask)$/;
 async function stopTrace(s, name) {
   const done = new Promise(r => s.cdp.once('Tracing.tracingComplete', r));
-  await s.cdp.send('Tracing.end'); const { stream } = await done; let data = '';
-  for (;;) { const c = await s.cdp.send('IO.read', { handle: stream }); data += c.data; if (c.eof) break; }
-  await s.cdp.send('IO.close', { handle: stream });
-  const f = path.join(RUN, `trace-${s.v.name}-cpu${s.cpu}-${name}.json`); fs.writeFileSync(f, data);
+  await s.cdp.send('Tracing.end'); await done; s.cdp.off('Tracing.dataCollected', s.tkeep);
+  const ev = s.tev; s.tev = [];
+  const f = path.join(RUN, `trace-${s.v.name}-cpu${s.cpu}-${name}.json`); fs.writeFileSync(f, JSON.stringify(ev.filter(e => e.name === 'Layout' || e.name === 'UpdateLayoutTree' || e.name === 'Paint')));
   // the counts a reader wants from it: forced layouts (a Layout inside script), paints, GPU main-thread time
-  const ev = JSON.parse(data).traceEvents || JSON.parse(data);
   const scripts = ev.filter(e => e.ph === 'X' && /^(FunctionCall|EvaluateScript|TimerFire|FireAnimationFrame|EventDispatch|v8\.callFunction)$/.test(e.name));
-  const inScript = e => scripts.some(x => x.tid === e.tid && x.pid === e.pid && x.ts <= e.ts && e.ts < x.ts + x.dur);
+  // per thread: scripts by start, with the furthest end reached so far (a layout is inside one iff that end is past it)
+  const byT = {}; for (const x of scripts) (byT[x.pid + ':' + x.tid] ||= []).push(x);
+  for (const k in byT) { const a = byT[k].sort((p, q) => p.ts - q.ts); let m = 0; a.ends = a.map(x => (m = Math.max(m, x.ts + x.dur))); }
+  const inScript = e => { const a = byT[e.pid + ':' + e.tid]; if (!a) return false; let lo = 0, hi = a.length - 1, i = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (a[mid].ts <= e.ts) { i = mid; lo = mid + 1; } else hi = mid - 1; } return i >= 0 && a.ends[i] > e.ts; };
   const lay = ev.filter(e => e.ph === 'X' && e.name === 'Layout');
   const gpuTid = new Set(ev.filter(e => e.name === 'thread_name' && /CrGpuMain|VizCompositorThread/.test(e.args?.name || '')).map(e => e.pid + ':' + e.tid));
   return { file: path.basename(f), forcedLayouts: lay.filter(inScript).length, layouts: lay.length,
@@ -215,7 +221,13 @@ const SCEN = {
 const results = { started: new Date().toISOString(), host: `${os.cpus()[0].model}, ${Math.round(os.totalmem() / 2 ** 30)} GB`, full: FULL, cpus: CPUS, switches: SWITCHES, radio: RADIO, variants: {}, visual: {} };
 if (LOGIN) {
   log('Log in to RG in each window that opens (your own login; nothing is typed for you). Close nothing; this waits up to 10 minutes per window.');
-  for (const v of VARIANTS) { const s = await open(v); const ok = await ready(s, 600000); log(v.name, ok ? 'logged in, cards visible' : 'still no cards'); await s.ctx.close(); }
+  for (const v of VARIANTS) {
+    const s = await open(v); let ok = await ready(s, 600000);
+    // the page keeps a login across windows only when "remember" was ticked (localStorage); else the run sees the login page
+    const kept = () => s.p.evaluate(() => !!localStorage.getItem('minka_api_token_v1')).catch(() => false);
+    if (ok && !await kept()) { log(v.name, 'logged in but not remembered: log out and in again with "remember" ticked'); const t0 = Date.now(); while (!await kept() && Date.now() - t0 < 600000) await sleep(1000); ok = await kept(); }
+    log(v.name, ok ? 'logged in and remembered, cards visible' : 'not logged in'); await s.ctx.close();
+  }
   process.exit(0);
 }
 for (const v of VARIANTS) {
