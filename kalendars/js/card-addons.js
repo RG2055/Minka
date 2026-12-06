@@ -554,28 +554,18 @@
       surface.style.setProperty('clip-path', 'inset(0 round ' + v.borderRadius + ')', 'important');
       surface.dataset.surfaceSignature = job[3];
     });
-    if (geometryRO) {
-      b.geometry.forEach(function(image) {
-        var card = image.parentElement;
-        if (!card) return;
-        (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
-        geometryRO.observe(card);
-      });
-      return;
-    }
-    var sizes = b.geometry.map(function(image) {
+    b.geometry.forEach(function(image) {
       var card = image.parentElement;
-      return card ? [card.clientWidth, card.clientHeight] : null;
-    });
-    b.geometry.forEach(function(image, i) {
-      if (sizes[i]) writeAddonGeometry(image, sizes[i][0], sizes[i][1]);
+      if (!card) return;
+      (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
+      geometryRO.observe(card);
     });
   }
   /* The cards' sizes for a batch's new add-ons come from a ResizeObserver: it reports right after the frame's own
      layout and before paint, where reading clientWidth costs nothing. Read in flushBatch it forced the fresh roster's
      whole style and layout in the middle of a day switch (its largest such read). The offsets are translate/scale
      only (no layout), written in the same frame, so nothing moves. */
-  var geometryRO = typeof ResizeObserver === 'function' ? new ResizeObserver(function(entries) {
+  var geometryRO = new ResizeObserver(function(entries) {
     var cards = entries.map(function(entry) { geometryRO.unobserve(entry.target); return entry.target; });
     var sizes = cards.map(function(card) { return [card.clientWidth, card.clientHeight]; });   // read all, then write
     cards.forEach(function(card, i) {
@@ -583,11 +573,12 @@
       card.__addonGeometry = null;
       images.forEach(function(image) { if (image.parentElement === card) writeAddonGeometry(image, sizes[i][0], sizes[i][1]); });
     });
-  }) : null;
-  // Card size for a new add-on: now, or with the batch's single layout.
+  });
+  // A new add-on gets its card's size from the ResizeObserver (with the batch's, or on its own).
   function placeGeometry(image, card) {
-    if (batch) batch.geometry.push(image);
-    else writeAddonGeometry(image, card.clientWidth, card.clientHeight);
+    if (batch) { batch.geometry.push(image); return; }
+    (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
+    geometryRO.observe(card);
   }
 
   function writeAddonGeometry(image, cardWidth, cardHeight, imageHeight) {
@@ -610,19 +601,17 @@
     };
   }
 
+  /* Every add-on's offsets follow its card's size, which comes from the geometry ResizeObserver below (reported
+     after layout): nothing here reads layout. A topper's height follows from its width and aspect (topperBase). */
   function refreshAddonGeometry() {
     geometryFrame = 0;
-    var images = Array.prototype.slice.call(document.querySelectorAll(
+    document.querySelectorAll(
       '#grafiks-list .card > .mk-card-addon:not(.mk-card-addon-portal),'
       + '.mk-skin-preview-real > .mk-card-addon:not(.mk-card-addon-portal)'
-    ));
-    var measurements = images.map(function(image) {
+    ).forEach(function(image) {
       var card = image.parentElement;
-      return { image: image, width: card.clientWidth, height: card.clientHeight,
-        imageHeight: image.dataset.addonGroup === 'topper' ? image.offsetHeight : 0 };
-    });
-    measurements.forEach(function(entry) {
-      writeAddonGeometry(entry.image, entry.width, entry.height, entry.imageHeight);
+      (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
+      geometryRO.observe(card);
     });
     scheduleAddonPortals(80);
   }
@@ -780,6 +769,7 @@
      bottom scroll edge needs a temporary document-level fallback. */
   function syncAddonPortals() {
     if (document.hidden) return;
+    if (portalsOff()) { dropPortals(); return; }
     var selector = '#grafiks-list.grid-view .cards-section > .cards-subgrid'
       + ' > .card.mk-addon-active > .mk-card-addon[data-addon-group="charm"]';
     var sources = Array.prototype.slice.call(document.querySelectorAll(selector));
@@ -890,8 +880,27 @@
     if (hang.bottom > row.bottom) aside.style.setProperty('--mk-addon-quick-after', Math.ceil(hang.bottom - row.bottom + 10) + 'px');
   }
 
+  /* The corridor and the radio's Cover Flow hide every copy (corridor.css, radio-coverflow.css): there the
+     charms need no copies at all, so nothing is cloned, measured or moved (it was a per-frame burst of reads
+     on every hover, scroll and corridor placement). The usual grid (radio open) brings them back. */
+  function portalsOff() {
+    var c = document.documentElement.classList;
+    return c.contains('mk-corridor') || c.contains('mk-cf');
+  }
+  function dropPortals() {
+    portalMap.forEach(function(clone, source) { source.classList.remove('mk-card-addon-portaled'); clone.remove(); });
+    portalMap.clear();
+  }
+  var portalsOffSeen = null;
+  new MutationObserver(function() {
+    var off = portalsOff();
+    if (off === portalsOffSeen) return;
+    portalsOffSeen = off;
+    if (off) dropPortals(); else scheduleAddonPortals(160);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
   function scheduleAddonPortals(duration) {
-    if (document.hidden) return;
+    if (document.hidden || portalsOff()) return;
     portalBurstUntil = Math.max(portalBurstUntil, Date.now() + (duration || 0));
     if (portalFrame) return;
     portalFrame = requestAnimationFrame(function portalStep() {

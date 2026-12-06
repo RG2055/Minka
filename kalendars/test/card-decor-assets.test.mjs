@@ -35,7 +35,7 @@ test('decorations are small transparent WebP assets at display-appropriate resol
 test('saved legacy decorations resolve new artwork without rewriting positions or storage', () => {
   const saved=Object.fromEntries(items.map((m,i)=>['PERSON '+i,{id:m[1],scale:1.2,side:'left',x:12,y:-7}]));
   const original=JSON.stringify(saved);let writes=0;
-  const context={window:{addEventListener(){}},document:{readyState:'loading',baseURI:'https://example.test/kalendars/',addEventListener(){}},URL,setTimeout(){},clearTimeout(){},localStorage:{getItem(){return original;},setItem(){writes++;}}};
+  const context={window:{addEventListener(){}},document:{readyState:'loading',baseURI:'https://example.test/kalendars/',addEventListener(){},documentElement:{classList:{contains(){return false;}}}},URL,ResizeObserver:class{observe(){}unobserve(){}},MutationObserver:class{observe(){}},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return original;},setItem(){writes++;}}};
   vm.runInNewContext(catalogue,context);
   const addons=context.window.MinkaCardAddons;
   items.forEach((m,i)=>{

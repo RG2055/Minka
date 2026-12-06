@@ -43,14 +43,33 @@
   }
 
   // the emoji as the page draws it, in the glass's own pixels, and the ball it stands for (from its drawn shape)
-  function texture(face, vessel) {
-    var ch = face.textContent, cs = getComputedStyle(face), vr = vessel.getBoundingClientRect();
-    if (!ch || !vr.width) return null;
+  /* Where the glyph sits in the glass, measured once and kept until the face or the glass changes size (the
+     ResizeObserver below): a new mood, coffee or fatigue level redraws from it without reading any layout. */
+  var placed = new WeakMap(), primed = new WeakSet();
+  var placeRO = new ResizeObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!primed.has(e.target)) { primed.add(e.target); return; }   // the first report is the size just measured
+      var stage = e.target.closest('.rg-mood-stage');
+      if (stage && placed.has(stage)) { placed.delete(stage); MkLiquid.sync(stage); }
+    });
+  });
+  function placement(stage, face, vessel) {
+    var p = placed.get(stage);
+    if (p && p.face === face && p.vessel === vessel) return p;
+    var cs = getComputedStyle(face), vr = vessel.getBoundingClientRect();
+    if (!vr.width) return null;
     var range = document.createRange(); range.selectNodeContents(face);
     // the glass is a little wider than tall: the frame is stretched over it, so the glyph is drawn in page pixels
-    var tr = range.getBoundingClientRect(), kx = N / vr.width, ky = N / vr.height, px = parseFloat(cs.fontSize) * (vr.width / vessel.offsetWidth || 1);
-    var font = px + 'px ' + cs.fontFamily;
-    var key = [ch, font, Math.round((tr.left - vr.left) * kx), Math.round((tr.top - vr.top) * ky), Math.round(vr.width), Math.round(vr.height)].join('|');
+    var tr = range.getBoundingClientRect(), px = parseFloat(cs.fontSize) * (vr.width / vessel.offsetWidth || 1);
+    p = { face: face, vessel: vessel, w: vr.width, h: vr.height, x: tr.left - vr.left, y: tr.top - vr.top, th: tr.height, font: px + 'px ' + cs.fontFamily };
+    placed.set(stage, p); placeRO.observe(face); placeRO.observe(vessel);
+    return p;
+  }
+  function texture(face, vessel) {
+    var ch = face.textContent, p = ch && placement(face.closest('.rg-mood-stage'), face, vessel);
+    if (!p) return null;
+    var vr = { width: p.w, height: p.h }, tr = { left: p.x, top: p.y, height: p.th }, kx = N / vr.width, ky = N / vr.height, font = p.font;
+    var key = [ch, font, Math.round(tr.left * kx), Math.round(tr.top * ky), Math.round(vr.width), Math.round(vr.height)].join('|');
     if (tex[key]) return tex[key];
     if (document.fonts && !document.fonts.check(font, ch)) { document.fonts.load(font, ch).then(function () { MkLiquid.sync(face.closest('.rg-mood-stage')); }, function () {}); return null; }
     var c = document.createElement('canvas'); c.width = c.height = N;
@@ -58,7 +77,7 @@
     x.setTransform(kx, 0, 0, ky, 0, 0);
     x.font = font; x.textBaseline = 'alphabetic';
     var m = x.measureText(ch), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent;
-    x.fillText(ch, tr.left - vr.left, tr.top - vr.top + (tr.height - (A + D)) / 2 + A);
+    x.fillText(ch, tr.left, tr.top + (tr.height - (A + D)) / 2 + A);
     var d = x.getImageData(0, 0, N, N).data, l = N, r = -1, t = N, bt = -1;
     for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 110) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > bt) bt = j; }
     tex = {};                                     // one face at a time is kept

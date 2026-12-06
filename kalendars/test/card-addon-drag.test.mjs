@@ -7,8 +7,8 @@ const ITEM_BY_ID = {
   tall: {group: 'topper', dockY: 6, aspect: '601 / 640'},
   small: {group: 'topper', dockY: 5, aspect: '640 / 404'}
 };
-const {addonDragPosition, writeAddonGeometry, topperBase, TOPPER_ROOM} = new Function('ITEM_BY_ID',
-  functions + ';return {addonDragPosition,writeAddonGeometry,topperBase,TOPPER_ROOM};')(ITEM_BY_ID);
+const {addonDragPosition, writeAddonGeometry, topperBase, TOPPER_ROOM} = new Function('ITEM_BY_ID', 'ResizeObserver',
+  functions + ';return {addonDragPosition,writeAddonGeometry,topperBase,TOPPER_ROOM};')(ITEM_BY_ID, class { observe() {} unobserve() {} });
 const topper = (id, scale, y) => ({
   dataset: {addonGroup: 'topper', addonId: id, addonScale: String(scale), addonX: '0', addonY: String(y)},
   style: {setProperty(k, v) { this[k] = v; }}

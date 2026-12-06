@@ -2,7 +2,6 @@
   if (document.documentElement.classList.contains('mk-mobile-shell')) return;
 
   var mounted = false;
-  var framePending = false;
   var dutyObserver = null;
   var headerResizeObserver = null;
 
@@ -82,53 +81,50 @@
     });
   }
 
+  /* Geometry comes only from ResizeObserver entries (border boxes, reported after
+     layout): this module never reads layout itself. The header used to read the
+     panels, the duty slots, the day row and its own height between its writes:
+     four forced layouts on every resize, roster change and day switch. */
+  var box = new WeakMap();
+  function size(el) { return el && box.get(el) || null; }
   function syncGeometry() {
-    framePending = false;
     var app = document.getElementById('grafiks-app');
     var wrap = document.getElementById('minkaBarWrap');
     var left = app && app.querySelector(':scope > .left-panel');
     var right = app && app.querySelector(':scope > .right-panel');
-    if (!app || !wrap || !left || !right) return;
-    var appWidth = app.getBoundingClientRect().width;
-    var leftWidth = left.getBoundingClientRect().width;
-    var rightWidth = right.getBoundingClientRect().width;
+    var a = size(app), l = size(left), r = size(right);
+    if (!a || !wrap || !l || !r) return;
+    var appWidth = a[0];
     var compact = appWidth <= 1180;
     var desktopWing = Math.min(appWidth >= 1700 ? 380 : 300, appWidth * .20);
-    app.style.setProperty('--mk-wing-left', Math.round(compact ? Math.max(leftWidth, 250) : Math.max(leftWidth, desktopWing)) + 'px');
-    app.style.setProperty('--mk-wing-right', Math.round(compact ? Math.max(rightWidth, 250) : Math.max(rightWidth, desktopWing)) + 'px');
-    // Let wrapped names grow the scenic top row instead of clipping them.
-    // Uses the existing resize/day-change scheduling, never a polling loop.
-    // three rows (css/page/mk-header-x.css); it was 108 while the day's fact had a row of its own.
-    // Tiles: the time row under it is 20 px lower (no chip above the band), and the tiles take that room.
-    // (header X on a desktop only: the old header and the phone keep their own heights)
+    setVar(app, '--mk-wing-left', Math.round(compact ? Math.max(l[0], 250) : Math.max(l[0], desktopWing)) + 'px');
+    setVar(app, '--mk-wing-right', Math.round(compact ? Math.max(r[0], 250) : Math.max(r[0], desktopWing)) + 'px');
+    // Wrapped names grow the scenic top row instead of clipping (tiles: 107, else 87; css/page/mk-header-x.css).
     var rootEl = document.documentElement;
     var dutyHeight = rootEl.dataset.headerLayout === 'tiles' && rootEl.classList.contains('mk-hx') && !rootEl.classList.contains('mk-mobile-shell') ? 107 : 87;
     wrap.querySelectorAll('.mk-duty-wing-slot').forEach(function(slot) {
-      dutyHeight = Math.max(dutyHeight, Math.ceil(slot.getBoundingClientRect().height) + 8);
+      var s = size(slot);
+      if (s) dutyHeight = Math.max(dutyHeight, Math.ceil(s[1]) + 8);
     });
-    var dutyHeightValue = dutyHeight + 'px';
-    if (wrap.style.getPropertyValue('--mk-duty-summary-height') !== dutyHeightValue) {
-      wrap.style.setProperty('--mk-duty-summary-height', dutyHeightValue);
-    }
-    var dayScroller = wrap.querySelector('.scroll-row .scroller');
-    var activeDay = dayScroller && dayScroller.querySelector('.pill.active');
-    if (dayScroller && activeDay) {
-      var scrollerRect = dayScroller.getBoundingClientRect();
-      var activeRect = activeDay.getBoundingClientRect();
-      if (activeRect.left < scrollerRect.left + 4) {
-        dayScroller.scrollLeft -= (scrollerRect.left + 4 - activeRect.left);
-      } else if (activeRect.right > scrollerRect.right - 4) {
-        dayScroller.scrollLeft += (activeRect.right - scrollerRect.right + 4);
-      }
-    }
-    var headerHeight = Math.ceil(wrap.getBoundingClientRect().height);
-    if (headerHeight > 0) app.style.setProperty('--mk-header-h', headerHeight + 'px');
+    setVar(wrap, '--mk-duty-summary-height', dutyHeight + 'px');
+    var w = size(wrap);
+    if (w && w[1] > 0) setVar(app, '--mk-header-h', Math.ceil(w[1]) + 'px');
   }
-
-  function scheduleGeometry() {
-    if (framePending) return;
-    framePending = true;
-    requestAnimationFrame(syncGeometry);
+  function setVar(el, name, value) {
+    if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+  }
+  // The chosen day stays in view in the day row: once per day change, after the
+  // new roster's writes, with the row and pill geometry of that one frame.
+  var revealPending = false;
+  function revealActiveDay() {
+    if (revealPending) return;
+    revealPending = true;
+    requestAnimationFrame(function () {
+      revealPending = false;
+      var wrap = document.getElementById('minkaBarWrap');
+      var active = wrap && wrap.querySelector('.scroll-row .scroller .pill.active');
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
   }
 
   function mount() {
@@ -145,28 +141,28 @@
     moveNamedayToDateLane(wrap);
     moveDutyNodes();
 
-    dutyObserver = new MutationObserver(function(){
-      moveDutyNodes();
-      scheduleGeometry();
-    });
+    dutyObserver = new MutationObserver(moveDutyNodes);   // the slots' ResizeObserver redoes the geometry
     ['radiographers-duty', 'radiologists-duty'].forEach(function(id){
       var node = document.getElementById(id);
       if (node && node.parentElement) dutyObserver.observe(node.parentElement, { childList: true, subtree: false });
     });
 
-    if (window.ResizeObserver) {
-      headerResizeObserver = new ResizeObserver(scheduleGeometry);
-      headerResizeObserver.observe(wrap);
-      headerResizeObserver.observe(app);
-      wrap.querySelectorAll('.mk-duty-wing-slot').forEach(function(slot) { headerResizeObserver.observe(slot); });
-    }
-    window.addEventListener('resize', scheduleGeometry, { passive: true });
-    window.addEventListener('daySelected', scheduleGeometry, { passive: true });
+    headerResizeObserver = new ResizeObserver(function (entries) {
+      entries.forEach(function (e) {
+        var b = e.borderBoxSize && e.borderBoxSize[0];
+        box.set(e.target, b ? [b.inlineSize, b.blockSize] : [e.contentRect.width, e.contentRect.height]);
+      });
+      syncGeometry();
+    });
+    [wrap, app, app.querySelector(':scope > .left-panel'), app.querySelector(':scope > .right-panel')]
+      .concat([].slice.call(wrap.querySelectorAll('.mk-duty-wing-slot')))
+      .forEach(function (el) { if (el) headerResizeObserver.observe(el); });
+    window.addEventListener('daySelected', revealActiveDay, { passive: true });
     document.addEventListener('minka:monthReady', function(){
       moveDutyNodes();
-      scheduleGeometry();
+      revealActiveDay();
     });
-    scheduleGeometry();
+    revealActiveDay();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
@@ -177,6 +173,5 @@
     moveHeaderControls(wrap);
     moveNamedayToDateLane(wrap);
     moveDutyNodes();
-    scheduleGeometry();
   }, { once: true });
 })();
