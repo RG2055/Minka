@@ -284,3 +284,5 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .top-chip:focus-visible { outline: 2px solid var(--pk-sel); outline-offset: 2px; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group-note { grid-column: 1 / -1; margin: -2px 8px 4px; font: 400 15px/1.3 var(--mk-font-plain, Inter, sans-serif); color: var(--pk-on-var, #aab1bb); }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-station-pages[hidden] { display: none !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-switch { margin-left: auto; white-space: nowrap; background: color-mix(in srgb, var(--pk-sel) 22%, transparent); }   /* tops <-> the whole directory, on the right of the bar */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-switch + .world-station-pages { margin-left: 8px; }

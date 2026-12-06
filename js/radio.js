@@ -1483,6 +1483,7 @@ function syncWorldPicker() {
             ${dd('world-genre-picker', GROUP_ICON.note, 'worldGenreSelected', 'Žanri', '<div class="world-country-list" data-world-genres role="group" aria-label="Žanri"></div>')}
             ${dd('world-group-picker', '<svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm-8 9.5L2 12.5l10 5 10-5-2-1-8 4-8-4Zm0 5L2 17.5l10 5 10-5-2-1-8 4-8-4Z"/></svg>', 'worldGroupSelected', WORLD_GROUP_NAMES[worldGroupBy],
               '<div class="world-country-list" role="group" aria-label="Grupēt">' + Object.entries(WORLD_GROUP_NAMES).map(([v, t]) => `<button type="button" data-wgroup="${v}" aria-pressed="false"><span>${t}</span></button>`).join('') + '</div>')}
+            <button type="button" class="top-chip world-switch" data-world-switch></button>
             <div class="world-station-pages"><button type="button" data-world-page="prev" aria-label="Iepriekšējās stacijas">‹</button><span id="worldStationPage" aria-live="polite"></span><button type="button" data-world-page="next" aria-label="Nākamās stacijas">›</button></div></div>`;
         const details = controls.querySelector('.world-country-picker');
         const closeAll = except => controls.querySelectorAll('details.world-dd').forEach(d => { if (d !== except) d.open = false; });
@@ -1504,6 +1505,13 @@ function syncWorldPicker() {
         });
         controls.querySelector('[data-world-page="prev"]').addEventListener('click', () => { worldOffset = Math.max(0, worldOffset - 60); void loadWorldPage(); });
         controls.querySelector('[data-world-page="next"]').addEventListener('click', () => { worldOffset += 60; void loadWorldPage(); });
+        // one press between the tops and the whole directory (the user: the tops stay, the rest must be as easy to reach as before)
+        controls.querySelector('[data-world-switch]').addEventListener('click', () => {
+            const toTops = !worldTopsMode();
+            worldGroupBy = toTops ? 'tops' : 'region'; worldExpand = ''; worldOffset = 0;
+            if (toTops) { worldCountry = ''; worldGenre = ''; stationPickerQuery = ''; const search = document.getElementById('stationPickerSearch'); if (search) search.value = ''; }
+            closeAll(); void loadWorldPage();
+        });
     }
     const genres = WORLD_GENRES.some(([v]) => v === worldGenre) || !worldGenre ? WORLD_GENRES : [[worldGenre, DISCOVERY_GENRE_NAMES[worldGenre] || worldGenre], ...WORLD_GENRES];
     const genreHtml = `<button type="button" data-wg="" aria-pressed="${!worldGenre}"><span>Visi žanri</span></button>` + genres.map(([v, t]) => `<button type="button" data-wg="${escapeHtml(v)}" aria-pressed="${v === worldGenre}"><span>${escapeHtml(t)}</span></button>`).join('');
@@ -1520,6 +1528,7 @@ function syncWorldPicker() {
     controls.querySelector('[data-world-page="next"]').disabled = worldLoading || !worldHasNext;
     const total = worldGenre ? 0 : worldCountry ? (worldCountries?.find(c => c.code === worldCountry)?.count || 0) : (worldStats?.stations || 0);
     controls.querySelector('.world-station-pages').hidden = worldTopsMode();   // tops are one list, not pages
+    controls.querySelector('[data-world-switch]').textContent = worldTopsMode() ? `Viss katalogs${worldStats ? ': ' + worldStats.stations.toLocaleString('lv-LV') + ' ' + stationsWord(worldStats.stations) : ''} ›` : '‹ Topi';
     controls.querySelector('#worldStationPage').textContent = worldLoading ? '…' : `${Math.floor(worldOffset / 60) + 1}${total ? '/' + Math.max(1, Math.ceil(total / 60)) : ''}`;
 }
 // the world's station count on its tab, as the other tabs show theirs (the line "… stacijas no … valstīm" is gone)
@@ -1543,7 +1552,7 @@ async function loadWorldTops() {
     };
     try {
         const api = await loadWorldCatalog();
-        if (!worldTops) show(api.cachedTops());
+        show(worldTops || api.cachedTops());   // (also on the way back from the directory: its stations are in the list again)
         const fresh = await api.tops();
         if (fresh && (!worldTops || fresh.at !== worldTops.at)) show(fresh);
     } catch (_) {}
