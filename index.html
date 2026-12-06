@@ -1108,9 +1108,9 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
       var dataReady = [schedule, rgDuty, rdDuty].some(function(node){
         return node && (node.children.length > 0 || node.textContent.trim().length > 3);
       });
-      // Computed style inside the frame first lays out this whole page, so ask
-      // only once the cheap text checks pass instead of every 200 ms while loading.
-      return !!(dateReady && dataReady) && win.getComputedStyle(app).visibility !== 'hidden';
+      // The app is hidden only by the auth lock class (auth-overlay.css); a computed-style
+      // read here would force the frame's whole layout in the middle of its first build.
+      return !!(dateReady && dataReady) && !doc.documentElement.classList.contains('minka-auth-locked');
     } catch (_e) {
       return false;
     }

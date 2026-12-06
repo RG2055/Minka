@@ -19,7 +19,8 @@
          id="sl-buddy-slot" — vecāku čaula tad Buddy noenkurotu uz 0x0 taisnstūra
          un aizmestu viņu ārpus galvenes. Pārceļam tikai tad, ja mērķis tiešām
          ir redzams (mobilajā čaulā). */
-      var slotVisible = !!(timesSlot.offsetParent || timesSlot.getClientRects().length);
+      // On desktop .top-row is always display:none (mk-unified-header-v1.css): no read, no forced style.
+      var slotVisible = !isDesktop && !!(timesSlot.offsetParent || timesSlot.getClientRects().length);
       var stale = timesSlot.querySelector('.sl-times-strip');
       if (stale && (!slotVisible || wrap.querySelector('.sl-times-strip'))) {
         stale.parentNode.removeChild(stale);

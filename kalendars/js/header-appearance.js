@@ -238,7 +238,7 @@
       root.dataset.headerSkin = state.skin;
       root.dataset.headerProgress = state.progress;
       const layout = RG ? 'tiles' : state.layout;
-      if (root.dataset.headerLayout !== layout) root.dataset.headerLayout = layout;
+      if (root.dataset.headerLayout !== layout) { root.dataset.headerLayout = layout; if (window.g_sizeMonthPicker) window.g_sizeMonthPicker(); }
       const tileList = tilesFor(state).join(' ');
       if (root.dataset.headerTiles !== tileList) root.dataset.headerTiles = tileList;
       if (state.progress === 'cat') syncPet();

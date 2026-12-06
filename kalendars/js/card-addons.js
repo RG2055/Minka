@@ -353,8 +353,8 @@
   }
 
   function currentWorkerName() {
-    var first = (document.getElementById('modal-firstname') || {}).innerText || '';
-    var last = (document.getElementById('modal-surname') || {}).innerText || '';
+    var first = (document.getElementById('modal-firstname') || {}).textContent || '';   // plain text set by openModal: innerText would force a layout
+    var last = (document.getElementById('modal-surname') || {}).textContent || '';
     return (first + ' ' + last).replace(/--/g, '').trim();
   }
 

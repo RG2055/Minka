@@ -5376,7 +5376,10 @@ function filterFullList(btn) {
     const label = String(selected.textContent || selected.label || '').trim();
     if (!label) return;
 
-    const isMobile = document.documentElement.classList.contains('mk-mobile-shell');
+    const root = document.documentElement, isMobile = root.classList.contains('mk-mobile-shell');
+    // The desktop tiles header hides the picker (mk-header-x.css): measuring it then only forced a layout.
+    // A layout change calls this again (header-appearance.js).
+    if (!isMobile && root.classList.contains('mk-hx') && root.dataset.headerLayout === 'tiles') return;
     const minWidth = isMobile ? 104 : 124;
     const maxWidth = isMobile ? 154 : 192;
     let textWidth = 0;
