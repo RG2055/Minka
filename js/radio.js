@@ -1162,7 +1162,7 @@ let worldGroupBy = 'tops', worldExpand = '';
 // groupings, a country, a genre, a search) are as before.
 const WORLD_GROUP_NAMES = { tops: 'Topi', topcountries: 'Valstu topi', topgenres: 'Žanru topi', region: 'Katalogs pēc reģiona', country: 'Katalogs pēc valsts', genre: 'Katalogs pēc žanra' };
 const TOP_NAMES = { foryou: 'Mums varētu patikt', hot: 'Šobrīd populārākās', rising: 'Strauji augošās', loved: 'Visu laiku iecienītākās', lv: 'Latvijas TOP', gems: 'Mazāk zināmas, bet labas' };
-const TOP_SHOWN = 8;
+const TOP_SHOWN = 8, TOP_COL = 4;   // a shelf of its own shows 8; side by side on the first screen, 4 each (the user's layout)
 let worldTops = null;
 const worldTopsMode = () => /^top/.test(worldGroupBy) && !worldCountry && !worldGenre && !stationPickerQuery.trim();
 const REGION_CODES = {
@@ -1777,14 +1777,17 @@ function stationRowHTML(station, index) {
         <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
     </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
 }
-function stationGroupHTML(title, icon, inner, count, more) {
-    return `<section class="station-group"><div class="station-group-head">${icon ? `<span class="station-group-ic" aria-hidden="true">${icon}</span>` : ''}<strong>${escapeHtml(title)}</strong>${count != null ? `<span class="station-group-n">${count} ${stationsWord(count)}</span>` : ''}${more || ''}</div>${inner}</section>`;
+function stationGroupHTML(title, icon, inner, count, more, cls) {
+    return `<section class="station-group${cls ? ' ' + cls : ''}"><div class="station-group-head">${icon ? `<span class="station-group-ic" aria-hidden="true">${icon}</span>` : ''}<strong>${escapeHtml(title)}</strong>${count != null ? `<span class="station-group-n">${count} ${stationsWord(count)}</span>` : ''}${more || ''}</div>${inner}</section>`;
 }
 const GROUP_ICON = {
     star: '<svg viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>',
     recent: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-1.8-4.3L14 10h6V4l-2.3 2.3A8 8 0 0 0 12 4Zm-1 4v5l4.2 2.5.8-1.3-3.5-2.1V8Z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-3a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2h3a15.6 15.6 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16Zm3-8h-3a8 8 0 0 1 4.4-3.6C8.9 5.5 8.4 6.7 8.1 8ZM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.2 5.6c.6-1.1 1.1-2.3 1.4-3.6h3a8 8 0 0 1-4.4 3.6Zm1.8-5.6a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4h-3.4Z"/></svg>',
-    note: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>'
+    note: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>',
+    fire: '<svg viewBox="0 0 24 24"><path d="M13.5 2s.7 2.6.7 4.7c0 2-1.3 3.6-3.3 3.6S7.6 8.7 7.6 6.7l.1-.4A9.6 9.6 0 0 0 5 13a7 7 0 0 0 14 0c0-4.5-2.3-8.5-5.5-11Z"/></svg>',
+    trend: '<svg viewBox="0 0 24 24"><path d="M15 6h6v6h-2V9.4l-5.6 5.6-4-4L4.4 16 3 14.6 9.4 8.2l4 4L17.6 8H15V6Z"/></svg>',
+    gem: '<svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9l4-6Zm1.1 2L6 8h3.4l1.2-3H8.1Zm4.6 0 1.2 3H17.3l-2-3h-2.6ZM12 5.8 11.1 8h1.8L12 5.8ZM6.2 10l4 5.4L8.9 10H6.2Zm4.8 0 1 4.6 1-4.6h-2Zm4.1 0-1.3 5.4 4-5.4h-2.7Z"/></svg>'
 };
 function stationIndexByKey(key) { return stationsList.findIndex(s => s && s.group !== 'separator' && radioStationKey(s) === key); }
 function favoritesSectionsHTML(favs) {
@@ -1826,14 +1829,25 @@ function worldTopsHTML(items) {
     if (us) tops = [us, ...tops];
     const country = code => code === 'US' ? 'ASV' : (worldCountries?.find(c => c.code === code)?.name || (() => { try { return new Intl.DisplayNames(['lv'], { type: 'region' }).of(code); } catch (_) { return code; } })());
     const title = id => id.startsWith('c:') ? country(id.slice(2)) : id.startsWith('g:') ? (DISCOVERY_GENRE_NAMES[id.slice(2)] || id.charAt(2).toUpperCase() + id.slice(3)) : (TOP_NAMES[id] || id);
-    const icon = id => id.startsWith('c:') ? `<span class="station-group-flag">${countryFlag(id.slice(2))}</span>` : id === 'lv' ? `<span class="station-group-flag">${countryFlag('LV')}</span>` : id.startsWith('g:') ? GROUP_ICON.note : id === 'foryou' ? GROUP_ICON.star : GROUP_ICON.globe;
+    const icon = id => id.startsWith('c:') ? `<span class="station-group-flag">${countryFlag(id.slice(2))}</span>` : id === 'lv' ? `<span class="station-group-flag">${countryFlag('LV')}</span>` : id.startsWith('g:') ? GROUP_ICON.note
+        : ({ hot: GROUP_ICON.fire, rising: GROUP_ICON.trend, loved: GROUP_ICON.star, gems: GROUP_ICON.gem, foryou: GROUP_ICON.recent })[id] || GROUP_ICON.globe;
     // in the top's own order, no numbers (the user); a station this browser could not play is passed over for the next
     const rows = (top, n) => top.items.map(entry).filter(Boolean).slice(0, n).map(it => stationRowHTML(it.station, it.index)).join('');
     const note = top => top.why ? `<p class="station-group-note">Pēc tā, ko RG klausās: ${escapeHtml(top.why.map(t => DISCOVERY_GENRE_NAMES[t] || t).join(', '))}</p>` : '';
-    const open = worldExpand && tops.find(t => t.id === worldExpand);
+    const more = top => top.items.length > TOP_COL ? `<button type="button" class="station-group-more" data-group-more="${escapeHtml(top.id)}">Skatīt visas ›</button>` : '';
+    const open = worldExpand && [...(us ? [us] : []), ...worldTops.tops].find(t => t.id === worldExpand);
     if (open) return stationGroupHTML(title(open.id), icon(open.id), note(open) + rows(open, 20), null, '<button type="button" class="station-group-more" data-group-back>‹ Visi topi</button>');
-    return tops.map(top => stationGroupHTML(title(top.id), icon(top.id), note(top) + rows(top, TOP_SHOWN), null,
-        top.items.length > TOP_SHOWN ? `<button type="button" class="station-group-more" data-group-more="${escapeHtml(top.id)}">Skatīt visas ›</button>` : '')).join('');
+    if (kind) return tops.map(top => stationGroupHTML(title(top.id), icon(top.id), rows(top, TOP_SHOWN), null, more(top))).join('');
+    // The first screen (the user's layout, in RG's own tiles and tones): three tops side by side, four stations each;
+    // under them Latvia's top across two columns and, beside it, the genres as chips that open their tops; then
+    // what RG might like, the less known ones, and the countries as chips. Each top is one column of the list's own grid.
+    const by = id => tops.find(t => t.id === id), col = (top, cls) => top ? stationGroupHTML(title(top.id), icon(top.id), note(top) + rows(top, TOP_COL), null, more(top), cls || 'top-col') : '';
+    const chips = prefix => worldTops.tops.filter(t => t.id.startsWith(prefix)).map(t => `<button type="button" class="top-chip" data-group-more="${escapeHtml(t.id)}">${prefix === 'c:' ? countryFlag(t.id.slice(2)) : ''}<span>${escapeHtml(title(t.id))}</span></button>`).join('');
+    const chipHead = (text, ic) => `<div class="station-group-head"><span class="station-group-ic" aria-hidden="true">${ic}</span><strong>${text}</strong></div>`;
+    const chipCol = (text, ic, html) => html ? `<section class="station-group top-col">${chipHead(text, ic)}<div class="top-chip-row">${html}</div></section>` : '';
+    return col(by('hot')) + col(by('rising')) + col(by('loved'))
+        + col(by('lv'), 'top-wide') + chipCol('Pēc žanra', GROUP_ICON.note, chips('g:'))
+        + col(by('foryou')) + col(by('gems')) + chipCol('Pēc valsts', GROUP_ICON.globe, chips('c:'));
 }
 function worldGroupsHTML(items) {
     if (worldTopsMode() && worldTops) return worldTopsHTML(items);

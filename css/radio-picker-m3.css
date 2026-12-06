@@ -263,7 +263,24 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-dd .world-country-list button[aria-pressed="true"] { background: var(--pk-sel) !important; color: #15110f !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-country-picker .world-country-list { grid-template-columns: minmax(0, 1fr) !important; max-height: 320px; overflow: auto; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-dd .world-country-list button { justify-content: flex-start !important; text-align: left !important; }
-/* The tops of the Pasaule tab (js/radio.js worldTopsHTML): the line under "Mums varētu patikt" saying why; no pager
-   (tops are one list). The shelves themselves are the picker's own groups and tiles. */
+/* The tops of the Pasaule tab (js/radio.js worldTopsHTML): on the first screen each top is one column of the list's
+   own grid (three side by side), Latvia's across two with its stations two by two, the genres and countries as
+   chips. The rows are the list's own; tones are the picker's (--pk-*), so they follow the skin. No pager there. */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) { border-bottom: 0; padding-bottom: 6px; min-width: 0; align-content: start; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group.top-col { grid-column: auto; display: block; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group.top-wide { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) .station-group-head { gap: 8px; padding: 12px 4px 4px; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) .station-group-head strong { font-size: 17px; white-space: nowrap; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) .station-group-ic { width: 28px; height: 28px; flex: 0 0 28px; background: none; color: var(--pk-sel); }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) .station-group-ic svg { width: 22px; height: 22px; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group:is(.top-col, .top-wide) .station-group-more { flex: none; height: 32px; padding: 0 8px; font-size: 14px; white-space: nowrap; }
+/* (their rows: a smaller logo and one line under the name, so four rows are four even rows) */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-list .station-group:is(.top-col, .top-wide) .station-tile { grid-template-columns: 52px minmax(0, 1fr) !important; gap: 12px !important; padding: 6px 8px !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-list .station-group:is(.top-col, .top-wide) .station-logo-wrap { width: 52px !important; height: 52px !important; border-radius: 14px !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-list .station-group:is(.top-col, .top-wide) .station-copy small { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .top-chip-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 4px 10px; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .top-chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--pk-on) 8%, transparent); color: var(--pk-on); font: 600 15px/1 var(--mk-font-plain, Inter, sans-serif); cursor: pointer; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .top-chip:hover { background: color-mix(in srgb, var(--pk-on) 14%, transparent); }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .top-chip:focus-visible { outline: 2px solid var(--pk-sel); outline-offset: 2px; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group-note { grid-column: 1 / -1; margin: -2px 8px 4px; font: 400 15px/1.3 var(--mk-font-plain, Inter, sans-serif); color: var(--pk-on-var, #aab1bb); }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-station-pages[hidden] { display: none !important; }
