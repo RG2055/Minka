@@ -396,12 +396,36 @@
       + '<em>Atbalsts RG attīstībai <span class="rg-bmc-heart">💚</span></em>'
       + '<small>Ja RG tev noder, vari uzsaukt man kafiju. Tā ir iespēja pateikt paldies par ieguldīto laiku un atbalstīt turpmākos uzlabojumus. RG lietošana ir bez maksas, un atbalsts ir pilnībā brīvprātīgs. Paldies! ☕</small></span></a>';
   }
+  /* ── Noskaņa M3: the rating dial (the user, 2026-12-06): one pill instead of five faces. A blob with the face
+     and its word slides along a track: left redder, right greener, five detents, a dry tick on each. Where it
+     stops is the vote (a turn again inside the undo window changes it instead of adding one). */
+  var DIAL = ['terrible', 'bad', 'ok', 'good', 'excellent'];
+  function dialMarkup() {
+    var arc = '<svg class="rg-pulse-dial-arc" viewBox="0 0 16 24" aria-hidden="true"><path d="M6 5Q2 12 6 19M10 7Q7 12 10 17M14 9Q12.5 12 14 15"/></svg>';
+    var step = function (n, d) { return '<i class="rg-pulse-dial-step" data-dial-step="' + n + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + d + '"/></svg></i>'; };
+    return '<span class="rg-pulse-dial" role="slider" tabindex="0" aria-label="Novērtē maiņu" aria-valuemin="1" aria-valuemax="5" aria-valuetext="Novērtē" data-mood="">'
+      + step(-1, 'M14.5 6 8.5 12l6 6') + '<span class="rg-pulse-dial-track">' + arc + arc
+      + '<span class="rg-pulse-dial-run"><span class="rg-pulse-dial-thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="9.6" r="1.7"/><circle cx="15.5" cy="9.6" r="1.7"/>'
+      + '<path class="rg-pulse-dial-brow"/><path class="rg-pulse-dial-mouth"/></svg><b>Novērtē</b></span></span></span>' + step(1, 'M9.5 6l6 6-6 6') + '</span>';
+  }
+  function dialShow(el, i, p) {
+    var r = reactions.find(function (x) { return x.key === DIAL[i]; }), word = r ? r.label : 'Novērtē', b = el.querySelector('b');
+    el.dataset.mood = r ? r.key : '';
+    el.style.setProperty('--rg-dial-p', p == null ? (r ? i / 4 : .5) : p);
+    el.setAttribute('aria-valuetext', word);
+    if (r) el.setAttribute('aria-valuenow', i + 1); else el.removeAttribute('aria-valuenow');
+    if (b.textContent !== word) b.textContent = word;
+    el.querySelector('.rg-pulse-dial-thumb').dataset.emoji = r ? r.emoji : '';
+  }
   function reactionButtons() {
+    if (M3) return dialMarkup() + ownMoodButton();
     return reactions.map(function (item) {
       return '<button class="rg-pulse-tap" type="button" data-rg-pulse="' + item.key + '" data-emoji="' + item.emoji + '" aria-label="' + item.label + '" aria-pressed="false">'
         + '<span aria-hidden="true">' + item.emoji + '</span><small class="rg-pulse-count" data-rg-count="' + item.key + '"></small><small class="rg-pulse-name" aria-hidden="true">' + item.label + '</small></button>';
-    }).join('')
-      + '<button class="rg-pulse-tap rg-pulse-own" type="button" data-rg-own-mood="1" aria-label="Savs emoji un pāris vārdi par maiņu" title="Savs emoji un pāris vārdi par maiņu">'
+    }).join('') + ownMoodButton();
+  }
+  function ownMoodButton() {
+    return '<button class="rg-pulse-tap rg-pulse-own" type="button" data-rg-own-mood="1" aria-label="Savs emoji un pāris vārdi par maiņu" title="Savs emoji un pāris vārdi par maiņu">'
         + '<span aria-hidden="true"><svg class="rg-pulse-own-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'
         + '<circle cx="12" cy="12" r="8.6"/><circle cx="9.1" cy="10.2" r=".9" fill="currentColor" stroke="none"/>'
         + '<circle cx="14.9" cy="10.2" r=".9" fill="currentColor" stroke="none"/><path d="M8.6 14.1c1.7 2 5.1 2 6.8 0"/></svg></span>'
@@ -2509,6 +2533,99 @@
     moodPreviewing = false;
     updateMoodBlob(moodBlobKey, false, true);
   }
+  // the dial: pointer, wheel and keys, for the card's own and the centre game's copy of the row (card-layout.js)
+  if (M3) (function () {
+    var drag = null, wheelSum = 0, ac = null, acT = 0;
+    function idx(el) { return DIAL.indexOf(el.dataset.mood); }
+    function dialOf(e) { return e.target.closest && e.target.closest('.rg-pulse-dial:not([aria-disabled="true"])'); }
+    // a detent: 6 ms of filtered noise, a little higher to the right (dry, as the system's own ticks)
+    function tick(i) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === 'suspended') ac.resume();
+        clearTimeout(acT); acT = setTimeout(function () { ac.suspend(); }, 20000);
+        var n = Math.round(ac.sampleRate * .006), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+        for (var k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3);
+        var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + i * 300; f.Q.value = 3; g.gain.value = .5;
+        src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+      } catch (_) {}
+    }
+    function go(el, i, p) {
+      i = Math.max(0, Math.min(4, i));
+      if (i !== idx(el)) { tick(i); if (window.MinkaEmojiParticles) window.MinkaEmojiParticles.haptic('light'); previewMoodBlob(DIAL[i]); }
+      dialShow(el, i, p);
+    }
+    // only a change is a vote (a press on the blob by mistake was one: the user); Enter says the same again
+    function vote(el, later, again) {
+      clearTimeout(el.__settle);
+      el.dataset.busy = '1';
+      el.__settle = setTimeout(function () {
+        el.removeAttribute('data-busy');
+        var i = idx(el), th = el.querySelector('.rg-pulse-dial-thumb');
+        endMoodBlobPreview();
+        if (i < 0) return;
+        // in the coffee window's question (calendar.js askMood) the turn is the answer; the vote follows the window
+        if (el.closest('.mk-coffee-ask')) { el.dispatchEvent(new CustomEvent('rg-dial-pick', { bubbles: true, detail: DIAL[i] })); return; }
+        if (!again && DIAL[i] === el.__voted) return;
+        if (rateHold && rateHold.day === shiftDayKey()) { undoRating(); rateUndone = null; }
+        rateLockUntil = {};
+        th.dataset.rgDial = DIAL[i];
+        addReaction(th);
+      }, later ? 650 : 0);
+    }
+    function from(el) { var i = idx(el); return i < 0 ? 2 : i; }
+    document.addEventListener('pointerdown', function (e) {
+      var el = dialOf(e), step = el && e.target.closest('[data-dial-step]');
+      if (!el || e.button > 0 || futureDay(shiftDayKey())) return;
+      if (step) { e.preventDefault(); go(el, from(el) + +step.dataset.dialStep); vote(el, true); return; }
+      var track = el.querySelector('.rg-pulse-dial-track'), th = el.querySelector('.rg-pulse-dial-thumb');
+      drag = { el: el, x: e.clientX, p: parseFloat(el.style.getPropertyValue('--rg-dial-p')) || .5, travel: Math.max(1, track.offsetWidth - th.offsetWidth), on: th.contains(e.target), id: e.pointerId };
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.el.classList.contains('is-drag') && Math.abs(dx) < 4) return;
+      drag.el.classList.add('is-drag');
+      var p = Math.max(0, Math.min(1, drag.p + dx / drag.travel));
+      go(drag.el, Math.round(p * 4), p);
+    });
+    function up(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag, el = d.el, moved = el.classList.contains('is-drag');
+      drag = null;
+      el.classList.remove('is-drag');
+      if (moved) { go(el, idx(el)); vote(el); return; }
+      if (e.type === 'pointercancel' || d.on) return;
+      var T = el.querySelector('.rg-pulse-dial-track').getBoundingClientRect(), tw = el.querySelector('.rg-pulse-dial-thumb').offsetWidth;
+      go(el, Math.round(Math.max(0, Math.min(1, (e.clientX - T.left - tw / 2) / Math.max(1, T.width - tw))) * 4));
+      vote(el);
+    }
+    window.MinkaMoodDial = {
+      markup: dialMarkup,
+      vote: function (key) { var el = list.querySelector('.rg-feedback-card .rg-pulse-dial'); if (el && DIAL.indexOf(key) >= 0) { dialShow(el, DIAL.indexOf(key)); vote(el, false, true); } }
+    };
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    document.addEventListener('wheel', function (e) {
+      var el = dialOf(e);
+      if (!el || futureDay(shiftDayKey())) return;
+      e.preventDefault();
+      wheelSum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY;   // up or right: greener
+      if (Math.abs(wheelSum) < 40) return;
+      go(el, from(el) + (wheelSum > 0 ? 1 : -1));
+      wheelSum = 0;
+      vote(el, true);
+    }, { passive: false });
+    document.addEventListener('keydown', function (e) {
+      var el = dialOf(e), k = e.key;
+      if (!el || futureDay(shiftDayKey())) return;
+      var n = k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : k === 'ArrowRight' || k === 'ArrowUp' ? 1 : k === 'Home' ? -4 : k === 'End' ? 4 : 0;
+      if (n) { e.preventDefault(); go(el, from(el) + n); vote(el, true); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); go(el, from(el)); vote(el, false, true); }
+    });
+  })();
   var moodSectionLayoutFrame = 0;
   var moodSectionLayoutBusy = false;
   var moodCardResizeObserver = null;
@@ -4088,6 +4205,7 @@
       if (MX) button.removeAttribute('aria-pressed');
       else button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     });
+    card.querySelectorAll('.rg-pulse-dial:not(.is-drag):not([data-busy])').forEach(function (d) { d.__voted = selected && selected.key; dialShow(d, selected ? DIAL.indexOf(selected.key) : -1); });
     paintEntryCounts();
     // Single hook for the mood blob: paintCounts() already runs after every
     // path that can change the mood — emoji tap, Cloudflare load, day switch,
@@ -4209,13 +4327,13 @@
     var closed = futureDay(shiftDayKey());
     var state = card.querySelector('.rg-rate-state');
     if (state) state.classList.toggle('is-on', holding || closed || !!(rateUndone && rateUndone.day === shiftDayKey() && Date.now() - rateUndone.at < 4000));
-    card.querySelectorAll('[data-rg-pulse], [data-rg-own-mood]').forEach(function (button) {
+    card.querySelectorAll('[data-rg-pulse], [data-rg-own-mood], .rg-pulse-dial').forEach(function (button) {
       if (closed) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
     });
   }
   function addReaction(button) {
-    var key = button.dataset.rgPulse;
+    var key = button.dataset.rgPulse || button.dataset.rgDial;
     var day = shiftDayKey();
     if (MX) {
       if (futureDay(day)) { paintRateState(); return; }

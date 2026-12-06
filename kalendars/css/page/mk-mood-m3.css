@@ -732,3 +732,101 @@
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover) { margin-right: 14px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon::before { content: none !important; display: none !important; }
 }
+
+/* ── The rating dial (the user, 2026-12-06, mood-feedback.js dialMarkup): the five faces became one pill. A blob
+   with a drawn face and its word slides along a tonal track; left the mood is redder, right greener. Shape says
+   state: each mood its own blob corners, re-cornered on "fast spatial"; colours on "default effects" (registered,
+   so the gradient itself changes). The track takes a quarter of the blob's tone. Nothing moves by itself. ── */
+@property --rg-dial-a { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
+@property --rg-dial-b { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
+@property --rg-drop-a { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
+@property --rg-drop-b { syntax: '<color>'; inherits: true; initial-value: #c3cdda; }
+@layer mk-mx {
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card .rg-pulse-taps, .mk-coffee-ask-dial) > .rg-pulse-dial {
+    --rg-dial-tw: 108px; --rg-dial-surf: var(--md-sys-color-surface-container-highest, var(--m3-surface-container-highest, #2b333b));
+    /* before a rating the blob is the light of the header's day drop (the user: the same colours as that selector;
+       red, yellow and green come only with a rating). The card gives it (mood-trend.js --rg-ink-*) */
+    --rg-dial-a: var(--rg-ink-a, oklch(from var(--header-pair, var(--eb, #9fe6d8)) .88 calc(c * 1.15) h)); --rg-dial-b: var(--rg-ink-b, oklch(from var(--header-pair, var(--eb, #9fe6d8)) .95 calc(c * .7) h));
+    --rg-dial-move: 350ms cubic-bezier(.42, 1.67, .21, .9);
+    flex: 1 1 auto; min-width: 0; height: 40px; margin: 0 2px 0 0; display: flex; align-items: center; position: relative;
+    border-radius: 20px; background: color-mix(in oklab, var(--rg-dial-b) 24%, var(--rg-dial-surf));
+    color: var(--md-sys-color-on-surface-variant, #c9ced6); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; outline: none;
+    transition: --rg-dial-a 200ms cubic-bezier(.34, .8, .34, 1), --rg-dial-b 200ms cubic-bezier(.34, .8, .34, 1);
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card .rg-pulse-taps, .mk-coffee-ask-dial) > .rg-pulse-dial[data-mood=""] { background: var(--rg-dial-surf); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="terrible"] { --rg-dial-a: #ff9a84; --rg-dial-b: #ff7393; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="bad"] { --rg-dial-a: #ffbd80; --rg-dial-b: #ff9488; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="ok"] { --rg-dial-a: #e6ebf1; --rg-dial-b: #c3cdda; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="good"] { --rg-dial-a: #cbf294; --rg-dial-b: #84e8d4; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="excellent"] { --rg-dial-a: #98f2a8; --rg-dial-b: #45dba8; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial.is-drag { cursor: grabbing; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[aria-disabled="true"] { opacity: .5; cursor: default; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-step { flex: 0 0 24px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-track { flex: 1 1 auto; align-self: stretch; position: relative; min-width: 0; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-arc { position: absolute; top: 8px; left: 0; width: 16px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: .4; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-arc + .rg-pulse-dial-arc { left: auto; right: 0; scale: -1 1; }
+  /* the run is exactly the blob's travel: moved by a share of its own width, so the slide is a transform only */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-run { position: absolute; inset: 0 auto 0 0; width: calc(100% - var(--rg-dial-tw)); translate: calc(var(--rg-dial-p, .5) * 100%) 0; transition: translate var(--rg-dial-move); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial.is-drag .rg-pulse-dial-run { transition: none; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-thumb {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: var(--rg-dial-tw); box-sizing: border-box; padding: 0 8px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    background: linear-gradient(100deg, var(--rg-dial-a), var(--rg-dial-b));
+    color: color-mix(in oklab, var(--rg-dial-b) 16%, #0d0d0f); -webkit-text-fill-color: currentColor;
+    border-radius: 18px; transition: border-radius var(--rg-dial-move), scale 160ms ease-out;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial:active .rg-pulse-dial-thumb { scale: .97; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-thumb b { font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; letter-spacing: 0; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-thumb svg { flex: 0 0 20px; width: 20px; height: 20px; fill: currentColor; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-thumb path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: 1; transition: d var(--rg-dial-move), opacity 200ms; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-mouth { d: path('M8 15.6Q12 15.6 16 15.6'); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial-brow { d: path('M6.8 6.6L10.2 6.6M17.2 6.6L13.8 6.6'); opacity: 0 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="terrible"] .rg-pulse-dial-thumb { border-radius: 12px 22px 14px 20px / 20px 14px 22px 16px; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="terrible"] .rg-pulse-dial-mouth { d: path('M7.6 17.6Q12 12.8 16.4 17.6'); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="terrible"] .rg-pulse-dial-brow { d: path('M6.6 5.6L10.4 7.4M17.4 5.6L13.6 7.4'); opacity: 1 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="bad"] .rg-pulse-dial-thumb { border-radius: 16px 20px 12px 22px / 18px 18px 20px 18px; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="bad"] .rg-pulse-dial-mouth { d: path('M8 16.8Q12 13.9 16 16.8'); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="bad"] .rg-pulse-dial-brow { d: path('M6.8 7L10.2 5.8M17.2 7L13.8 5.8'); opacity: 1 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="good"] .rg-pulse-dial-thumb { border-radius: 22px 14px 20px 14px / 18px 20px 18px 20px; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="good"] .rg-pulse-dial-mouth { d: path('M7.8 14.4Q12 18.2 16.2 14.4'); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="excellent"] .rg-pulse-dial-thumb { border-radius: 24px 12px 22px 14px / 16px 22px 16px 22px; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial[data-mood="excellent"] .rg-pulse-dial-mouth { d: path('M7 13.6Q12 20.4 17 13.6'); }
+  :root.mk-mx.mk-mb.mk-m3[data-motion="reduced"] :is(#grafiks-list .rg-feedback-card, .mk-coffee-ask) .rg-pulse-dial { --rg-dial-move: 0s; }
+  /* the coffee window's question: the same dial as on the card (the user: the same as the mood's) */
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask-dial { display: flex !important; width: 100% !important; }
+  /* the window round it: an M3 basic dialog sized to what it holds (no empty room under it), on a quiet surface of
+     the shift's own hue; the one bright moment is the shift's pair (--ea/--eb, as on the header) rising from the
+     top edge and thinning into it, the way Google's AI-era identity lets a gradient fade into the surface */
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-picker.is-asking:has(.mk-coffee-ask-dial) {
+    --m3-on-surface: #eef1f0 !important; --m3-on-surface-variant: #c3cbc8 !important; --md-sys-color-surface-container-highest: oklch(from var(--ea) .37 .03 h / 1); --md-sys-color-on-surface-variant: #c3cbc8;
+    width: 344px !important; min-height: 0 !important; padding: 20px 20px 10px !important; border-radius: 28px !important;
+    background: radial-gradient(120% 72px at 50% 0, oklch(from var(--eb) l c h / .3), transparent),
+      oklch(from var(--ea) .27 .025 h / 1) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-picker.is-asking:has(.mk-coffee-ask-dial) .mk-coffee-ask { gap: 0; }
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-done { font-size: 14px; color: var(--m3-on-surface-variant); }
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-done svg { color: var(--eb); }
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-q { margin: 6px 0 18px; font-size: 28px; }
+  :root.mk-mx.mk-mb.mk-m3 .mk-coffee-ask:has(.mk-coffee-ask-dial) .mk-coffee-ask-skip { margin-top: 10px; min-height: 40px; font-size: 14px; }
+  /* the day being rated: a drop over the day strip into the rating row (mood-trend.js dropSync has the why). One
+     contour, the colour in the form; on another day it slides there and stops (transform and colour only) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop {
+    position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; opacity: 0;
+    font-family: 'Geist Sans', Inter, system-ui, sans-serif; text-anchor: middle;
+  }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop.is-on { opacity: 1; }
+  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready {
+    transition: translate 280ms cubic-bezier(.2, .8, .2, 1), --rg-drop-a 200ms cubic-bezier(.34, .8, .34, 1), --rg-drop-b 200ms cubic-bezier(.34, .8, .34, 1);
+  }
+  :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-drop.is-ready path { transition: d 280ms cubic-bezier(.2, .8, .2, 1); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropH stop { stop-color: var(--rg-drop-a); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropH stop:nth-child(2) { stop-color: var(--rg-drop-b); }   /* (lighter in the middle, as there) */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop #rgDropV stop { stop-color: var(--rg-drop-t); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text { font-size: 10px; font-weight: 600; fill: var(--rg-drop-c); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-drop text + text { font-size: 12px; font-weight: 700; fill: var(--rg-drop-c2); }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop {
+    border-top-left-radius: var(--rg-drop-cl) !important; border-top-right-radius: var(--rg-drop-cr) !important;
+  }
+}

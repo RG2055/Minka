@@ -842,12 +842,69 @@
   function todayInk() {
     var hw = document.getElementById('minkaBarWrap'), cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
     var a = get('--hxf-a0'), b = get('--hxf-t0');
-    return a && b && a !== 'rgba(0, 0, 0, 0)' ? [a, b] : [get('--header-energy-a') || '#3388ff', get('--header-energy-b') || '#9fb8ff'];
+    // [2], [3]: the light round today's number in the header's drop (its ring and its middle), for the drop here
+    return a && b && a !== 'rgba(0, 0, 0, 0)' ? [a, b, get('--hxf-n0') || b, get('--hxf-c0') || b] : [get('--header-energy-a') || '#3388ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff'];
+  }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function rowOf(cv) { var c = cv.closest && cv.closest('.rg-feedback-card'); return c && c.querySelector('.rg-pulse-taps'); }
+  // The day being rated is a drop (the user's sketch; the header strip's, turned over): one SVG contour over the
+  // strip, the day's pill running out through the gap into the rating row on two short shoulders. The colour is in
+  // the form: the day's light at the top (today's mark; another day's is the row's tone), thinning into the row's
+  // exact tone by the row's edge, so there is no seam and no glow. It carries the day's own letter and number (the
+  // canvas's are under it). On another day it slides there and stops (css .rg-drop); at an end of the row the
+  // row's corner gives the shoulder room. Measured once per place, not on every redraw.
+  function dropSync(cv, at) {
+    var taps = rowOf(cv), main = taps && taps.parentNode, el = main && main.querySelector(':scope > .rg-drop');
+    if (!main) return;
+    if (!el) {
+      main.insertAdjacentHTML('beforeend', '<svg class="rg-drop" aria-hidden="true" width="64" height="34"><defs>'
+        + '<linearGradient id="rgDropH"><stop offset="0"/><stop offset=".5"/><stop offset="1"/></linearGradient>'
+        + '<linearGradient id="rgDropV" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-opacity="0"/><stop offset=".25" stop-opacity=".06"/><stop offset=".5" stop-opacity=".25"/><stop offset=".75" stop-opacity=".56"/><stop offset="1"/></linearGradient>'
+        + '</defs><path fill="url(#rgDropH)"/><path fill="url(#rgDropV)"/><text x="32" y="11"></text><text x="32" y="23"></text></svg>');
+      el = main.lastChild;
+    }
+    var key = at ? [at.x, at.a, at.b, at.t, at.l, at.n, at.c, cv.width].join('|') : '';
+    if (el.__k === key) return;
+    el.__k = key; el.__at = at;
+    // (the boxes that place it: when one changes size, it is placed again)
+    if (!el.__ro && typeof ResizeObserver === 'function') { el.__ro = new ResizeObserver(function () { if (el.__at) { el.__k = null; dropSync(cv, el.__at); } }); [main, cv, taps].forEach(function (n) { el.__ro.observe(n); }); }
+    // layout offsets inside the card (not screen boxes: the card may be scaled while it comes in)
+    var cx = 0, cy = 0, n = cv;
+    while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
+    var tw = at ? taps.offsetWidth : 0;
+    if (!at || !tw || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); taps.classList.remove('has-drop'); return; }
+    var x = cx + at.x - taps.offsetLeft, d = r1(Math.max(2, Math.min(12, taps.offsetTop - cy - cv.offsetHeight))), h = 26.5 + d;
+    // a side: a 6 px shoulder out to the row's top edge. The first and the last day have no room for a shoulder and
+    // the row's corner both (a double curve): there the pill's side runs out to the row's own edge and straight
+    // down it, the row has no corner on that side, so it is one contour
+    var roomL = Math.max(0, x - 10), roomR = Math.max(0, tw - x - 10), endL = roomL < 28, endR = roomR < 28;
+    var L = r1(22 - (endL ? roomL : 0)), R = r1(42 + (endR ? roomR : 0)), rl = endL ? 0 : 6, rr = endR ? 0 : 6, k = r1(26.5 + d * .6);
+    var p = el.querySelectorAll('path'), t = el.querySelectorAll('text'), v = el.querySelector('#rgDropV');
+    var path = 'path("M' + L + ' 8A8 8 0 0 1 ' + (L + 8) + ' 0H' + (R - 8) + 'A8 8 0 0 1 ' + R + ' 8V26.5C' + R + ' ' + k + ' ' + r1(R + rr * .4) + ' ' + h + ' ' + (R + rr) + ' ' + h
+      + 'V' + (h + 1) + 'H' + (L - rl) + 'V' + h + 'C' + r1(L - rl * .4) + ' ' + h + ' ' + L + ' ' + k + ' ' + L + ' 26.5Z")';   // (1 px on into the row, in its tone)
+    p[0].style.d = p[1].style.d = path;
+    v.setAttribute('y1', h - 14); v.setAttribute('y2', h);
+    el.setAttribute('height', Math.ceil(h + 1));
+    el.style.setProperty('--rg-drop-a', at.a); el.style.setProperty('--rg-drop-b', at.b); el.style.setProperty('--rg-drop-t', at.t);
+    el.style.setProperty('--rg-drop-c', at.c); el.style.setProperty('--rg-drop-c2', at.c2);
+    t[0].textContent = at.l; t[1].textContent = at.n;
+    el.style.translate = r1(taps.offsetLeft + x - 32) + 'px ' + r1(taps.offsetTop - h) + 'px';
+    taps.style.setProperty('--rg-drop-cl', (endL ? 0 : r1(Math.min(22, roomL - 6))) + 'px');
+    taps.style.setProperty('--rg-drop-cr', (endR ? 0 : r1(Math.min(22, roomR - 6))) + 'px');
+    taps.classList.add('has-drop');
+    if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); }); }); }   // the first place stands at once; after it it travels
+  }
+  // the rating row's tone (read once per theme change: the root's style is the key)
+  var toneWas = '', toneKey = null;
+  function rowTone(cv) {
+    var k = document.documentElement.getAttribute('style') || '';
+    if (k !== toneKey) { var t = rowOf(cv); toneKey = k; toneWas = t ? getComputedStyle(t).backgroundColor : ''; }
+    return toneWas || '#3a4743';
   }
   function m3Strip(ctx, pts, geo, live, selected) {
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
     var ink = todayInk(), ea = ink[0], eb = ink[1];
-    var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif";
+    var FONT = "px 'Geist Sans', Inter, system-ui, sans-serif", dropAt = null;
     ctx.save();
     ctx.textAlign = 'center';
     pts.forEach(function (p) {
@@ -859,20 +916,20 @@
       m3Bean(ctx, p.x, p.y, n);
       if (n) { ctx.textBaseline = 'middle'; ctx.font = '800 ' + (n > 9 ? 10 : 11.5) + FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, p.y + .6); }
       ctx.textBaseline = 'alphabetic';
+      // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
+      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
+      if (day === selected) { var tone = rowTone(ctx.canvas); dropAt = { x: p.x, a: today ? ink[2] : tone, b: today ? ink[3] : tone, t: tone, l: wk, n: String(+day.slice(8)), c: c1, c2: c2 }; return; }
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
         ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(p.x - 10, H - 26.5, 20, 26, 8); ctx.fill();
-      } else if (day === selected) {   // the day being looked at, when it is not today: a ring, as the header's strip rings today
-        ctx.strokeStyle = 'rgba(236,240,244,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(p.x - 9.75, H - 26.25, 19.5, 25.5, 8); ctx.stroke();
       }
-      ctx.font = '600 10' + FONT;
-      ctx.fillStyle = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)';
-      ctx.fillText(d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), p.x, H - 15.5);
-      ctx.font = '700 12' + FONT;
-      ctx.fillStyle = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
-      ctx.fillText(String(+day.slice(8)), p.x, H - 3.5);
+      ctx.font = '600 10' + FONT; ctx.fillStyle = c1; ctx.fillText(wk, p.x, H - 15.5);
+      ctx.font = '700 12' + FONT; ctx.fillStyle = c2; ctx.fillText(String(+day.slice(8)), p.x, H - 3.5);
     });
     ctx.restore();
+    dropSync(ctx.canvas, dropAt);
+    var card = ctx.canvas.closest && ctx.canvas.closest('.rg-feedback-card');   // the same light for the dial's blob before a rating and the layout switch
+    if (card && card.__ink !== ink[2] + ink[3]) { card.__ink = ink[2] + ink[3]; card.style.setProperty('--rg-ink-a', ink[2]); card.style.setProperty('--rg-ink-b', ink[3]); }
   }
   /* M3: the team's day, a thin line over the ribbon: the same number as the statistics' team chart (daybook-stats.js
      teamFatigue), the hours everyone together spent awake in the high zone (fatigue above Vidējs, fatigue.js

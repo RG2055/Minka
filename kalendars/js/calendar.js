@@ -7189,9 +7189,11 @@ function filterFullList(btn) {
          "Izlaist", Esc, a click outside or a quarter of a minute closes it.
          The coffee's flight waits until the window has closed (it flew out from behind it); the rating follows. */
       const moodTaps = [...document.querySelectorAll('.rg-feedback-card [data-rg-pulse]')].filter(b => b.getAttribute('aria-disabled') !== 'true');
+      // Noskaņa M3: its rating dial instead of the faces (page/mood-feedback.js MinkaMoodDial)
+      const moodDial = document.querySelector('.rg-feedback-card .rg-pulse-dial:not([aria-disabled="true"])') && window.MinkaMoodDial;
       const moodAskDue = () => {
         const day = String(window.__g_todayStr || '');
-        if (!moodTaps.length || !day || window.__activeDateStr !== day) return false;   // only for the shift that is on now
+        if (!(moodDial || moodTaps.length) || !day || window.__activeDateStr !== day) return false;   // only for the shift that is on now
         let seen = {};
         try { seen = JSON.parse(localStorage.getItem('mkCoffeeMoodAskV1') || '{}') || {}; } catch (_e) {}
         if (seen.day !== day || !Array.isArray(seen.names)) seen = { day, names: [] };
@@ -7204,27 +7206,38 @@ function filterFullList(btn) {
         picker._afterClose = celebrate;
         const box = picker.getBoundingClientRect(), wrapCs = getComputedStyle(document.getElementById('minkaBarWrap') || document.documentElement);
         // the window keeps its size and place: only what is in it changes
-        picker.style.setProperty('width', box.width + 'px', 'important'); picker.style.setProperty('min-height', box.height + 'px', 'important');
+        if (!moodDial) { picker.style.setProperty('width', box.width + 'px', 'important'); picker.style.setProperty('min-height', box.height + 'px', 'important'); }
         picker.classList.add('is-asking');
-        picker.innerHTML = `<div class="mk-coffee-ask" style="--ea:${wrapCs.getPropertyValue('--header-energy-a').trim() || '#3388ff'};--eb:${wrapCs.getPropertyValue('--header-energy-b').trim() || '#9fb8ff'}">
+        // with the dial: the header's own pair (its bar and the light of its day drop), so the window is of the RG tint
+        const hx = k => { const v = moodDial ? wrapCs.getPropertyValue(k).trim() : ''; return v && v !== 'rgba(0, 0, 0, 0)' ? v : ''; };
+        const ea = hx('--hxf-a0') || wrapCs.getPropertyValue('--header-energy-a').trim() || '#3388ff', eb = hx('--hxf-n0') || wrapCs.getPropertyValue('--header-energy-b').trim() || '#9fb8ff';
+        picker.style.setProperty('--ea', ea); picker.style.setProperty('--eb', eb);
+        picker.innerHTML = `<div class="mk-coffee-ask" style="--ea:${ea};--eb:${eb}">
           <p class="mk-coffee-ask-done" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.4 4.4L19 7.4"/></svg>Kafija pierakstīta</p>
           <h3 class="mk-coffee-ask-q" id="mkCoffeeAskQ" tabindex="-1">Kā iet maiņa?</h3>
-          <div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>
-          <button type="button" class="mk-coffee-ask-skip">Izlaist</button></div>`;
+          ${moodDial ? `<div class="mk-coffee-ask-dial">${moodDial.markup()}</div>` : `<div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>`}
+          <button type="button" class="mk-coffee-ask-skip">Nevērtēt</button></div>`;
         const done = () => { if (picker.isConnected) { closeCoffeePicker(); anchor?.focus({ preventScroll: true }); } };
         const quiet = setTimeout(done, 15000);
-        picker.addEventListener('click', e => {
-          const face = e.target.closest('[data-mood]');
-          if (!face && !e.target.closest('.mk-coffee-ask-skip')) return;
-          e.preventDefault(); e.stopPropagation(); clearTimeout(quiet);
-          if (!face) { done(); return; }
+        const answer = (mood, face) => {
+          clearTimeout(quiet);
           if (picker.querySelector('.mk-coffee-ask.is-answered')) return;   // one answer
           picker.querySelector('.mk-coffee-ask').classList.add('is-answered'); face.classList.add('is-picked');
           picker.querySelector('.mk-coffee-ask-done').lastChild.textContent = 'Paldies';
-          const mood = face.dataset.mood, flight = picker._afterClose;
+          const flight = picker._afterClose;
           // after the window: the coffee first, the rating half a second behind it
-          picker._afterClose = () => { if (flight) flight(); setTimeout(() => document.querySelector(`.rg-feedback-card [data-rg-pulse="${CSS.escape(mood)}"]`)?.click(), 520); };
+          picker._afterClose = () => { if (flight) flight(); setTimeout(() => moodDial ? moodDial.vote(mood) : document.querySelector(`.rg-feedback-card [data-rg-pulse="${CSS.escape(mood)}"]`)?.click(), 520); };
           setTimeout(done, 480);
+        };
+        picker.addEventListener('rg-dial-pick', e => answer(e.detail, e.target));
+        // turning the dial keeps the window open while it is held
+        picker.addEventListener('pointerdown', e => { if (e.target.closest('.rg-pulse-dial')) clearTimeout(quiet); });
+        picker.addEventListener('click', e => {
+          const face = e.target.closest('[data-mood]:not(.rg-pulse-dial)');
+          if (!face && !e.target.closest('.mk-coffee-ask-skip')) return;
+          e.preventDefault(); e.stopPropagation(); clearTimeout(quiet);
+          if (!face) { done(); return; }
+          answer(face.dataset.mood, face);
         });
         // focus goes to the question, not to a face: a focused first face looked chosen already
         picker.querySelector('.mk-coffee-ask-q')?.focus({ preventScroll: true });

@@ -439,7 +439,7 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
    sweet's pink. Only while the switch is the row's second row (:has on a direct child: the row's own class is rewritten
    when the mood is painted). In the mood's layer: its rules are layered !important, which outrank unlayered ones. */
 @layer mk-mx {
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) { --tb-pill: var(--header-primary, var(--ink, #83e2ae)); --tb-seg: oklch(from var(--header-surface, oklch(.22 .028 160)) .35 calc(c * 1.9) h / 1); --tb-chosen: oklch(from var(--tb-pill) .70 calc(c * .8) h); --tb-on-pill: oklch(from var(--tb-pill) .22 calc(c * .4) h);
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) { --tb-pill: var(--rg-ink-a, var(--header-primary, var(--ink, #83e2ae)));   /* (the header's day drop's light, from the card: mood-trend.js) */ --tb-seg: oklch(from var(--header-surface, oklch(.22 .028 160)) .35 calc(c * 1.9) h / 1); --tb-chosen: oklch(from var(--tb-pill) .70 calc(c * .8) h); --tb-on-pill: oklch(from var(--tb-pill) .22 calc(c * .4) h);
     background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; }   /* 6 px to the sides, as the picture (it was 1) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { background: transparent !important; }
   /* the sweet and the runner never stand "pressed" (their game being open is seen in the middle) */
