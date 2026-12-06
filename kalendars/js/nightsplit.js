@@ -753,20 +753,10 @@
     // Tukšs konteiners — aizpildās asinhroni pēc fetch. Virsraksta vietā pārslēgs
     // Vēsture | Gultas: gultu studija aizņem to pašu vietu (nekas netiek pārklāts).
     return '<div class="ns-stats-box" id="nsStatsBox" data-view="'+_nsView+'">'
-      +'<div class="ns-stats-head"><div class="ns-stats-title">'+nsSeg('ns-view-switch','Vēsture vai gultas',[['hist','Vēsture'],['times','Laiki'],['linen','Veļa'],['pillows','Spilveni'],['toys','Rotaļlietas']],(_nsView==='beds'&&_studio)?_studio.cat:_nsView,'data-ns-view')+'</div><div class="ns-stats-bed-title"><span class="ns-bed-head">Gultas</span></div></div>'
+      +'<div class="ns-stats-head"><div class="ns-stats-title">'+nsSeg('ns-view-switch','Vēsture vai gultas',[['hist','Vēsture'],['linen','Veļa'],['pillows','Spilveni'],['toys','Rotaļlietas']],(_nsView==='beds'&&_studio)?_studio.cat:'hist','data-ns-view')+'</div><div class="ns-stats-bed-title">Gultas</div></div>'
       +'<div class="ns-stats-body" id="nsStatsBody"><div class="ns-stats-load">Ielādē…</div></div>'
       +'<div class="ns-bed-studio" id="nsBedStudio" aria-live="polite"></div>'
       +'</div>';
-  }
-
-  // Laiki: the n most frequent start times of a count map ({"00:00":16}) with their counts, the rest as "citi"
-  // (its third item: the rest's own times, "03:40 2×, 05:15 1×")
-  function nsTopTimes(counts,n){
-    var keys=Object.keys(counts||{}).sort(function(a,b){ return (counts[b]-counts[a]) || (a<b?-1:1); }), rest=0;
-    var others=keys.slice(n).map(function(k){ rest+=Number(counts[k])||0; return k+' '+(Number(counts[k])||0)+'×'; });
-    var top=keys.slice(0,n).map(function(k){ return [k, Number(counts[k])||0]; });
-    if(rest) top.push(['citi', rest, others.join(', ')]);
-    return top;
   }
 
   function nsRenderStats(slots){
@@ -815,10 +805,6 @@
         }).join('');
         var short=nm.split(' ')[0];
         var favTxt=favPart?('Parasti <b>'+favPart+'. daļa</b>'):'nav datu';   // short: the name's column is narrow
-        // Laiki (its own tab): from what time this person's part started, most often first (night-stats.js own)
-        var times=nsTopTimes(stats.own && stats.own[nm], 2).map(function(t,i){
-          return '<span class="ns-tchip'+(i?'':' is-top')+'"'+(t[2]?' title="'+escHtml(t[2])+'"':'')+'><b>'+escHtml(t[0])+'</b>'+t[1]+'×</span>';
-        }).join('') || '<span class="ns-tchip">nav datu</span>';
         return '<div class="ns-stat-row" data-p="'+currentPart+'">'
           +'<div class="ns-stat-part" data-p="'+currentPart+'" style="--ns-fatigue-color:'+fatigueCol+'" title="Pašlaik izvēlēta '+currentPart+'. daļa">'   // data-p: its colour is its part's (CSS)
             +'<strong>'+currentPart+'</strong><span>DAĻA</span>'
@@ -829,7 +815,6 @@
           +'</div>'
           +'<div class="ns-stat-bars">'+bars+'</div>'
           +'<div class="ns-stat-bed">'+nsBedMiniMap(favBed, bedMap, false)+'</div>'
-          +'<div class="ns-stat-times">'+times+'</div>'
           +'</div>';
       }).join('');
       var nights=Number(stats.nights);
@@ -843,10 +828,7 @@
       // the server counts a night nobody rearranged with the beds the panel showed (night-stats.js), so parts and beds share the nights
       var bedNights=Number(stats.bedNights), shown=Number.isFinite(bedNights) ? nights-Math.round(bedNights) : 0;
       var bedTitle=shown>0 ? ' title="Gultas nemainītas '+shown+(one(shown)?' naktī':' naktīs')+': ieskaitītas, kā tika rādītas"' : '';
-      // Laiki: from what time the nights' split started
-      var nightStarts=nsTopTimes(stats.starts, 3).map(function(t){ return t[0]+' '+t[1]+'×'; }).join(', ');
-      box.innerHTML=rows+'<div class="ns-stats-foot"'+bedTitle+'><span class="ns-foot-hist">Vēsture: '+nights+(one(nights)?' nakts':' naktis')+escHtml(age)+'</span>'
-        +'<span class="ns-foot-times">'+(nightStarts?'Nakts sāk dalīt: '+escHtml(nightStarts):'Vēsture: '+nights+(one(nights)?' nakts':' naktis'))+'</span></div>';
+      box.innerHTML=rows+'<div class="ns-stats-foot"'+bedTitle+'>Vēsture: '+nights+(one(nights)?' nakts':' naktis')+escHtml(age)+'</div>';
     }
     // Paint valid local history synchronously, including an older snapshot.
     // Slow refreshes never replace useful rows with an empty loading panel.
@@ -4002,7 +3984,7 @@
     var box=document.getElementById('nsStatsBox'); if(!box) return;
     // One switch: Vēsture, or a part of the bed (Veļa / Spilveni / Rotaļlietas).
     var tab=view;
-    if(view!=='hist' && view!=='times'){ if(view!=='beds') _studio.cat=view; tab=_studio.cat; view='beds'; }
+    if(view!=='hist'){ if(view!=='beds') _studio.cat=view; tab=_studio.cat; view='beds'; }
     // The studio lies over the history list (which keeps its place): the box never changes size.
     _nsView=view; box.dataset.view=view;   // first: the head is measured in this view's own layout
     var head=box.querySelector('.ns-stats-head');

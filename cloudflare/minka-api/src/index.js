@@ -1403,7 +1403,7 @@ async function route(request, env, ctx) {
     if (url.pathname === "/api/ns-stats" && method === "GET") {
       try {
         const rows = await env.DB.prepare(
-          "SELECT date, saved_at, order_json, sh, ei, beds_json FROM night_stats_log ORDER BY id"
+          "SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id"
         ).all();
         const { computeNightStats } = await import("./night-stats.js");
         return json(request, computeNightStats(rows.results || []));

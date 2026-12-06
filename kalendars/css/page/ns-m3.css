@@ -506,12 +506,3 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar:nth-c
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar:nth-child(4) .ns-stbar-c { color: var(--ns-p4) !important; -webkit-text-fill-color: var(--ns-p4) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c i { display: block; font: 500 .72em/1.15 var(--pp-font); font-style: normal; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-c { height: auto !important; }   /* nightsplit-brand.css fixed it at 12 px, the count under the share ran onto the bar */
-/* Laiki: the same rows, the bars and beds give way to the person's start times as M3 chips, the most frequent tonal */
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-times, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-foot-times { display: none; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] :is(.ns-stat-bars, .ns-stat-bed, .ns-foot-hist, .ns-bed-head) { display: none !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-foot-times { display: inline; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-stats-bed-title::after { content: 'Sāk savu daļu'; grid-column: 3 / span 2; justify-self: start; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-stat-times { grid-column: 3 / span 2; display: flex; gap: 5px; align-items: center; min-width: 0; overflow: hidden; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip { flex: none; display: inline-flex; align-items: baseline; gap: 3px; height: 26px; padding: 0 7px; border-radius: 8px; box-sizing: border-box; border: 1px solid rgba(170, 179, 189, .3); font: 500 11px/24px var(--pp-font); color: #aab3bd; -webkit-text-fill-color: #aab3bd; white-space: nowrap; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip b { font: 700 13px/24px 'M3 Digits', var(--pp-font); font-variant-numeric: tabular-nums; color: #f8f4e6; -webkit-text-fill-color: #f8f4e6; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip.is-top { border-color: transparent; background: rgba(169, 242, 213, .16); }

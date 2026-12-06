@@ -4,7 +4,7 @@ import { computeNightStats } from "../src/night-stats.js";
 
 const row = (date, t, order, sh, ei, beds = {}) => ({ date, saved_at: t, order_json: JSON.stringify(order), sh, ei, beds_json: JSON.stringify(beds) });
 
-test("night history: parts, beds, the newest save per night, part times across midnight", () => {
+test("night history: parts, beds, the newest save per night, beds on every night", () => {
   const s = computeNightStats([
     row("01.12.2026", 1, ["B", "A"], 0, 0),
     row("01.12.2026", 2, ["A", "B", "C", "D"], 0, 1),           // 00:00–07:30 in four
@@ -21,8 +21,4 @@ test("night history: parts, beds, the newest save per night, part times across m
   assert.deepEqual(s.beds.B, { main_left_top: 2 });
   assert.deepEqual(s.beds.C, { main_left_bottom: 2 });
   assert.deepEqual(s.beds.D, { main_right_top: 1 });
-  assert.deepEqual(s.starts, { "00:00": 1, "23:00": 1 });
-  assert.deepEqual(s.own.A, { "00:00": 1, "23:00": 1 });
-  assert.deepEqual(s.own.D, { "05:38": 1 });
-  assert.deepEqual(s.own.C, { "03:46": 1, "05:00": 1 });
 });

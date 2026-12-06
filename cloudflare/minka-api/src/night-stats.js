@@ -1,12 +1,7 @@
 // Night history from night_stats_log: per date the newest non-empty order and
 // bed layout. parts[name][i] counts the i-th place in the order, beds[name][bed]
-// nights in each bed. Times: each night's span (sh = start hour, ei = end preset
-// or minutes, as nightsplit.js) split equally in the order's sequence, as calc()
-// does there; own[name]["HH:MM"] counts the times a person's part started,
-// starts["HH:MM"] the times the night's split started.
-const END_MIN = [440, 450, 480];   // nightsplit.js END: 07:20, 07:30, 08:00
+// nights in each bed.
 const BED_KEYS = ["main_left_top", "main_left_bottom", "main_right_top", "nmp_center"];   // nightsplit.js ROOM_BED_KEYS
-const hhmm = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
 
 export function computeNightStats(rows) {
@@ -14,10 +9,10 @@ export function computeNightStats(rows) {
   for (const row of rows) {
     const date = row.date, t = Number(row.saved_at) || 0;
     if (!date) continue;
-    if (row.order_json && row.order_json !== "[]" && t >= (lastOrder[date] ? lastOrder[date].t : 0)) lastOrder[date] = { t, json: row.order_json, sh: Number(row.sh), ei: Number(row.ei) };
+    if (row.order_json && row.order_json !== "[]" && t >= (lastOrder[date] ? lastOrder[date].t : 0)) lastOrder[date] = { t, json: row.order_json };
     if (row.beds_json && row.beds_json !== "{}" && t >= (lastBeds[date] ? lastBeds[date].t : 0)) lastBeds[date] = { t, json: row.beds_json };
   }
-  const parts = {}, beds = {}, known = {}, own = {}, starts = {};
+  const parts = {}, beds = {}, known = {};
   const dates = new Set([...Object.keys(lastOrder), ...Object.keys(lastBeds)]);
   dates.forEach((d) => {
     const o = lastOrder[d];
@@ -25,20 +20,6 @@ export function computeNightStats(rows) {
       let order = [];
       try { order = JSON.parse(o.json).filter(Boolean); } catch (_) {}
       order.forEach((n, i) => { (parts[n] = parts[n] || [0, 0, 0, 0])[i]++; });
-      const sh = Number.isFinite(o.sh) ? o.sh : 0, ei = Number.isFinite(o.ei) ? o.ei : 0;
-      const sm = Math.round(sh * 60);
-      let em = END_MIN[ei] !== undefined ? END_MIN[ei] : (ei >= 360 && ei <= 540 ? ei : END_MIN[0]);
-      if (sh >= 20) em += 1440;
-      if (order.length && em > sm) {
-        bump(starts, hhmm(sm));
-        const base = Math.floor((em - sm) / order.length), rem = (em - sm) % order.length;
-        let c = sm;
-        order.forEach((n, i) => {
-          const e = i === order.length - 1 ? em : c + base + (i < rem ? 1 : 0);
-          bump(own[n] = own[n] || {}, hhmm(c));
-          c = e;
-        });
-      }
     }
     if (lastBeds[d] && !o) {   // beds without an order: counted as saved
       try { const b = JSON.parse(lastBeds[d].json); Object.keys(b).forEach((bed) => { const n = b[bed]; if (n) bump(beds[n] = beds[n] || {}, bed); }); } catch (_) {}
@@ -68,5 +49,5 @@ export function computeNightStats(rows) {
     at.forEach((i, b) => { if (i !== null) bump(beds[names[i]] = beds[names[i]] || {}, BED_KEYS[b]); });
   });
   // bedNights: the nights someone arranged the beds; the rest are counted as shown
-  return { ok: true, nights: dates.size, bedNights: Object.keys(lastBeds).length, parts, beds, own, starts };
+  return { ok: true, nights: dates.size, bedNights: Object.keys(lastBeds).length, parts, beds };
 }
