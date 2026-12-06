@@ -91,10 +91,3 @@ test('nothing freezes the spectrum for a day switch any more', () => {
   }
 });
 
-test('the visualizer does not force a layout per frame', () => {
-  const size = radio.slice(radio.indexOf('function ensureCanvasSize()'), radio.indexOf('// Pixel Buddy uses'));
-  assert.doesNotMatch(size, /clientWidth \* ratio/, 'the CSS size comes from the ResizeObserver, not a read per frame');
-  assert.match(radio, /new ResizeObserver\(entries => \{[\s\S]*?\}\)\.observe\(cvs\);/);
-  const draw = radio.slice(radio.indexOf('function draw(ts = 0)'), radio.indexOf("document.getElementById('playBtn').onclick"));
-  assert.match(draw, /if \(__vizLedOn !== ledOn\)/, 'LED styles are written on change only');
-});

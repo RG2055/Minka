@@ -9,7 +9,7 @@ function harness(){
  const node=()=>({gain:param(),frequency:param(),delayTime:param()});
  const window={__eqMode:'none'},document={body:{classList:{add(){},remove(){}}},getElementById:()=>null,querySelectorAll:()=>[]};
  const c=vm.createContext({window,document,audio:{playbackRate:1},__slowFx:{volume:100,pitch:0,speed:88,reverb:40,keepPitch:false},aCtx:{currentTime:0},lowNode:node(),highNode:node(),masterGain:node(),wetGain:node(),feedbackNode:node(),delayNode:node(),vinylGain:node(),vinylLPF:node(),depthWetGain:node(),depthDelayR:node(),compressorNode:Object.fromEntries(['threshold','knee','ratio','attack','release'].map(k=>[k,param()])),initSlowFxPanel(){},toggleSlowPanel(){}});
- vm.runInContext(extract('function applySlowFxCustom(){','function initSlowFxPanel(){')+extract('function setChill(preset){','function toggleMorePresets(){')+extract('function setEQ(mode) {','function ensureCanvasSize(){'),c);
+ vm.runInContext(extract('function applySlowFxCustom(){','function initSlowFxPanel(){')+extract('function setChill(preset){','function toggleMorePresets(){')+extract('function setEQ(mode) {',"document.getElementById('playBtn').onclick"),c);
  return c;
 }
 test('first SLOW selection immediately applies .88 speed from every normal preset',()=>{

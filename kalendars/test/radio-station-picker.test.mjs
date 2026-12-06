@@ -55,7 +55,7 @@ test('starting playback leaves the open station picker open',()=>{
 test('Escape and outside clicks close; station rows and trigger do not',()=>{
   const events={},closed=[],overlay={style:{display:'grid'},contains:()=>false};
   const c=vm.createContext({document:{addEventListener:(name,fn)=>events[name]=fn,getElementById:()=>overlay},toggleMenu:open=>closed.push(open)});
-  vm.runInContext(section("document.addEventListener('keydown', (event) => {",'function changeVizStyle()'),c);
+  vm.runInContext(section("document.addEventListener('keydown', (event) => {",'// Spectrum modes, including the original Pioneer dolphin.'),c);
   events.pointerdown({composedPath:()=>[overlay]});
   events.pointerdown({composedPath:()=>[{classList:{contains:name=>name==='station-btn'}}]});
   assert.equal(closed.length,0);

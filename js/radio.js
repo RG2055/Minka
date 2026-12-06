@@ -6,35 +6,18 @@ const _warn = (...a) => { if (RG_DEBUG) console.warn(...a); };
 const _err  = (...a) => { if (RG_DEBUG) console.error(...a); };
 const MK_PERF = window.__mkPerfProfile || {};
 const MK_LOW_SPEC = !!MK_PERF.lowSpec;
-// Spectra draw at 30 fps on every computer: smooth to the eye, half the work
-// of 60 (they were 60 everywhere but on the PCs marked low-spec).
-const MK_VIZ_FRAME_MS = 1000 / 30;
 // Buddy is an optional lightweight Classic visualizer.
 const MK_BUDDY_VIZ = 11;
 const MK_NO_VIZ = 12;
 const MK_FLOW_VIZ = 13;
-const flowLevels = new Float32Array(24);
 const isModernViz = mode => mode === MK_FLOW_VIZ || (mode >= 20 && mode <= 31);
 const modernBaseMode = mode => mode === MK_FLOW_VIZ ? 4 : mode - 20;
 // cliamp termināļa spektri (github.com/bjarneo/cliamp, MIT): tikai Pioneer un Pixel skatiem.
-const MK_TERM_VIZ = {40:'stereo',41:'mirror',42:'retro',43:'terrain',44:'flame',45:'barsdot',46:'redsector'};
 const MK_TERM_BY_LAYOUT = {pioneer:[40,41,42,43],pixel:[44,45,46]};
 // "no 241 valsts", "no 200 valstīm" (skaitlis ar galā 1, bet ne 11 – vienskaitlis).
 const countriesFrom = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'valsts' : 'valstīm'}`;
 const isTermViz = mode => mode >= 40 && mode <= 46;
 const termVizFor = layout => MK_TERM_BY_LAYOUT[layout] || [];
-function mkLoadCliamp(){
-    if (window.rgCliamp) return Promise.resolve(window.rgCliamp);
-    if (!mkLoadCliamp.p) mkLoadCliamp.p = new Promise((resolve, reject) => {
-        const s = document.createElement('script'); s.src = 'js/radio-cliamp.js?v=20261012cl3'; s.async = true;
-        s.onload = () => resolve(window.rgCliamp); s.onerror = () => { mkLoadCliamp.p = null; reject(new Error('cliamp')); };
-        document.head.append(s);
-    });
-    return mkLoadCliamp.p;
-}
-window.mkLoadCliamp = mkLoadCliamp;
-let modernWaveData = null;
-const modernMeter = {level:0};
 const MK_DEFAULT_VIZ = 7;
 let __mkLastSpectrum = MK_DEFAULT_VIZ;
 let aCtx, analyser, src, lowNode, highNode, hls, masterGain, dryGain, wetGain, delayNode, feedbackNode, convolverNode, compressorNode, vinylNoiseSrc, vinylLPF, vinylGain, depthSplitter, depthMerger, depthDelayR, depthDryGain, depthWetGain, depthSumGain;
@@ -101,9 +84,6 @@ let isAdjustingVol = false;
 let volTimeout;
 let isFirstPlay = true; 
 
-let peaks = Array(128).fill(0);
-let __vizFreqData = null;
-let __vizLastFrameTs = 0;
 let __radioVizAccentRGB = [30, 215, 96];
 let __radioImageSkin = false;
 window.__radioVizAccentRGB = __radioVizAccentRGB;
@@ -111,16 +91,11 @@ window.__radioVizAccentRGB = __radioVizAccentRGB;
 const cvs = document.getElementById('vizCanvas');
 const ctx = cvs.getContext('2d');
 const dGif = document.getElementById('dolphin-bg');
-const ledPoint = document.getElementById('ledPoint');
-const ledHalo = document.getElementById('ledHalo');
 const audio = new Audio();
 audio.crossOrigin = "anonymous";
 audio.preload = "none";
-// Single-instance draw loop. Both the 'play' listener and visibilitychange
-// used to call requestAnimationFrame(draw) directly; since draw() reschedules
-// itself forever, every minimize/restore or play added one more parallel loop
-// that never died — after a day of use dozens of loops were ticking at once.
-let __drawScheduled = false;
+// The console's own spectrum is gone: on the desktop the one skeleton (#rmx, js/radio-max.js) covers the console
+// and draws its own, and the phone has no radio window. What is left here only says when visuals rest.
 function radioVisualsInactive() {
     // radio-anim: the dock-button reveal is running; the spectrum stays frozen
     // for those 300 ms and is restarted by the host once the reveal finishes.
@@ -139,18 +114,8 @@ function radioConsoleCovered() {
     return layout === 'amp' || !!(radioWin && radioWin.dataset.radioSkin);
 }
 window.__mkRadioConsoleCovered = radioConsoleCovered;
-function scheduleDraw(delayMs) {
-    if (__drawScheduled) return;
-    __drawScheduled = true;
-    if (delayMs) setTimeout(() => requestAnimationFrame(draw), delayMs);
-    else requestAnimationFrame(draw);
-}
 audio.addEventListener('play', () => {
-    if (window.__mkRadioSupersededByLacitis) {
-        audio.pause();
-        return;
-    }
-    scheduleDraw();
+    if (window.__mkRadioSupersededByLacitis) audio.pause();
 });
 // Idle the entire audio graph (EQ, reverb, compressor, vinyl noise, analyser)
 // while paused; resume it on play. Frees CPU and stops the looping vinyl source.
@@ -177,11 +142,6 @@ window.__mkRadioPlaybackState = function() {
 
 function syncRadioVisualLoops() {
     window.rgPioneer?.sync();
-    window.__mkScheduleExtraViz?.();
-    if (radioVisualsInactive()) {
-        return;
-    }
-    scheduleDraw();
 }
 window.__mkSyncRadioVisuals = syncRadioVisualLoops;
 
@@ -687,16 +647,6 @@ document.addEventListener('pointerdown', (event) => {
 }, true);
 
 
-function changeVizStyle() {
-    // Cycle the current spectrum family.
-    cycleVizMode();
-}
-
-// ---------------------------
-// VIZ PICKER (cat menu)
-// ---------------------------
-let vizPickerOpen = false;
-
 // Spectrum modes, including the original Pioneer dolphin.
 const VIZ_MODES = [
     { idx: 31, label: "PIXEL VILNIS", hint: "PixelPlayer Material vilnis" },
@@ -729,156 +679,6 @@ function getVizMode(idx){
     return VIZ_MODES.find(m => m.idx === idx) || VIZ_MODES[3];
 }
 
-function ensureVizPicker(){
-    let el = document.getElementById('vizPickerOverlay');
-    if (el) return el;
-
-    el = document.createElement('div');
-    el.id = 'vizPickerOverlay';
-    el.style.display = 'none';
-    el.innerHTML = `
-      <div class="vizpick-head">
-        <div class="vizpick-title">VISUALS</div>
-        <button class="vizpick-x" type="button" aria-label="Close">×</button>
-      </div>
-
-      <div class="radio-viz-families"><button type="button" data-viz-family="new">Jaunais skats</button><button type="button" data-viz-family="classic">Classic</button></div>
-      <div class="vizpick-grid" role="list">
-        ${VIZ_MODES.filter(m => !isTermViz(m.idx)).map(m => `
-          <button class="vizpick-btn" type="button" data-viz="${m.idx}">
-            <span class="vizpick-name">${m.label}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <div class="vizpick-row">
-        <button class="vizpick-mini" type="button" data-action="cycle">NEXT</button>
-        <button class="vizpick-mini" type="button" data-action="random">RND</button>
-        <div class="vizpick-status" id="vizPickStatus">—</div>
-      </div>
-    `;
-    document.body.appendChild(el);
-
-    // close button
-    el.querySelector('.vizpick-x')?.addEventListener('click', closeVizPicker);
-
-    // click outside to close
-    document.addEventListener('pointerdown', (e) => {
-        if (!vizPickerOpen) return;
-        const panel = document.getElementById('vizPickerOverlay');
-        const cat = document.querySelector('.pixel-cat');
-        if (!panel) return;
-        if (panel.contains(e.target)) return;
-        if (cat && cat.contains(e.target)) return;
-        closeVizPicker();
-    }, { passive: true });
-
-    // esc
-    window.addEventListener('keydown', (e) => {
-        if (!vizPickerOpen) return;
-        if (e.key === 'Escape') closeVizPicker();
-    });
-
-    // mode buttons
-    el.addEventListener('click', (e) => {
-        const family=e.target.closest('[data-viz-family]');if(family){switchVizFamily(family.dataset.vizFamily);return;}
-        const btn = e.target.closest('[data-viz]');
-        if (btn) {
-            const idx = Number(btn.getAttribute('data-viz'));
-            setVizStyle(idx);
-            return;
-        }
-
-        const act = e.target.closest('[data-action]')?.getAttribute('data-action');
-        if (act === 'cycle') {
-            cycleVizMode();
-            return;
-        }
-        if (act === 'random') {
-            randomVizMode();
-            return;
-        }
-
-    });
-
-    return el;
-}
-
-function positionVizPicker(){
-    const el = document.getElementById('vizPickerOverlay');
-    if (!el) return;
-
-    const cat = document.querySelector('.pixel-cat');
-    const rect = cat ? cat.getBoundingClientRect() : null;
-
-    const pad = 12;
-    const w = Math.min(340, window.innerWidth - pad*2);
-    el.style.width = w + 'px';
-
-    // measure after width set
-    el.style.visibility = 'hidden';
-    el.style.display = 'block';
-    const h = el.getBoundingClientRect().height;
-    el.style.display = 'none';
-    el.style.visibility = '';
-
-    let left = rect ? (rect.right - w) : (window.innerWidth - w - pad);
-    left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
-
-    let top;
-    if (rect) {
-        // Prefer above the cat, else below
-        top = rect.top - h - 10;
-        if (top < pad) top = rect.bottom + 10;
-    } else {
-        top = pad + 60;
-    }
-    // Clamp
-    top = Math.max(pad, Math.min(top, window.innerHeight - h - pad));
-
-    el.style.left = left + 'px';
-    el.style.top = top + 'px';
-}
-
-function openVizPicker(){
-    const el = ensureVizPicker();
-    vizPickerOpen = true;
-    positionVizPicker();
-    el.style.display = 'block';
-    updateVizPickerUI();
-}
-
-function closeVizPicker(){
-    const el = document.getElementById('vizPickerOverlay');
-    if (el) el.style.display = 'none';
-    vizPickerOpen = false;
-}
-
-function cycleVizMode(){
-    // Next spectrum mode only
-    const modes=vizFamilyModes();
-    vizStyle = modes[(modes.findIndex(m => m.idx === vizStyle) + 1) % modes.length].idx;
-    mkSaveVizPref();
-    updateVizLabel();
-    applyVizMode();
-    updateVizPickerUI();
-}
-
-function randomVizMode(){
-    // Pick random among spectrum modes
-    const candidates = vizFamilyModes().map(m => m.idx);
-    vizStyle = candidates[Math.floor(Math.random() * candidates.length)];
-    mkSaveVizPref();
-    updateVizLabel();
-    applyVizMode();
-    updateVizPickerUI();
-}
-
-function vizFamilyModes(){
-    if(vizFamily==='term'){const list=termVizFor(document.getElementById('radioWindow')?.dataset.radioLayout);return VIZ_MODES.filter(m=>list.includes(m.idx));}
-    return VIZ_MODES.filter(m=>m.idx!==MK_NO_VIZ&&!isTermViz(m.idx)&&isModernViz(m.idx)===(vizFamily==='new'));
-}
-
 function setVizStyle(idx){
     if(idx===MK_FLOW_VIZ)idx=24;
     if(idx!==MK_NO_VIZ)vizFamily=isTermViz(idx)?'term':isModernViz(idx)?'new':'classic';
@@ -887,7 +687,6 @@ function setVizStyle(idx){
     mkSaveVizPref();
     updateVizLabel();
     applyVizMode();
-    updateVizPickerUI();
 }
 
 function switchVizFamily(family){
@@ -899,23 +698,6 @@ function switchVizFamily(family){
 function mkSaveVizPref(){
     try { localStorage.setItem('mkRadioViz', vizStyle === MK_BUDDY_VIZ ? 'buddy' : ('spectrum:' + vizStyle)); } catch(e){}
     if (vizStyle !== MK_BUDDY_VIZ) __mkLastSpectrum = vizStyle;
-}
-
-function updateVizPickerUI(forceWarn=false){
-    const el = document.getElementById('vizPickerOverlay');
-    if (!el) return;
-
-    // active highlight
-    el.querySelectorAll('[data-viz]').forEach(b => {
-        const idx = Number(b.getAttribute('data-viz'));
-        b.classList.toggle('active', idx === vizStyle);
-        b.hidden=idx!==MK_NO_VIZ&&(isTermViz(idx)||isModernViz(idx)!==(vizFamily==='new'));
-    });
-
-    el.querySelectorAll('[data-viz-family]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vizFamily===vizFamily)));
-    const m = getVizMode(vizStyle);
-    const status = el.querySelector('#vizPickStatus');
-    if (status) status.textContent = `${m.label}`;
 }
 
 // Shared by station names, search fields and appearance controls.
@@ -967,20 +749,14 @@ function applyVizMode() {
     if(analyser){const modern=isModernViz(vizStyle);analyser.fftSize=modern?(MK_LOW_SPEC?512:1024):(MK_LOW_SPEC?128:256);analyser.minDecibels=modern?-85:-100;analyser.maxDecibels=modern?-5:-30;analyser.smoothingTimeConstant=modern?.12:.8;
         // cliamp mēra pats (dB → 0..1 un savs izlīdzinājums): pietiekami joslu basam, bez Web Audio izlīdzināšanas.
         if(isTermViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?1024:2048;analyser.smoothingTimeConstant=0;}}
-    if(isTermViz(vizStyle)){__termVis=null;void mkLoadCliamp().then(()=>scheduleDraw()).catch(()=>{});}
     // Clear previous layers at selection time, even while paused or in an extra renderer.
     if(dGif){dGif.style.display=vizStyle===5?'block':'none';dGif.style.opacity=vizStyle===5?'1':'0';}
     if(ctx&&cvs)ctx.clearRect(0,0,cvs.width,cvs.height);
-    if(typeof peaks!=='undefined')peaks.fill(0);
-    __vizLastFrameTs=0;
     if (vizStyle === 5) void ensurePioneerPlayer().then(player => player.sync()).catch(() => {});
     window.dispatchEvent(new Event('rg-viz-change'));
     if (disabled) {
-        try { window.__slowedWave?.stop(); } catch (_) {}
         if (dGif) dGif.style.opacity = 0;
         if (ctx && cvs) ctx.clearRect(0, 0, cvs.width, cvs.height);
-    } else {
-        scheduleDraw();
     }
 
 }
@@ -2463,8 +2239,6 @@ function setupAudio() {
         compressorNode.connect(analyser);
         analyser.connect(aCtx.destination);
     } catch(e) {}
-
-    draw();
 }
 
 function selectStation(index) {
@@ -2710,7 +2484,6 @@ function setEQ(mode) {
 
     // Stop slowed-reverb wave effect (re-enabled below if mode === 'chilldeep')
     document.body.classList.remove('slowed-active');
-    if (window.__slowedWave) window.__slowedWave.stop();
     try{
         if (compressorNode){
             compressorNode.threshold.value = 0;
@@ -2822,298 +2595,6 @@ function setEQ(mode) {
     }
 }
 
-function ensureCanvasSize(){
-    if (!__vizCssW || !__vizCssH) __vizMeasure();
-    const ratio = Math.min(window.devicePixelRatio || 1, MK_LOW_SPEC ? 1.5 : 2);
-    const w = Math.round(__vizCssW * ratio);
-    const h = Math.round(__vizCssH * ratio);
-    if (cvs.width !== w || cvs.height !== h) {
-        cvs.width = w;
-        cvs.height = h;
-    }
-}
-// The canvas's CSS size, kept by a ResizeObserver instead of read off the
-// element every frame: clientWidth right after the LED's style writes meant
-// a forced style/layout pass of the shell per visualizer frame. The LED and
-// DOLPHIN layer states are remembered for the same reason (written on change).
-let __vizCssW = 0, __vizCssH = 0, __vizLedOn = null, __vizGifOn = null;
-function __vizMeasure(){ __vizCssW = cvs.clientWidth; __vizCssH = cvs.clientHeight; }
-if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(entries => {
-        const box = entries[0] && entries[0].contentRect;
-        if (box) { __vizCssW = box.width; __vizCssH = box.height; } else __vizMeasure();
-    }).observe(cvs);
-}
-
-// Pixel Buddy uses a small sprite and a capped 24 fps timer, without FFT work.
-const MK_BUDDY_FRAMES = [
-  ['...XXXX...','..XXXXXX..','.XXXXXXXX.','.X..XX..X.','.X..XX..X.','.XXXXXXXX.','.XXXXXXXX.','.X.X..X.X.'],
-  ['...XXXX...','..XXXXXX..','.XXXXXXXX.','.X..XX..X.','.X..XX..X.','.XXXXXXXX.','.XXXXXXXX.','..X.X.X.X.']
-];
-function drawBuddySprite(context,width,height,ts,rgb){
-    const phase=ts/650,map=MK_BUDDY_FRAMES[Math.floor(ts/180)%2];
-    const unit=Math.max(2,Math.floor(Math.min(height/12,width/28)));
-    const ox=Math.round((width-map[0].length*unit)/2+Math.sin(phase*.7)*unit*1.5);
-    const oy=Math.round((height-map.length*unit)/2+Math.sin(phase)*unit*.65);
-    context.fillStyle=`rgba(${rgb.join(',')},.09)`;
-    context.beginPath();context.ellipse(width/2,height*.91,unit*4,unit*.35,0,0,Math.PI*2);context.fill();
-    for(let r=0;r<map.length;r++)for(let c=0;c<map[r].length;c++){
-        if(map[r][c]!=='X')continue;
-        context.fillStyle=r<2?`rgb(${rgb.map(v=>Math.min(255,v+38)).join(',')})`:`rgb(${rgb.join(',')})`;
-        context.fillRect(ox+c*unit,oy+r*unit,unit,unit);
-    }
-}
-function mkDrawBuddyViz(ts){
-    __vizLastFrameTs=ts;ensureCanvasSize();ctx.clearRect(0,0,cvs.width,cvs.height);
-    drawBuddySprite(ctx,cvs.width,cvs.height,ts,__radioVizAccentRGB);
-}
-
-// One lightweight renderer for the entire new collection. Attack responds to
-// transients quickly; release is time-based so 30 and 60 fps feel consistent.
-function drawModernSpectrum(mode,ctx,w,h,data,dt,color,levels=flowLevels,wave=null,meter=modernMeter){
-    const count=24,step=w/count,bw=step*.58;
-    if(!wave){
-        if(!modernWaveData||modernWaveData.length!==analyser.fftSize)modernWaveData=new Uint8Array(analyser.fftSize);
-        analyser.getByteTimeDomainData(modernWaveData);wave=modernWaveData;
-    }
-    let sum=0;for(let i=0;i<wave.length;i++){const sample=(wave[i]-128)/128;sum+=sample*sample;}
-    const rms=Math.sqrt(sum/wave.length),db=20*Math.log10(Math.max(rms,.00001));
-    const loudness=Math.max(0,Math.min(1,(db+48)/48));
-    meter.level+=(loudness-meter.level)*(1-Math.exp(-dt/(loudness>meter.level?18:95)));
-    for(let i=0;i<count;i++){
-        const bin=Math.min(data.length-1,Math.round(Math.pow(data.length-1,i/(count-1))));
-        const target=Math.pow(data[bin]/255,1.05);
-        const rate=1-Math.exp(-dt/(target>levels[i]?24:120));
-        levels[i]+=(target-levels[i])*rate;
-    }
-    ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=1;
-    if(mode===11){
-        window.rgPixel.drawWave(ctx,w,h,{level:meter.level,dt,state:meter,color,scale:w/(__vizCssW||w),reducedMotion:!!MK_PERF.reducedMotion});
-        return;
-    }
-    if(mode===2||mode===6){
-        const points=mode===6?32:24,dx=w/(points-1);ctx.beginPath();ctx.lineWidth=Math.max(1.5,h*.035);
-        let previousY=h/2;
-        for(let i=0;i<points;i++){
-            const y=h/2+(wave[Math.floor(i*(wave.length-1)/(points-1))]-128)/128*h*.43;
-            if(!i)ctx.moveTo(0,y);
-            else if(mode===6)ctx.quadraticCurveTo((i-.5)*dx,previousY,i*dx,y);
-            else ctx.lineTo(i*dx,y);
-            previousY=y;
-        }
-        ctx.stroke();return;
-    }
-    if(mode===8){
-        const radius=Math.min(w*.3,h*.78),cx=w/2,cy=h*.91;
-        ctx.lineWidth=Math.max(2,h*.04);ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(cx,cy,radius,Math.PI,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
-        const angle=Math.PI+meter.level*Math.PI;
-        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(angle)*radius*.9,cy+Math.sin(angle)*radius*.9);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,ctx.lineWidth,0,Math.PI*2);ctx.fill();return;
-    }
-    for(let i=0;i<count;i++){
-        let value=levels[i];
-        if(mode===1||mode===5){const mirror=Math.min(23,Math.round(Math.abs(i-11.5)*2));value=levels[mode===1?23-mirror:mirror];}
-        const height=Math.max(2,value*h*.92),x=i*step+(step-bw)/2;
-        if(mode===9){ctx.globalAlpha=(i+.5)/count<meter.level?1:.12;ctx.beginPath();ctx.roundRect(x,h*.29,bw,h*.42,bw*.25);ctx.fill();continue;}
-        if(mode===0||mode===7||mode===10){
-            const rows=8,dy=h/rows,on=Math.round(value*rows);
-            for(let row=0;row<rows;row++){
-                if(row>=on&&mode!==10)continue;
-                ctx.globalAlpha=row<on?1:.1;const y=h-(row+.5)*dy;ctx.beginPath();
-                if(mode===0)ctx.roundRect(x,y-dy*.3,bw,dy*.6,Math.min(1.5,dy*.12));
-                else ctx.arc(x+bw/2,y,Math.min(bw*.35,dy*.26),0,Math.PI*2);
-                ctx.fill();
-            }
-        }else{ctx.globalAlpha=1;ctx.beginPath();ctx.roundRect(x,mode===4?(h-height)/2:h-height,bw,height,Math.min(bw/2,height/2));ctx.fill();}
-    }
-    ctx.globalAlpha=1;
-}
-
-function drawClassicSpectrum(vizStyle,ctx,cvs,data,vRgb,peaks,dt=16.7){
-    const vHex=`rgb(${vRgb})`;
-    if (vizStyle === 0) {
-           const count=Math.min(96,Math.max(12,Math.floor(cvs.width/6))),step=cvs.width/count,barW=Math.max(1,step-2);
-           for(let i=0;i<count;i++){const val=data[Math.floor(i/count*data.length)]/255*cvs.height;for(let y=0;y<val;y+=3){ctx.fillStyle=`rgba(${vRgb},${Math.min(1,.4+y/cvs.height)})`;ctx.fillRect(i*step,cvs.height-y-2,barW,2);}}
-        } else if (vizStyle === 1) {
-           const count=20,step=cvs.width/(count*2),barW=Math.max(1,step*.72),center=cvs.width/2;
-           for(let i=0;i<count;i++){const val=data[Math.floor(i/count*data.length)]/255*cvs.height;ctx.fillStyle=`rgba(${vRgb},.8)`;ctx.fillRect(center+i*step,cvs.height-val,barW,val);ctx.fillRect(center-(i+1)*step,cvs.height-val,barW,val);}
-        } else if (vizStyle === 2) {
-           ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=`rgba(${vRgb},.8)`;
-           for(let i=0;i<data.length;i++){const x=i/(data.length-1)*cvs.width,y=cvs.height-data[i]/255*cvs.height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
-        } else if (vizStyle === 3 || vizStyle === 4) {
-           const count=Math.min(96,Math.max(12,Math.floor(cvs.width/9))),step=cvs.width/count,barW=Math.max(1,step*.72);
-           ctx.fillStyle=`rgba(${vRgb},.76)`;
-           for(let i=0;i<count;i++){const val=data[Math.floor(i/count*data.length)]/255*cvs.height*(vizStyle===4?.8:1);ctx.fillRect(i*step,vizStyle===4?(cvs.height-val)/2:cvs.height-val,barW,val);}
-        } else if (vizStyle === 5) {
-            // The animated artwork owns this mode; no spectrum bars around it.
-            return;
-        } else if (vizStyle === 6) {
-            const n = 64;
-            const step = cvs.width / (n - 1);
-            const baseY = cvs.height * 0.58;
-            const amp = cvs.height * 0.36;
-            ctx.save();
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            for (let i = 0; i < n; i++) {
-                const v = data[i] / 255;
-                const eased = Math.pow(v, 1.35);
-                const y = baseY - (eased * amp);
-                const x = i * step;
-                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.strokeStyle = `rgba(${vRgb},0.18)`;
-            ctx.lineWidth = 12;
-            ctx.stroke();
-            ctx.strokeStyle = `rgba(${vRgb},0.55)`;
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            for (let i = 0; i < n; i += 2) {
-                const v = data[i] / 255;
-                const eased = Math.pow(v, 1.35);
-                const y = baseY - (eased * amp);
-                const x = i * step;
-                const r = 2 + eased * 3.5;
-                ctx.fillStyle = `${`rgba(${vRgb},${(0.18+eased*0.65).toFixed(3)})`}`;
-                ctx.beginPath();
-                ctx.arc(x, y, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-        } else if (vizStyle === 7) {
-            const cols = 72;
-            const rows = 18;
-            const colW = cvs.width / cols;
-            const gapY = (cvs.height - 12) / rows;
-            const dotR = Math.max(.45, Math.min(2.3, colW * .20, gapY*.28));
-            for (let c = 0; c < cols; c++) {
-                const idx = Math.floor((c / cols) * data.length);
-                const v = data[idx] / 255;
-                const lit = Math.max(0, Math.min(rows, Math.floor(Math.pow(v, 1.15) * rows)));
-                for (let r = 0; r < rows; r++) {
-                    const x = (c + 0.5) * colW;
-                    const y = cvs.height - 6 - (r * gapY);
-                    const on = r < lit;
-                    if (on) {
-                        ctx.fillStyle = `${`rgba(${vRgb},${(0.12+(r/rows)*0.85).toFixed(3)})`}`;
-                        ctx.beginPath();
-                        ctx.arc(x, y, dotR + (r === lit - 1 ? dotR * 0.6 : 0), 0, Math.PI * 2);
-                        ctx.fill();
-                    } else {
-                        ctx.fillStyle = `rgba(${vRgb},0.03)`;
-                        ctx.beginPath();
-                        ctx.arc(x, y, dotR, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            }
-    }
-}
-
-function draw(ts = 0) {
-    // Reduce CPU when hidden / paused / radio hidden. The radio panel hides via
-    // transform+opacity (not display:none), so the old getComputedStyle().display
-    // check never slept while hidden — and ran a style recalc every frame. A
-    // cheap classList check fixes both. Audio plays via the <audio> element, so
-    // sleeping the visualizer never stops the music.
-    __drawScheduled = false;
-    const shouldSleep = vizStyle === MK_NO_VIZ || vizStyle === 5 || (vizStyle >= 8 && vizStyle <= 10) || radioVisualsInactive() || audio.paused || !analyser || window.__mkRadioConsoleCovered?.();
-    if (shouldSleep) {
-        // Visibility/radio-toggle/play events restart the loop. Do not leave an
-        // invisible 500 ms polling loop running for the whole minimized period.
-        return;
-    }
-    if (isAdjustingVol) {
-        // The volume OSD owns the monitor while the slider is moving. Poll
-        // slowly instead of analysing and repainting audio behind it.
-        scheduleDraw(120);
-        return;
-    }
-    if (vizStyle === MK_BUDDY_VIZ) {
-        scheduleDraw(1000 / (MK_LOW_SPEC ? 15 : 24));
-        if (dGif) dGif.style.opacity = 0;
-        mkDrawBuddyViz(ts || performance.now());
-        return;
-    }
-    scheduleDraw();
-    const frameMs = MK_VIZ_FRAME_MS;
-    if (frameMs && ts && (ts - __vizLastFrameTs) < frameMs - .5) return;
-    const frameDelta=Math.min(64,Math.max(8,(ts||performance.now())-__vizLastFrameTs));
-    __vizLastFrameTs = ts || performance.now();
-    if (!__vizFreqData || __vizFreqData.length !== analyser.frequencyBinCount) __vizFreqData = new Uint8Array(analyser.frequencyBinCount);
-    const data = __vizFreqData;
-    analyser.getByteFrequencyData(data);
-
-    // Spectrum follows the current album/theme accent. The cached value avoids
-    // reading computed styles on every animation frame.
-    const vC = __radioVizAccentRGB;
-    const vRgb = `${vC[0]}, ${vC[1]}, ${vC[2]}`;
-    const vHex = `rgb(${vRgb})`;
-
-    const bassSignal = data[2];
-    const midSignal = data[10];
-    const triggerPower = Math.max(bassSignal, midSignal * 0.8) / 255;
-
-    // Written only on change: the same three style writes every frame were
-    // free of visible effect but not of style invalidation.
-    const ledOn = triggerPower > 0.38;
-    if (__vizLedOn !== ledOn) {
-        __vizLedOn = ledOn;
-        ledPoint.style.background = ledOn ? "var(--led-on)" : "var(--led-off)";
-        ledPoint.style.boxShadow = "none";
-        ledHalo.style.opacity = 0;
-    }
-    const gifOn = vizStyle === 5 ? 1 : 0;
-    if (__vizGifOn !== gifOn) { __vizGifOn = gifOn; dGif.style.opacity = gifOn; }
-
-    ensureCanvasSize();
-    if (isTermViz(vizStyle)) { drawTermSpectrum(ts || performance.now(), vC); return; }
-    // Extra visualizers (VU/LED/DOT) own the canvas in radio_extras_v4.js
-    if (vizStyle >= 8 && vizStyle <= 10) {
-        return;
-    }
-    if ((vizStyle === 6 || vizStyle === 7) && !__radioImageSkin) {
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.fillRect(0,0,cvs.width,cvs.height);
-    } else {
-        ctx.clearRect(0, 0, cvs.width, cvs.height);
-    }
-
-    if (isModernViz(vizStyle)) {
-        drawModernSpectrum(modernBaseMode(vizStyle),ctx,cvs.width,cvs.height,data,frameDelta,vHex);
-    } else {
-        const ratio=cvs.width/(__vizCssW||cvs.clientWidth||1);
-        ctx.save();ctx.scale(ratio,ratio);
-        drawClassicSpectrum(vizStyle,ctx,{width:__vizCssW||cvs.clientWidth,height:__vizCssH||cvs.clientHeight},data,vRgb,peaks,frameDelta);
-        ctx.restore();
-    }
-}
-
-// cliamp spektrs: rūtiņu režģis (cliamp kadru pulkstenis 20–60 fps), krāsas no albuma toņa.
-var __termVis=null,__termFeed=null,__termSrc=null,__termAn=null,__termPal=null,__termPalKey='',__termSize='';
-function termPalette(c){
-    const mix=(t,to)=>'#'+c.map((v,i)=>Math.round(v+(to[i]-v)*t).toString(16).padStart(2,'0')).join('');
-    return {fg:mix(.55,[255,255,255]),dim:mix(.62,[0,0,0]),low:mix(.18,[0,0,0]),mid:mix(.2,[255,255,255]),high:mix(.62,[255,255,255])};
-}
-function drawTermSpectrum(now,vC){
-    const C=window.rgCliamp;
-    if(!C){void mkLoadCliamp().catch(()=>{});return;}
-    const id=MK_TERM_VIZ[vizStyle];
-    if(!__termVis||__termVis.mode.id!==id){__termVis=C.create(id);__termSize='';}
-    if(!__termFeed)__termFeed=new C.Feed();
-    if(__termAn!==analyser){__termAn=analyser;__termSrc=C.analyserSource(analyser);}
-    __termFeed.update(__termSrc,now);
-    const w=__vizCssW||cvs.clientWidth,h=__vizCssH||cvs.clientHeight;if(!w||!h)return;
-    const fit=C.fit(w,h),key=vC.join(',');
-    if(key!==__termPalKey){__termPalKey=key;__termPal=C.palette(termPalette(vC));__termSize='';}
-    const size=w+'x'+h+'@'+cvs.width,changed=__termVis.step(__termFeed,now,fit.cols,fit.rows,!audio.paused);
-    if(!changed&&size===__termSize)return;
-    __termSize=size;
-    const ratio=cvs.width/w;ctx.setTransform(ratio,0,0,ratio,0,0);
-    C.paint(ctx,__termVis.T,w,h,__termPal);
-    ctx.setTransform(1,0,0,1,0,0);
-}
-
 document.getElementById('playBtn').onclick = () => {
     setupAudio();
     if (isFirstPlay) {
@@ -3160,7 +2641,6 @@ document.getElementById('vol').oninput = (e) => {
         isAdjustingVol = false;
         osd.style.display = 'none';
         if (monitor) monitor.classList.remove('volume-adjusting');
-        scheduleDraw();
     }, 1200);
 };
 

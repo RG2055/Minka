@@ -164,7 +164,7 @@ body.radio-viz-off #radioWindow .monitor-frame{visibility:hidden!important;point
 html body.radio-viz-flow #radioWindow .monitor-frame{border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
 html body.radio-viz-flow #radioWindow .monitor-frame::before,html body.radio-viz-flow #radioWindow .monitor-frame::after{display:none!important}
 body.radio-viz-flow #radioWindow .monitor-frame :is(.pixel-cat,#dolphin-bg,#slowedWaveCanvas){display:none!important}
-#themePanel .radio-viz-grid button[hidden],#vizPickerOverlay .vizpick-btn[hidden]{display:none!important}
+#themePanel .radio-viz-grid button[hidden]{display:none!important}
 .radio-viz-families{display:flex;gap:5px;padding:4px;border-radius:13px;background:#00000028;margin:0 0 10px}
 #radioLookControls .radio-viz-families button,.radio-viz-families button{flex:1;border:1px solid transparent;border-radius:10px;background:transparent;color:#bbcec5;padding:10px 12px;font:600 12px system-ui;cursor:pointer}
 #radioLookControls .radio-viz-families [aria-pressed=true],.radio-viz-families [aria-pressed=true]{background:#b6dfce1a;border-color:#b6dfce52;color:#f0faf5}

@@ -68,13 +68,12 @@ test('a site-relative now-playing cover (Record\'s placeholder) is not requested
  const body=extract(radio,'function setNowUI(','// Static pixel buddy');
  assert.match(body,/if \(!\/\^https\?:\\\/\\\/\/i\.test\(coverUrl\)\) coverUrl = "";/);
 });
-test('The Amp cover stops the hidden console visualizer, and leaving it wakes it',()=>{
+test('The Amp cover and the one skeleton cover the console',()=>{
  const c=vm.createContext({document:{getElementById:()=>c.rw},window:{}});
  c.rw={dataset:{radioLayout:'amp'},classList:{contains:()=>false}};
- vm.runInContext(extract(radio,"const radioWin = document.getElementById('radioWindow');",'function scheduleDraw('),c);
+ vm.runInContext(extract(radio,"const radioWin = document.getElementById('radioWindow');","audio.addEventListener('play', () => {"),c);
  assert.equal(c.window.__mkRadioConsoleCovered(),true);
  c.rw.dataset.radioLayout='classic';assert.equal(c.window.__mkRadioConsoleCovered(),false);
  c.rw.dataset.radioLayout='dither';assert.equal(c.window.__mkRadioConsoleCovered(),false);   // the Dither look is gone
- assert.match(extract(radio,'function draw(ts = 0) {','    if (isAdjustingVol) {'),/window\.__mkRadioConsoleCovered\?\.\(\)/);
  assert.match(extract(radio,'  function paintAppearance(){','  function lookSnapshot(){'),/previousLayout!==rw\.dataset\.radioLayout\)window\.__mkSyncRadioVisuals\?\.\(\)/);
 });
