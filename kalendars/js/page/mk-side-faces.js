@@ -386,7 +386,70 @@
     fitQueued = true;
     MkFrame.fit(function () { fitQueued = false; fitNamesNow(); });
   }
+  /* The fit's results remembered per card (on this computer, across reloads): a card drawn the same way (its sketch's
+     signature), in a column of the same size and zoom, comes out the same, so a day of people already seen is
+     sized from memory with no measuring at all (the passes below laid the side columns out four times, ~11 ms of a
+     day switch on the slow PC). One card not seen yet and the whole day is measured, as before. Stored only once
+     the page's fonts are in: a fit made with a stand-in font is not kept. */
+  var MEMO_KEY = 'mkSfFitV1', MEMO_MAX = 400, memo = null, memoSave = 0;
+  function memoLoad() {
+    if (memo) return memo;
+    memo = new Map();
+    try { var o = JSON.parse(localStorage.getItem(MEMO_KEY) || 'null'); if (o && o.b === window.__minkaLocalBuild) Object.keys(o.m).forEach(function (k) { memo.set(k, o.m[k]); }); } catch (e) {}
+    return memo;
+  }
+  function memoPut(k, v) {
+    memo.delete(k); memo.set(k, v);   // newest last: the oldest go first
+    while (memo.size > MEMO_MAX) memo.delete(memo.keys().next().value);
+    if (memoSave) return;
+    memoSave = setTimeout(function () {
+      memoSave = 0;
+      var m = {}; memo.forEach(function (v, k) { m[k] = v; });
+      try { localStorage.setItem(MEMO_KEY, JSON.stringify({ b: window.__minkaLocalBuild, m: m })); } catch (e) {}
+    }, 2000);
+  }
+  function hash(s) { for (var h = 2166136261, i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
+  // what decides the fit: the card's drawing, its column, its size and zoom (read once, together: layout is clean here)
+  function cardKey(card, z) {
+    var L = card.querySelector(':scope > .mk-sf');
+    if (!L || !L.__sig) return null;
+    return hash(card.parentElement.id + '|' + card.className + '|' + card.clientWidth + 'x' + card.clientHeight + '|' + z + '|' + L.className + '|' + L.__sig);
+  }
+  var SIDE = ':is(#radiographers-duty, #radiologists-duty) > .mk-side-card';
   function fitNamesNow() {
+    var cards = [].slice.call(document.querySelectorAll(SIDE + ':has(> .mk-sf)'));
+    var zc = cards.map(function (c) { return parseFloat(getComputedStyle(c).zoom) || 1; });
+    var keys = cards.map(function (c, i) { return cardKey(c, zc[i]); });
+    var m = memoLoad(), hit = cards.length && keys.every(function (k) { return k && m.has(k); });
+    if (hit) { fitFromMemo(cards, keys.map(function (k) { return m.get(k); }), zc); return; }
+    var ids = fitMeasured();
+    if (!document.fonts || document.fonts.status !== 'loaded' || document.querySelector('.sf-resizing')) return;   // nor the sizes a window passes through while dragged
+    cards.forEach(function (c, i) {
+      if (!keys[i]) return;
+      var L = c.querySelector(':scope > .mk-sf'), id = L.querySelector('.sf-id'), x = ids.filter(function (x) { return x.e === id; })[0];
+      var bit = function (el) { return el ? [el.textContent, el.style.fontSize, el.style.width] : null; }, fat = L.querySelector('.sf-pl > .sf-fat');
+      memoPut(keys[i], { mr: fat ? fat.style.marginRight : '', h: bit(L.querySelector('.sf-pl > .sf-bh')), n: bit(L.querySelector('.sf-rc > .sf-bn')), o: x ? x.own : null, o2: x ? x.own2 : null });
+    });
+  }
+  // the same writes the measuring made, and the shared name sizes worked out from each card's remembered fit
+  function fitFromMemo(cards, vs, zc) {
+    var ids = [];
+    cards.forEach(function (c, i) {
+      var L = c.querySelector(':scope > .mk-sf'), v = vs[i], fat = L.querySelector('.sf-pl > .sf-fat');
+      if (fat) { if (v.mr) fat.style.marginRight = v.mr; else fat.style.removeProperty('margin-right'); }
+      [[L.querySelector('.sf-pl > .sf-bh'), v.h], [L.querySelector('.sf-rc > .sf-bn'), v.n]].forEach(function (p) {
+        var el = p[0], b = p[1];
+        if (!el || !b) return;
+        if (el.textContent !== b[0]) el.textContent = b[0];
+        if (b[1]) el.style.fontSize = b[1]; else el.style.removeProperty('font-size');
+        if (b[2]) el.style.width = b[2]; else el.style.removeProperty('width');
+      });
+      var e = L.querySelector('.sf-id');
+      if (e && v.o != null) ids.push({ e: e, z: zc[i], own: v.o, own2: v.o2 });
+    });
+    sizeNames(ids);
+  }
+  function fitMeasured() {
     /* Measured in passes over all the cards: every write, then every read, then the writes that follow from them. A
        write and a read card by card made the browser lay the whole page out again for each (22 times in one day
        switch, most of its time); the cards do not move each other, so the results are the same. */
@@ -451,6 +514,11 @@
       }
       return { e: e, z: z, own: Math.min(cap, own), room: room, img: img, right: L.getBoundingClientRect().right - 18 * z };
     }).filter(Boolean);
+    sizeNames(ids, tw);
+    return ids;
+  }
+  // tw: measure the surnames (after the names are written); without it each x.own2 is known already
+  function sizeNames(ids, tw) {
     // all at the smallest fit among those that reach 17px (or, in a small window where few do, the middle one's)
     var ow = ids.map(function (x) { return x.own; }).sort(function (a, b) { return a - b; }), bar = Math.min(17, ow.length ? ow[Math.floor((ow.length - 1) / 2)] : 17);
     var fit = ow.filter(function (v) { return v >= bar; });
@@ -460,7 +528,7 @@
       if (x.e.style.getPropertyValue('--sf-fs') !== f1 + 'px') x.e.style.setProperty('--sf-fs', f1 + 'px');
       x.f1 = f1 * x.z;
     });
-    ids.forEach(function (x) {   // (a pass of its own: all the names' sizes written, then all the surnames measured, one layout)
+    if (tw) ids.forEach(function (x) {   // (a pass of its own: all the names' sizes written, then all the surnames measured, one layout)
       // the surname, now that the first name has its size: beside the creature, or on over it while above the picture
       var i = x.e.querySelector('i'), wi = i && tw(i), img = x.img;
       if (!wi) { x.own2 = 99; return; }
