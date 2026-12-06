@@ -32,6 +32,29 @@ test('the server answers at once: known dead stations are left out, unknown ones
   assert.equal(second.complete, true); assert.equal(asked.length, 3);
 });
 
+test('a region is read out of the directory: only its countries, a full page, and where the next page starts', async () => {
+  // the directory: 4500 rows, every 10th from Latvia or Estonia, the rest from the USA
+  const all = Array.from({ length: 4500 }, (_, i) => row('s' + i, 'https://s/' + i, { countrycode: i % 10 ? 'US' : i % 20 ? 'EE' : 'LV' }));
+  const asked = [];
+  const fetcher = async url => {
+    const q = new URL(url).searchParams, at = Number(q.get('offset'));
+    asked.push(at); assert.equal(q.get('limit'), '2000'); assert.equal(q.get('tag'), 'jazz'); assert.equal(q.get('countries'), null);
+    return { ok: true, json: async () => all.slice(at, at + 2000) };
+  };
+  const cache = { match: async () => ({ text: async () => '1' }), put: async () => {} };
+  const ask = offset => worldPage(new URLSearchParams('tag=jazz&countries=LV,EE&offset=' + offset), { fetcher, cache, waitUntil: () => {} });
+  const first = await ask(0);
+  assert.equal(first.rows.length, 60); assert.ok(first.rows.every(r => r.countrycode !== 'US'));
+  assert.deepEqual(asked, [0], 'a common region fills from one read');
+  assert.equal(first.next, 591); assert.equal(first.hasNext, true);
+  const second = await ask(first.next);
+  assert.equal(second.rows[0].stationuuid, 's600', 'the next page goes on where the first stopped');
+  const last = await ask(4000);   // 50 of the region left: three more reads go out, the directory ends
+  assert.equal(last.rows.length, 50); assert.equal(last.hasNext, false);
+  const bad = await worldPage(new URLSearchParams('countries=LV;DROP&offset=0'), { fetcher: async url => { assert.equal(new URL(url).searchParams.get('limit'), '60'); return { ok: true, json: async () => [] }; }, cache, waitUntil: () => {} });
+  assert.equal(bad.next, undefined, 'a malformed list is not a region');
+});
+
 test('a station that does not answer, or answers another origin only, is not playable', async () => {
   assert.equal(await playable('https://s/x', async () => { throw new Error('timeout'); }), null);   // no answer is not a verdict
   assert.equal(await playable('https://s/x', async () => reply({ 'access-control-allow-origin': 'https://else.example', 'content-type': 'audio/aac' })), false);

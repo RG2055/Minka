@@ -286,3 +286,6 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-station-pages[hidden] { display: none !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-switch { margin-left: auto; white-space: nowrap; background: color-mix(in srgb, var(--pk-sel) 22%, transparent); }   /* tops <-> the whole directory, on the right of the bar */
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-switch + .world-station-pages { margin-left: 8px; }
+/* The catalogue as one list: a region's countries as chips over its stations; a menu that narrows the list is tinted. */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group > .top-chip-row { grid-column: 1 / -1; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-dd.is-on > summary { background: color-mix(in srgb, var(--pk-sel) 24%, transparent) !important; box-shadow: none !important; }

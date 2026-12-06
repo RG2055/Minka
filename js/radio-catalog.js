@@ -66,23 +66,27 @@
         } catch (_) { return null; }
         finally { clearTimeout(timer); }
     }
-    async function search({ country = '', genre = '', query = '', offset = 0, bitrateMin = 0 } = {}) {
+    // `countries`: a region, as its country codes. RG's server reads it out of the directory and answers `next`,
+    // where the region's following page starts (that goes back as `offset`).
+    async function search({ country = '', countries = '', genre = '', query = '', offset = 0, bitrateMin = 0 } = {}) {
         const params = new URLSearchParams({ offset: String(Math.max(0, offset)) });
         if (/^[A-Z]{2}$/.test(country)) params.set('countrycode', country);
+        else if (countries) params.set('countries', countries);
         if (genre) params.set('tag', genre.slice(0, 60));
         if ([128, 192, 256].includes(Number(bitrateMin))) params.set('bitrateMin', String(bitrateMin));
         if (query.trim()) params.set('name', query.trim().slice(0, 100));
         const page = await playablePage(params);
+        params.delete('countries');   // without RG's server: the directory's own page, less the other regions' stations
         for (const [k, v] of Object.entries({ hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: String(PAGE_SIZE) })) params.set(k, v);
         const rows = page ? page.rows : await request('/json/stations/search?' + params);
         const seen = new Set(), items = [];
         for (const row of rows) {
-            if (row.lastcheckok !== 1) continue;
+            if (row.lastcheckok !== 1 || (!page && countries && !countries.includes(row.countrycode))) continue;
             const station = normalize(row);
             if (!station || seen.has(station.stream_128)) continue;
             seen.add(station.stream_128); items.push(station);
         }
-        return { items, hasNext: page ? !!page.hasNext : rows.length === PAGE_SIZE, offset };
+        return { items, hasNext: page ? !!page.hasNext : rows.length === PAGE_SIZE, offset, next: page ? page.next : countries ? offset + PAGE_SIZE : undefined };
     }
     async function countries() {
         const rows = await request('/json/countrycodes?hidebroken=true');

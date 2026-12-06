@@ -39,6 +39,9 @@ function query(params) {
   return q;
 }
 
+// A region is a list of country codes, sent by the page (its table: REGION_CODES in js/radio.js).
+const regionCodes = (params) => { const v = params.get("countries") || ""; return /^[A-Z]{2}(,[A-Z]{2}){1,99}$/.test(v) ? v : ""; };
+
 export async function directory(path, fetcher) {
   for (const host of HOSTS) {
     try {
@@ -51,11 +54,37 @@ export async function directory(path, fetcher) {
   return null;
 }
 
+// The directory cannot filter by several countries, so a region's page is read out of it: the same query and
+// order, 2000 rows at a time (0.5 s), keeping the region's rows until a page is full. Europe is 4 rows in 10 and
+// fills from the first read; Oceania is 1 in 100, so three more reads go out together. `next` is where the
+// following page starts reading (the page sends it back as offset), so nothing is read twice.
+const SCAN = 2000, SCAN_STEPS = [1, 3];
+async function regionRows(q, codes, fetcher) {
+  const want = new Set(codes.split(",")), out = [];
+  let at = Number(q.get("offset"));
+  q.set("limit", String(SCAN)); q.set("is_https", "true");
+  for (const width of SCAN_STEPS) {
+    const parts = await Promise.all(Array.from({ length: width }, (_, i) => { const p = new URLSearchParams(q); p.set("offset", String(at + i * SCAN)); return directory("/json/stations/search?" + p, fetcher); }));
+    for (const rows of parts) {
+      if (!rows) return out.length || at > Number(q.get("offset")) ? { rows: out, next: at, hasNext: true } : null;
+      for (let i = 0; i < rows.length; i++) {
+        if (!want.has(rows[i].countrycode)) continue;
+        out.push(rows[i]);
+        if (out.length === PAGE) return { rows: out, next: at + i + 1, hasNext: i + 1 < rows.length || rows.length === SCAN };
+      }
+      if (rows.length < SCAN) return { rows: out, next: at + rows.length, hasNext: false };
+      at += SCAN;
+    }
+  }
+  return { rows: out, next: at, hasNext: true };
+}
+
 // { rows, hasNext, complete }: the directory's page at once, less the stations already known not to play. A
 // station with no verdict yet stays in the page (as it always was) and is checked after the answer has gone, so
 // nobody waits for checks (the user: the list got slow, 4-7 s a page) and the next reader gets the cleaner page.
 export async function worldPage(params, { fetcher, cache, waitUntil, now = Date.now }) {
-  const rows = await directory("/json/stations/search?" + query(params), fetcher);
+  const codes = regionCodes(params), scan = codes ? await regionRows(query(params), codes, fetcher) : null;
+  const rows = codes ? scan && scan.rows : await directory("/json/stations/search?" + query(params), fetcher);
   if (!rows) return null;
   const https = rows.filter((r) => r && r.lastcheckok === 1 && /^https:\/\//i.test(r.url_resolved || r.url || ""));
   const stream = (r) => r.url_resolved || r.url;
@@ -69,14 +98,14 @@ export async function worldPage(params, { fetcher, cache, waitUntil, now = Date.
     }
   };
   if (todo.length) waitUntil(Promise.all(Array.from({ length: LANES }, lane)));
-  return { rows: https.filter((_, i) => known[i] !== "0"), hasNext: rows.length === PAGE, complete: !todo.length };
+  return { rows: https.filter((_, i) => known[i] !== "0"), hasNext: scan ? scan.hasNext : rows.length === PAGE, complete: !todo.length, ...(scan && { next: scan.next }) };
 }
 
 export async function handleWorld(request, ctx, cors) {
   const url = new URL(request.url), cache = caches.default;
   const reply = (body, status, seconds) => new Response(body, { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": seconds ? "public, max-age=" + seconds : "no-store", ...cors } });
   if (request.method !== "GET") return reply('{"error":"GET only"}', 405);
-  const q = query(url.searchParams), pageKey = new Request("https://radio-proxy.cache/world-page2/" + q);
+  const q = query(url.searchParams), pageKey = new Request("https://radio-proxy.cache/world-page2/" + q + "&in=" + regionCodes(url.searchParams));
   const hit = await cache.match(pageKey);
   if (hit) return reply(await hit.text(), 200, PAGE_TTL);
   const page = await worldPage(url.searchParams, { fetcher: fetch, cache, waitUntil: (p) => ctx.waitUntil(p) });
