@@ -204,8 +204,7 @@
       }
       was.over = ghost ? p : null;
       cls(host, 'is-flow-over', ghost);
-      // joined to a drop beside it, the pointer's light stops: it reached the join, where the other drop has none,
-      // and the step in tone was a seam between them (the user)
+      // joined to a drop beside it: no pointer light, its step in tone was a seam
       cls(host, 'is-flow-join', ghost && !!was.join);
     };
     view.addEventListener('mouseover', hot);

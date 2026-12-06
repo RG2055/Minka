@@ -271,7 +271,7 @@
     var at = kind === 'later' && /(\d{1,2}):(\d\d)/.exec(label);   // "No 17:00": the light mark in its last hour (paintNow)
     return '<div class="hx-crew-row is-' + kind + (at && soon(at[0]) ? ' is-soon' : '') + '"' + (at ? ' data-at="' + at[0] + '"' : '') + ' role="listitem">' + icon(ic, 'hx-crew-ic')
       // one text box for the label and the names: in the tiles they flow as one text over the tile's full width
-      + '<span class="hx-crew-text"><span class="hx-crew-label">' + (sign ? '<b class="hx-crew-sign is-' + (sign.charAt(0) === '+' ? 'plus' : 'minus') + '">' + esc(sign) + '</b>' : '') + esc(label) + '</span><span class="hx-crew-names">'
+      + '<span class="hx-crew-text">' + (sign || label ? '<span class="hx-crew-label">' + (sign ? '<b class="hx-crew-sign is-' + (sign.charAt(0) === '+' ? 'plus' : 'minus') + '">' + esc(sign) + '</b>' : '') + esc(label) + '</span>' : '') + '<span class="hx-crew-names">'
       + list.map(function (p, i) {
         return (i ? '<span class="hx-sep">, </span>' : '') + '<button type="button" class="hx-name" data-w="' + esc(p.name) + '" data-list="' + esc(listId) + '" title="Parādīt kartīti">' + esc(p.first) + '</button>';
       }).join('') + '</span></span></div>';
@@ -292,32 +292,46 @@
       return { kind: kind, label: label, tip: kind === 'full' ? 'Diennakts' : '', list: g.list, start: g.start, end: g.end };
     });
   }
-  /* RG: the large figure is how many are on duty at once, and a shift that changes that number says so with a
-     sign: "+2 17:00" come at 17:00, "−3 17:00" leave then; people there for the whole shift have no sign. (A day's
-     total of five read as "five on duty now" when four start and one comes for the night.) The words the row
-     had ("Līdz 17:00", "8:00–20:00") stay in the tile's tooltip. */
+  /* RG: the large figure is how many are on duty at once; a row per moment someone comes or goes ("+1 9:00",
+     "−2 17:00"), in turn from 8:00, so a 9:00–17:00 shift is two rows. No sign: there throughout (the user). */
   function hhmm(t) { return String(t || '').replace(/^0(\d)/, '$1'); }
-  function signToday(groups) {
+  function moment(rows, sign, t, list) {
+    var label = hhmm(t), r = rows.filter(function (x) { return x.ev === sign && x.label === label; })[0];
+    if (!r) rows.push(r = { ev: sign, kind: sign === '+' ? 'dot' : 'leave', label: label, tip: (sign === '+' ? 'Nāk ' : 'Aiziet ') + label, list: [] });
+    list.forEach(function (p) { if (r.list.indexOf(p) < 0) r.list.push(p); });
+  }
+  function inTurn(groups, still, rows) {
+    var m = function (g) { var t = /(\d+):(\d\d)/.exec(g.label); return (t[1] * 60 + +t[2] + 960) % 1440; };
+    rows.forEach(function (r) { r.sign = r.ev + r.list.length; });
+    groups.length = 0;
+    groups.push.apply(groups, still.concat(rows.sort(function (a, b) { return m(a) - m(b); })));
+  }
+  function signToday(groups, people) {
+    var still = [], rows = [];
     groups.forEach(function (g) {
       var at = /(\d{1,2}:\d\d)/.exec(g.label);
-      if (!at || g.kind === 'night') return;
-      g.tip = g.label; g.sign = (g.kind === 'later' ? '+' : '−') + g.list.length; g.label = at[1];
+      if (g.kind === 'night' || !at) { if (g.kind === 'night') { g.tip = 'Paliek naktī'; g.label = ''; } still.push(g); return; }
+      moment(rows, g.kind === 'later' ? '+' : '−', at[1], g.list);
+      if (g.kind === 'later') g.list.forEach(function (p) {   // comes and goes before night
+        var w = (people || []).filter(function (q) { return q.name === p.name; })[0], e = w && String(w.end || '').slice(0, 5);
+        if (e && e > String(w.start || '').slice(0, 5)) moment(rows, '−', e, [p]);
+      });
     });
+    rows.forEach(function (r) { if (r.ev === '+') r.kind = 'later'; });   // paintNow lights it
+    inTurn(groups, still, rows);
   }
-  // another day: [how many start the day, the rows]
+  // another day: how many start the day
   function signDay(groups) {
     var first = groups.reduce(function (m, g) { return g.start && (!m || g.start < m) ? g.start : m; }, '');
-    var present = 0;
+    var present = 0, still = [], rows = [];
     groups.forEach(function (g) {
-      if (!g.start || !g.end) { present += g.list.length; return; }
-      var fromStart = g.start === first, toEnd = g.end === first;
-      if (fromStart) present += g.list.length;
-      if (fromStart && toEnd) return;
-      g.tip = g.label;
-      g.sign = (fromStart ? '−' : '+') + g.list.length;
-      g.label = fromStart ? hhmm(g.end) : hhmm(g.start);   // a shift inside the day (9:00–17:00) shows when it comes, the range stays in the tooltip
+      var from = g.start === first, to = g.end === first;
+      if (from || !g.start || !g.end) present += g.list.length;
+      if (!g.start || !g.end || from && to) { still.push(g); return; }
+      if (!from) moment(rows, '+', g.start, g.list);
+      if (!to) moment(rows, '−', g.end, g.list);
     });
-    groups.sort(function (a, b) { return (a.sign ? 1 : 0) - (b.sign ? 1 : 0); });   // those there all day first (the sort is stable)
+    inTurn(groups, still, rows);
     return present;
   }
   // who the figure counts: as many people as it says, overlapping, in the tile's pair (RG only)
@@ -341,7 +355,7 @@
       (s.groups || []).forEach(function (g) {
         groups.push({ kind: g.kind === 'dl-night' ? 'night' : g.kind === 'dl-leave' ? 'leave' : 'later', label: g.label, list: g.people });
       });
-      if (!IS_RAD) signToday(groups);
+      if (!IS_RAD) signToday(groups, s.people);
     } else {
       groups = shiftGroups(s.people);
       var atOnce = IS_RAD ? s.count : signDay(groups);
@@ -363,10 +377,8 @@
     var ro = new ResizeObserver(function () { ro.disconnect(); fn(); });
     ro.observe(document.documentElement);
   }
-  /* Many people on many shifts (a big /rad day): the wing keeps its height (the header
-     never grows). Tried in order, the first that shows every name wins: as drawn, smaller
-     type, then (3+ shifts) day / night / 24 h rows (times in the tooltip), smaller, three
-     lines each. None does: the last that still fits, else one line per shift. */
+  /* The wing keeps its height: the first try that shows every name wins (as drawn, smaller, then day / night /
+     24 h rows), else the last that fits. */
   function fitWing(wing, crew, groups, s, drawn) {
     var merged = groups.length > 2 ? mergeShifts(groups) : null, painted = drawn || null, keep = null;
     function paint(list, cls) {
@@ -691,10 +703,7 @@
       ledCell(ctx, i, level / LED_LEVELS);
     }
   }
-  /* A day switch only shows or hides the drawn matrix (no layout, nothing drawn); reading the
-     picture, the light's step and the text tone wait for an idle moment after the new day is
-     painted. Before, every return to today cleared the matrix and swept it in again for 0.9 s,
-     with forced layouts, right inside the day's heaviest frames. */
+  // a day switch only shows or hides the drawn matrix; reading the picture waits for an idle moment after paint
   var idleCb = window.requestIdleCallback ? function (cb) { requestIdleCallback(cb, { timeout: 800 }); } : function (cb) { setTimeout(cb, 250); };
   function ledSoon(on) {
     var seq = led.seq = (led.seq || 0) + 1;
@@ -2414,9 +2423,7 @@
   new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); if (wmod.api) { wmod.api.paint(); wmod.api.sync(); } })
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });
 
-  /* Extra widgets, the widget picker and editing in the header live in js/page/mk-header-widgets.js with
-     css/page/mk-header-widgets.css. They are fetched only when a profile uses an extra widget or the picker is
-     opened, so the page's own start does not pay for them. The module hands itself over with _w.register. */
+  // extra widgets and their picker: js/page/mk-header-widgets.js (+ css), fetched only when used; it calls _w.register
   var WV = '20261206wf1';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
