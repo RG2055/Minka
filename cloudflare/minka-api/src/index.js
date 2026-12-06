@@ -367,31 +367,6 @@ async function pushNightStats(env, payload) {
   }
 }
 
-// The sheet script's statistics, unchanged: per date the newest non-empty
-// order and bed layout; parts[name][i] counts the i-th place in the order,
-// beds[name][bed] counts nights in each bed.
-function computeNightStats(rows) {
-  const lastOrder = {}, lastOrderT = {}, lastBeds = {}, lastBedsT = {};
-  for (const row of rows) {
-    const date = row.date, t = Number(row.saved_at) || 0;
-    const oj = row.order_json, bj = row.beds_json;
-    if (!date) continue;
-    if (oj && oj !== "[]" && t >= (lastOrderT[date] || 0)) { lastOrderT[date] = t; lastOrder[date] = oj; }
-    if (bj && bj !== "{}" && t >= (lastBedsT[date] || 0)) { lastBedsT[date] = t; lastBeds[date] = bj; }
-  }
-  const parts = {}, beds = {}, dates = {};
-  Object.keys(lastOrder).forEach((d) => { dates[d] = 1; });
-  Object.keys(lastBeds).forEach((d) => { dates[d] = 1; });
-  let nights = 0;
-  Object.keys(dates).forEach((d) => {
-    nights++;
-    try { JSON.parse(lastOrder[d] || "[]").forEach((n, i) => { if (n) (parts[n] = parts[n] || [0, 0, 0, 0])[i]++; }); } catch (_) {}
-    try { const o = JSON.parse(lastBeds[d] || "{}"); Object.keys(o).forEach((bed) => { const n = o[bed]; if (n) (beds[n] = beds[n] || {})[bed] = (beds[n][bed] || 0) + 1; }); } catch (_) {}
-  });
-  // bedNights: beds are logged only when someone arranges them, so they cover fewer nights than the order
-  return { ok: true, nights, bedNights: Object.keys(lastBeds).length, parts, beds };
-}
-
 /* ── Schedule copy ──────────────────────────────────────────────────────
    The schedule itself stays in Google Sheets (colleagues edit it there); the
    Apps Script reply takes ~8 s. The cron (every 2 min) and any request that
@@ -1428,8 +1403,9 @@ async function route(request, env, ctx) {
     if (url.pathname === "/api/ns-stats" && method === "GET") {
       try {
         const rows = await env.DB.prepare(
-          "SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id"
+          "SELECT date, saved_at, order_json, sh, ei, beds_json FROM night_stats_log ORDER BY id"
         ).all();
+        const { computeNightStats } = await import("./night-stats.js");
         return json(request, computeNightStats(rows.results || []));
       } catch (err) {
         console.error(JSON.stringify({ message: "Night stats from D1 failed", error: String(err) }));

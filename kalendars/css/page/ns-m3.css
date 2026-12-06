@@ -495,3 +495,10 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-cell { marg
 /* the info zone's M3 Shape Dither is gone (2026-12-03: unnoticed, and a full-card mask to paint); the progress tint (::after) stays */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card::before { content: none !important; display: none !important; }
 
+/* the history bars: the share on top, the % sign and the count under it smaller and quieter */
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c small { font-size: .7em; margin-left: 1px; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c i { display: block; font: 500 .68em/1.1 var(--pp-font); font-style: normal; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-c { height: auto !important; }   /* nightsplit-brand.css fixed it at 12 px, the count under the share ran onto the bar */
+/* the column head: the parts' usual start over each part's bar, in place of the word "Daļas" (same 4 columns as the bars) */
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-bed-title .ns-parts-head { grid-column: 3; grid-row: 1; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 5px; font: 500 11px/16px 'M3 Digits', var(--pp-font); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: center; white-space: nowrap; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-bed-title.has-times::after { content: none; }
