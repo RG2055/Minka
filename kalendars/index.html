@@ -248,10 +248,11 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
 <link rel="stylesheet" href="css/bundle.css?v=20261206pf1">
 <link rel="stylesheet" href="../css/mk-sys.css?v=20260926sp1">
 <script src="../js/mk-motion.js?v=20260928mx11"></script>
+<script src="../js/mk-frame.js?v=20261206pfc"></script>
 <link rel="stylesheet" href="css/skin-draw.css?v=20261126dg1">
 <link rel="stylesheet" href="css/card-addons.css?v=20261001tp2">
 <script src="js/emoji3d.js?v=20261010pic1"></script>
-<script src="js/card-addons.js?v=20261206pf4" defer></script>
+<script src="js/card-addons.js?v=20261206pfa" defer></script>
 <script src="js/skin-organize.js?v=20261010hd1" defer></script>
 <script src="js/skin-builder.js?v=20261010ec1" defer></script>
 <link rel="stylesheet" href="css/side-cards-v2.css?v=20261206pf1">
@@ -319,8 +320,8 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
   }
 </style>
 
-<link rel="stylesheet" id="mk-emoji-anim-v1" href="css/page/mk-emoji-anim-v1.css?v=20261010pic1">
-<script src="js/page/emoji-hover-animation.js?v=20261201mb2"></script>
+<link rel="stylesheet" id="mk-emoji-anim-v1" href="css/page/mk-emoji-anim-v1.css?v=20261206pfc">
+<script src="js/page/emoji-hover-animation.js?v=20261206pfc"></script>
 <!-- Fonts and icons: served from this site (scripts/build-fonts.mjs), so no
      visitor IP goes to Google; non-blocking preload swap. -->
 <link rel="preload" as="style" href="../assets/fonts/web/calendar.css?v=20261001sec1" onload="this.onload=null;this.rel='stylesheet'">
@@ -916,7 +917,7 @@ function _mkToast(msg, type) {
 <script src="js/card-face-model.js?v=20261201cf2"></script>
 <script src="js/card-materials.js?v=20260912faces21"></script>
 <!-- Before the first card render: cards painted from the cached schedule get their picture effect at once. -->
-<script src="../js/dither-core.js?v=20261126lk1"></script>
+<script src="../js/dither-core.js?v=20261206pfb"></script>
 <script src="js/card-faces.js?v=20261201cf3"></script>
 <!-- Saved worker skins must be ready before the cached roster is rendered. -->
 <script src="js/card-contrast.js?v=20260928izs122" defer></script>
@@ -924,7 +925,7 @@ function _mkToast(msg, type) {
 <script src="js/page/card-lock.js?v=20261027pl5"></script>
 <script src="js/night-plan-history.js?v=20261022ot1"></script>
 <script src="js/page/mk-outline.js?v=20261206pf1"></script>
-<script src="js/page/mk-side-faces.js?v=20261201mb1"></script>
+<script src="js/page/mk-side-faces.js?v=20261206pfa"></script>
 <script src="js/rg-engine.js?v=20261126lv1"></script>
 <script src="js/calendar.js?v=20261206pf1"></script>
 <script src="js/page/coffee-fx.js?v=20261206pf5" defer></script>
@@ -1311,20 +1312,29 @@ window.addEventListener('message', function(e) {
         var sig = around + '|' + duty.innerHTML;
         if (panel.__mkDutySig === sig) return;
         panel.__mkDutySig = sig;
-        panel.classList.remove('compact-duty', 'mini-duty');
         items.push([panel, duty]);
       });
-      items.map(function(it){ return [it[1].clientHeight, it[1].scrollHeight]; }).forEach(function(m, i){
-        var panel = items[i][0];
-        if (m[1] > m[0] + 8) panel.classList.add('compact-duty');
-        if (m[1] > m[0] + 72) panel.classList.add('mini-duty');
+      // Read as they stand first (the layout is clean here): a full-size panel is measured as it is. Only a
+      // compacted one has its classes taken off to be measured again, which restyles that panel.
+      var full = items.filter(function(it){ return !it[0].classList.contains('compact-duty') && !it[0].classList.contains('mini-duty'); });
+      var fullM = full.map(function(it){ return [it[1].clientHeight, it[1].scrollHeight]; });
+      var again = items.filter(function(it){ return full.indexOf(it) < 0; });
+      again.forEach(function(it){ it[0].classList.remove('compact-duty', 'mini-duty'); });
+      var againM = again.map(function(it){ return [it[1].clientHeight, it[1].scrollHeight]; });
+      full.concat(again).forEach(function(it, i){
+        var m = i < full.length ? fullM[i] : againM[i - full.length];
+        if (m[1] > m[0] + 8) it[0].classList.add('compact-duty');
+        if (m[1] > m[0] + 72) it[0].classList.add('mini-duty');
       });
     }
-    var layoutRaf = 0;
+    // Measured once the browser has laid the new lists out (js/mk-frame.js): from a frame callback, before that
+    // layout, the first read paid for the whole page in the middle of a day switch.
+    var layoutQueued = false;
     function queueLayoutSync(){
-      if (layoutRaf) return;
-      layoutRaf = requestAnimationFrame(function(){
-        layoutRaf = 0;
+      if (layoutQueued) return;
+      layoutQueued = true;
+      MkFrame.fit(function(){
+        layoutQueued = false;
         syncRadioLayout();
       });
     }
@@ -1701,8 +1711,8 @@ window.addEventListener('message', function(e) {
 <link rel="stylesheet" id="mk-rg-pulse-v2" href="css/page/mk-rg-pulse-v2.css?v=20261206pf3">
 
 <script src="js/page/mk-liquid.js?v=20261206pf4"></script>
-<script src="js/page/mood-feedback.js?v=20261206pf3"></script>
-<script src="js/page/mood-trend.js?v=20261206dl9" defer></script>
+<script src="js/page/mood-feedback.js?v=20261206pf8"></script>
+<script src="js/page/mood-trend.js?v=20261206pfa" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261129nm4">
 
@@ -2016,7 +2026,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" id="mk-header-x" href="css/page/mk-header-x.css?v=20261206hs5">
 <script src="js/page/mk-search-core.js?v=20260928hx2" defer></script>
 <script src="js/page/rg-clock.js?v=20261129dn1" defer></script>
-<script src="js/page/mk-header-x.js?v=20261206pf6" defer></script>
+<script src="js/page/mk-header-x.js?v=20261206pfc" defer></script>
 <!-- Noskaņa X: jaunais noskaņas bloks RG datorā (izslēdzams ar ?mood=0, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-x" href="css/page/mk-mood-x.css?v=20261201sx1">
 <!-- Noskaņa B: Noskaņa X vienkāršāk un vieglāk (html.mk-mb, sk. <head>). -->
@@ -2027,6 +2037,6 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" href="css/page/card-layout.css?v=20261206dla">
 <link rel="stylesheet" href="css/page/face-headneck.css?v=20261201hn5">
 <script src="js/page/card-layout.js?v=20261206dla" defer></script>
-<script src="js/page/corridor.js?v=20261201cf2" defer></script>
+<script src="js/page/corridor.js?v=20261206pf8" defer></script>
 </body>
 </html>

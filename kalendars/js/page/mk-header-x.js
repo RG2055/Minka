@@ -379,14 +379,7 @@
     // (measured now it forced the whole page's style and layout in the middle of a day switch)
     paintCrew(crew, groups, s);
     var token = wing.__fitToken = (wing.__fitToken || 0) + 1;
-    afterLayout(function () { if (wing.__fitToken === token) fitWing(wing, crew, groups, s, groups); });
-  }
-  // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
-  // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.
-  function afterLayout(fn) {
-    if (typeof ResizeObserver !== 'function') { fn(); return; }
-    var ro = new ResizeObserver(function () { ro.disconnect(); fn(); });
-    ro.observe(document.documentElement);
+    MkFrame.fit(function () { if (wing.__fitToken === token) fitWing(wing, crew, groups, s, groups); });
   }
   /* The wing keeps its height: the first try that shows every name wins (as drawn, smaller, then day / night /
      24 h rows), else the last that fits. */
@@ -2362,30 +2355,44 @@
     if (nameMemo.key !== next) nameMemo = { key: next, w: textWidth(nd, next) };
     return nameMemo.w;
   }
+  // A day switch or a fact that comes or goes: the widths are read once the browser has laid the new text out
+  // (js/mk-frame.js), and the row is arranged in the same frame, before it is painted.
   var fitQueued = false;
   function fitTilesSoon() {
     if (fitQueued || !tiles.on) return;
     fitQueued = true;
-    Promise.resolve().then(function () { fitQueued = false; fitTiles(); });
+    MkFrame.measure(function () {
+      fitQueued = false;
+      var m = tileWidths();
+      if (m) MkFrame.fit(function () { fitTiles(m); }, 0);   // before the wings fit their names into the row's tiles
+    });
   }
-  function fitTiles() {
+  // What the row is sized by: the room, and the date tile's three lines.
+  function tileWidths() {
     var wrap = $('minkaBarWrap');
-    if (!tiles.on || !top || !wrap) return;
+    if (!tiles.on || !top || !wrap) return null;
+    var fact = els.dayfactSlot.hidden ? null : els.dayfactSlot.querySelector('.mk-svinama-text') || els.dayfactSlot.firstElementChild;
+    var emoji = fact && els.dayfactSlot.querySelector('.mk-svinama-emoji');
+    return {
+      room: wrap.clientWidth - 16,   // the block's 3 px insets and 5 px side padding
+      line1: els.dateNum.offsetWidth + (els.rel.offsetWidth ? 8 + els.rel.offsetWidth : 0) + (els.today.hidden ? 0 : 8 + els.today.offsetWidth),
+      // the fact's emoji: one allowance for every glyph in RG (they differ by a few px, and the row followed each one)
+      line2: els.dateWd.offsetWidth + (fact ? 8 + factWidth(fact) + (emoji ? (IS_RAD ? emoji.offsetWidth : 21) + 6 : 0) : 0),
+      line3: els.namedaySlot.parentElement.hidden ? 0 : 19 + nameWidth() + (els.bdaySlot.hidden ? 0 : 10 + els.bdaySlot.offsetWidth)
+    };
+  }
+  function fitTiles(m) {
+    m = tiles.on && top ? m || tileWidths() : null;
+    if (!m) return;
     var asked = String(root.dataset.headerTiles || '').split(' ').filter(Boolean);
     // an extra widget in the profile: its module is fetched once, and the row is fitted again when it is in
     if (asked.some(function (id) { return !TILE[id]; })) needWidgets(function () { fitTiles(); ['rg', 'rd'].forEach(renderWing); });
     var want = asked.filter(function (id) { return TILE[id]; });
     if (!want.length) want = CORE_TILES.slice();
-    var room = wrap.clientWidth - 16;   // the block's 3 px insets and 5 px side padding
+    var room = m.room;
     // The date tile asks for the room its longest line needs, so the day's fact, the name days and the
     // birthday are read whole (460 px at most): the date with its label, the weekday with the fact, the names.
-    var fact = els.dayfactSlot.hidden ? null : els.dayfactSlot.querySelector('.mk-svinama-text') || els.dayfactSlot.firstElementChild;
-    var emoji = fact && els.dayfactSlot.querySelector('.mk-svinama-emoji');
-    var line1 = els.dateNum.offsetWidth + (els.rel.offsetWidth ? 8 + els.rel.offsetWidth : 0) + (els.today.hidden ? 0 : 8 + els.today.offsetWidth);
-    // the fact's emoji: one allowance for every glyph in RG (they differ by a few px, and the row followed each one)
-    var line2 = els.dateWd.offsetWidth + (fact ? 8 + factWidth(fact) + (emoji ? (IS_RAD ? emoji.offsetWidth : 21) + 6 : 0) : 0);
-    var line3 = els.namedaySlot.parentElement.hidden ? 0 : 19 + nameWidth() + (els.bdaySlot.hidden ? 0 : 10 + els.bdaySlot.offsetWidth);
-    var dateNeed = Math.min(460, Math.max(TILE.date[1], 28 + Math.ceil(Math.max(line1, line2, line3)) + 2)), dateFull = dateNeed;
+    var dateNeed = Math.min(460, Math.max(TILE.date[1], 28 + Math.ceil(Math.max(m.line1, m.line2, m.line3)) + 2)), dateFull = dateNeed;
     // RG: the tile is given that width, so its neighbours stand still while the fact changes (a tile sized by its
     // own text moved the whole row every seven seconds)
     if (!IS_RAD) { var dateBox = top.querySelector('.hx-dateblock'), basis = dateNeed + 'px'; if (dateBox && dateBox.style.flexBasis !== basis) dateBox.style.flexBasis = basis; }

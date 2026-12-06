@@ -16,7 +16,8 @@ test('reduced motion: the still frame stays, nothing plays, hover does not hide 
 });
 
 test('the glyph is hidden only when the picture is really drawn', () => {
-  assert.match(js, /if \(!film\.naturalWidth \|\| getComputedStyle\(film\)\.display === 'none'\) \{ box\.remove\(\); return; \}/);
+  assert.match(js, /var shown = film\.naturalWidth && getComputedStyle\(film\)\.display !== 'none';/);
+  assert.match(js, /if \(!shown\) \{ box\.remove\(\); return; \}/);
   assert.doesNotMatch(js, /decode\(\)\.then\(reveal, reveal\)/, 'a failed decode must not reveal an empty box');
 });
 

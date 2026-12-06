@@ -108,15 +108,12 @@
   }
 
   function makeBox(el, info) {
-    var fs = parseFloat(getComputedStyle(el).fontSize) || 24;
     /* Kaste ir centrēta un absolūta, tāpēc drīkst mazliet pārkarāties pāri
        elementa robežām — griežot to līdz elementa kastei, zīmējums iznāktu
-       manāmi mazāks par glifu, ko tas aizstāj. */
-    var side = Math.round(fs * 1.18);
+       manāmi mazāks par glifu, ko tas aizstāj. Izmērs 1,18 em (CSS, mk-emoji-anim-v1.css):
+       nolasīts no elementa fonta, tas dienas maiņā lika pārrēķināt visas lapas stilu. */
     var box = document.createElement('span');
     box.className = 'mk-emoji-film-box';
-    box.style.width = side + 'px';
-    box.style.height = side + 'px';
     /* Kaste sākumā ir neredzama, un glifs paliek. Ja glifu paslēptu uzreiz,
        starp tā pazušanu un bildes pirmo uzzīmēšanu paliktu viens tukšs kadrs —
        tas ir tas mirkļa uzplaiksnījums, ko redz uzejot. */
@@ -126,11 +123,18 @@
     film.className = 'mk-emoji-film';
     film.alt = '';
 
-    var reveal = function () {
+    /* Pārbaude nolasa stilu, kad pārlūks lapu jau ir izkārtojis (js/mk-frame.js), un glifu nomaina
+       tajā pašā kadrā pirms zīmēšanas. */
+    var reveal = function () { MkFrame.measure(function () {
+      if (!el.isConnected || box.parentNode !== el) return;
+      var shown = film.naturalWidth && getComputedStyle(film).display !== 'none';
+      MkFrame.mutate(function () { revealNow(shown); });
+    }); };
+    var revealNow = function (shown) {
       if (!el.isConnected || box.parentNode !== el) return;
       /* Glifs tiek paslēpts TIKAI tad, ja bilde tiešām ir un tiek zīmēta. Ja tā
          neielādējās vai CSS to slēpj, kaste pazūd un glifs paliek — nekad tukšums. */
-      if (!film.naturalWidth || getComputedStyle(film).display === 'none') { box.remove(); return; }
+      if (!shown) { box.remove(); return; }
       /* Kadru skaits tiek ņemts no paša attēla, nevis no manifesta: ja kešā ir
          vecāka josla ar citu kadru skaitu, steps() nesakristu ar joslas garumu un
          animācija vienmērīgi slīdētu, nevis pārslēgtos pa kadriem. */
@@ -144,10 +148,11 @@
 
     /* `position` tiek aiztikts TIKAI tad, ja elements ir statisks. Ja tas jau ir
        absolūts vai fiksēts, `relative` to ievilktu plūsmā un izjauktu kartītes
-       izkārtojumu. */
-    if (getComputedStyle(el).position === 'static') {
-      el.style.setProperty('position', 'relative', 'important');
-    }
+       izkārtojumu. Nolasīts, kad stils jau ir aprēķināts (js/mk-frame.js), un
+       ierakstīts tajā pašā kadrā pirms zīmēšanas. */
+    MkFrame.measure(function () {
+      if (el.isConnected && getComputedStyle(el).position === 'static') MkFrame.mutate(function () { el.style.setProperty('position', 'relative', 'important'); });
+    });
     el.style.setProperty('--mk-anim-dur', info.ms + 'ms');
     el.style.setProperty('--mk-anim-frames', info.frames);
     box.appendChild(film);

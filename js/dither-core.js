@@ -1092,12 +1092,15 @@
     if (!wanted(card)) { pendingSkins.delete(card); clearSkin(card); checkIdle(); return; }
     pendingSkins.add(card);
     if (skinFrame) return;
+    // The cards' tints and sizes are read once the browser has laid the new cards out (js/mk-frame.js), the faces
+    // painted in the same frame; read from a frame callback, before that layout, the first card forced it.
+    if (host.MkFrame) { skinFrame = -1; host.MkFrame.measure(flushSkins); return; }
     skinFrame = host.requestAnimationFrame ? host.requestAnimationFrame(flushSkins) : 1;
     // rAF can stall (hidden frame): a timer makes sure the batch still runs.
     skinTimer = host.setTimeout(flushSkins, 120);
   }
   function flushSkins() {
-    if (skinFrame && host.cancelAnimationFrame) host.cancelAnimationFrame(skinFrame);
+    if (skinFrame > 0 && host.cancelAnimationFrame) host.cancelAnimationFrame(skinFrame);
     host.clearTimeout(skinTimer); skinFrame = 0; skinTimer = 0;
     if (sizeWatch) sweepWatched();
     var cards = [], snaps = [];
@@ -1108,6 +1111,7 @@
       snaps.push({ tint: cs.getPropertyValue('--wf-tint').trim(), num: cs.getPropertyValue('--mk-num-color').trim(), bx: cs.getPropertyValue('--wf-bg-x'), by: cs.getPropertyValue('--wf-bg-y'), zoom: cs.getPropertyValue('--wf-zoom-ratio'), w: card.offsetWidth, h: card.offsetHeight });
     });
     pendingSkins.clear();
+    if (host.MkFrame) { busySkins++; host.MkFrame.mutate(function () { busySkins--; for (var i = 0; i < cards.length; i++) paintSkin(cards[i], snaps[i]); checkIdle(); }); return; }
     for (var i = 0; i < cards.length; i++) paintSkin(cards[i], snaps[i]);
     checkIdle();
   }
@@ -1279,8 +1283,16 @@
     bayer8: BAYER8, image: image, url: url, atkinson: atkinson,
     mode: function () { return mode; }, setMode: setMode, skin: skin, decor: requestDecor, ready: ready, trim: trim, settled: settled, _apply: apply, _cache: cache,
     // The queued cards now, not in the next frame: a day switch held in a View
-    // Transition gets no animation frames until it is shown (calendar.js).
-    flush: function () { if (pendingSkins.size) flushSkins(); if (decorFrame) { var list = Array.from(decorCards); decorCards.clear(); list.forEach(function (c) { if (c.isConnected) decor(c); }); } },
+    // Transition gets no animation frames until it is shown (calendar.js). With
+    // js/mk-frame.js an ordinary switch needs nothing here: the queue runs after
+    // this frame's layout and before its paint (done now, it forced that layout).
+    flush: function () {
+      var mf = host.MkFrame;
+      if (mf && !doc.documentElement.classList.contains('mk-day-vt')) return;
+      if (pendingSkins.size) flushSkins();
+      if (decorFrame) { var list = Array.from(decorCards); decorCards.clear(); list.forEach(function (c) { if (c.isConnected) decor(c); }); }
+      if (mf) mf.now();
+    },
     _stored: stored, _storedReady: storedReady, _stats: stats
   };
   // Cards painted before this script ran still get their effect.

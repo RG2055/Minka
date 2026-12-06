@@ -378,7 +378,15 @@
   // Each name as large as its own room allows, the whole of it, never cut: a long name comes out smaller, a short one
   // stops at the cap below. Measured, not guessed: --sf-fs / --sf-fs2 on its .sf-id (the sheet guesses until then).
   // The surname stays under two thirds of the name.
+  // Run once the browser has laid the new cards out (js/mk-frame.js): the first measure is then free and the
+  // passes below lay out only the side cards again; run straight after a rebuild, it paid for the whole page.
+  var fitQueued = false;
   function fitNames() {
+    if (fitQueued) return;
+    fitQueued = true;
+    MkFrame.fit(function () { fitQueued = false; fitNamesNow(); });
+  }
+  function fitNamesNow() {
     /* Measured in passes over all the cards: every write, then every read, then the writes that follow from them. A
        write and a read card by card made the browser lay the whole page out again for each (22 times in one day
        switch, most of its time); the cards do not move each other, so the results are the same. */
@@ -470,8 +478,8 @@
     });
   }
   // a narrower window makes narrower cards, and the brand font may arrive after the first measure
-  var fitFrame = 0, fitWait = 0, fitEase = 0;
-  function fitSoon() { if (!fitFrame) fitFrame = requestAnimationFrame(function () { fitFrame = 0; fitNames(); }); }
+  var fitWait = 0, fitEase = 0;
+  function fitSoon() { fitNames(); }
   /* A window being resized: the fit runs at most every 120 ms while it moves (not every frame: the measuring
      loaded the computer), once more when it rests, and the texts glide between the fits (mk-side-faces.css),
      so they follow the window instead of jumping (the user). The ring is CSS: it follows by itself. */
@@ -483,7 +491,7 @@
     clearTimeout(fitWait);
     fitWait = setTimeout(function () { fitNames(); setTimeout(function () { [].forEach.call(cols(), function (c) { c.classList.remove('sf-resizing'); }); }, 160); }, 130);   // the last word, when the window rests
     if (fitEase) return;
-    fitNames();
+    fitNamesNow();   // a ResizeObserver callback: layout is clean here
     fitEase = setTimeout(function () { fitEase = 0; }, 120);
   }
   if (window.ResizeObserver) { var ro = new ResizeObserver(resized); ['radiographers-duty', 'radiologists-duty'].forEach(function (id) { var c = document.getElementById(id); if (c) ro.observe(c); }); }

@@ -1241,9 +1241,13 @@
   // Canvas pixels per css px: the screen's ratio times the mood card's own size (the layout's slider scales the
   // card, card-layout.js __mkMoodScale). Sized by the screen alone, an enlarged mood on a 1x Windows monitor was blurred.
   function moodDpr() { return Math.min(3, (window.devicePixelRatio || 1) * (window.__mkMoodScale || 1)); }
-  function mxGlyphs(people) {
+  // The faces' fonts are read once the browser has styled the new card (js/mk-frame.js) and the glyphs are
+  // drawn in the same frame, before it is painted; read here, the first span paid for the whole rebuilt page.
+  function mxGlyphs(people) { MkFrame.measure(function () { mxGlyphsNow(people); }); }
+  function mxGlyphsNow(people) {
     var dpr = moodDpr(), jobs = [];
     people.forEach(function (person) {                     // read everything first, then write
+      if (!person.isConnected) return;
       var span = person.querySelector('.rg-mood-person-emoji');
       if (!span) return;
       var text = span.__mxText != null ? span.__mxText : span.textContent;
@@ -1266,7 +1270,7 @@
       }
       jobs.push({ span: span, g: g });
     });
-    jobs.forEach(function (job) {
+    if (jobs.length) MkFrame.mutate(function () { jobs.forEach(function (job) {
       var g = job.g, span = job.span;
       var d = mxGlyphCache[g.key] || (mxGlyphCache[g.key] = mxGlyphDraw(g));
       if (!d) return;
@@ -1284,7 +1288,7 @@
       span.style.width = Math.ceil(d.w) + 'px';            // the box the text had, so nothing moves
       span.style.height = d.h + 'px';
       span.replaceChildren(cv);
-    });
+    }); });
   }
   // The face and stage sizes come from a ResizeObserver (read where layout is
   // already clean): placing the ring on load and on every day switch read them

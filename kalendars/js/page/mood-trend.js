@@ -664,8 +664,11 @@
   function drawScape(card, plot, m, geo) {
     var cv = layerCanvas(plot, 'rg-scape');
     var dpr = moodDpr(), W = geo.W, H = geo.H, n = m.rows.length;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    // sized only when the size changes: drawn in the read phase (paintScape), it must not touch layout then
+    if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr);
+    if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
+    if (cv.style.width !== W + 'px') cv.style.width = W + 'px';
+    if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -842,11 +845,18 @@
   // today's pill in the strip takes the colours of the header's time bar (the theme's own; 00:00 to 08:00 the
   // day's light mark: the bar's registered colours say which), so the two "today"s are one colour (the user); the
   // light mark alone where the bar has none (/rad)
+  // Read once and kept while the theme and the header's time of day stay (the page's, the body's and the bar's
+  // attributes, which cost nothing to read): it was read eleven times a day switch, each time restyling the page.
+  var inkMemo = null, inkKey = '';
   function todayInk() {
-    var hw = document.getElementById('minkaBarWrap'), cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
+    var hw = document.getElementById('minkaBarWrap'), de = document.documentElement, bd = document.body;
+    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
+    if (inkMemo && key === inkKey) return inkMemo;
+    var cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
     var a = get('--hxf-a0'), b = get('--hxf-t0');
     // [2], [3]: the light round today's number in the header's drop (its ring and its middle), for the drop here
-    return a && b && a !== 'rgba(0, 0, 0, 0)' ? [a, b, get('--hxf-n0') || b, get('--hxf-c0') || b] : [get('--header-energy-a') || '#3388ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff'];
+    inkKey = key;
+    return (inkMemo = a && b && a !== 'rgba(0, 0, 0, 0)' ? [a, b, get('--hxf-n0') || b, get('--hxf-c0') || b] : [get('--header-energy-a') || '#3388ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff', get('--header-energy-b') || '#9fb8ff']);
   }
   function r1(v) { return Math.round(v * 10) / 10; }
   function rowOf(cv) { var c = cv.closest && cv.closest('.rg-feedback-card'); return c && c.querySelector('.rg-pulse-taps'); }
@@ -865,24 +875,32 @@
     el.__k = key; el.__at = at;
     // (the boxes that place it: when one changes size, it is placed again)
     if (!el.__ro && typeof ResizeObserver === 'function') { el.__ro = new ResizeObserver(function () { if (el.__at) { el.__k = null; dropSync(cv, el.__at); } }); [main, cv, taps].forEach(function (n) { el.__ro.observe(n); }); }
-    // layout offsets inside the card (not screen boxes: the card may be scaled while it comes in)
-    var cx = 0, cy = 0, n = cv;
-    while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
-    var W = at ? taps.offsetWidth : 0, Hh = taps.offsetHeight;
-    if (!at || !W || !cv.offsetWidth || n !== main || taps.offsetParent !== main) { el.classList.remove('is-on'); taps.classList.remove('has-drop', 'has-drop-today'); return; }
-    var Rt = 10, Rb = 22, r = 6;   // the row's top and bottom corners (css has the same), the fillet
-    var T = 26 + Math.max(2, Math.min(12, Math.round(taps.offsetTop - cy - cv.offsetHeight)));   // the tab's height over the row
-    var c = Math.max(Rt + r + 10, Math.min(W - Rt - r - 10, Math.round(cx + at.x - taps.offsetLeft))), B = T + Hh;
-    taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + Rt + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
-      + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + W + ' ' + (T + Rt)
-      + 'V' + (B - Rb) + 'A' + Rb + ' ' + Rb + ' 0 0 1 ' + (W - Rb) + ' ' + B + 'H' + Rb + 'A' + Rb + ' ' + Rb + ' 0 0 1 0 ' + (B - Rb) + 'Z")');
-    taps.style.setProperty('--rg-tab-t', T + 'px'); taps.style.setProperty('--rg-tab-x', c + 'px');
-    taps.classList.add('has-drop'); taps.classList.toggle('has-drop-today', !!at.today);
-    var t = el.querySelectorAll('text');
-    el.classList.toggle('is-red', !!at.red && !at.today);
-    t[0].textContent = at.l; t[1].textContent = at.n;
-    el.style.translate = (taps.offsetLeft + c - 32) + 'px ' + (taps.offsetTop - T) + 'px';
-    if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); taps.classList.add('is-drop-ready'); }); }); }   // the first place stands at once; after it it travels
+    // Placed from the laid-out row, read once the browser has laid it out (js/mk-frame.js), and written after every
+    // read of that frame; read here, mid-draw, each read laid the whole page out again.
+    MkFrame.measure(function () {
+      if (el.__at !== at || !taps.isConnected) return;   // placed again since
+      // layout offsets inside the card (not screen boxes: the card may be scaled while it comes in)
+      var cx = 0, cy = 0, n = cv;
+      while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
+      var W = at ? taps.offsetWidth : 0, Hh = taps.offsetHeight, tl = taps.offsetLeft, tt = taps.offsetTop;
+      var off = !at || !W || !cv.offsetWidth || n !== main || taps.offsetParent !== main, ch = cv.offsetHeight;
+      MkFrame.mutate(function () {
+        if (off) { el.classList.remove('is-on'); taps.classList.remove('has-drop', 'has-drop-today'); return; }
+        var Rt = 10, Rb = 22, r = 6;   // the row's top and bottom corners (css has the same), the fillet
+        var T = 26 + Math.max(2, Math.min(12, Math.round(tt - cy - ch)));   // the tab's height over the row
+        var c = Math.max(Rt + r + 10, Math.min(W - Rt - r - 10, Math.round(cx + at.x - tl))), B = T + Hh;
+        taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + Rt + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
+          + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + W + ' ' + (T + Rt)
+          + 'V' + (B - Rb) + 'A' + Rb + ' ' + Rb + ' 0 0 1 ' + (W - Rb) + ' ' + B + 'H' + Rb + 'A' + Rb + ' ' + Rb + ' 0 0 1 0 ' + (B - Rb) + 'Z")');
+        taps.style.setProperty('--rg-tab-t', T + 'px'); taps.style.setProperty('--rg-tab-x', c + 'px');
+        taps.classList.add('has-drop'); taps.classList.toggle('has-drop-today', !!at.today);
+        var t = el.querySelectorAll('text');
+        el.classList.toggle('is-red', !!at.red && !at.today);
+        t[0].textContent = at.l; t[1].textContent = at.n;
+        el.style.translate = (tl + c - 32) + 'px ' + (tt - T) + 'px';
+        if (!el.classList.contains('is-on')) { el.classList.add('is-on'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-ready'); taps.classList.add('is-drop-ready'); }); }); }   // the first place stands at once; after it it travels
+      });
+    });
   }
   function m3Strip(ctx, pts, geo, live, selected) {
     var cups = coffeeByDay(pts.map(function (p) { return p.row.day; })), H = geo.H;
@@ -1159,7 +1177,9 @@
     buildSky(plot, geo);
     if (sig !== scape.sig) {
       scape.sig = sig;
-      drawScape(card, plot, m, geo);
+      // Drawn once the browser has styled the page (js/mk-frame.js): every font set on a canvas in the page asks
+      // for its style, and drawn mid-render that restyled the freshly rebuilt page, several times a day switch.
+      MkFrame.measure(function () { if (scape.sig === sig && plot.isConnected) drawScape(card, plot, m, geo); });
       trend.setAttribute('aria-label', scapeSummary(m));
       trend.removeAttribute('title');
       trend.classList.toggle('is-empty', !m.rows.some(function (r) { return r.mood; }));

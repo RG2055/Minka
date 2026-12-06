@@ -285,39 +285,37 @@
   }
   function schedule() { if (!frame) frame = requestAnimationFrame(place); }
   // After a day switch the cards were placed from the last measurements. Measuring again in that
-  // same frame forced a whole extra layout before the new day could be painted; right after the
-  // frame the layout is clean and measuring costs nothing. Only a size that really changed places
+  // same frame forced a whole extra layout before the new day could be painted; once the browser has
+  // laid the frame out (js/mk-frame.js) measuring costs nothing. Only a size that really changed places
   // the cards again.
   var verifyT = 0;
   /* The mood card on whole pixels (the user: it looked blurry): it is a layer of its own, and half a px off it is
-     drawn soft. Looked at right after the frame, when the layout is settled and reading it is free (a read inside
+     drawn soft. Looked at once the frame is laid out, when reading it is free (a read inside
      place() laid the whole page out in the middle of a day switch); --cor-mx takes off what is over a whole px.
      One write, and only when it changes. */
   var snapT = 0;
   function snapSoon() {
     if (snapT) return;
-    snapT = requestAnimationFrame(function () {
-      snapT = setTimeout(function () {
-        snapT = 0;
-        var mood = list.querySelector('.rg-feedback-card');
-        if (!mood || !root.classList.contains('mk-corridor')) return;
-        var now = parseFloat(list.style.getPropertyValue('--cor-mx')) || 0, bare = mood.getBoundingClientRect().left - now, fx = bare - Math.round(bare);
-        var mx = Math.abs(fx) > 0.01 ? -fx : 0;
-        if (Math.abs(mx - now) > 0.01) list.style.setProperty('--cor-mx', mx + 'px');
-      }, 0);
+    snapT = 1;
+    MkFrame.measure(function () {   // js/mk-frame.js: read where the layout is already clean, written in the same frame
+      snapT = 0;
+      var mood = list.querySelector('.rg-feedback-card');
+      if (!mood || !root.classList.contains('mk-corridor')) return;
+      var now = parseFloat(list.style.getPropertyValue('--cor-mx')) || 0, bare = mood.getBoundingClientRect().left - now, fx = bare - Math.round(bare);
+      var mx = Math.abs(fx) > 0.01 ? -fx : 0;
+      if (Math.abs(mx - now) > 0.01) MkFrame.mutate(function () { list.style.setProperty('--cor-mx', mx + 'px'); });
     });
   }
   function verifySoon() {
     if (verifyT) return;
-    verifyT = requestAnimationFrame(function () {
-      verifyT = setTimeout(function () {
-        verifyT = 0;
-        if (frame || !root.classList.contains('mk-corridor')) return;
-        var was = geo, now = measure();
-        if (!was || !now) { geo = null; schedule(); return; }
-        var same = ['iw', 'ih', 'vis', 'w', 'below', 'base', 'moodHalf', 'LABEL'].every(function (k) { return Math.abs(now[k] - was[k]) < 0.5; });
-        if (!same) { geo = null; schedule(); }
-      }, 0);
+    verifyT = 1;
+    MkFrame.measure(function () {
+      verifyT = 0;
+      if (frame || !root.classList.contains('mk-corridor')) return;
+      var was = geo, now = measure();
+      if (!was || !now) { geo = null; schedule(); return; }
+      var same = ['iw', 'ih', 'vis', 'w', 'below', 'base', 'moodHalf', 'LABEL'].every(function (k) { return Math.abs(now[k] - was[k]) < 0.5; });
+      if (!same) { geo = null; schedule(); }
     });
   }
 

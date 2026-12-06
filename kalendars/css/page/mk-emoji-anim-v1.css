@@ -12,6 +12,7 @@
     transform: translate(-50%, -50%);
     overflow: hidden; pointer-events: none;
     line-height: 0;
+    width: round(1.18em, 1px); height: round(1.18em, 1px);   /* the glyph's own size, a little over its box */
   }
   .mk-emoji-film {
     position: absolute; left: 0; top: 0; width: 100%; height: auto;

@@ -512,7 +512,19 @@
     var b = batch;
     batch = null;
     if (!b) return;
-    var jobs = b.surfaces.filter(function(job) {
+    // The copies are read once the browser has styled and laid out the new roster (js/mk-frame.js), where each
+    // read restyles only its own card; read here, the first one paid for the whole fresh roster mid-switch.
+    if (b.surfaces.length) MkFrame.fit(function() { copySurfaces(b.surfaces); });
+    b.geometry.forEach(function(image) {
+      var card = image.parentElement;
+      if (!card) return;
+      (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
+      geometryRO.observe(card);
+    });
+  }
+  function copySurfaces(surfaces) {
+    var jobs = surfaces.filter(function(job) {
+      if (!job[0].isConnected) return false;   // a roster replaced before this frame
       job.push(surfaceSignature(job[0]));
       return job[2] || job[1].dataset.surfaceSignature !== job[3];
     });
@@ -544,21 +556,17 @@
       }
       return read[at];
     });
-    jobs.forEach(function(job, i) {
-      var card = job[0], surface = job[1], v = values[i];
-      card.style.setProperty('--mk-addon-card-radius', v.borderRadius);
-      surface.style.setProperty('background', v.background, 'important');
-      surface.style.setProperty('background-blend-mode', v.blendMode, 'important');
-      surface.style.setProperty('box-shadow', v.boxShadow, 'important');
-      surface.style.setProperty('border-radius', v.borderRadius, 'important');
-      surface.style.setProperty('clip-path', 'inset(0 round ' + v.borderRadius + ')', 'important');
-      surface.dataset.surfaceSignature = job[3];
-    });
-    b.geometry.forEach(function(image) {
-      var card = image.parentElement;
-      if (!card) return;
-      (card.__addonGeometry || (card.__addonGeometry = [])).push(image);
-      geometryRO.observe(card);
+    MkFrame.mutate(function() {
+      jobs.forEach(function(job, i) {
+        var card = job[0], surface = job[1], v = values[i];
+        card.style.setProperty('--mk-addon-card-radius', v.borderRadius);
+        surface.style.setProperty('background', v.background, 'important');
+        surface.style.setProperty('background-blend-mode', v.blendMode, 'important');
+        surface.style.setProperty('box-shadow', v.boxShadow, 'important');
+        surface.style.setProperty('border-radius', v.borderRadius, 'important');
+        surface.style.setProperty('clip-path', 'inset(0 round ' + v.borderRadius + ')', 'important');
+        surface.dataset.surfaceSignature = job[3];
+      });
     });
   }
   /* The cards' sizes for a batch's new add-ons come from a ResizeObserver: it reports right after the frame's own
@@ -1082,14 +1090,7 @@
       });
     } finally { flushBatch(); }
     // measured right after this frame's own layout, before paint (read now it forced the fresh roster's layout)
-    afterLayout(function() { syncSectionClearance(true); });
-  }
-  // fn after the coming layout and before its paint: a ResizeObserver's first report of an element it starts to
-  // observe comes in that step, where reading geometry is free; fn's writes are laid out in the same frame.
-  function afterLayout(fn) {
-    if (typeof ResizeObserver !== 'function') { fn(); return; }
-    var ro = new ResizeObserver(function() { ro.disconnect(); fn(); });
-    ro.observe(document.documentElement);
+    MkFrame.fit(function() { syncSectionClearance(true); });
   }
 
   function nodeTouchesCards(node) {
