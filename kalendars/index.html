@@ -248,11 +248,11 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
 <link rel="stylesheet" href="css/bundle.css?v=20261206pf1">
 <link rel="stylesheet" href="../css/mk-sys.css?v=20260926sp1">
 <script src="../js/mk-motion.js?v=20260928mx11"></script>
-<script src="../js/mk-frame.js?v=20261206pfc"></script>
+<script src="../js/mk-frame.js?v=20261207mf1"></script>
 <link rel="stylesheet" href="css/skin-draw.css?v=20261126dg1">
 <link rel="stylesheet" href="css/card-addons.css?v=20261001tp2">
 <script src="js/emoji3d.js?v=20261010pic1"></script>
-<script src="js/card-addons.js?v=20261206pfa" defer></script>
+<script src="js/card-addons.js?v=20261207mf1" defer></script>
 <script src="js/skin-organize.js?v=20261010hd1" defer></script>
 <script src="js/skin-builder.js?v=20261010ec1" defer></script>
 <link rel="stylesheet" href="css/side-cards-v2.css?v=20261206pf1">
@@ -925,7 +925,7 @@ function _mkToast(msg, type) {
 <script src="js/page/card-lock.js?v=20261027pl5"></script>
 <script src="js/night-plan-history.js?v=20261022ot1"></script>
 <script src="js/page/mk-outline.js?v=20261206pf1"></script>
-<script src="js/page/mk-side-faces.js?v=20261206pfa"></script>
+<script src="js/page/mk-side-faces.js?v=20261207mf1"></script>
 <script src="js/rg-engine.js?v=20261126lv1"></script>
 <script src="js/store-build.js?v=20261206fp1"></script>
 <script src="js/calendar.js?v=20261206fp1"></script>
@@ -937,7 +937,7 @@ function _mkToast(msg, type) {
 <script src="js/sleep-model.js?v=20260907sleep1"></script>
 <script src="js/light-model.js?v=20260908light1"></script>
 <script src="js/recovery-model.js?v=20260908recovery1"></script>
-<script src="js/fatigue.js?v=20261206fp1"></script>
+<script src="js/fatigue.js?v=20261207mf1"></script>
 <link rel="stylesheet" href="css/page/mk-rooms.css?v=20261127r17">
 <script src="js/nakts-pets.js?v=20261127np6" defer></script>
 <script src="js/nightsplit.js?v=20261206nh16" defer></script>
@@ -965,7 +965,7 @@ function _mkToast(msg, type) {
 <script src="js/levels.js?v=20261113dk1" defer></script>
 
 <script>
-window.__minkaLocalBuild = '20261206hs5';
+window.__minkaLocalBuild = '20261207mf1';
 (function(){
   // Last-resort sweep for the month boundaries listed in
   // js/known-carryovers.js: a card that survived every filter because its row
@@ -1307,13 +1307,16 @@ window.addEventListener('message', function(e) {
       // taking them off and measuring re-styles the whole page, and this runs several times on
       // every day switch (the list changes once).
       var around = window.innerWidth + 'x' + window.innerHeight + (root.classList.contains('host-radio-open') ? 'r' : '');
-      document.querySelectorAll('.side-panel').forEach(function(panel){
+      document.querySelectorAll('.side-panel').forEach(function(panel, n){
         var duty = panel.querySelector('.duty-vertical');
         if (!duty) return;
-        var sig = around + '|' + duty.innerHTML;
+        var sig = n + '|' + around + '|' + duty.innerHTML;
         if (panel.__mkDutySig === sig) return;
         panel.__mkDutySig = sig;
-        items.push([panel, duty]);
+        // a list fitted before in this window (a day seen again): its classes without measuring anything
+        var known = fitMemo.get(sig);
+        if (known) { panel.classList.toggle('compact-duty', known > 1); panel.classList.toggle('mini-duty', known > 2); return; }
+        items.push([panel, duty, sig]);
       });
       // Read as they stand first (the layout is clean here): a full-size panel is measured as it is. Only a
       // compacted one has its classes taken off to be measured again, which restyles that panel.
@@ -1324,10 +1327,14 @@ window.addEventListener('message', function(e) {
       var againM = again.map(function(it){ return [it[1].clientHeight, it[1].scrollHeight]; });
       full.concat(again).forEach(function(it, i){
         var m = i < full.length ? fullM[i] : againM[i - full.length];
-        if (m[1] > m[0] + 8) it[0].classList.add('compact-duty');
-        if (m[1] > m[0] + 72) it[0].classList.add('mini-duty');
+        it[0].classList.toggle('compact-duty', m[1] > m[0] + 8);
+        it[0].classList.toggle('mini-duty', m[1] > m[0] + 72);
+        if (fitMemo.size > 300) fitMemo.clear();
+        fitMemo.set(it[2], m[1] > m[0] + 72 ? 3 : m[1] > m[0] + 8 ? 2 : 1);
       });
     }
+    var fitMemo = new Map();   // list + window -> 1 full, 2 compact, 3 mini
+    if (document.fonts) document.fonts.addEventListener('loadingdone', function(){ fitMemo.clear(); });   // text sizes moved
     // Measured once the browser has laid the new lists out (js/mk-frame.js): from a frame callback, before that
     // layout, the first read paid for the whole page in the middle of a day switch.
     var layoutQueued = false;
@@ -2027,7 +2034,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" id="mk-header-x" href="css/page/mk-header-x.css?v=20261206hs5">
 <script src="js/page/mk-search-core.js?v=20260928hx2" defer></script>
 <script src="js/page/rg-clock.js?v=20261129dn1" defer></script>
-<script src="js/page/mk-header-x.js?v=20261206pfc" defer></script>
+<script src="js/page/mk-header-x.js?v=20261207mf1" defer></script>
 <!-- Noskaņa X: jaunais noskaņas bloks RG datorā (izslēdzams ar ?mood=0, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-x" href="css/page/mk-mood-x.css?v=20261201sx1">
 <!-- Noskaņa B: Noskaņa X vienkāršāk un vieglāk (html.mk-mb, sk. <head>). -->

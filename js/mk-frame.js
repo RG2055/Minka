@@ -15,19 +15,33 @@
    now():       runs the queue at once; for a held page only (see below).
 
    Event-driven: with nothing queued there is no observation, timer or frame callback. A page that is not
-   rendered (a hidden tab) runs nothing until it is shown again. */
+   rendered (a hidden tab) runs nothing until it is shown again.
+
+   Queued from inside another ResizeObserver callback (a module's own size observer), the work still runs in that
+   same frame: after an observer round the browser delivers only observations deeper in the tree than the shallowest
+   it has just delivered, so the probe stands at the bottom of a deep chain (a shallow probe was held to the next
+   frame, a frame painted with the old sizes). What is queued after this frame's run (by its own writes, or by an
+   observer the browser delivers after it) waits for the next frame's layout: observed at once it could not be
+   delivered in this frame any more (the browser's "ResizeObserver loop" error) and its reads would come after this
+   frame's writes. So no job ever reads after another's write in the same run, and nothing loops. */
 (function () {
   'use strict';
   if (window.MkFrame) return;
-  var reads = [], fits = [], writes = [], armed = false, probe = null, ro = null;
+  var reads = [], fits = [], writes = [], armed = false, late = false, probe = null, ro = null, DEPTH = 64;   // the page's deepest box is about 20 down
   function arm() {
     if (armed) return;
     armed = true;
+    if (late) requestAnimationFrame(observe);   // this frame has run: the next one (late is cleared first)
+    else observe();
+  }
+  function observe() {
+    if (!armed || ro) return;
     if (!probe) {
-      probe = document.createElement('mk-frame');
-      probe.setAttribute('aria-hidden', 'true');
-      probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;contain:strict';
-      (document.body || document.documentElement).appendChild(probe);
+      var box = probe = document.createElement('mk-frame');
+      box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;contain:strict';
+      for (var i = 0; i < DEPTH; i++) { var c = document.createElement('mk-frame'); c.style.cssText = 'display:block;width:1px;height:1px'; probe.appendChild(c); probe = c; }
+      (document.body || document.documentElement).appendChild(box);
     }
     // A fresh observer, so it reports after every observer made before it (the header's own size observers write
     // its height there first); a fresh observation always reports once, after the next layout.
@@ -40,15 +54,16 @@
     }
   }
   function flush() {
+    if (ro) { ro.disconnect(); ro = null; }
     if (!armed) return;
-    ro.disconnect();
     armed = false;
+    if (!late) { late = true; requestAnimationFrame(function () { late = false; }); }
     while (reads.length) { var r = reads; reads = []; run(r); }   // reads queued by a read: still this phase
     var f = fits; fits = [];
     run(f.sort(function (a, b) { return a.rank - b.rank; }));   // stable: same rank keeps its order
     var w = writes; writes = [];   // includes what the reads and fits queued
     run(w);
-    if (reads.length || fits.length || writes.length) arm();   // queued by a write: the next frame
+    if (reads.length || fits.length || writes.length) arm();   // queued by a write: the next frame (late)
   }
   window.MkFrame = {
     measure: function (fn) { reads.push(fn); arm(); },

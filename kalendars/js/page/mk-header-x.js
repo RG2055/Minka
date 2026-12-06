@@ -399,14 +399,26 @@
     function allNames() { return Array.prototype.every.call(crew.querySelectorAll(cut), function (n) { return n.scrollHeight <= n.clientHeight + 6; }); }
     var tries = [[groups, ''], [groups, 'm'], [groups, 'd']];
     if (merged) tries.push([merged, ''], [merged, 'd'], [merged, 'd3']);
-    for (var i = 0; i < tries.length; i++) {
+    tries.push([merged || groups, 'tight']);
+    // The same crew in a wing of the same size (a day seen again) takes the try that won before: no tries, no layouts.
+    var key = root.dataset.headerLayout + '|' + wing.clientWidth + 'x' + wing.clientHeight + '|' + crewKey(groups);
+    var won = wingMemo.get(key);
+    if (won != null) { paint(tries[won][0], tries[won][1]); return; }
+    var pick = -1, last = tries.length - 1;
+    for (var i = 0; i < last && pick < 0; i++) {
       paint(tries[i][0], tries[i][1]);
       if (!fitsHeight()) continue;
-      if (allNames()) return;
-      keep = tries[i];
+      if (allNames()) pick = i;
+      else keep = i;   // the last try that keeps the height, should none show every name
     }
-    if (keep) paint(keep[0], keep[1]);
-    else paint(merged || groups, 'tight');
+    if (pick < 0) { pick = keep != null ? keep : last; paint(tries[pick][0], tries[pick][1]); }
+    if (wingMemo.size > 300) wingMemo.clear();
+    wingMemo.set(key, pick);
+  }
+  var wingMemo = new Map();
+  if (doc.fonts) doc.fonts.addEventListener('loadingdone', function () { wingMemo.clear(); });   // names measure anew
+  function crewKey(groups) {
+    return groups.map(function (g) { return g.kind + ':' + g.label + ':' + (g.sign || '') + ':' + g.list.map(function (p) { return p.first + '~' + p.name; }).join(','); }).join('|');
   }
   function paintCrew(crew, groups, s) {
     crew.innerHTML = groups.length ? groups.map(function (g) { return crewRow(g.kind, g.label, g.list, s.listId, g.sign); }).join('')
@@ -2432,7 +2444,7 @@
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });
 
   // extra widgets and their picker: js/page/mk-header-widgets.js (+ css), fetched only when used; it calls _w.register
-  var WV = '20261206hs4';
+  var WV = '20261207mf1';
   var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
   function needWidgets(cb) {
     if (wmod.state === 2) { if (cb) cb(); return; }

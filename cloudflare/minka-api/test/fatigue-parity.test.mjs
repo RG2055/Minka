@@ -126,7 +126,7 @@ test("a plan saved here after the server's copy puts only that night's people on
   assert.ok(builds > 0);
 });
 
-test("old local plans the server no longer keeps are dropped; a different roster day or store is not used", () => {
+test("old local plans the server no longer keeps are dropped; the previous roster day stands, a changed store only for a moment", () => {
   const c = CASES.autumn, blob = blobs.autumn, fx = serverInputs(c);
   const all = makeFixture(c).plans;   // includes nights older than the server keeps
   const p = page({ ...fx, plans: all }, { minkaFatigueV1: JSON.stringify(blob) });
@@ -134,8 +134,14 @@ test("old local plans the server no longer keeps are dropped; a different roster
   assert.ok(p.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed);
   const changed = JSON.parse(JSON.stringify(fx.schedule));
   Object.values(changed.radiographers)[1][3].workers[0].shift = "12";
-  const q = page({ ...fx, schedule: changed }, { minkaFatigueV1: JSON.stringify(blob) });
+  // a changed roster: the kept result stands in while the fitting one is fetched (4 s at most), then the local model
+  const fq = { ...fx, schedule: changed }, q = page(fq, { minkaFatigueV1: JSON.stringify(blob) });
+  assert.ok(q.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed);
+  fq.now += 5000; q.__fatigue.clearCache();
   assert.equal(q.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed, undefined);
-  const r = page({ ...fx, now: fx.now + 3 * H }, { minkaFatigueV1: JSON.stringify(blob) });   // 08:30, the next roster day
-  assert.equal(r.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed, undefined);
+  // the next roster day (08:30): the previous day's result stands until the new one is in; never after 36 h
+  const r = page({ ...fx, now: fx.now + 3 * H }, { minkaFatigueV1: JSON.stringify(blob) });
+  assert.ok(r.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed);
+  const t = page({ ...fx, now: fx.now + 40 * H }, { minkaFatigueV1: JSON.stringify(blob) });   // two roster days on, 40 h old
+  assert.equal(t.__fatigue.calculateFatigue(who, "01.11.2026").sleepModel.precomputed, undefined);
 });

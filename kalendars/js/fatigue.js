@@ -93,6 +93,10 @@
      (the live "now"); shift starts off the hour are sent exactly. The person's own correction (fa) is added here. */
   const PRE_KEY = 'minkaFatigueV1', PRE_PATH = '/api/fatigue';
   let preMem = '', preText = null, preRaw = null, pre = null, preOk = null, preOkDay = '', preStale = null, usePre = true;
+  // preOld: the kept result is the previous roster day's (stands until the new one is in); preWait: until when a kept
+  // result that no longer fits stands in while the new one is fetched (0 not yet, 1 over), so a start never runs the
+  // whole model locally just because the answer is a moment away
+  let preOld = false, preWait = 0, preWaitTimer = 0, preWaitStore = null;
   const preWorkers = new Map();
   function readPre(text) {
     let p = null;
@@ -126,6 +130,11 @@
     if (d.getHours() < 8) d.setDate(d.getDate() - 1);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  function preDayBefore(day) {
+    const d = new Date(day + 'T12:00:00');
+    d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
   function hash53(str) {
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
     for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
@@ -157,7 +166,13 @@
     const day = preDay();
     if (preOk === null || preOkDay !== day) {
       preOkDay = day;
-      preOk = !!pre && pre.day === day && inputsDigest(day) === pre.rev;
+      // The previous roster day's result fits too while the new one is on its way: its hours do not move with the day
+      // (only the 42-day plan window moves on by a night). Same store and habits (its rev, made for its own day), made
+      // within the last 36 h.
+      const fresh = !!pre && pre.day === day;
+      const old = !!pre && !fresh && pre.day === preDayBefore(day) && Date.now() - Number(pre.at) < 36 * 3600000;
+      preOk = (fresh || old) && inputsDigest(pre.day) === pre.rev;
+      preOld = preOk && old;
       preStale = preOk ? nightPlanNames(pre.plans, nightPlans) : null;   // people whose nights differ here
     }
     return preOk && !!preStale;
@@ -165,7 +180,15 @@
   // One person's precomputed timeline for a model asked at `now`, or null. Valid from their first duty on (an earlier
   // `now` starts the local model's timeline earlier) up to the end of the roster's last month.
   function preTimeline(workerName, now) {
-    if (!usePre || !pre || !preCheck() || preStale.has(workerName)) return null;
+    if (!usePre || !pre) return null;
+    if (!preCheck()) {
+      // the kept result does not fit this store (a roster changed since): it stands in for a few seconds while the
+      // fitting one is fetched (the server has it ready), and the cards are drawn again when it is in
+      // (once per roster; a kept result older than 36 h never stands in)
+      if (preWaitStore !== window.__grafiksStore) { preWaitStore = window.__grafiksStore; if (preWait === 1) preWait = 0; }
+      if (!preWait && Date.now() - Number(pre.at) < 36 * 3600000) { preWait = Date.now() + 4000; preWaitTimer = setTimeout(preWaitOver, 4000); preFetchSoon(0); }
+      if (!(Date.now() < preWait)) return null;
+    } else if (preStale.has(workerName)) return null;
     const w = pre.workers[workerName];
     if (!w || +now < w.a || +now > pre.w1) return null;
     let d = preWorkers.get(workerName);
@@ -211,13 +234,22 @@
   // change); never per day switch. Kept on the device for offline use.
   const preFetch = { store: null, day: '', tries: 0, timer: 0, busy: false };
   function preFetchSoon(delay) { clearTimeout(preFetch.timer); preFetch.timer = setTimeout(fetchPre, delay); }
+  // a stand-in result is over (the new one is in, or did not come): the numbers again from what fits now
+  function preWaitOver() {
+    clearTimeout(preWaitTimer);
+    if (preWait <= 1) return;
+    preWait = 1;
+    clearFatigueCache();
+    refreshNightFatigue();
+  }
   async function fetchPre() {
     const api = window.MinkaApi;
     if (!api || typeof api.apiFetch !== 'function' || !(api.getToken && api.getToken()) || preFetch.busy) return;
     syncFatigueCache();
     const store = window.__grafiksStore || null, day = preDay();
     if (!store) return;
-    if (!(pre && preCheck())) {
+    const wasOld = !!pre && preCheck() && preOld;
+    if (!(pre && preCheck()) || preOld) {
       if (preFetch.store !== store || preFetch.day !== day) { preFetch.store = store; preFetch.day = day; preFetch.tries = 0; }
       // shortcut: a store the server cannot build (a month kept only on this device) stays on the local model
       if (preFetch.tries >= 3) return;
@@ -228,10 +260,13 @@
         if (readPre(text)) { preMem = preText = text; try { localStorage.setItem(PRE_KEY, text); } catch (_) { try { localStorage.removeItem(PRE_KEY); } catch (_e) {} } }
       } catch (_) {} finally { preFetch.busy = false; }
       syncFatigueCache();
+      // the previous day's numbers or a stand-in were shown: drawn again from the new result (or the local model)
+      if (wasOld && !(preCheck() && preOld)) { clearFatigueCache(); refreshNightFatigue(); }
+      preWaitOver();
     }
     // after 08:00 the server's cron recomputes within two minutes; a miss is tried again in three
     const next = new Date(); next.setHours(8, 3, 0, 0); if (+next <= Date.now()) next.setDate(next.getDate() + 1);
-    preFetchSoon(pre && preCheck() ? +next - Date.now() : 180000);
+    preFetchSoon(pre && preCheck() && !preOld ? +next - Date.now() : 180000);
   }
 
   function syncFatigueCache() {

@@ -575,11 +575,16 @@
      only (no layout), written in the same frame, so nothing moves. */
   var geometryRO = new ResizeObserver(function(entries) {
     var cards = entries.map(function(entry) { geometryRO.unobserve(entry.target); return entry.target; });
-    var sizes = cards.map(function(card) { return [card.clientWidth, card.clientHeight]; });   // read all, then write
-    cards.forEach(function(card, i) {
-      var images = card.__addonGeometry || [];
-      card.__addonGeometry = null;
-      images.forEach(function(image) { if (image.parentElement === card) writeAddonGeometry(image, sizes[i][0], sizes[i][1]); });
+    // read with every other module's reads, before any of their writes, still this frame (js/mk-frame.js)
+    MkFrame.measure(function() {
+      var sizes = cards.map(function(card) { return [card.clientWidth, card.clientHeight]; });
+      MkFrame.mutate(function() {
+        cards.forEach(function(card, i) {
+          var images = card.__addonGeometry || [];
+          card.__addonGeometry = null;
+          images.forEach(function(image) { if (image.parentElement === card) writeAddonGeometry(image, sizes[i][0], sizes[i][1]); });
+        });
+      });
     });
   });
   // A new add-on gets its card's size from the ResizeObserver (with the batch's, or on its own).

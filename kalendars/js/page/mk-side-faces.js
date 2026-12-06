@@ -484,14 +484,20 @@
      loaded the computer), once more when it rests, and the texts glide between the fits (mk-side-faces.css),
      so they follow the window instead of jumping (the user). The ring is CSS: it follows by itself. */
   var cols = function () { return document.querySelectorAll('#radiographers-duty, #radiologists-duty'); };
+  var winSize = innerWidth + 'x' + innerHeight;
   function resized() {
+    // a column that changed size because its cards changed (a day switch), not the window: the fit alone, with no
+    // gliding (that restyled both columns twice) and none at all when the redraw has queued it already
+    var size = innerWidth + 'x' + innerHeight;
+    if (size === winSize) { fitNames(); return; }
+    winSize = size;
     // the texts glide only while the window moves (mk-side-faces.css .sf-resizing): a card drawn anew, after a
     // fatigue press say, takes its sizes at once and does not grow into them
     [].forEach.call(cols(), function (c) { c.classList.add('sf-resizing'); });
     clearTimeout(fitWait);
     fitWait = setTimeout(function () { fitNames(); setTimeout(function () { [].forEach.call(cols(), function (c) { c.classList.remove('sf-resizing'); }); }, 160); }, 130);   // the last word, when the window rests
     if (fitEase) return;
-    fitNamesNow();   // a ResizeObserver callback: layout is clean here
+    fitNames();   // later in this same frame, with every other read before any write (js/mk-frame.js)
     fitEase = setTimeout(function () { fitEase = 0; }, 120);
   }
   if (window.ResizeObserver) { var ro = new ResizeObserver(resized); ['radiographers-duty', 'radiologists-duty'].forEach(function (id) { var c = document.getElementById(id); if (c) ro.observe(c); }); }

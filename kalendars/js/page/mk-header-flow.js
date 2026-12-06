@@ -95,6 +95,7 @@
       var two = doc.querySelectorAll('#grafiks-scroller .pill'), p0 = two.length > 1 ? box(two[0]) : null, p1 = p0 ? box(two[1]) : null;
       half = p0 && p1 ? Math.max(0, (p1.l - p0.r) / 2) : 1;
     }
+    var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     sel = day ? [first, last] : [];
     cls(host, 'is-flow-day', !!day);
     put(host, '--hxf-w', n(Math.max(xp, 1)) + 'px');
@@ -125,7 +126,6 @@
     // tone on the way down (css), so it joins whatever stands over it. A window (this shape) over a still field
     // that is moved back by as much as the window is moved on, so the field stays where the page is. Its field is today's own field with the track's tone coming in over it, gradually,
     // away from today's drop (css): beside today the one colour turns into the other with no edge between them.
-    var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     if (Q && view && Q.l >= view.l - 1 && Q.r <= view.r + 1) {
       var sd = n(Q.b + 4), qs = slim(Q.l - half, Q.r + half, sd), f = fit(qs[0], qs[1], [mine]), sx = n(f.a - R), at = sx + '|' + f.w + '|' + sd + '|' + f.l + '|' + f.r;
       picked = [f.a, f.a + f.w];
@@ -175,8 +175,7 @@
     } else was.p = '';
     if (queued) return;
     queued = true;
-    var ro = new ResizeObserver(function () { ro.disconnect(); draw(); });
-    ro.observe(doc.documentElement);
+    MkFrame.measure(draw);
   }
   var seen = null, grow = new ResizeObserver(sync), half = 1, mine = null, picked = null;
   wrap.classList.add('has-flow');
