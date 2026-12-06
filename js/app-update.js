@@ -86,7 +86,8 @@
     go.type = 'button';
     go.textContent = 'Atjaunināt';
     go.style.cssText = 'appearance:none;border:0;cursor:pointer;padding:7px 14px;border-radius:10px;background:#d6e3ff;color:#0b1d36;font:600 13px/1 Inter,system-ui,sans-serif;';
-    go.addEventListener('click', function () { go.disabled = true; go.textContent = 'Atjaunina…'; apply(); });
+    // (a press always ends in a reload: if nothing has taken over in 8 s, the page reloads anyway, so the note never stands there)
+    go.addEventListener('click', function () { go.disabled = true; go.textContent = 'Atjaunina…'; apply(); setTimeout(reload, 8000); });
     toast.append(text, go);
     document.body.appendChild(toast);
     // Fade in without waiting for a frame: a background tab paints no frames,

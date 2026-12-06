@@ -23,16 +23,18 @@ test('cross-origin images bypass the worker, so a failed logo is retried instead
  assert.equal(own,true,'the app\'s own images stay cached for offline use');
 });
 test('an update drops opaque entries (possibly cached errors) and keeps the rest',async()=>{
- const put=[];const old={keys:async()=>[{url:'https://flagcdn.com/w40/lv.png'},{url:'https://app.example/data/radio-logos/lr1.png'}],match:async req=>({type:req.url.includes('flagcdn')?'opaque':'basic'})};
- const events=worker({caches:{keys:async()=>['minka-old','CURRENT'],open:async name=>name==='minka-old'?old:{put:async req=>put.push(req.url),match:async()=>undefined},delete:async()=>true}});
- let done;events.activate({waitUntil:p=>done=p});await done;
- assert.deepEqual(put,['https://app.example/data/radio-logos/lr1.png']);
+ const put=[],gone=[];const old={keys:async()=>[{url:'https://flagcdn.com/w40/lv.png'},{url:'https://app.example/data/radio-logos/lr1.png'}],match:async req=>({type:req.url.includes('flagcdn')?'opaque':'basic'})};
+ const events=worker({setTimeout:f=>f(),caches:{keys:async()=>['minka-4.7.1-old','minka-fx-v1','CURRENT'],match:async()=>undefined,open:async name=>name==='minka-4.7.1-old'?old:{put:async req=>put.push(req.url),match:async()=>undefined},delete:async name=>{gone.push(name);return true;}}});
+ // (old caches are carried over in the background, from the first request the worker handles: not inside "activate")
+ let done;events.fetch({request:{method:'GET',url:'https://app.example/data/x.png',destination:'image',cache:'default',mode:'no-cors'},respondWith(){},waitUntil:p=>{done=done||p;}});await done;
+ assert.deepEqual(put.filter(u=>!u.endsWith('/x.png')),['https://app.example/data/radio-logos/lr1.png']);   // (x.png: the request that started it)
+ assert.deepEqual(gone,['minka-4.7.1-old'],'only an earlier version of this cache goes: the effects store stays');
 });
 test('an update carries only the newest ?v= of each file, so old variants do not pile up',async()=>{
  const put=[];const old={keys:async()=>['bed.webp?v=1','bed.webp?v=2','emoji.json?v=7&w=40','emoji.json?v=8&w=40','emoji.json?v=8&w=80','plain.png'].map(p=>({url:'https://app.example/data/'+p})),match:async()=>({type:'basic'})};
- const events=worker({caches:{keys:async()=>['minka-old','CURRENT'],open:async name=>name==='minka-old'?old:{put:async req=>put.push(req.url.slice(25)),match:async()=>undefined},delete:async()=>true}});
- let done;events.activate({waitUntil:p=>done=p});await done;
- assert.deepEqual(put,['bed.webp?v=2','emoji.json?v=8&w=40','emoji.json?v=8&w=80','plain.png']);
+ const events=worker({setTimeout:f=>f(),caches:{keys:async()=>['minka-4.7.1-old','minka-fx-v1','CURRENT'],match:async()=>undefined,open:async name=>name==='minka-4.7.1-old'?old:{put:async req=>put.push(req.url.slice(25)),match:async()=>undefined},delete:async()=>true}});
+ let done;events.fetch({request:{method:'GET',url:'https://app.example/data/x.png',destination:'image',cache:'default',mode:'no-cors'},respondWith(){},waitUntil:p=>{done=done||p;}});await done;
+ assert.deepEqual(put.filter(u=>u!=='x.png'),['bed.webp?v=2','emoji.json?v=8&w=40','emoji.json?v=8&w=80','plain.png']);
 });
 test('navigations use the preloaded response when there is one and enable preload on activate',async()=>{
  let fetched=0,enabled=0;const events={};worker({caches:{keys:async()=>[],match:async()=>undefined,open:async()=>({put:async()=>{},match:async()=>undefined,keys:async()=>[]})},fetch:async()=>{fetched++;return new Response('net');},self:{registration:{scope:'https://app.example/',navigationPreload:{enable:async()=>{enabled++;}}},location:{origin:'https://app.example'},addEventListener:(t,h)=>events[t]=h,clients:{claim:async()=>{},matchAll:async()=>[]}}});

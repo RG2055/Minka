@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.535-hs5';
+const CACHE = 'minka-4.7.536-up2';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
@@ -72,16 +72,21 @@ self.addEventListener('install', event => {
   // worker yet (first visit) it takes over at once anyway.
 });
 
-self.addEventListener('activate', event => {
-  // Migrate still-valid entries from old caches instead of deleting them
-  // outright: versioned (?v=) assets change URL when they change content, so
-  // carrying entries over is safe and avoids re-downloading the whole app
-  // after every update. Freshly precached shell entries are never overwritten.
-  event.waitUntil((async () => {
+// Old caches into the new one, in the background (first fetch after this worker starts; a later start finds nothing
+// left to do). It was done inside "activate", before the pages were taken over: with a full cache that copy ran for a
+// long time, and the app's "Atjaunina…" stood there until it ended (the user, on a Mac).
+let migrating = null;
+function migrateOldCaches() {
+  return migrating || (migrating = (async () => {
+    await new Promise(resolve => setTimeout(resolve, 15000));   // the reloaded page loads first, the disk is its own
+    // Still-valid entries are carried over instead of deleted outright: versioned (?v=) assets change URL when they
+    // change content, so this is safe and saves re-downloading the whole app after every update.
     const keys = await caches.keys();
     const fresh = await caches.open(CACHE);
     for (const key of keys) {
-      if (key === CACHE) continue;
+      // (earlier versions of this cache only: the app keeps other stores here, such as the effects' pictures, and
+      // this now runs at every start of the worker, not once a release)
+      if (key === CACHE || !/^minka-\d+\.\d+\./.test(key)) continue;
       try {
         const old = await caches.open(key);
         // Keep only the newest ?v= of each file (keys() is in insertion order):
@@ -93,11 +98,8 @@ self.addEventListener('activate', event => {
           latest.set(u.href, req);
         }
         for (const req of latest.values()) {
-          // Never carry over code assets: unversioned .js/.css/.html change in
-          // place between releases, so migrating the old copy would serve stale
-          // code for one extra reload after every update. Dropping them here
-          // forces a fresh network fetch on next request — the deploy lands
-          // immediately. Versioned images/fonts are still carried over below.
+          // Never carry over code assets: unversioned .js/.css/.html change in place between releases. (Until the
+          // old cache is gone the fetch handler looks for code in this version's cache only.)
           if (/\.(js|css|html)(\?|$)/i.test(req.url)) continue;
           if (await fresh.match(req)) continue;
           const res = await old.match(req);
@@ -110,6 +112,11 @@ self.addEventListener('activate', event => {
       }
       await caches.delete(key);
     }
+  })().catch(() => {}));
+}
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
     // Navigation preload: the HTML request starts while this worker is still
     // waking up (hundreds of ms on the slow, AV-scanned work PCs).
     try { await self.registration.navigationPreload?.enable(); } catch (_e) {}
@@ -179,6 +186,7 @@ self.addEventListener('fetch', event => {
   // version took over during page load ("Failed to fetch"; the phone list
   // then stayed empty until the next reload).
   if (isApiRequest) return;
+  if (!migrating) event.waitUntil(migrateOldCaches());
 
   // Respect callers that explicitly request fresh data. Without this guard,
   // the generic cache-first branch below can return an old response even when
@@ -284,9 +292,9 @@ self.addEventListener('fetch', event => {
     // the deploy never lands.
     const isVersioned = /[?&]v=/.test(url);
     event.respondWith(
-      caches.match(request).then(cached => {
-        // A versioned file never changes under its URL, and every release
-        // drops all cached code on activate: the copy is final. Refreshing it
+      caches.match(request, { cacheName: CACHE }).then(cached => {   // (this version's cache only: an old one may still be there, with old code)
+        // A versioned file never changes under its URL, and no release
+        // carries cached code over: the copy is final. Refreshing it
         // anyway re-downloaded and re-wrote ~170 files on every page load.
         if (cached && isVersioned) return cached;
         const network = (isVersioned ? fetchVersioned(request) : revalidatingFetch(request).then(res => ({ res, keep: true })))
