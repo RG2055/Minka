@@ -25,8 +25,12 @@
 :root[data-motion]:not(.mk-no-motion) #worker-modal,
 :root[data-motion]:not(.mk-no-motion) #worker-modal.open,
 :root[data-motion]:not(.mk-no-motion) #worker-modal:not(.open),
-:root[data-motion]:not(.mk-no-motion) #worker-modal-backdrop {
+:root[data-motion]:not(.mk-no-motion) #worker-modal-backdrop.open {
   transition: none !important;
+}
+/* Hidden once the 200 ms scrim fade (js/mk-motion.js) has played. */
+:root[data-motion]:not(.mk-no-motion) #worker-modal-backdrop:not(.open) {
+  transition: visibility 0s linear .3s !important;
 }
 :root[data-motion] #worker-modal.wm-closing {
   visibility: visible !important;

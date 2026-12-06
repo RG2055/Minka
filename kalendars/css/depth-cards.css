@@ -79,10 +79,10 @@
        The resting inverse scale keeps the visible small emoji unchanged. */
     font-size: clamp(25.8px, 19.35cqw, 43px) !important;
     line-height: 1 !important;
-    transform: translate3d(0, 0, 0) scale(.465116) !important;
+    /* 2D on purpose: a plain scale paints the glyph at its final size, with no
+       GPU layer per card (the old translate3d kept 8 layers alive). */
+    transform: scale(.465116) !important;
     transform-origin: 50% 50% !important;
-    transition: transform 310ms cubic-bezier(.22, 1, .36, 1) !important;
-    backface-visibility: hidden;
   }
 
   html:not(.mk-mobile-shell) body #grafiks-list.grid-view .card.mk-mid-card:not(.mk-watch-face).mk-depth-live .mk-mid-name-wrap {
