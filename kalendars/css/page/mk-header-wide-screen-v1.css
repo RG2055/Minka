@@ -85,22 +85,6 @@
   color: color-mix(in srgb, var(--mk-tint) 72%, #ffffff 28%) !important;
   -webkit-text-fill-color: color-mix(in srgb, var(--mk-tint) 72%, #ffffff 28%) !important;
 }
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dt,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dt {
-  color: color-mix(in srgb, var(--mk-tint) 46%, transparent) !important;
-}
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dd,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dd {
-  color: color-mix(in srgb, var(--mk-tint) 40%, #ffffff 60%) !important;
-}
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dd em,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dd em {
-  color: color-mix(in srgb, var(--mk-tint) 55%, transparent) !important;
-}
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot {
-  border-top-color: color-mix(in srgb, var(--mk-tint) 22%, transparent) !important;
-}
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-shift-chip,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-shift-chip {
   color: color-mix(in srgb, var(--mk-tint) 70%, #ffffff 30%) !important;
@@ -170,9 +154,7 @@
 }
 /* Saturam jāpaliek virs ūdenszīmes. */
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card-main,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card-main,
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot {
+.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card-main {
   position: relative !important;
   z-index: 2 !important;
 }
@@ -229,10 +211,6 @@
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card .duty-name {
   color: color-mix(in srgb, var(--mk-tint) 30%, #ffffff 70%) !important;
   -webkit-text-fill-color: color-mix(in srgb, var(--mk-tint) 30%, #ffffff 70%) !important;
-}
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dd,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dd {
-  color: color-mix(in srgb, var(--mk-tint) 18%, #ffffff 82%) !important;
 }
 
 /* ── Nogurums kā gaisma uz stikla ────────────────────────────────────────

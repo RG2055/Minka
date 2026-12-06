@@ -2144,7 +2144,10 @@ function filterFullList(btn) {
   // Days already shown complete in this session (at this window width): their
   // pictures are all in memory, so they switch at once, with no hold at all.
   const g_dayComplete = new Set();
-  const g_dayKey = date => normalizeDateStr(date) + '|' + document.documentElement.clientWidth;
+  // the width read once and on resize: reading it in the click forced a style pass of the half-built day
+  let g_viewW = document.documentElement.clientWidth;
+  window.addEventListener('resize', () => { g_viewW = document.documentElement.clientWidth; });
+  const g_dayKey = date => normalizeDateStr(date) + '|' + g_viewW;
   function g_noteDayComplete(date) {
     requestAnimationFrame(() => {
       if (normalizeDateStr(activeDateStr) === normalizeDateStr(date) && !g_dayMissing()) g_dayComplete.add(g_dayKey(date));
@@ -2279,9 +2282,9 @@ function filterFullList(btn) {
     if (date === g_todayStr && prevDate !== date) requestAnimationFrame(() => {
       if (activeDateStr === date) g_updateLive(true);
     });
-    try { setTimeout(() => { try { window.__minkaPostAssistantState && window.__minkaPostAssistantState(); } catch(e) {} }, 40); } catch(e) {}
-    try { setTimeout(() => { try { window.__minkaPostAssistantState && window.__minkaPostAssistantState(); } catch(e) {} }, 280); } catch(e) {}
-    try { setTimeout(() => { try { window.__minkaPostAssistantState && window.__minkaPostAssistantState(); } catch(e) {} }, 900); } catch(e) {}
+    // once, after the frame: coffee (notifyCoffeeChanged) and fatigue (rg:patched) post their own changes; the
+    // 40 ms one of three polls ran before the day's frame on a slow PC
+    setTimeout(() => { try { window.__minkaPostAssistantState && window.__minkaPostAssistantState(); } catch(e) {} }, 280);
 
     const isToday = (date === g_todayStr);
     const nextBoxes = document.querySelectorAll('.next-box');
@@ -3478,30 +3481,18 @@ function filterFullList(btn) {
     });
   }
 
-  // A side card's fatigue (the ring or the shift's ticks) opens the person
-  // on the Nogurums tab, the curve already on this shift's day.
-  // The ticks' faded top lies under the name and 24H: a press there still
-  // means the ticks, unless it lands on a control of its own (the emoji).
+  // A side card's fatigue ring opens the person on the Nogurums tab, the curve already on this shift's day.
   document.addEventListener('click', function(e) {
     const t = e.target;
     const faced = t && t.closest && t.closest('.mk-side-card');
     if (faced && faced.querySelector(':scope > .mk-sf > .sf-ring')) return;   // the face's parts each do their own (creature, arrows, edit button); a press elsewhere on it opens nothing (the user)
-    let hit = t && t.closest && t.closest('.mk-side-card :is(.mk-side-ticks, .mk-side-fatigue)');
-    if (!hit && t && t.closest && t.closest('.mk-side-card') && !t.closest('button, a, input, select, textarea, [data-mk-emoji-click], .mk-emoji-side')) {
-      const ticks = t.closest('.mk-side-card').querySelector(':scope > .mk-side-ticks');
-      const r = ticks && ticks.getBoundingClientRect();
-      if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) hit = ticks;
-    }
-    // The footer (shift split, next shift, the month's shifts) is about the
-    // person's schedule: it opens their calendar instead.
-    const foot = !hit && t && t.closest && t.closest('.mk-side-card > .mk-side-nfoot');
-    if (!hit && !foot) return;
-    const card = (hit || foot).closest('.mk-side-card');
+    const hit = t && t.closest && t.closest('.mk-side-card .mk-side-fatigue');
+    const card = hit && hit.closest('.mk-side-card');
     if (!card || !card.dataset.worker) return;
     e.preventDefault();
     e.stopPropagation();
-    // Ring, ticks or footer, the window grows out of the whole card: one motion.
-    showWorkerSchedule(card.dataset.worker, card.dataset.shift, foot ? { view: 'calendar', origin: card } : { fatigueRange: 'day', origin: card });
+    // the window grows out of the whole card: one motion
+    showWorkerSchedule(card.dataset.worker, card.dataset.shift, { fatigueRange: 'day', origin: card });
   });
 
   // Name click → scroll that person's card into view with a short highlight
@@ -3615,9 +3606,8 @@ function filterFullList(btn) {
     }
   }
 
-  // Short forms for the side card footer, so date, time and hours stay on one line.
+  // Short month names for the face's next shift (mk-side-faces.js when() reads them)
   const SIDE_MONTH_SHORT = ['janv.','febr.','marts','apr.','maijs','jūn.','jūl.','aug.','sept.','okt.','nov.','dec.'];
-  const SIDE_MONTH_LOCATIVE = ['janvārī','februārī','martā','aprīlī','maijā','jūnijā','jūlijā','augustā','septembrī','oktobrī','novembrī','decembrī'];
 
   function sideDateNumber(dateStr) {
     const parts = String(dateStr || '').split('.').map(Number);
@@ -3637,7 +3627,6 @@ function filterFullList(btn) {
 
   function buildSideScheduleIndex(sourceStore, selectedDateStr, now) {
     const selectedDateNumber = sideDateNumber(selectedDateStr);
-    const selectedYearMonth = Math.floor(selectedDateNumber / 100);
     const nowTime = now instanceof Date ? now.getTime() : Date.now();
     const index = new Map();
     const seen = new Set();
@@ -3657,21 +3646,7 @@ function filterFullList(btn) {
           const shiftStartTime = sideShiftStartTime(day.date, worker.startTime);
 
           let meta = index.get(workerName);
-          if (!meta) {
-            meta = { done: 0, total: 0, next: null, types: { day: 0, night: 0, h24: 0 } };
-            index.set(workerName, meta);
-          }
-          if (Math.floor(dateNumber / 100) === selectedYearMonth) {
-            meta.total += 1;
-            // Month split by shift kind for the footer bar (same buckets as statistics).
-            const shiftHours = parseInt(String(worker.shift || '').replace(/\D/g, ''), 10) || 0;
-            const kind = shiftHours >= 24 || String(worker.type || '').toUpperCase() === 'DIENNAKTS' ? 'h24'
-              : String(worker.type || '').toUpperCase() === 'NAKTS' ? 'night' : 'day';
-            meta.types[kind] += 1;
-            if (dateNumber < selectedDateNumber || (dateNumber === selectedDateNumber && shiftStartTime <= nowTime)) {
-              meta.done += 1;
-            }
-          }
+          if (!meta) { meta = { next: null }; index.set(workerName, meta); }
           const isUpcoming = dateNumber > selectedDateNumber ||
             (dateNumber === selectedDateNumber && shiftStartTime > nowTime);
           if (isUpcoming && (!meta.next || shiftStartTime < meta.next.shiftStartTime)) {
@@ -3753,155 +3728,9 @@ function filterFullList(btn) {
     }
   }
 
-  function renderSideFooter(meta, fatigue) {
-    if (!meta) return '';
-    let nextHtml = '';
-    if (meta.next) {
-      const parts = String(meta.next.date || '').split('.').map(Number);
-      // Date, time and hours as separate pieces; the row's gap spaces them.
-      const start = meta.next.worker.startTime ? ` <span>${mkEscAttr(meta.next.worker.startTime)}</span>` : '';
-      const hours = meta.next.worker.shift ? ` <span>${mkEscAttr(meta.next.worker.shift)}h</span>` : '';
-      nextHtml = `<div class="mk-side-nfoot-row"><dt>Nākamā maiņa</dt><dd><span>${parts[0]}. ${SIDE_MONTH_SHORT[parts[1] - 1]}</span>${start}${hours}</dd></div>`;
-    }
-
-    let monthHtml = '';
-    let splitHtml = '';
-    if (meta.total > 0) {
-      const remaining = meta.total - meta.done;
-      const selectedMonth = Math.floor(sideDateNumber(activeDateStr) / 100) % 100;
-      // Split bar by shift kind, as in the statistics team cards: each count
-      // sits on its own colour, so the month reads at a glance.
-      const types = meta.types || { day: 0, night: 0, h24: 0 };
-      const split = [['day', 'D', '#3f9bff'], ['night', 'N', '#23cdcf'], ['h24', '24h', '#f5b73f']]
-        .filter(([key]) => types[key] > 0)
-        // data-w: the kind in a whole word, shown instead of the letter where there is room for it (the desktop's cards)
-        .map(([key, label, color]) => `<i style="flex:${types[key]} 1 0;background:${color}" title="${label === 'D' ? 'Diena' : label === 'N' ? 'Nakts' : '24h'}: ${types[key]}"><b>${types[key]}</b><span data-w="${key === 'day' ? (types[key] === 1 ? 'diena' : 'dienas') : key === 'night' ? (types[key] === 1 ? 'nakts' : 'naktis') : (types[key] === 1 ? 'diennakts' : 'diennaktis')}">${label}</span></i>`)
-        .join('');
-      monthHtml = `<div class="mk-side-nfoot-row mk-side-month"><dt>Maiņas ${SIDE_MONTH_LOCATIVE[selectedMonth - 1]}</dt><dd><span>${meta.done}\u202F/\u202F${meta.total}</span>${remaining > 0 ? ` <em>(vēl ${remaining})</em>` : ''}</dd></div>`;
-      // The bar takes the place of the footer's dashed divider.
-      if (split) splitHtml = `<div class="mk-side-nfoot-row mk-side-nfoot-row--split"><span class="mk-nfoot-split">${split}</span></div>`;
-    }
-    // Caffeine in the body, for a person whose coffee was logged on this device (window.__minkaSideCaf fills it;
-    // the same model as the coffee menu's curve). Empty and hidden for everyone else.
-    const cafHtml = '<div class="mk-side-nfoot-row mk-side-caf" hidden><dt>Kofeīns organismā</dt><dd></dd></div>';
-    return nextHtml || monthHtml ? `<dl class="mk-side-nfoot${splitHtml ? ' mk-side-nfoot--split' : ''}">${splitHtml}${nextHtml}${monthHtml}${cafHtml}</dl>` : '';
-  }
-
-  /* Today's fatigue on the side card: its own row of ticks (nothing laid
-     over it), under the name and ring, from the start of
-     the shift to its end (idea after Bencho's "Progress ticks", MIT,
-     bencho.dev/licence). Each tick is a slice of the shift, as tall as the
-     modelled fatigue then (a wave over the day) and coloured by its level
-     (Zems green, Vidējs yellow, Augsts orange, Kritisks red); what is
-     already worked is full colour, the rest is the forecast, dimmed. Nothing is
-     written on it: the ring and the footer carry the numbers, the ticks only
-     show the shape of the day.
-     Read off the person's month timeline (the worker window uses the same,
-     cached), in idle time after the cards are drawn, never in the click
-     that drew them. A shift is worked out once: later renders put the same
-     ticks back at once, without animating them again. Static after that:
-     one timer moves "now" to the next tick, when the clock gets there. */
-  const SIDE_TICKS = 24;
-  const sideTickCache = new Map();   // name|shift start -> { start, end, colors, heights }
-  let sideTickIdle = 0, sideTickTimer = 0;
-  function sideTickDuty(name, now) {
-    const f = window.__fatigue;
-    if (!f || typeof f.monthSeries !== 'function') return null;
-    const d = new Date(now);
-    const series = f.monthSeries(name, d.getFullYear(), d.getMonth() + 1, 1);
-    if (!series || !series.duties) return null;
-    const rosterStart = new Date(now); if (rosterStart.getHours() < 8) rosterStart.setDate(rosterStart.getDate() - 1);
-    rosterStart.setHours(8, 0, 0, 0);
-    const from = +rosterStart, to = from + 24 * 3600e3;
-    return series.duties.find(x => x.start <= now && now < x.end)
-      || series.duties.find(x => x.start >= from && x.start < to) || null;
-  }
-  function sideTickScore(name, t) {
-    const d = new Date(t), s = window.__fatigue.monthSeries(name, d.getFullYear(), d.getMonth() + 1, 1);
-    if (!s || !s.samples) return null;
-    const x = (t - s.from) / 3600e3, i = Math.floor(x), a = s.samples[i], b = s.samples[i + 1] || a;
-    if (!a) return b ? b.score : null;
-    return a.score + ((b ? b.score : a.score) - a.score) * (x - i);
-  }
-  // The month series a shift's ticks were read from. A night-part change (or
-  // new schedule data) makes the fatigue model rebuild them, so a cached row
-  // is current only while it still points at the very same series objects.
-  function sideTickRefs(name, duty, build) {
-    const f = window.__fatigue, months = [], refs = [];
-    for (const t of [duty.start, duty.end - 1]) {
-      const d = new Date(t), y = d.getFullYear(), m = d.getMonth() + 1;
-      if (!months.some(x => x[0] === y && x[1] === m)) months.push([y, m]);
-    }
-    for (const [y, m] of months) {
-      if (!build && !(f.isMonthSeriesReady && f.isMonthSeriesReady(name, y, m, 1))) return null;
-      refs.push(f.monthSeries(name, y, m, 1));
-    }
-    return refs;
-  }
-  function sideTickFresh(entry, refs) {
-    return !!refs && refs.length === entry.refs.length && refs.every((r, i) => r === entry.refs[i]);
-  }
-  function sideTickEntry(name, now) {
-    const duty = sideTickDuty(name, now);
-    if (!duty || !(duty.end > duty.start)) return null;
-    const key = name + '|' + duty.start, refs = sideTickRefs(name, duty, true);
-    const cached = sideTickCache.get(key);
-    if (cached && sideTickFresh(cached, refs)) return cached;
-    const span = (duty.end - duty.start) / SIDE_TICKS, colors = [], heights = [], scores = [];
-    for (let i = 0; i < SIDE_TICKS; i++) {
-      const v = sideTickScore(name, duty.start + (i + .5) * span);
-      const score = Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0;
-      scores.push(score);
-      heights.push((score / 100).toFixed(3));
-      const p = window.__fatigue.getPresentation ? window.__fatigue.getPresentation(Math.round(score)) : null;
-      colors.push(p && p.color || '#42d991');
-    }
-    // The same wave scaled to this shift's own range (at least 30 points
-    // wide), so a change of a few points over the shift shows; the colour
-    // still tells the absolute level.
-    let lo = Math.max(0, Math.min.apply(null, scores) - 8), hi = Math.min(100, Math.max.apply(null, scores) + 4);
-    if (hi - lo < 30) { const pad = (30 - (hi - lo)) / 2; lo = Math.max(0, lo - pad); hi = Math.min(100, lo + 30); }
-    const rel = scores.map(v => ((v - lo) / Math.max(1, hi - lo)).toFixed(3));
-    const entry = { key, start: duty.start, end: duty.end, colors, heights, rel, refs };
-    sideTickCache.delete(key); sideTickCache.set(key, entry);
-    if (sideTickCache.size > 40) sideTickCache.delete(sideTickCache.keys().next().value);
-    return entry;
-  }
-  // For a render: this person's ticks from the cache, without building a
-  // series. Stale ones (series rebuilt meanwhile) are drawn as they were and
-  // marked, so the row never blinks out; idle time refreshes it in place.
-  function sideTickCached(name, now) {
-    const f = window.__fatigue, at = new Date(now);
-    const ready = f && f.isMonthSeriesReady && f.isMonthSeriesReady(name, at.getFullYear(), at.getMonth() + 1, 1);
-    if (ready) {
-      const duty = sideTickDuty(name, now), entry = duty && sideTickCache.get(name + '|' + duty.start);
-      return entry ? { entry, stale: !sideTickFresh(entry, sideTickRefs(name, duty, false)) } : null;
-    }
-    let last = null;
-    sideTickCache.forEach(e => { if (e.key.startsWith(name + '|') && e.start <= now && now < e.end + 16 * 3600e3) last = e; });
-    return last ? { entry: last, stale: true } : null;
-  }
-  function sideTickNow(entry, now) {
-    return Math.floor((now - entry.start) / ((entry.end - entry.start) / SIDE_TICKS));
-  }
-  // tip: { score, label } of the person's fatigue now, shown in a bubble over
-  // the current tick (it moves with "now"); hidden where the ring is shown.
-  function sideTicksHtml(entry, now, stale, tip) {
-    const cur = sideTickNow(entry, now);
-    let html = '';
-    for (let i = 0; i < SIDE_TICKS; i++) {
-      html += `<i class="${i < cur ? 'is-on' : i === cur ? 'is-now' : ''}" style="--c:${entry.colors[i]};--h:${entry.heights[i]};--hr:${entry.rel ? entry.rel[i] : entry.heights[i]}"></i>`;
-    }
-    if (tip && tip.score !== '' && tip.score != null) {
-      html += `<span class="mk-side-tick-tip" aria-hidden="true"><b>${mkEscAttr(tip.score)}</b>${mkEscAttr(tip.label || '')}</span><span class="mk-side-tick-pin" aria-hidden="true"></span>`;
-    }
-    const at = Math.max(0, Math.min(SIDE_TICKS - 1, cur));
-    const phase = cur < 0 ? 'before' : cur >= SIDE_TICKS ? 'after' : 'on';
-    return `<button type="button" class="mk-side-ticks" data-tick-key="${mkEscAttr(entry.key)}"${stale ? ' data-stale="1"' : ''} data-phase="${phase}" style="--now:${at}" aria-label="Nogurums šajā maiņā: atvērt" title="Nogurums šajā maiņā">${html}</button>`;
-  }
   /* The side cards' faces (js/page/mk-side-faces.js and its sheet, fetched on the first need: a card that has a
      face, or a press on a card's plus). With a card: open the picker for it; without: repaint the chosen faces. */
-  const SIDE_FACES_V = '20261126rg2';
+  const SIDE_FACES_V = '20261206pf1';
   let sideFacesLoad = 0, sideFacesCard = null;
   function sideFaces(card) {
     if (window.MkSideFaces) return card ? window.MkSideFaces.open(card) : window.MkSideFaces.sync();
@@ -3914,7 +3743,7 @@ function filterFullList(btn) {
     js.src = 'js/page/mk-side-faces.js?v=' + SIDE_FACES_V;
     js.onload = () => { if (!window.MkSideFaces) return; window.MkSideFaces.sync(); if (sideFacesCard && sideFacesCard.isConnected) window.MkSideFaces.open(sideFacesCard); sideFacesCard = null; };
     // without the faces' files the cards go back to the classic content, which needs nothing more
-    js.onerror = () => { sideFacesOff = true; document.querySelectorAll('.mk-side-card[data-sf]').forEach(c => { delete c.dataset.sf; delete c.dataset.sfp; }); };
+    js.onerror = () => { sideFacesOff = true; g_updatePanelsForDate(); };
     document.head.appendChild(css); document.head.appendChild(js);
   }
   // A person's face from their look: ["p-aju", "p", "aju"], or null for the classic card ("k"). Būtne ("b") is
@@ -3950,13 +3779,17 @@ function filterFullList(btn) {
         }, 60);
       }
     }
-    if (window.mkAppearanceIdentity) document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-worker]:has(> .mk-side-plus)').forEach(card => {
+    let rebuild = false;
+    if (window.mkAppearanceIdentity) document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-worker]').forEach(card => {
+      if ((card.parentElement.__mkSideKeys || '').split('|')[1] !== 'true') return;   // only today's cards have faces (renderSideDutyCards keys)
       if (key && window.mkAppearanceIdentity(card.dataset.worker) !== key) return;
       const face = sideFaceOf(card.dataset.worker);
+      // a card gaining or losing its face is built again: the classic content exists only without one
+      if (!face !== !card.dataset.sf) { rebuild = true; return; }
       if (face) card.dataset.sf = face[1]; else delete card.dataset.sf;
       if (face && face[2]) card.dataset.sfp = face[2]; else delete card.dataset.sfp;
     });
-    sideFaces();
+    if (rebuild) g_updatePanelsForDate(); else sideFaces();
   };
   document.addEventListener('click', e => {
     const plus = e.target && e.target.closest && e.target.closest('.mk-side-plus');
@@ -3964,81 +3797,6 @@ function filterFullList(btn) {
     e.preventDefault(); e.stopPropagation();
     sideFaces(plus.closest('.mk-side-card'));
   });
-  // Moves "now" along without redrawing anything: two class flips per card.
-  function sideTicksAdvance() {
-    clearTimeout(sideTickTimer); sideTickTimer = 0;
-    const now = Date.now();
-    let next = Infinity;
-    document.querySelectorAll('.mk-side-ticks[data-tick-key]').forEach(row => {
-      const entry = sideTickCache.get(row.dataset.tickKey);
-      if (!entry) return;
-      const cur = sideTickNow(entry, now);
-      row.querySelectorAll(':scope > i').forEach((tick, i) => {
-        tick.classList.toggle('is-on', i < cur);
-        tick.classList.toggle('is-now', i === cur);
-      });
-      row.style.setProperty('--now', Math.max(0, Math.min(SIDE_TICKS - 1, cur)));
-      row.dataset.phase = cur < 0 ? 'before' : cur >= SIDE_TICKS ? 'after' : 'on';
-      const span = (entry.end - entry.start) / SIDE_TICKS, boundary = entry.start + (cur + 1) * span;
-      if (now < entry.end && boundary > now) next = Math.min(next, boundary);
-    });
-    if (next < Infinity) sideTickTimer = setTimeout(sideTicksAdvance, Math.min(next - now + 500, 3600e3));
-    sideFaces();
-  }
-  const sideTickPending = new Set();
-  function scheduleSideTicks(container, options) {
-    if (!options.isToday || !container || !window.__fatigue || typeof window.__fatigue.monthSeries !== 'function') return;
-    sideTickPending.add(container);   // both columns share one idle pass
-    if (sideTickIdle) return;
-    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 300));
-    sideTickIdle = idle(function pass(deadline) {
-      sideTickIdle = 0;
-      const now = Date.now(), MM = window.MinkaMotion;
-      const cards = [];
-      sideTickPending.forEach(box => Array.prototype.forEach.call(box.querySelectorAll('.mk-side-card'), card => {
-        const main = card.querySelector(':scope > .mk-side-card-main');
-        const row = card.querySelector(':scope > .mk-side-ticks');
-        if (main && (!row || row.dataset.stale)) cards.push(main);
-      }));
-      // A person's month timeline costs a few ms the first time (more on the
-      // work PCs): a slice of ~10 ms per idle period, the rest in the next.
-      const until = performance.now() + Math.min(10, deadline && deadline.timeRemaining ? Math.max(4, deadline.timeRemaining()) : 10);
-      let n = 0;
-      while (cards.length && performance.now() < until) {
-        const main = cards.shift();
-        let entry = null;
-        try { entry = sideTickEntry(main.parentElement.dataset.worker, now); } catch (_e) {}
-        if (!entry || !main.isConnected) continue;
-        const old = main.parentElement.querySelector(':scope > .mk-side-ticks');
-        if (old) {
-          // Same elements, new values: colours ease over (CSS), no rebuild.
-          old.querySelectorAll(':scope > i').forEach((tick, i) => {
-            tick.style.setProperty('--c', entry.colors[i]);
-            tick.style.setProperty('--h', entry.heights[i]);
-            tick.style.setProperty('--hr', entry.rel[i]);
-          });
-          old.dataset.tickKey = entry.key;
-          delete old.dataset.stale;
-          continue;
-        }
-        const cardEl = main.parentElement;
-        main.insertAdjacentHTML('afterend', sideTicksHtml(entry, now, false, { score: cardEl.dataset.fatScore, label: cardEl.dataset.fatLabel }));
-        // The card styles key on this class (a :has(> .mk-side-ticks) made every
-        // style change on the page re-check the side cards).
-        cardEl.classList.add('mk-has-ticks');
-        // First time this shift is shown: the track fades up into place, one
-        // compositor animation for the whole row, a few ms apart per card.
-        const row = main.nextElementSibling;
-        if (MM && typeof MM.animate === 'function') {
-          MM.animate(row, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 'spatial-default', { delay: (n++) * 40 });
-        }
-      }
-      if (cards.length) { sideTickIdle = idle(pass, { timeout: 1500 }); return; }
-      sideTickPending.clear();
-      sideTicksAdvance();
-    }, { timeout: 1500 });
-  }
-
   /* A re-render with the same people (a night part moved, a fatigue refresh)
      must not rebuild the cards: that restarted the emoji, the ring and the
      decorations of every card, the radiologists' too. Unchanged cards stay as
@@ -4077,18 +3835,6 @@ function filterFullList(btn) {
     const caption = el.querySelector('.mk-side-fatigue-caption');
     if (caption) { caption.title = fatigue.contextLabel || 'Tagad'; if (caption.textContent !== shown.what) caption.textContent = shown.what; }
   }
-  function syncSideTicks(el, item) {
-    const row = el.querySelector(':scope > .mk-side-ticks');
-    if (row) {
-      if (item.hit && item.hit.stale) row.dataset.stale = '1';
-      const tip = row.querySelector('.mk-side-tick-tip');
-      const tipHtml = `<b>${mkEscAttr(item.fatigue.score)}</b>${mkEscAttr(item.fatigue.label || '')}`;
-      if (tip && tip.innerHTML !== tipHtml) tip.innerHTML = tipHtml;
-    } else if (item.ticks) {
-      const main = el.querySelector(':scope > .mk-side-card-main');
-      if (main) { main.insertAdjacentHTML('afterend', item.ticks); el.classList.add('mk-has-ticks'); }
-    }
-  }
   function patchSideCards(container, items) {
     const els = container.querySelectorAll(':scope > .mk-side-card');
     if (els.length !== items.length) return false;
@@ -4109,14 +3855,13 @@ function filterFullList(btn) {
         }
         el.__mkSideCore = item.core;
       }
-      syncSideTicks(el, item);
     });
     return true;
   }
 
   function renderSideDutyCards(container, workers, options) {
     if (!container) return;
-    const scheduleIndex = options.isToday ? buildSideScheduleIndex(options.sourceStore, activeDateStr, options.now) : new Map();
+    let scheduleIndex = null;   // only a face says the next shift: read the roster for it once, when the first face needs it
     const items = workers.map(worker => {
       const workerName = String(worker.name || '').trim();
       const nameParts = workerName.split(/\s+/).filter(Boolean);
@@ -4148,32 +3893,29 @@ function filterFullList(btn) {
       const shiftChip = uiState.shiftHours
         ? `<span class="mk-side-shift-chip">${uiState.shiftHours}H${iconHtml}</span>`
         : uiState.shiftBadge;
-      const footer = options.isToday ? renderSideFooter(scheduleIndex.get(workerName), fatigue) : '';
-      // Already worked out for this shift: back at once, no animation (a
-      // stale row too, refreshed in place in idle time).
-      let ticks = '', hit = null;
-      if (options.isToday) {
-        try {
-          hit = sideTickCached(workerName, +options.now);
-          if (hit) ticks = sideTicksHtml(hit.entry, Date.now(), hit.stale, { score: fatigue.score, label: fatigue.label });
-        } catch (_e) {}
-      }
-
-      // The person's own face for the side card (the look's "sf" part; js/page/mk-side-faces.js draws it).
+      // The person's own face for the side card (the look's "sf" part; js/page/mk-side-faces.js draws it). A card
+      // with a face carries only what the face shows (data-sf-*), not the classic body it would hide.
       const sideSf = options.isToday ? sideFaceOf(workerName) : null;
-      // A card with a face is laid out as today's card (mk-has-ticks) from its first frame: the ticks themselves come a
-      // few frames later, one card at a time, and until then the classic content showed under the face at another size.
-      const sideFace = sideSf ? ` data-sf="${sideSf[1]}"${sideSf[2] ? ` data-sfp="${sideSf[2]}"` : ''}` : '';
-      const card = (fatigue, ticks) => {
+      const meta = sideSf ? (scheduleIndex = scheduleIndex || buildSideScheduleIndex(options.sourceStore, activeDateStr, options.now)).get(workerName) : null;
+      // A card with a face is laid out as today's card (mk-has-ticks)
+      let sideFace = '';
+      if (sideSf) {
+        const nx = meta && meta.next, parts = nx ? String(nx.date || '').split('.').map(Number) : [];
+        // the next shift: its date, then its start (or its hours)
+        const next = nx ? [`${parts[0]}. ${SIDE_MONTH_SHORT[parts[1] - 1]}`, nx.worker.startTime, nx.worker.shift && nx.worker.shift + 'h'].filter(Boolean).slice(0, 2).join(' ') : '';
+        sideFace = ` data-sf="${sideSf[1]}"${sideSf[2] ? ` data-sfp="${sideSf[2]}"` : ''} data-sf-first="${mkEscAttr(firstName)}" data-sf-last="${mkEscAttr(surname)}"`
+          + `${uiState.shiftHours ? ` data-sf-chip="${mkEscAttr(uiState.shiftHours + 'H')}"` : ''}${next ? ` data-sf-next="${mkEscAttr(next)}"` : ''}`;
+      }
+      const card = fatigue => {
         const shown = shownFatigue(fatigue.score, fatigue.key, fatigue.label);
         const sideVars = `--mk-side-fat:${shown.num}%;--mk-side-fat-color:${fatigue.color};`;
         return `
-        <article class="duty-block mk-side-card ${options.roleClass}${iconHtml ? ' has-shift-icon' : ''}${isDone ? ' duty-done' : ''}${ticks || sideSf ? ' mk-has-ticks' : ''}" style="${sideVars}"${fatigue.caf ? ` data-cf="${mkEscAttr(sideCafAttr(fatigue.caf))}"` : ''} data-fat-score="${mkEscAttr(fatigue.score)}" data-fat-label="${mkEscAttr(fatigue.label || '')}"${sideFace} data-worker="${workerAttr}" data-shift="${shiftAttr}" data-type="${typeAttr}" data-fatigue="${fatigue.key}">
+        <article class="duty-block mk-side-card ${options.roleClass}${iconHtml ? ' has-shift-icon' : ''}${isDone ? ' duty-done' : ''}${sideSf ? ' mk-has-ticks' : ''}" style="${sideVars}"${fatigue.caf ? ` data-cf="${mkEscAttr(sideCafAttr(fatigue.caf))}"` : ''} data-fat-score="${mkEscAttr(fatigue.score)}" data-fat-label="${mkEscAttr(fatigue.label || '')}"${sideFace} data-worker="${workerAttr}" data-shift="${shiftAttr}" data-type="${typeAttr}" data-fatigue="${fatigue.key}">
           <div class="mk-side-card-main">
             <div class="mk-side-icon-rail">
               ${personEmoji ? `<span class="mk-emoji-side" data-mk-emoji-click="1">${mkEscAttr(personEmoji)}</span>` : ''}
               <span class="mk-side-initials" aria-hidden="true"${personEmoji ? ' hidden' : ''}>${mkEscAttr(initials)}</span>
-            </div>
+            </div>${sideSf ? '' : `
             <div class="mk-side-card-body">
               <div class="name-row mk-side-name-row">
                 <div class="mk-side-name-wrap">
@@ -4186,18 +3928,16 @@ function filterFullList(btn) {
                 <div class="mk-side-ring" role="img" aria-label="${shown.what} ${shown.num} procenti, ${shown.word}"><span class="mk-side-liquid-vessel" aria-hidden="true"><span class="liquid-fill"></span></span><span class="mk-side-score">${shown.num}<small>${shown.word}</small></span></div>
                 <span class="mk-side-fatigue-caption" title="${mkEscAttr(fatigue.contextLabel || 'Tagad')}">${shown.what}</span>
               </div>
-            </div>
+            </div>`}
           </div>
-          ${ticks}
-          ${footer}
-          ${options.isToday ? '<button type="button" class="mk-side-plus" aria-label="Mainīt kartītes skatu" title="Mainīt skatu"></button>' : ''}
+          ${sideSf ? '<button type="button" class="mk-side-plus" aria-label="Mainīt kartītes skatu" title="Mainīt skatu"></button>' : ''}
         </article>`;
       };
-      return { name: workerName, fatigue, hit, ticks, html: card(fatigue, ticks), core: card(fatigue, ''), shape: card(SIDE_NO_FATIGUE, '') };
+      const html = card(fatigue);
+      return { name: workerName, fatigue, html, core: html, shape: card(SIDE_NO_FATIGUE) };
     });
     const keys = activeDateStr + '|' + !!options.isToday + '|' + items.map(item => item.name).join('\n');
     if (container.__mkSideKeys === keys && items.length && patchSideCards(container, items)) {
-      scheduleSideTicks(container, options);
       if (window.__minkaSideCaf) window.__minkaSideCaf();
       sideFaces();
       return;
@@ -4210,7 +3950,6 @@ function filterFullList(btn) {
       el.__mkSideShape = items[i].shape;
     });
     g_syncSideCount();
-    scheduleSideTicks(container, options);
     if (window.__minkaSideCaf) window.__minkaSideCaf();
     sideFaces();
   }
@@ -7565,12 +7304,11 @@ function filterFullList(btn) {
       window.MkCoffeeFx.aura(card, a ? a.src : '', (window.MkCoffeeGold && window.MkCoffeeGold.today(name)) || '', a ? a.mg : 0);   // '', 'gold' or 'diamond'
     }
     // The side cards say the same number in a small capsule with a cup: "142 mg", only where there is caffeine to speak of.
-    window.__minkaSideCaf = () => document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-worker] .mk-side-caf').forEach(row => {
+    window.__minkaSideCaf = () => document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf]').forEach(card => {
       // the caffeine in the body now, the same number the card's fatigue is lowered by and its tooltip says (it showed
       // the peak still to come, 45 minutes ahead: 415 on the capsule, 365 in the tooltip)
-      const who = row.closest('.mk-side-card').getAttribute('data-worker') || '', a = coffeeDayLive() ? window.__minkaCaffeineNow(who) : null, mg = a ? String(a.mg) : '';
-      if (row.hidden !== !a) row.hidden = !a;
-      if (row.dataset.mg !== mg) { row.dataset.mg = mg; row.lastElementChild.innerHTML = a ? '<b>' + mg + '</b><small>mg</small>' : ''; }
+      const who = card.getAttribute('data-worker') || '', a = coffeeDayLive() ? window.__minkaCaffeineNow(who) : null, mg = a ? String(a.mg) : '';
+      if ((card.dataset.mg || '') !== mg) { if (mg) card.dataset.mg = mg; else delete card.dataset.mg; }
     });
     window.__minkaCoffeeAuraRefresh = () => { document.querySelectorAll('#grafiks-list.grid-view .mk-mid-card[data-worker]').forEach(card => updateCoffeeAura(card, card.getAttribute('data-worker') || '')); window.__minkaSideCaf(); refreshSideCaffeine(); if (window.__minkaSideFaces) window.__minkaSideFaces(); };
     window.__minkaCoffeeEq = coffeeEq;
@@ -7783,7 +7521,7 @@ function filterFullList(btn) {
       const timeLabel = (start && end) ? (shortTime(start) + '–' + shortTime(end)) : (dutyHours ? dutyHours + 'h' : '—');
       const midShown = shownFatigue(fatigueScore, hasFatigueScore ? 'x' : '', '');
       // the trend arrow in its own element: on a narrow plain card it is drawn smaller so "79% →" fits its cell
-      const fatHtml = hasFatigueScore ? escapeHtml(midShown.num + '%') + '<i class="mk-mid-meta-arrow"> ' + escapeHtml(shownArrow(trend.icon)) + '</i>' : '—';
+      const fatHtml = hasFatigueScore ? escapeHtml(midShown.num + '%') + (trend.icon ? '<i class="mk-mid-meta-arrow"> ' + escapeHtml(shownArrow(trend.icon)) + '</i>' : '') : '—';
 
       /* Vidū — tā paša cilvēka taimeris, kas agrāk tikšķēja sānu panelī.
          Elementam paliek klase .duty-timer, tāpēc to atjauno tas pats
@@ -7809,7 +7547,7 @@ function filterFullList(btn) {
             <div class="mk-mid-meta ${trend.cls}" style="--mk-mid-fat-color:${fatigueColor}">
               <span class="mk-mid-meta-fat">
                 <span class="mk-mid-meta-label" title="${escapeHtml(window.__fatigue?.calculateFatigue(w.name)?.contextLabel || 'Tagad')}">${midShown.what}</span>
-                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${fatigueScore}" data-arrow="${trend.icon}"` : ''}>${fatHtml}</span>
+                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${Math.round(fatigueScore)}"${trend.icon ? ` data-arrow="${trend.icon}"` : ''}` : ''}>${fatHtml}</span>
               </span>
               ${timeCell}
               <span class="mk-mid-meta-emoji${personEmoji ? '' : ' is-initials'}" data-mk-emoji-click="1" data-mk-emoji-home="${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}" title="Mainīt emoji"><span class="mk-mid-meta-emoji-fly">${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}</span></span>
@@ -7854,7 +7592,9 @@ function filterFullList(btn) {
         // the card it is on, as it is now, never the build it came from.
         card.onclick = (e) => { e.stopPropagation(); const c = e.currentTarget; showWorkerSchedule(c.dataset.worker || w.name, c.dataset.shift || w.shift); };
         const roleClass = isRd ? ' mk-mid-card-rd' : ' mk-mid-card-rg';
-        const fatigueLevel = !hasFatigueScore ? 'none' : fatigueScore > 66 ? 'hi' : fatigueScore >= 33 ? 'mid' : 'low';
+        // the same level __refreshFatigueBars writes, so the card is built in its final look (no second pass)
+        const fatKey = hasFatigueScore && window.__fatigue && window.__fatigue.getPresentation ? window.__fatigue.getPresentation(fatigueScore).key : '';
+        const fatigueLevel = !hasFatigueScore ? 'none' : fatKey ? (fatKey === 'crit' || fatKey === 'high' ? 'hi' : fatKey === 'mid' ? 'mid' : 'low') : fatigueScore > 70 ? 'hi' : fatigueScore > 20 ? 'mid' : 'low';
         const bcHours = probe ? performance.now() : 0;
         const monthHours = Math.max(0, Math.min(1000, Number(getMonthHoursForWorker(w.name, isRd)) || 0));
         if (probe) probe.monthHoursMs = +((probe.monthHoursMs || 0) + (performance.now() - bcHours)).toFixed(2);
@@ -7966,8 +7706,8 @@ function filterFullList(btn) {
       }
     }
 
-    // Refresh fatigue bars after render (async, fatigue data may not be ready yet)
-    if (!g_preparing) setTimeout(function() {
+    // Refresh fatigue bars after render: only while the model is not there yet (otherwise the cards are built with its numbers)
+    if (!g_preparing && !window.__fatigue) setTimeout(function() {
       if (window.__refreshFatigueBars) window.__refreshFatigueBars();
     }, 200);
 

@@ -66,8 +66,11 @@
      pf and pb (fatigue and boost, percent of the path), tone ([deep, bright] of the boost), marks (signs in the line: bolt, bean, star). */
   function outlineSvg(path, o) {
     var id = 'mko' + (++n), now = { pf: +o.pf || 0, pb: +o.pb || 0, b0: (o.tone && o.tone[0]) || '', b1: (o.tone && o.tone[1]) || '' };
-    var was = o.key && drawn[o.key] && !matchMedia('(prefers-reduced-motion: reduce)').matches ? drawn[o.key] : null;
-    if (o.key) drawn[o.key] = now;
+    // remembered per shown day: another day's numbers are drawn at once (a day switch is instant, the user), and the
+    // 0.7 s mask transitions no longer restyle and repaint every ring for the frames after each switch
+    var key = o.key && o.key + '|' + (window.__activeDateStr || '');
+    var was = key && drawn[key] && !matchMedia('(prefers-reduced-motion: reduce)').matches ? drawn[key] : null;
+    if (key) drawn[key] = now;
     var from = was && (was.pf !== now.pf || was.pb !== now.pb || was.b0 !== now.b0) ? was : now, steps = '';
     if (now.pb || from.pb) for (var k = 0; k < STEPS; k++) steps += '<use href="#' + id + 'g" class="mko-b" style="--k:' + (k / STEPS).toFixed(4) + '"/>';
     var vars = function (v) { return '--mko-pf:' + v.pf + ';--mko-pb:' + v.pb + (v.b0 || now.b0 ? ';--mko-b0:' + (v.b0 || now.b0) + ';--mko-b1:' + (v.b1 || now.b1) : ''); };

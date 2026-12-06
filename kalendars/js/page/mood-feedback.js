@@ -1474,9 +1474,7 @@
       if (person.title) { person.setAttribute('aria-label', person.title); person.removeAttribute('title'); }
       person.style.setProperty('--rg-person-size', big + 'px');     // depth is the scale
       person.style.setProperty('--rg-person-z', '9');
-      person.style.setProperty('--rg-bubble-squash', '1');
       person.style.setProperty('--rg-bubble-roll', '0deg');
-      person.style.setProperty('--rg-bubble-content-x', '1');
       mxMoons(person, person.__mxCoffee, big);
     });
     if (MB) mbColumns(people, W, big, d);   // (first: it may make the glass smaller, and the letters follow its size)
@@ -1748,9 +1746,7 @@
       person.style.setProperty('--rg-y', chosen.y.toFixed(1) + 'px');
       person.style.setProperty('--rg-person-opacity', (.98 - depth * .24).toFixed(2));
       person.style.setProperty('--rg-person-z', String(canTouchCentre || isNear ? 9 : isFar ? 2 : 5));
-      person.style.setProperty('--rg-bubble-squash', String(view[0]));
       person.style.setProperty('--rg-bubble-roll', view[1] + 'deg');
-      person.style.setProperty('--rg-bubble-content-x', (1 / Math.sqrt(view[0])).toFixed(3));
       if (chosen.box) staffOccupied.push(chosen.box);
     });
     var coffeeSources = [].slice.call(ring.querySelectorAll('.rg-mood-coffee-orbit'));

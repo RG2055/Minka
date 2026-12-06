@@ -149,23 +149,6 @@
     inset 0 -1px 0 rgba(0,0,0,.30) !important;
 }
 
-/* ── Kājene: plāna līnija un klusināti uzraksti kā mokapā ────────────── */
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot {
-  border-top: 1px solid rgba(255,255,255,.15) !important;
-}
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dt,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dt {
-  color: rgba(255,255,255,.60) !important;
-}
-/* Maiņu skaits mainās no dažām līdz desmit, tāpēc fiksēts punktiņa platums
-   agrāk vai vēlāk pārsniedz kartītes platumu — tieši tāpēc "7 / 10 (vēl 3)"
-   salūza divās rindās. Punktiņi tagad ir elastīgi un saraujas grupā, tāpēc
-   rinda paliek viena jebkurā maiņu skaitā. */
-.side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-nfoot dd,
-.side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-nfoot dd {
-  gap: 6px !important;
-}
 /* Uz stikla ūdenszīme kļūst par netīrumu — mokapā tās nav. */
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-wm,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-wm { display: none !important; }
@@ -178,42 +161,9 @@
    aiz vārda un 24H, izdziest līdz vieglam tonim (viena statiska maska), tāpēc
    teksts paliek virsū un salasāms, un kartīte aug tikai par šiem 12 px.
    Nekas neskrien: tikai krāsas pāreja, kad "tagad" pavirzās. */
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-card > .mk-side-ticks {
-  position: relative !important; z-index: 1 !important;
-  display: flex !important; align-items: flex-end !important; gap: 2px !important;
-  width: 100% !important; height: 38px !important;
-  margin: -24px 0 4px !important; padding: 0 !important;
-  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
-  font: inherit !important; color: inherit !important;
-  cursor: pointer !important;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-mask-image: linear-gradient(to top, #000 0, #000 12px, rgba(0, 0, 0, .3) 20px, rgba(0, 0, 0, .14) 100%);
-          mask-image: linear-gradient(to top, #000 0, #000 12px, rgba(0, 0, 0, .3) 20px, rgba(0, 0, 0, .14) 100%);
-}
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-card > .mk-side-ticks:focus-visible {
-  outline: 2px solid #3cc8f0 !important; outline-offset: 2px !important;
-}
 .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-card .mk-side-fatigue { cursor: pointer !important; -webkit-user-select: none !important; user-select: none !important; }
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-ticks > i {
-  flex: 1 1 0 !important; min-width: 0 !important;
-  height: calc(8px + var(--h, .3) * 30px) !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--c, #42d991) 55%, transparent) !important;
-  transition: background-color 600ms ease !important;
-}
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-ticks > i:is(.is-on, .is-now) {
-  background: var(--c, #42d991) !important;
-}
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-ticks > i.is-now {
-  /* inside the tick: the row's mask cuts anything drawn outside it */
-  box-shadow: inset 0 0 0 1.5px #9cceff !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-ticks > i { transition: none !important; }
-}
 
 /* Kājene atver cilvēka kalendāru (calendar.js). */
-.side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) .mk-side-card > .mk-side-nfoot { cursor: pointer !important; -webkit-user-select: none !important; user-select: none !important; }
 
 @property --mk-side-z {
   syntax: '<number>';
@@ -419,101 +369,7 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
   text-transform: none !important;
   line-height: 1.25 !important;
 }
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card .mk-side-nfoot dt {
-  font-family: var(--mk-font-brand, "Google Sans", Inter, system-ui, sans-serif) !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0 !important;
-  text-transform: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card .mk-side-nfoot dd {
-  font-family: var(--mk-font-brand, "Google Sans", Inter, system-ui, sans-serif) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
-  gap: 7px !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card .mk-side-nfoot dd em {
-  font-weight: 500 !important;
-}
-/* Kājenes vērtība vienmēr vienā rindā; mēneša joslas posms nekad nav šaurāks
-   par savu uzrakstu (viena 24h maiņa "1 24h" vairs netiek nogriezta). */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card .mk-side-nfoot dd {
-  flex-wrap: nowrap !important;
-  white-space: nowrap !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card .mk-nfoot-split i {
-  min-width: max-content !important;
-  padding: 0 4px !important;
-}
 
-/* Kājene divās kolonnās: pa kreisi nākamā maiņa, pa labi mēneša maiņas,
-   katrai sava līniju ikona kartītes akcenta krāsā, nosaukums virs vērtības
-   un tieva līnija starp tām. Mēneša josla paliek virs tām visā platumā. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  align-items: center !important;
-  column-gap: 0 !important;
-  row-gap: 7px !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row--split {
-  grid-column: 1 / -1 !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) {
-  display: grid !important;
-  grid-template-columns: 16px minmax(0, max-content) !important;
-  grid-template-rows: auto auto !important;
-  grid-template-areas: "icon label" "icon value" !important;
-  align-items: center !important;
-  column-gap: 5px !important;
-  row-gap: 1px !important;
-  width: auto !important;
-  min-width: 0 !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) + .mk-side-nfoot-row {
-  margin-left: 6px !important;
-  padding-left: 6px !important;
-  border-left: 1px solid rgba(255, 255, 255, .12) !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split)::before {
-  content: '' !important;
-  grid-area: icon !important;
-  width: 16px !important;
-  height: 16px !important;
-  background: var(--mk-side-glass-accent, #e7d34b) !important;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3.5'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3Cpath d='M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat !important;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3.5'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3Cpath d='M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) + .mk-side-nfoot-row::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 3 8l9 5 9-5-9-5Z'/%3E%3Cpath d='m3 12 9 5 9-5'/%3E%3Cpath d='m3 16 9 5 9-5'/%3E%3C/svg%3E") !important;
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 3 8l9 5 9-5-9-5Z'/%3E%3Cpath d='m3 12 9 5 9-5'/%3E%3Cpath d='m3 16 9 5 9-5'/%3E%3C/svg%3E") !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dt {
-  grid-area: label !important;
-  margin: 0 !important;
-  font-size: 10.5px !important;
-  line-height: 1.2 !important;
-  color: rgba(255, 255, 255, .58) !important;
-  white-space: nowrap !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd {
-  grid-area: value !important;
-  display: block !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  font-size: 12px !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd > :is(span, em) + :is(span, em) {
-  margin-left: 4px !important;
-}
-/* drošībai: vērtība, kas tomēr neietilpst, nedaudz saraujas, nevis tiek nogriezta */
-@supports (text-fit: shrink) {
-  html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd { text-fit: shrink; }
-}
 
 /* Lielāks uzvārds. */
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .duty-surname {
@@ -521,73 +377,6 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
   text-shadow: 0 1px 2px rgba(0, 0, 0, .55) !important;
 }
 
-/* Maiņas vilnis kā grafiks savā rindā (vairs neiet aiz vārda): stabiņi
-   pilnībā redzami, garāki un mērogoti šīs maiņas diapazonā (--hr), krāsa
-   joprojām rāda līmeni. Virs pašreizējā stabiņa burbulis ar nogurumu
-   (skaitlis un līmenis), kas pārvietojas līdzi, kad laiks iet uz priekšu. */
-.mk-side-tick-tip, .mk-side-tick-pin { display: none; }
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  position: relative !important;
-  /* garāks vilnis paceļas 30 px aiz galvas apakšas (tur tumšāks) */
-  height: 76px !important;
-  margin: -34px 0 0 !important;
-  padding: 8px 0 0 !important;
-  overflow: visible !important;
-  -webkit-mask-image: none !important;
-          mask-image: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  gap: 4px !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks > i {
-  position: relative !important;
-  height: calc(6px + var(--hr, var(--h, .3)) * 58px) !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks > i.is-now {
-  background: var(--c, #42d991) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .95) !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-tip {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  position: absolute !important;
-  top: 0 !important;
-  left: clamp(30px, calc((var(--now, 0) + .5) / 24 * 100%), calc(100% - 30px)) !important;
-  translate: -50% 0 !important;
-  height: 16px !important;
-  padding: 0 7px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: var(--mk-side-fat-color, #42d991) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .45) !important;
-  font: 700 10px/1 var(--mk-font-brand, "Google Sans", Inter, system-ui, sans-serif) !important;
-  color: rgba(10, 12, 16, .78) !important;
-  -webkit-text-fill-color: rgba(10, 12, 16, .78) !important;
-  white-space: nowrap !important;
-  pointer-events: none !important;
-  transition: left var(--mk-dur-spring-default, 560ms) var(--mk-ease-spring, ease) !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-tip > b {
-  font-size: 11.5px !important;
-  font-weight: 800 !important;
-  color: #0a0c10 !important;
-  -webkit-text-fill-color: #0a0c10 !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-pin {
-  display: block !important;
-  position: absolute !important;
-  top: 15px !important;
-  left: calc((var(--now, 0) + .5) / 24 * 100%) !important;
-  translate: -50% 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-  border: 4px solid transparent !important;
-  border-bottom: 0 !important;
-  border-top-color: var(--mk-side-fat-color, #42d991) !important;
-  pointer-events: none !important;
-  transition: left var(--mk-dur-spring-default, 560ms) var(--mk-ease-spring, ease) !important;
-}
 /* Izkārtojums: liels emoji pa kreisi blakus vārdam ar stundām un uzvārdam;
    zem tiem vilnis ar noguruma burbuli visā kartītes platumā; mēneša josla
    un kājene apakšā. */
@@ -617,43 +406,12 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-card-main > .mk-side-card-body {
   grid-area: head !important;
 }
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  grid-area: ticks !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot {
-  grid-area: foot !important;
-}
 /* emoji ar visu animāciju, mērogots ~88 px (aizpilda kreiso stūri) */
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-icon-rail .mk-emoji-side {
   zoom: 2.75;
 }
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-initials {
   font-size: 40px !important;
-}
-/* Ārpus maiņas (vēl nav sākusies vai jau beigusies) "tagad" uz viļņa nav:
-   burbulis ir tikai uzraksts maiņas sākumā vai beigās, bez bultiņas. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks[data-phase="before"] .mk-side-tick-tip {
-  left: 0 !important;
-  translate: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks[data-phase="after"] .mk-side-tick-tip {
-  left: auto !important;
-  right: 0 !important;
-  translate: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks:is([data-phase="before"], [data-phase="after"]) .mk-side-tick-pin {
-  display: none !important;
-}
-/* Skaitlis ir gredzenā, tāpēc uz viļņa virs "tagad" tikai bultiņa tā krāsā,
-   kas pārvietojas līdzi laikam. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-tip {
-  display: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-pin {
-  top: 1px !important;
-  border-width: 6px 5px 0 !important;
-  border-style: solid !important;
-  border-color: var(--mk-side-fat-color, #42d991) transparent transparent !important;
 }
 /* Emoji kolonnas apakšā tieši virs viļņa, ar nelielu atstarpi līdz
    stabiņiem. Bez kustības, tikai novietojums. */
@@ -672,52 +430,20 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
   /* iniciāļi bez emoji: kolonnas vidū, lai nepieskaras vilnim */
   align-items: center !important;
 }
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  z-index: 1 !important;
-}
 
 /* Kur vilnis iet aiz galvas, tas ir tumšāks: gluda pāreja no apakšas uz
    augšu (bez līnijas). Galva (vārds, gredzens) un emoji paliek virs tā. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  -webkit-mask-image: linear-gradient(to top, #000 0, #000 34px, rgba(0, 0, 0, .5) 52px, rgba(0, 0, 0, .28) 100%) !important;
-          mask-image: linear-gradient(to top, #000 0, #000 34px, rgba(0, 0, 0, .5) 52px, rgba(0, 0, 0, .28) 100%) !important;
-}
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-card-main > .mk-side-card-body {
   position: relative !important;
   z-index: 2 !important;
 }
-/* "Tagad" bultiņa tieši virs pašreizējā stabiņa, lai kāds tas būtu augsts. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks .mk-side-tick-pin {
-  display: none !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks > i.is-now::before {
-  content: '' !important;
-  position: absolute !important;
-  left: 50% !important;
-  bottom: calc(100% + 3px) !important;
-  translate: -50% 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-  border-style: solid !important;
-  border-width: 6px 5px 0 !important;
-  border-color: var(--mk-side-fat-color, #42d991) transparent transparent !important;
-}
 
-/* The footer's sizes are set in the tile-language block at the end of this file; only the accent of "(vēl N)" stays here. */
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd em {
-  color: var(--mk-side-glass-accent, #e7d34b) !important;
-  -webkit-text-fill-color: var(--mk-side-glass-accent, #e7d34b) !important;
-}
 
 /* Kolonnā mazāk tukšas vietas: šaurākas atstarpes starp kartītēm, mazāka
    atstarpe virs mēneša joslas, un "Nākamā maiņa" blokā skaits (Dežūrā/Naktī)
    stāv virsraksta rindā, nevis savā rindā. Saturs nemainās. */
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) {
   gap: 6px !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-nfoot {
-  margin-top: 2px !important;
-  row-gap: 5px !important;
 }
 html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel :is(#radiographers-next-container, #radiologists-next-container).mk-next-shift-card {
   grid-template-columns: auto auto !important;
@@ -750,16 +476,6 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
 @media (resolution: 1.5dppx) { :root { --mk-dpx: calc(1px / 1.5); } }
 @media (resolution: 1.75dppx) { :root { --mk-dpx: calc(1px / 1.75); } }
 @media (resolution: 2dppx) { :root { --mk-dpx: .5px; } }
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks {
-  container-type: inline-size !important;
-  justify-content: center !important;
-  --mk-tick-gap: round(nearest, 3px, var(--mk-dpx, 1px));
-  gap: calc(var(--mk-tick-gap) / var(--mk-side-z, 1)) !important;
-}
-html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .side-panel.side-panel.side-panel.side-panel :is(#radiographers-duty, #radiologists-duty) > .mk-side-card.mk-has-ticks > .mk-side-ticks > i {
-  flex: none !important;
-  width: calc(round(down, (100cqw * var(--mk-side-z, 1) - 23 * var(--mk-tick-gap)) / 24, var(--mk-dpx, 1px)) / var(--mk-side-z, 1)) !important;
-}
 
 
 /* "Nākamā maiņa" head: the full title on the left, two small counts (on duty, at night) on the right,
@@ -861,53 +577,11 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
   html.host-radio-open & .mk-side-ring > .mk-side-score { font-size: 15px !important; letter-spacing: 0 !important; white-space: nowrap !important; }
   html.host-radio-open & .mk-side-ring small { display: none !important; }   /* no room for the level's word: the colour says it */
   & .mk-side-ring small { margin-top: 4px !important; font-size: 10px !important; }
-  /* the ticks stand in their own row, under the head: nothing behind the name or the ring, nothing faded */
-  & > .mk-side-ticks { height: 42px !important; margin-top: 0 !important; padding-top: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
-  & > .mk-side-ticks > i { height: calc(5px + var(--hr, var(--h, .3)) * 30px) !important; }
-  /* The bottom, values only. Row one: the month's bar and how many of its shifts are done. Row two: the next
-     shift, and at its right end the caffeine. Kept clear of the card's rounded corners. */
-  & > .mk-side-nfoot { grid-template-columns: minmax(0, 1fr) auto !important; column-gap: 10px !important; row-gap: 5px !important; padding: 5px 9px 0 !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row--split { grid-column: 1 !important; grid-row: 1 !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) { grid-row: 2 !important; grid-column: 1 !important; grid-template-columns: 24px minmax(0, max-content) !important; grid-template-areas: "icon value" !important; grid-template-rows: auto !important; column-gap: 7px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) + .mk-side-nfoot-row { margin-left: 0 !important; padding-left: 0 !important; border-left: 0 !important; }
-  /* the month's count stands at the end of its bar, without an icon */
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-month:not(.mk-side-nfoot-row--split) { grid-row: 1 !important; grid-column: 2 !important; grid-template-columns: max-content !important; grid-template-areas: "value" !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-month:not(.mk-side-nfoot-row--split)::before { content: none !important; }
-  /* the caffeine: at the right end of the second row, over both columns, so the bar is as wide on every card */
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split) { grid-column: 1 / -1 !important; justify-self: end !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf[hidden] { display: none !important; }
-  /* a solid capsule in the coffee menu's orange, like the hours' capsule: a cup, the number, the unit */
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split) { grid-template-columns: 19px max-content !important; column-gap: 5px !important; align-items: center !important; height: 27px !important; margin-block: -2px !important; padding: 0 9px 0 7px !important; border-radius: 9px !important; background: #ffb77c !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split)::before {
-    width: 19px !important; height: 19px !important; background: #0b0d12 !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h11v5.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 14.5V9ZM16 10.5h1.2a2.3 2.3 0 0 1 0 4.6H16M8.5 3.5c-.6.8-.6 1.7 0 2.5M12 3.5c-.6.8-.6 1.7 0 2.5'/%3E%3C/svg%3E") !important;
-  }
-  & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split) > dd { font-size: 18px !important; font-weight: 800 !important; color: #0b0d12 !important; -webkit-text-fill-color: #0b0d12 !important; text-shadow: none !important; }
-  & .mk-side-caf small { margin-left: 3px; font-size: 13px; font-weight: 700; }
-  /* the next shift is named by a word, not by an icon; its hours go when the card is too narrow for them */
-  & > .mk-side-nfoot { container: mk-side-foot / inline-size; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split):not(.mk-side-month):not(.mk-side-caf) { grid-column: 1 / -1 !important; justify-self: start !important; grid-template-columns: max-content minmax(0, max-content) !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split):not(.mk-side-month):not(.mk-side-caf)::before { content: "Nākamā" !important; width: auto !important; height: auto !important; background: none !important; -webkit-mask: none !important; mask: none !important; align-self: baseline !important; font-size: 15px !important; font-weight: 600 !important; color: rgba(255, 255, 255, .78) !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split):not(.mk-side-month):not(.mk-side-caf) > dd { align-self: baseline !important; }
-  /* the names of the values: read out, not shown */
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dt { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd { font-size: 21px !important; font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -.01em !important; color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .4) !important; }
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd em { display: none !important; }
-  /* the hours of the next shift: part of the value, a step quieter than the date and the time */
-  & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd > span:nth-child(3) { font-weight: 500 !important; color: rgba(255, 255, 255, .8) !important; -webkit-text-fill-color: rgba(255, 255, 255, .8) !important; }
-  /* the month's bar: each kind of shift in its own colour (set inline by calendar.js), its name in a word */
-  & .mk-nfoot-split { height: 20px !important; border-radius: 10px !important; }
-  & .mk-nfoot-split i :is(b, span) { color: #0b0d12 !important; -webkit-text-fill-color: #0b0d12 !important; text-shadow: none !important; }
-  & .mk-nfoot-split i b { font-size: 15px !important; font-weight: 800 !important; }
-  & .mk-nfoot-split i span { font-size: 0 !important; }
-  & .mk-nfoot-split i span::after { content: attr(data-w); margin-left: 4px; font-size: 13px; font-weight: 600; }
   /* A card that wears a face (data-sf from calendar.js; drawn by mk-side-faces.js over the card, see its sheet):
      black at once, its classic content out of sight except the emoji, which stays as it is. Here and not in the
      faces' own sheet, which loads a moment later: Būtne is the default face, so the classic card must not flash. */
   &[data-sf] { height: 208px !important; align-content: start !important; background: #000 !important; box-shadow: inset 0 0 0 var(--hair) color-mix(in srgb, var(--c) 52%, rgba(255, 255, 255, .14)), inset 0 0 22px color-mix(in srgb, var(--c) 13%, transparent) !important; }
   /* (a card tinted all over in its fatigue colour, as a watch face is, was tried and turned down: the black stays) */
-  &[data-sf] > :is(.mk-side-ticks, .mk-side-nfoot) { display: none !important; }
-  &[data-sf] .mk-side-card-body { visibility: hidden !important; }
   &[data-sf] > .mk-side-card-main { position: relative !important; z-index: 2 !important; pointer-events: none !important; }
   &[data-sf] .mk-side-icon-rail { pointer-events: auto !important; }
   /* The plus in the corner (shown when the card is pointed at): the picker of the card's faces (mk-side-faces.js).
@@ -933,15 +607,6 @@ html:not(.mk-mobile-shell):not(.mk-side-plain):not(.minka-rad) #grafiks-app .sid
     & .mk-side-ring { width: 68px !important; height: 68px !important; }
     & .mk-side-ring > .mk-side-score { font-size: 26px !important; }
     & .mk-side-ring small { margin-top: 2px !important; font-size: 9.5px !important; }
-  }
-  @container mk-side-foot (width < 372px) {
-    & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd { font-size: 17px !important; }
-    & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split) > dd > span:nth-child(3) { display: none !important; }
-    & > .mk-side-nfoot > .mk-side-nfoot-row:not(.mk-side-nfoot-row--split):not(.mk-side-month):not(.mk-side-caf)::before { font-size: 12.5px !important; }
-    & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split) { height: 23px !important; padding: 0 7px 0 5px !important; }
-    & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-caf:not(.mk-side-nfoot-row--split) > dd { font-size: 15px !important; }
-    & .mk-side-caf small { font-size: 11.5px; }
-    & > .mk-side-nfoot > .mk-side-nfoot-row.mk-side-month:not(.mk-side-nfoot-row--split) > dd { font-size: 19px !important; }
   }
 }
 }

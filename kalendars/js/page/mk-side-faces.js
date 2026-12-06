@@ -1,9 +1,9 @@
 /* Side-card faces. A person may give their card on the side (today's full card) another face than the classic one:
    the look's "sf" part (minka-skins.js keeps and syncs it, calendar.js puts it on the card as data-sf and loads this
    file on the first need). The faces follow sports-watch faces: black, flat bright colour, very large numerals,
-   little text. A face is drawn over the card from what the classic card already shows (its hidden content stays
-   the one source: name, fatigue, the shift's ticks, the month's bar, the next shift, the caffeine), so nothing is
-   computed twice and nothing here runs on a timer: calendar.js calls sync() where it repaints the cards.
+   little text. A face is drawn from the card's own data (calendar.js writes name, today's hours, the next shift,
+   the fatigue and the caffeine on it; a face card has no classic content under it), and nothing here runs on a
+   timer: calendar.js calls sync() where it repaints the cards.
    The person's emoji is never touched: it stays the card's own element, in its place and at its size, in every
    face. A press anywhere else on a face opens the person's fatigue, as the ring does. */
 (function () {
@@ -16,54 +16,22 @@
   function manual(worker) { return window.__fatigue && window.__fatigue.manualShift ? window.__fatigue.manualShift(worker) : 0; }
   function signed(n) { return n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'; }
 
+  // what the face shows, from the card's own data (calendar.js renderSideDutyCards: a face card has no classic markup)
   function read(card) {
-    function q(s) { return card.querySelector(s); }
-    function tx(s) { var e = q(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
-    var row = q(':scope > .mk-side-ticks'), chip = q('.mk-side-shift-chip'), split = q('.mk-nfoot-split'), caf = q('.mk-side-caf:not([hidden])');
-    var nx = q('.mk-side-nfoot-row:not(.mk-side-nfoot-row--split):not(.mk-side-month):not(.mk-side-caf) dd');
-    var n = row ? row.children.length : 0, at = row ? +row.style.getPropertyValue('--now') || 0 : 0, phase = row ? row.dataset.phase : 'before';
+    var s = card.dataset;
     return {
-      // how far the shift is, 0..1 (by its ticks)
-      p: phase === 'before' || !n ? 0 : phase === 'after' ? 1 : +((at + .5) / n).toFixed(3),
-      who: card.dataset.worker || '', sfp: card.dataset.sfp || '', first: tx('.duty-name'), last: tx('.duty-surname'),
-      chip: chip ? [].filter.call(chip.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.nodeValue; }).join('').trim() : '',
-      kind: chip && chip.querySelector('.sun-icon') ? 'd' : chip && chip.querySelector('.moon-icon') ? 'n' : 'h',
-      score: String(card.dataset.fatScore || '0'), label: card.dataset.fatLabel || '', level: card.dataset.fatigue || '',
-      // each tick of the shift: [1 worked / 2 now / 0 still ahead, its level's colour, its height 0..1]
-      ticks: row ? [].map.call(row.querySelectorAll(':scope > i'), function (t) { return [t.classList.contains('is-on') ? 1 : t.classList.contains('is-now') ? 2 : 0, t.style.getPropertyValue('--c'), +(+t.style.getPropertyValue('--hr') || +t.style.getPropertyValue('--h') || .3).toFixed(2)]; }) : [],
-      next: nx ? [].slice.call(nx.children, 0, 2).map(function (x) { return x.textContent.trim(); }).join(' ') : '',
-      nextH: nx && nx.children[2] ? nx.children[2].textContent.trim() : '',
-      // the month's shifts by kind: [how many, colour, the kind's word]
-      kinds: split ? [].map.call(split.children, function (i) { var w = i.querySelector('[data-w]'); return [parseFloat(i.style.flexGrow) || 1, i.style.backgroundColor, w ? w.dataset.w : '']; }) : [],
-      count: tx('.mk-side-month dd span').replace(/\s/g, ''), caf: caf ? caf.dataset.mg || '' : '',
-      adj: manual(card.dataset.worker || ''),
-      cf: (function (m) { return m ? { src: m[1], pts: +m[2], mg: +m[3] } : null; })(/^([a-z]{2,20}),(\d{1,2}),(\d{1,4})$/.exec(card.dataset.cf || ''))
+      who: s.worker || '', sfp: s.sfp || '', first: s.sfFirst || '', last: s.sfLast || '', chip: s.sfChip || '',
+      score: String(s.fatScore || '0'), label: s.fatLabel || '', level: s.fatigue || '', next: s.sfNext || '', caf: s.mg || '',
+      adj: manual(s.worker || ''),
+      cf: (function (m) { return m ? { src: m[1], pts: +m[2], mg: +m[3] } : null; })(/^([a-z]{2,20}),(\d{1,2}),(\d{1,4})$/.exec(s.cf || ''))
     };
   }
 
   // the shared pieces (after the user's own sketch of the card: round capsules, a clock in the shift's one, a
   // calendar before the next shift)
-  var KIND = { diena: 'D', dienas: 'D', nakts: 'N', naktis: 'N', diennakts: '24h', diennaktis: '24h' };
   function name(d) { return '<b>' + esc(d.first) + '</b>' + (d.last ? '<i>' + esc(d.last) + '</i>' : ''); }
   function caf(d) { var t = d.caf ? boostTone(d) : null; return d.caf ? '<span class="sf-caf"' + (t ? ' style="--sf-boost:' + t[1] + '"' : '') + '><b>' + esc(d.caf) + '</b><small>mg</small></span>' : ''; }   // in the tone of the caffeine's part of the ring
-  /* Būtne and Dzīvnieks (the user's picture): three capsules as tall as the Nogurums row, each a small word over its
-     value with an icon: "Šodien 12 h" (the shift's colour), "Mēnesī 2 / 4", "Maiņas 4 × N" (the kind's colour; several
-     kinds sit side by side in their own colours on the month's capsule). Plain spans inside: the name's b / i rules
-     must not reach them. */
   function hrs(v) { return String(v || '').replace(/(\d)\s*h$/i, '$1\u2009h'); }
-  function two(cls, label, value, extra) {
-    return '<span class="sf-chip sf-two ' + cls + '"' + (extra || '') + '><span class="sf-ct"><span class="sf-cl">' + label + '</span><span class="sf-cv">' + value + '</span></span></span>';
-  }
-  function stats(d, part) {
-    var ks = d.kinds.filter(function (k) { return KIND[k[2]]; }), one = ks.length === 1;
-    if (part === 'kinds') return ks.length ? two(one ? 'sf-kd' : 'sf-kd sf-kds', 'Maiņas', ks.map(function (k) {
-        return '<span class="sf-kv"' + (one ? '' : ' style="color:' + esc(k[1]) + '"') + '>' + k[0] + '\u2009×\u2009' + KIND[k[2]] + '</span>';
-      }).join(''), one ? ' style="--kb:' + esc(ks[0][1]) + '"' : '') : '';
-    // today's hours glow (the user: "it must burn nicely"): a still glow in the sheet, no moving sparks over the text
-    return (d.chip ? two('sf-sh', 'Šodien', esc(hrs(d.chip)), ' data-k="' + d.kind + '"') : '')
-      + (/^\d+\/\d+$/.test(d.count) ? two('sf-cp', 'Mēnesī', esc(d.count.replace('/', '\u2009/\u2009')), ' title="Mēneša maiņas: izdarītas ' + esc(d.count.replace('/', ' no ')) + '"') : '')
-      ;
-  }
 
   /* Būtne: a jelly creature in the fatigue colour, after the stress screen of a sports band and the user's brief:
      a slightly lopsided soft body with one highlight and a shadow on the ground, two glossy eyes and a small
@@ -114,7 +82,7 @@
     var k = petKind(d), cf = held(d, k), at = KIND_DZ[k], st = step(d);
     return '<div class="sf-pet" data-l="' + esc(d.level || 'mid') + '" style="--ar:' + KIND_AR[k] + '"><i class="gs" aria-hidden="true"></i><span class="ps"><img class="pi" src="' + petSrc(k, d) + '" alt="" draggable="false">'
       + (cf && at ? '<img class="pd" src="assets/butnes/dz-' + cf.src + '-' + (st === 'exh' || st === 'crit' ? st : 'low') + '.webp" alt="" draggable="false" style="left:' + at[0] + '%;top:' + at[1] + '%;width:' + at[2] + '%">' : '')
-      + '</span>' + (BAND ? '' : PICK) + '</div>';   // Band: the button is the card's, in its corner (sketch)   // (a cup mark in the figure's corner was tried: the drink in the paw says it already)
+      + '</span></div>';   // the faces' button is the card's, in its corner (sketch)
   }
   // a press on the creature: it squashes and springs back (and the press does not open the card)
   document.addEventListener('click', function (e) {
@@ -156,7 +124,7 @@
   // voice: the speaker's own settings for this one word (a Dzīvnieks); the creature's own are put back right after
   // (say() reads them when it starts)
   function sayName(card, score, voice) {
-    var el = card && card.querySelector('.duty-name'), name = el ? el.textContent.trim() : '';
+    var name = card ? card.dataset.sfFirst || '' : '';
     if (!name) return false;
     var seed = 0, who = card.dataset.worker || name;
     for (var i = 0; i < who.length; i++) seed = (seed * 31 + who.charCodeAt(i)) % 9973;
@@ -277,7 +245,6 @@
      are the heroes, and under them only today's hours and when the next shift is, said so that it cannot be taken for
      the time now ("rīt 08:00", not a bare clock). The month's count, the kinds of shifts and the strip of the shift's
      hours are left out of it. */
-  var BAND = true;
   var MONTHS = ['janv', 'febr', 'marts', 'apr', 'maijs', 'jūn', 'jūl', 'aug', 'sept', 'okt', 'nov', 'dec'];
   function when(next, short) {   // short: a far day as 29.11. (for a narrow card)
     var m = /^(\d{1,2})\.\s*([a-zāčēģīķļņšūž]+)\.?\s+(\d{1,2}:\d{2})$/i.exec(next || '');
@@ -326,24 +293,11 @@
     return window.MkOutline.svg('<rect style="x:4.5px;y:4.5px;width:calc(100% - 9px);height:calc(100% - 9px);rx:21.5px"/>', { cls: 'sf-ring', key: 'sf|' + d.who, pf: first, pb: e.boost, tone: e.boost ? boostTone(d) : null, marks: marks, cut: 'paint' });
   }
   function sketch(d, figure) {
-    if (BAND) {
-      return band(d) + '<div class="sf-top"' + (d.ar ? ' style="--ar:' + d.ar + '"' : '') + '><i class="sf-av" aria-hidden="true"></i><div class="sf-nm"><div class="sf-id">' + name(d) + '</div></div><div class="sf-fig">' + figure + '</div></div>'
-        + '<div class="sf-pl">' + (d.chip ? '<span class="sf-bv sf-bh" title="Šodien">' + esc(hrs(d.chip)) + '</span>' : '')
-        + '<div class="sf-fat" title="' + esc(energyTip(d)) + '"><span>' + (EN() ? 'Enerģija' : 'Nogurums') + '</span>' + (EN() ? '<div class="sf-num" data-n="' + String(energy(d).shown).length + '">' + energy(d).shown + '<small>%</small></div>' : '<div class="sf-num" data-n="' + d.score.length + '">' + esc(d.score) + '</div>') + (d.adj ? '<em class="sf-ad" data-s="' + (d.adj > 0 ? 'p' : 'm') + '">' + signed(d.adj) + '</em>' : '') + adjust(d) + '</div></div>'
-        + (d.next ? '<div class="sf-rc"><span class="sf-bv sf-bn" title="Nākamā maiņa: ' + esc(d.next) + '" data-l="' + esc(when(d.next)) + '" data-s="' + esc(when(d.next, true)) + '">' + esc(when(d.next)) + '</span></div>' : '')
-        + caf(d) + (figure.indexOf('sf-pick') < 0 ? PICK : '');
-    }
-    var ticks = d.ticks.map(function (t) { return '<i class="t' + t[0] + '" style="--c:' + esc(t[1]) + ';--h:' + t[2] + '"></i>'; }).join('');
-    // the top is one grid (the sheet): the avatar's column, the name over the surname, the figure over its buttons
-    return '<div class="sf-top"' + (d.ar ? ' style="--ar:' + d.ar + '"' : '') + '><i class="sf-av" aria-hidden="true"></i><div class="sf-nm"><div class="sf-id">' + name(d) + '</div></div><div class="sf-fig">' + figure + '</div></div>'
-      // the − / + at the end of the row of capsules: the figure keeps the whole height above it
-      // In the order one looks (the user): first what is now, today's hours, the month and the fatigue with its − / +
-      // under the creature; then the month's shifts and the next one.
-      + '<div class="sf-pl">' + stats(d) + '<div class="sf-fat" title="' + esc(energyTip(d)) + '"><span>' + (EN() ? 'Enerģija' : 'Nogurums') + '</span>' + (EN() ? '<div class="sf-num" data-n="' + String(energy(d).shown).length + '">' + energy(d).shown + '<small>%</small></div>' : '<div class="sf-num" data-n="' + d.score.length + '">' + esc(d.score) + '</div>') + (d.adj ? '<em class="sf-ad" data-s="' + (d.adj > 0 ? 'p' : 'm') + '">' + signed(d.adj) + '</em>' : '') + adjust(d) + '</div></div>'
-      + '<div class="sf-rc">' + stats(d, 'kinds') + (d.next ? '<div class="sf-nc"><small>Nākamā</small><b>' + esc(d.next) + '</b>' + (d.nextH ? '<span class="sf-nd"></span><i>' + esc(hrs(d.nextH)) + '</i>' : '') + '</div>' : '') + '</div>'
-      + (ticks ? '<div class="sf-tk" title="Nogurums šajā maiņā">' + ticks + '</div>' : '') + caf(d)
-      // the faces' button in the figure's empty top left corner (Būtne draws it with its picture, which knows its edge)
-      + (figure.indexOf('sf-pick') < 0 ? PICK : '');
+    return band(d) + '<div class="sf-top"' + (d.ar ? ' style="--ar:' + d.ar + '"' : '') + '><i class="sf-av" aria-hidden="true"></i><div class="sf-nm"><div class="sf-id">' + name(d) + '</div></div><div class="sf-fig">' + figure + '</div></div>'
+      + '<div class="sf-pl">' + (d.chip ? '<span class="sf-bv sf-bh" title="Šodien">' + esc(hrs(d.chip)) + '</span>' : '')
+      + '<div class="sf-fat" title="' + esc(energyTip(d)) + '"><span>' + (EN() ? 'Enerģija' : 'Nogurums') + '</span>' + (EN() ? '<div class="sf-num" data-n="' + String(energy(d).shown).length + '">' + energy(d).shown + '<small>%</small></div>' : '<div class="sf-num" data-n="' + d.score.length + '">' + esc(d.score) + '</div>') + (d.adj ? '<em class="sf-ad" data-s="' + (d.adj > 0 ? 'p' : 'm') + '">' + signed(d.adj) + '</em>' : '') + adjust(d) + '</div></div>'
+      + (d.next ? '<div class="sf-rc"><span class="sf-bv sf-bn" title="Nākamā maiņa: ' + esc(d.next) + '" data-l="' + esc(when(d.next)) + '" data-s="' + esc(when(d.next, true)) + '">' + esc(when(d.next)) + '</span></div>' : '')
+      + caf(d) + (figure.indexOf('sf-pick') < 0 ? PICK : '');
   }
   var DRAW = {
     b: function (d) { d.ar = KIND_AR[petKind(d)]; return sketch(d, pet(d)); },
@@ -464,49 +418,6 @@
         if (j.f) j.el.style.fontSize = Math.max(10 / j.z, Math.min(j.max, j.cap / j.z, j.f)).toFixed(1) + 'px';
         if (j.room > 0) j.el.style.width = (j.room / j.z).toFixed(1) + 'px';
       });
-    });
-    // the next shift's length is shown where the Nogurums / Nākamā row has room for it: the row closes up a step at a
-    // time (tight, short, lean) while the length's text (not its padded box) is not 4px inside the capsule, or the row
-    // not inside the card
-    var rcs = [].map.call(document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card > .mk-sf > .sf-rc'), function (rc) {
-      rc.classList.remove('sf-rc-tight', 'sf-rc-short', 'sf-rc-lean');
-      return { rc: rc, nc: rc.querySelector('.sf-nc') };
-    }).filter(function (x) { return x.nc; });
-    function rcOver(x) {
-      var nc = x.nc, h = nc.querySelector('i'), n = nc.getBoundingClientRect(), g = document.createRange();
-      if (h && h.getClientRects().length) { g.selectNodeContents(h); if (g.getBoundingClientRect().right > n.right - 4) return true; }
-      return nc.scrollWidth > nc.clientWidth + 1 || n.right > x.rc.getBoundingClientRect().right + 1;
-    }
-    ['sf-rc-tight', 'sf-rc-short', 'sf-rc-lean'].forEach(function (c) {
-      if (!rcs.length) return;
-      rcs = rcs.filter(rcOver);
-      rcs.forEach(function (x) { x.rc.classList.add(c); });
-    });
-    [].forEach.call(document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card > .mk-sf > .sf-pl'), function (pl) {
-      var last = pl.lastElementChild;
-      pl.classList.remove('sf-tight', 'sf-tight2', 'sf-tight3', 'sf-tight4');
-      if (!last || pl.parentElement.querySelector(':scope > .sf-ring')) return;   // Band: one big value and the stepper, each in its own place: nothing to close up
-      var z = parseFloat(getComputedStyle(pl.closest('.mk-side-card')).zoom) || 1;   // the card's own px on the screen
-      function over() {
-        var end = Math.min(pl.getBoundingClientRect().right + z, pl.parentElement.getBoundingClientRect().right - (pl.parentElement.querySelector(':scope > .sf-ring') ? 14 : 5) * z);   // in the row, and clear of the card's edge (and of the fatigue ring)
-        if (last.getBoundingClientRect().right > end) return true;
-        var num = last.querySelector && last.querySelector('.sf-num'), bs = last.querySelectorAll ? last.querySelectorAll('.sf-adj button') : [];
-        if (!num || bs.length < 2) return false;
-        var g = document.createRange(); g.selectNodeContents(num);
-        // the arrow down stands left of the number, the arrow up right of it (and of the correction badge, if there is one)
-        var t = g.getBoundingClientRect(), down = bs[0].getBoundingClientRect(), up = bs[1].getBoundingClientRect(), ad = last.querySelector('.sf-ad');
-        var right = ad && ad.getClientRects().length ? ad.getBoundingClientRect().right : t.right;
-        return t.left < down.right + 2 * z || right > up.left - 2 * z;
-      }
-      ['sf-tight', 'sf-tight2', 'sf-tight3', 'sf-tight4'].some(function (c) { if (!over()) return true; pl.classList.add(c); });
-      // the creature stands centred over its − N +: both end at the card's right edge, the stepper is the wider, so
-      // the figure steps left by the difference (before the names, which take the room that is left)
-      var fig = pl.parentElement.querySelector('.sf-fig'), img = fig && fig.querySelector('.sf-pet .ps, .sf-spr'), bs = pl.querySelectorAll('.sf-fat button');
-      if (!img || bs.length < 2) return;
-      fig.style.removeProperty('margin-right');
-      var z = parseFloat(getComputedStyle(pl.closest('.mk-side-card')).zoom) || 1, ir = img.getBoundingClientRect(),
-        dx = (ir.left + ir.right) / 2 - (bs[0].getBoundingClientRect().left + bs[bs.length - 1].getBoundingClientRect().right) / 2;
-      if (dx > .5) fig.style.marginRight = Math.round(dx / z * 10) / 10 + 'px';
     });
     /* The names: as large as each card lets them, and every card's at one size on the screen (the user: a
        radiologist's name came out small beside the radiographers'; then: all of them too small for the room they

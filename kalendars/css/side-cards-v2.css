@@ -410,55 +410,6 @@ html body :is(#radiographers-duty, #radiologists-duty) .mk-side-shift-chip .shif
   box-shadow: none !important;
 }
 
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot {
-  position: relative !important;
-  z-index: 2 !important;
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 5px !important;
-  margin: 9px 0 0 !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid rgba(166, 181, 207, .13) !important;
-}
-
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot-row {
-  display: grid !important;
-  grid-template-columns: 70px minmax(0, 1fr) !important;
-  align-items: baseline !important;
-  gap: 6px !important;
-  min-width: 0 !important;
-}
-
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot dt {
-  color: #8993a6 !important;
-  font: 800 6.8px/1.1 Inter, system-ui, sans-serif !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
-  white-space: nowrap !important;
-  text-shadow: none !important;
-}
-
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot dd {
-  display: flex !important;
-  align-items: center !important;
-  gap: 3px !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  color: #e8ecf3 !important;
-  font: 750 9px/1.15 Inter, system-ui, sans-serif !important;
-  letter-spacing: 0 !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  overflow-wrap: normal !important;
-  text-overflow: clip !important;
-}
-
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot dd em {
-  color: #aeb7c8 !important;
-  font: inherit !important;
-  font-style: normal !important;
-}
-
 html body :is(#radiographers-duty, #radiologists-duty) .mk-side-wm {
   position: absolute !important;
   right: 7px !important;
@@ -529,25 +480,6 @@ html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographer
 
 html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographers-duty, #radiologists-duty) .mk-side-card .duty-surname {
   font-size: 8.6px !important;
-}
-
-html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot {
-  grid-template-columns: 1fr !important;
-  align-items: stretch !important;
-  gap: 3px !important;
-  margin-top: 6px !important;
-  padding-top: 6px !important;
-}
-
-html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot-row {
-  width: 100% !important;
-  grid-template-columns: max-content minmax(0, 1fr) !important;
-  gap: 5px !important;  /* sk. komentāru zemāk pie left-panel varianta */
-}
-
-html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot dd {
-  width: auto !important;
-  min-width: 0 !important;
 }
 
 /* Local layout variant: exchange the original fatigue and emoji positions. */
@@ -733,28 +665,6 @@ html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) 
 
 html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) .mk-side-initials {
   font-size: 16px !important;
-}
-
-html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) .mk-side-nfoot {
-  grid-template-columns: 1fr !important;
-  align-items: stretch !important;
-  gap: 3px !important;
-  margin-top: 6px !important;
-  padding-top: 6px !important;
-}
-
-html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) .mk-side-nfoot-row {
-  width: 100% !important;
-  grid-template-columns: max-content minmax(0, 1fr) !important;
-  /* Bija 7px. Vērtības kolonnai tad palika 122.3px, bet "5. septembris · 20:00 ·
-     12h" prasa 123px — pietrūka mazāk par vienu pikseli, un "12h" aizlēca otrā
-     rindā. 5px dod ~2px rezervi arī garākiem datumiem. */
-  gap: 5px !important;
-}
-
-html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) .mk-side-nfoot dd {
-  width: auto !important;
-  min-width: 0 !important;
 }
 
 /* Compact person avatars in the existing header/footer geometry.
@@ -1144,14 +1054,5 @@ html body #radiologists-next.mk-next-shift-crew {
   text-shadow: none !important;
 }
 
-/* The month split bar spans the whole row (no dt column). */
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot-row--split,
-html body :is(.left-panel #radiographers-duty, .right-panel #radiologists-duty) .mk-side-nfoot-row--split,
-html body :is(.side-panel.compact-duty, .side-panel.mini-duty) :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot-row--split {
-  grid-template-columns: 1fr !important;
-  margin: 0 0 1px !important;
-}
-html body :is(#radiographers-duty, #radiologists-duty) .mk-nfoot-split { width: 100% !important; }
-html body :is(#radiographers-duty, #radiologists-duty) .mk-side-nfoot--split { border-top: 0 !important; padding-top: 0 !important; }
 /* a person's 3D emoji in the small avatars (calendar.js mkAvatarEmojiHtml): the picture at the emoji's own size */
 html body .mk-avatar-e3d { display: block; width: 1.2em; height: 1.2em; object-fit: contain; pointer-events: none; }

@@ -142,29 +142,12 @@
 
 
 
-  /* ── 4. STAFF COLOUR ACCENTS + ACTIVE GLOW (flat, low-lag) ── */
-  function staffPalette(role) {
-    if (role === 'rd') {
-      // Radiologists use rad-accent
-      const radAccent = getComputedStyle(document.documentElement).getPropertyValue('--rad-accent').trim();
-      return radAccent || '#ff7c6e';
-    } else {
-      // Radiographers use accent color from theme
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      return accent || '#b77bff';
-    }
-  }
-
+  /* ── 4. ACTIVE / UP NEXT DUTY (the staff colour itself comes from the theme vars in CSS) ── */
   function applyStaffAccents() {
     const activeNames = new Set();
-    const rgAccent = staffPalette('rg');
-    const rdAccent = staffPalette('rd');
 
     document.querySelectorAll('.duty-block').forEach((block) => {
       const name = block.getAttribute('data-worker') || '';
-      const isRdBlock = !!block.closest('#radiologists-duty');
-      const accent = isRdBlock ? rdAccent : rgAccent;
-      block.style.setProperty('--staff-accent', accent);
       const timer = block.querySelector('.duty-timer');
       const done  = block.classList.contains('duty-done');
       const active = !!(timer && !done);
@@ -191,9 +174,7 @@
 
     document.querySelectorAll('.card').forEach((card) => {
       const name = card.getAttribute('data-worker') || '';
-      const accent = card.classList.contains('card-rd') ? rdAccent : rgAccent;
-      card.style.setProperty('--staff-accent', accent);
-      card.classList.toggle('is-active-duty', activeNames.has(name));
+      if (card.classList.contains('is-active-duty') !== activeNames.has(name)) card.classList.toggle('is-active-duty', activeNames.has(name));
     });
   }
 
@@ -202,18 +183,14 @@
     document.addEventListener('DOMContentLoaded', () => {
       fixFullListModal();
       startCardObserver();
-      // Delay initial apply so theme.js has time to set CSS vars first
       setTimeout(applyStaffAccents, 50);
       setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 10000);
-      // Re-apply immediately when theme changes
-      new MutationObserver(applyStaffAccents).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     });
   } else {
     fixFullListModal();
     startCardObserver();
     setTimeout(applyStaffAccents, 50);
     setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 10000);
-    new MutationObserver(applyStaffAccents).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) applyStaffAccents();
