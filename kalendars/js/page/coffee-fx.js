@@ -216,20 +216,16 @@
      Colours are set !important (some faces ink the cup in one colour); ids are the cup's own. */
   var TINT = { bronze: ['#f6d2a8', '#d39a5f', '#ad713a'], gold: ['#fff0bf', '#f2c24f', '#c8901f'], diamond: ['#ffffff', '#cdebfb', '#8fc8ec'] };
   var cupN = 0, cupStill = reduce && reduce.matches;
-  function tintCup(kind, still) {
+  function tintCup(kind) {
     var n = 'q' + (++cupN).toString(36), c = TINT[kind] || TINT.gold;
     var r = function (x, y, w2, h2, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w2 + '" height="' + h2 + '" style="fill:' + f + ' !important"/>'; };
     var body = 'url(#' + n + 'f)';
     var art = '<defs><linearGradient id="' + n + 'f" x1="0" y1="4" x2="0" y2="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".4" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient>'
-      + '<clipPath id="' + n + 'c"><rect x="3" y="4" width="8" height="8"/><rect x="4" y="12" width="6" height="1"/></clipPath></defs>'
+      + '</defs>'
       + r(3, 4, 8, 8, body) + r(4, 12, 6, 1, body) + r(11, 5, 2, 1, c[2]) + r(13, 5, 1, 4, c[2]) + r(11, 8, 2, 1, c[2]) + r(4, 5, 6, 1, c[0]);
-    if (!still && !cupStill) art += '<g clip-path="url(#' + n + 'c)"><rect x="-6" y="3" width="4" height="11" transform="skewX(-16)" style="fill:rgba(255,255,255,.45) !important">'
-      // the same pass as values -6;16;16 over 6 s, but inactive while it rests outside the clip: a SMIL animation
-      // that is running asks for every frame, and the whole page was restyled, laid out and painted 60 times a second
-      + '<animate id="' + n + 's" attributeName="x" from="-6" to="16" dur="1.8s" begin="0s;' + n + 's.end+4.2s" fill="freeze"/></rect></g>';
     return svg('0 0 16 16', art);
   }
-  MARK.lofbergs = tintCup('bronze', true);   // the vending machine's coffee: a bronze cup, still
+  MARK.lofbergs = tintCup('bronze');   // the vending machine's coffee: a bronze cup, still
   // where the liquid stands for this much caffeine: 80 mg about a seventh of the card, 400 mg half of it
   function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
   var STILL = (function () {   // the liquid's still surface: a low wave along its top edge
@@ -265,6 +261,11 @@
     var src = what === 'redbull' ? WING : cupKind ? tintCup(cupKind) : MARK[what];
     if (what === 'kongstrong') src = '<svg viewBox="0 0 16 16"><text x="8" y="13.5" font-size="14" text-anchor="middle">🦍</text></svg>';
     var m = src && /viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>$/.exec(src), old = cup.__cfxCup;
+    // An earned cup's passing light is an HTML layer over the cup (mk-layer-fix-v1.css .mk-cup-glint) that the
+    // compositor moves; drawn inside the SVG it restyled, laid out and painted the page every frame of the pass.
+    var glint = cup.nextElementSibling && cup.nextElementSibling.classList.contains('mk-cup-glint') ? cup.nextElementSibling : null;
+    if (cupKind && !cupStill) { if (!glint) { glint = document.createElement('i'); glint.className = 'mk-cup-glint'; glint.setAttribute('aria-hidden', 'true'); cup.after(glint); } }
+    else if (glint) glint.remove();
     if (m) {
       cup.dataset.cfx = what;
       cup.setAttribute('viewBox', m[1]); cup.setAttribute('shape-rendering', /cup$|^lofbergs$/.test(what) ? 'crispEdges' : 'geometricPrecision'); cup.innerHTML = m[2];
@@ -277,8 +278,10 @@
   function thump(card) {
     [].forEach.call(card.querySelectorAll('.mk-coffee-mid .mk-coffee-cup[data-cfx]'), function (m, i) {
       var flip = m.style.transform.indexOf('scaleX(-1)') >= 0 ? 'scaleX(-1) ' : '';
-      m.animate([{ transform: flip + 'scale(1)' }, { transform: flip + 'scale(1.25) rotate(-8deg)', offset: .25 }, { transform: flip + 'scale(1)', offset: .5 }, { transform: flip + 'scale(1.2) rotate(6deg)', offset: .75 }, { transform: flip + 'scale(1)' }],
-        { duration: 700, delay: i * 60, easing: 'ease-in-out' });
+      var kf = [{ transform: flip + 'scale(1)' }, { transform: flip + 'scale(1.25) rotate(-8deg)', offset: .25 }, { transform: flip + 'scale(1)', offset: .5 }, { transform: flip + 'scale(1.2) rotate(6deg)', offset: .75 }, { transform: flip + 'scale(1)' }],
+        opt = { duration: 700, delay: i * 60, easing: 'ease-in-out' }, g = m.nextElementSibling;
+      m.animate(kf, opt);
+      if (g && g.classList.contains('mk-cup-glint')) g.animate(kf, opt);   // the light stays on the cup
     });
   }
   /* A coffee was saved, on the person's own card: first it is scanned like on an X-ray table (a bright

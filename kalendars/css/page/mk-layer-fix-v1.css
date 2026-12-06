@@ -5672,6 +5672,23 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   image-rendering: pixelated !important;
   filter: saturate(1.1) !important;
 }
+/* An earned cup's passing light (coffee-fx.js cupMark): an HTML layer anchored to the cup and clipped to its
+   body, whose streak the compositor moves; the same pass the SVG drew, 1.8 s of every 6 s, with no main-thread frames. */
+.mk-coffee-mid { anchor-scope: --mk-cup; }
+.mk-coffee-mid .mk-coffee-cup[data-cfx$="cup"] { anchor-name: --mk-cup; }
+.mk-cup-glint {
+  position: absolute; position-anchor: --mk-cup; top: anchor(top); left: anchor(left);
+  width: anchor-size(width); height: anchor-size(height); overflow: hidden; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 4h8v8H3zM4 12h6v1H4z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+.mk-cup-glint::before {
+  content: ""; position: absolute; left: -37.5%; top: 18.75%; width: 25%; height: 68.75%;
+  background: rgba(255, 255, 255, .45); transform-origin: 150% -27.27%; transform: skewX(-16deg);
+  animation: mkCupGlint 6s linear infinite;
+}
+@keyframes mkCupGlint { 0% { transform: translateX(0) skewX(-16deg); } 30%, 100% { transform: translateX(550%) skewX(-16deg); } }
+@media (prefers-reduced-motion: reduce) { .mk-cup-glint { display: none; } }
+
 #grafiks-list.grid-view .mk-coffee-cup.filled {
   opacity: .95 !important;
   filter: saturate(1.15) !important;
