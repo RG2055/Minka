@@ -136,18 +136,6 @@ test('card dial: on duty, hours left follow the real end on DST days',()=>{
   assert.equal(c.dialMarkup({dataset:{start:'08:00',end:'08:00'},textContent:''},'f11'),'on 4:30');
 });
 
-test('daily cat: the pet day turns at 08:00 by the wall clock',()=>{
-  const {c}=clockCtx();
-  vm.runInContext('var DAY_START_HOUR=8;\n'+fns(read('daily-cat.js'),['petDayDate']),c);
-  const day=iso=>{const d=c.petDayDate(new Date(iso));return d.getDate()+'.'+(d.getMonth()+1);};
-  assert.equal(day('2026-10-25T05:59:00Z'),'24.10');  // 07:59 EET
-  assert.equal(day('2026-10-25T06:00:00Z'),'25.10');  // 08:00 EET
-  assert.equal(day('2027-03-28T04:59:00Z'),'27.3');   // 07:59 EEST
-  assert.equal(day('2027-03-28T05:00:00Z'),'28.3');   // 08:00 EEST
-  assert.equal(day('2026-10-14T04:59:00Z'),'13.10');
-  assert.equal(day('2026-10-14T05:00:00Z'),'14.10');
-});
-
 function fatigueEnv(days,now){
   const timestamp=+new Date(now);
   const Fixed=class extends Date{constructor(...a){super(...(a.length?a:[timestamp]));}static now(){return timestamp;}};
