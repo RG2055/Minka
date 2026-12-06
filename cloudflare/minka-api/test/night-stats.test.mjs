@@ -22,10 +22,7 @@ test("night history: parts, beds, the newest save per night, part times across m
   assert.deepEqual(s.beds.C, { main_left_bottom: 2 });
   assert.deepEqual(s.beds.D, { main_right_top: 1 });
   assert.deepEqual(s.starts, { "00:00": 1, "23:00": 1 });
-  assert.deepEqual(s.ends, { "07:30": 1, "08:00": 1 });
-  assert.equal(s.wins.D[3], "05:38–07:30");
-  assert.equal(s.wins.C[2], "05:00–08:00");
-  assert.equal(s.wins.A[1], "");
-  assert.deepEqual(s.splits.A, { "00:00": 1, "23:00": 1 });
-  assert.equal(s.partWins[3], "05:38–07:30");
+  assert.deepEqual(s.own.A, { "00:00": 1, "23:00": 1 });
+  assert.deepEqual(s.own.D, { "05:38": 1 });
+  assert.deepEqual(s.own.C, { "03:46": 1, "05:00": 1 });
 });

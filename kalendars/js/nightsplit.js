@@ -753,20 +753,20 @@
     // Tukšs konteiners — aizpildās asinhroni pēc fetch. Virsraksta vietā pārslēgs
     // Vēsture | Gultas: gultu studija aizņem to pašu vietu (nekas netiek pārklāts).
     return '<div class="ns-stats-box" id="nsStatsBox" data-view="'+_nsView+'">'
-      +'<div class="ns-stats-head"><div class="ns-stats-title">'+nsSeg('ns-view-switch','Vēsture vai gultas',[['hist','Vēsture'],['linen','Veļa'],['pillows','Spilveni'],['toys','Rotaļlietas']],(_nsView==='beds'&&_studio)?_studio.cat:'hist','data-ns-view')+'</div><div class="ns-stats-bed-title"><span class="ns-parts-head"></span>Gultas</div></div>'
+      +'<div class="ns-stats-head"><div class="ns-stats-title">'+nsSeg('ns-view-switch','Vēsture vai gultas',[['hist','Vēsture'],['times','Laiki'],['linen','Veļa'],['pillows','Spilveni'],['toys','Rotaļlietas']],(_nsView==='beds'&&_studio)?_studio.cat:_nsView,'data-ns-view')+'</div><div class="ns-stats-bed-title"><span class="ns-bed-head">Gultas</span></div></div>'
       +'<div class="ns-stats-body" id="nsStatsBody"><div class="ns-stats-load">Ielādē…</div></div>'
       +'<div class="ns-bed-studio" id="nsBedStudio" aria-live="polite"></div>'
       +'</div>';
   }
 
-  // "00:00 70 %, 23:30 15 %": the most frequent keys of a count map with their share, at most n of them, each at least 5 %
-  function nsTopShares(counts,n){
-    var keys=Object.keys(counts||{}), sum=0;
-    keys.forEach(function(k){ sum+=Number(counts[k])||0; });
-    if(!sum) return '';
-    return keys.sort(function(a,b){ return counts[b]-counts[a]; }).slice(0,n)
-      .filter(function(k,i){ return !i || counts[k]/sum>=.05; })
-      .map(function(k){ return k+' '+Math.round(counts[k]/sum*100)+' %'; }).join(', ');
+  // Laiki: the n most frequent start times of a count map ({"00:00":16}) with their counts, the rest as "citi"
+  // (its third item: the rest's own times, "03:40 2×, 05:15 1×")
+  function nsTopTimes(counts,n){
+    var keys=Object.keys(counts||{}).sort(function(a,b){ return (counts[b]-counts[a]) || (a<b?-1:1); }), rest=0;
+    var others=keys.slice(n).map(function(k){ rest+=Number(counts[k])||0; return k+' '+(Number(counts[k])||0)+'×'; });
+    var top=keys.slice(0,n).map(function(k){ return [k, Number(counts[k])||0]; });
+    if(rest) top.push(['citi', rest, others.join(', ')]);
+    return top;
   }
 
   function nsRenderStats(slots){
@@ -804,32 +804,32 @@
         var bedMap=(stats.beds && stats.beds[nm] && typeof stats.beds[nm]==='object') ? stats.beds[nm] : {};
         var favBed='',favBedN=0;
         Object.keys(bedMap).forEach(function(k){ if(bedMap[k]>favBedN){favBedN=bedMap[k];favBed=k;} });
-        // the usual (median) own window in each part, from the server (night-stats.js)
-        var win=(stats.wins && Array.isArray(stats.wins[nm])) ? stats.wins[nm] : [];
         var bars=p.map(function(v,i){
           var h=Math.round((v/maxP)*100);
           var on=(i+1===favPart && total);
           var share=total?Math.round(v/total*100):0;
-          return '<div class="ns-stbar" title="'+(i+1)+'. daļa: '+v+'× ('+share+' %)'+(win[i]?', parasti '+escHtml(win[i]):'')+'">'
-            +'<div class="ns-stbar-c">'+share+'<small>%</small><i>'+v+'×</i></div>'   // the share, the count small under it
-            +'<div class="ns-stbar-fill'+(on?' on':'')+'" style="height:'+Math.max(6,h)+'%"></div>'
+          return '<div class="ns-stbar" title="'+(i+1)+'. daļa: '+v+'× ('+share+' %)">'
+            +'<div class="ns-stbar-c">'+share+'%<i>'+v+'×</i></div>'   // the share, the count small under it
+            +'<div class="ns-stbar-fill'+(on?' on':'')+'" style="height:'+Math.max(6,h)+'%;--v:'+Math.max(6,h)+'"></div>'
             +'<div class="ns-stbar-n">'+(i+1)+'.</div></div>';
         }).join('');
         var short=nm.split(' ')[0];
-        // short: the name's column is narrow; the person's own times are in the title
-        var favTxt=favPart?('Parasti <b>'+favPart+'. daļa</b>'):'nav datu';
-        var favTitle=win.map(function(w,i){ return w?(i+1)+'. daļa '+w:''; }).filter(Boolean).join('\n')
-          +(stats.splits && stats.splits[nm] ? '\nNakti dala no '+nsTopShares(stats.splits[nm],3) : '');
+        var favTxt=favPart?('Parasti <b>'+favPart+'. daļa</b>'):'nav datu';   // short: the name's column is narrow
+        // Laiki (its own tab): from what time this person's part started, most often first (night-stats.js own)
+        var times=nsTopTimes(stats.own && stats.own[nm], 2).map(function(t,i){
+          return '<span class="ns-tchip'+(i?'':' is-top')+'"'+(t[2]?' title="'+escHtml(t[2])+'"':'')+'><b>'+escHtml(t[0])+'</b>'+t[1]+'×</span>';
+        }).join('') || '<span class="ns-tchip">nav datu</span>';
         return '<div class="ns-stat-row" data-p="'+currentPart+'">'
           +'<div class="ns-stat-part" data-p="'+currentPart+'" style="--ns-fatigue-color:'+fatigueCol+'" title="Pašlaik izvēlēta '+currentPart+'. daļa">'   // data-p: its colour is its part's (CSS)
             +'<strong>'+currentPart+'</strong><span>DAĻA</span>'
           +'</div>'
           +'<div class="ns-stat-person">'
             +'<div class="ns-stat-name" title="'+escHtml(nm)+'"><span>'+escHtml(short)+'</span>'+(roomEmoji(nm)?'<span class="ns-stat-emoji" aria-hidden="true">'+escHtml(roomEmoji(nm))+'</span>':'')+'</div>'   // the name as a pill, as in the statistics' Gultas
-            +'<div class="ns-stat-fav"'+(favTitle?' title="'+escHtml(favTitle)+'"':'')+'>'+favTxt+'</div>'
+            +'<div class="ns-stat-fav">'+favTxt+'</div>'
           +'</div>'
           +'<div class="ns-stat-bars">'+bars+'</div>'
           +'<div class="ns-stat-bed">'+nsBedMiniMap(favBed, bedMap, false)+'</div>'
+          +'<div class="ns-stat-times">'+times+'</div>'
           +'</div>';
       }).join('');
       var nights=Number(stats.nights);
@@ -840,18 +840,13 @@
       var rowsHost=(typeof box.closest==='function' && box.closest('.ns-stats-box')) || box;
       if(rowsHost.style) rowsHost.style.setProperty('--ns-rows', String((rows.match(/class="ns-stat-row"/g)||[]).length||4));
       var one=function(n){ return n%10===1 && n%100!==11; };   // Latvian: 1, 21, 191 take the singular
-      // the parts' usual start, once, in the column head over each part's bar (a table names a column once, not in every row)
-      var pw=Array.isArray(stats.partWins)?stats.partWins:[], headTimes=null;
-      var headTitle=rowsHost.querySelector && rowsHost.querySelector('.ns-stats-bed-title');
-      if(headTitle && headTitle.querySelector && (headTimes=headTitle.querySelector('.ns-parts-head'))){
-        headTimes.innerHTML=pw.slice(0,4).map(function(w,i){ return w?'<span title="'+(i+1)+'. daļa parasti '+escHtml(w)+'">'+escHtml(String(w).slice(0,5).replace(/^0/,''))+'</span>':'<span></span>'; }).join('');
-        headTitle.classList.toggle('has-times', pw.some(Boolean));
-      }
       // the server counts a night nobody rearranged with the beds the panel showed (night-stats.js), so parts and beds share the nights
       var bedNights=Number(stats.bedNights), shown=Number.isFinite(bedNights) ? nights-Math.round(bedNights) : 0;
-      var spanTitle=(stats.starts&&stats.ends ? 'Dala no '+nsTopShares(stats.starts,6)+'\nLīdz '+nsTopShares(stats.ends,6) : '')
-        +(shown>0 ? '\nGultas nemainītas '+shown+(one(shown)?' naktī':' naktīs')+': ieskaitītas, kā tika rādītas' : '');
-      box.innerHTML=rows+'<div class="ns-stats-foot"'+(spanTitle?' title="'+escHtml(spanTitle.replace(/^\n/,''))+'"':'')+'>Vēsture: '+nights+(one(nights)?' nakts':' naktis')+escHtml(age)+'</div>';
+      var bedTitle=shown>0 ? ' title="Gultas nemainītas '+shown+(one(shown)?' naktī':' naktīs')+': ieskaitītas, kā tika rādītas"' : '';
+      // Laiki: from what time the nights' split started
+      var nightStarts=nsTopTimes(stats.starts, 3).map(function(t){ return t[0]+' '+t[1]+'×'; }).join(', ');
+      box.innerHTML=rows+'<div class="ns-stats-foot"'+bedTitle+'><span class="ns-foot-hist">Vēsture: '+nights+(one(nights)?' nakts':' naktis')+escHtml(age)+'</span>'
+        +'<span class="ns-foot-times">'+(nightStarts?'Nakts sāk dalīt: '+escHtml(nightStarts):'Vēsture: '+nights+(one(nights)?' nakts':' naktis'))+'</span></div>';
     }
     // Paint valid local history synchronously, including an older snapshot.
     // Slow refreshes never replace useful rows with an empty loading panel.
@@ -4007,7 +4002,7 @@
     var box=document.getElementById('nsStatsBox'); if(!box) return;
     // One switch: Vēsture, or a part of the bed (Veļa / Spilveni / Rotaļlietas).
     var tab=view;
-    if(view!=='hist'){ if(view!=='beds') _studio.cat=view; tab=_studio.cat; view='beds'; }
+    if(view!=='hist' && view!=='times'){ if(view!=='beds') _studio.cat=view; tab=_studio.cat; view='beds'; }
     // The studio lies over the history list (which keeps its place): the box never changes size.
     _nsView=view; box.dataset.view=view;   // first: the head is measured in this view's own layout
     var head=box.querySelector('.ns-stats-head');

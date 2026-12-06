@@ -365,7 +365,7 @@ html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { min-width: 150px !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-stage { grid-template-columns: minmax(0, 1fr) clamp(400px, 36cqw, 500px) clamp(170px, 15cqw, 240px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { width: auto !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-hcols: 40px minmax(0, 1fr) 112px 92px; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-hcols: 40px minmax(0, 1fr) 140px 92px; }   /* 140: four "38%" labels side by side without touching */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-fat { font-size: clamp(9px, min(4.2cqw, 7.4cqh), 13px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout .ns-pets { scale: none !important; transform-origin: 0 0 !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout .ns-room-main .ns-pets { zoom: calc(var(--s) * 1.13 / 1px); }
@@ -495,10 +495,23 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-cell { marg
 /* the info zone's M3 Shape Dither is gone (2026-12-03: unnoticed, and a full-card mask to paint); the progress tint (::after) stays */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-card::before { content: none !important; display: none !important; }
 
-/* the history bars: the share on top, the % sign and the count under it smaller and quieter */
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c small { font-size: .7em; margin-left: 1px; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c i { display: block; font: 500 .68em/1.1 var(--pp-font); font-style: normal; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
+/* the history bars: the share in its part's colour sitting right on the bar's top, the count under it quieter;
+   square-topped bars standing on one baseline */
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars { box-shadow: inset 0 -1px 0 rgba(170, 179, 189, .3) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar { display: flex !important; flex-direction: column !important; justify-content: flex-end !important; align-items: stretch !important; row-gap: 0 !important; --lab: clamp(19px, calc(var(--ns-rowh) * .46), 27px); }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-fill { height: max(3px, calc((100% - var(--lab) - 2px) * var(--v, 50) / 100)) !important; margin-top: 2px !important; border-radius: 3px 3px 0 0 !important; align-self: stretch !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar .ns-stbar-c { color: var(--ns-p1) !important; -webkit-text-fill-color: var(--ns-p1) !important; text-align: center !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar:nth-child(2) .ns-stbar-c { color: var(--ns-p2) !important; -webkit-text-fill-color: var(--ns-p2) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar:nth-child(3) .ns-stbar-c { color: var(--ns-p3) !important; -webkit-text-fill-color: var(--ns-p3) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars > .ns-stbar:nth-child(4) .ns-stbar-c { color: var(--ns-p4) !important; -webkit-text-fill-color: var(--ns-p4) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c i { display: block; font: 500 .72em/1.15 var(--pp-font); font-style: normal; color: #aab3bd; -webkit-text-fill-color: #aab3bd; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-c { height: auto !important; }   /* nightsplit-brand.css fixed it at 12 px, the count under the share ran onto the bar */
-/* the column head: the parts' usual start over each part's bar, in place of the word "Daļas" (same 4 columns as the bars) */
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-bed-title .ns-parts-head { grid-column: 3; grid-row: 1; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 5px; font: 500 11px/16px 'M3 Digits', var(--pp-font); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: center; white-space: nowrap; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-bed-title.has-times::after { content: none; }
+/* Laiki: the same rows, the bars and beds give way to the person's start times as M3 chips, the most frequent tonal */
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-times, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-foot-times { display: none; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] :is(.ns-stat-bars, .ns-stat-bed, .ns-foot-hist, .ns-bed-head) { display: none !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-foot-times { display: inline; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-stats-bed-title::after { content: 'Sāk savu daļu'; grid-column: 3 / span 2; justify-self: start; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box[data-view="times"] .ns-stat-times { grid-column: 3 / span 2; display: flex; gap: 5px; align-items: center; min-width: 0; overflow: hidden; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip { flex: none; display: inline-flex; align-items: baseline; gap: 3px; height: 26px; padding: 0 7px; border-radius: 8px; box-sizing: border-box; border: 1px solid rgba(170, 179, 189, .3); font: 500 11px/24px var(--pp-font); color: #aab3bd; -webkit-text-fill-color: #aab3bd; white-space: nowrap; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip b { font: 700 13px/24px 'M3 Digits', var(--pp-font); font-variant-numeric: tabular-nums; color: #f8f4e6; -webkit-text-fill-color: #f8f4e6; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-tchip.is-top { border-color: transparent; background: rgba(169, 242, 213, .16); }

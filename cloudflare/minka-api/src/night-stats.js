@@ -2,15 +2,12 @@
 // bed layout. parts[name][i] counts the i-th place in the order, beds[name][bed]
 // nights in each bed. Times: each night's span (sh = start hour, ei = end preset
 // or minutes, as nightsplit.js) split equally in the order's sequence, as calc()
-// does there; wins[name][i] is a person's usual (median) "HH:MM–HH:MM" in the i-th
-// part, partWins[i] the same over everyone, starts and ends count the night's
-// span, splits[name][start] the span's start on their nights.
-const END_MIN = [440, 450, 480];
-const BED_KEYS = ["main_left_top", "main_left_bottom", "main_right_top", "nmp_center"];   // nightsplit.js ROOM_BED_KEYS   // nightsplit.js END: 07:20, 07:30, 08:00
+// does there; own[name]["HH:MM"] counts the times a person's part started,
+// starts["HH:MM"] the times the night's split started.
+const END_MIN = [440, 450, 480];   // nightsplit.js END: 07:20, 07:30, 08:00
+const BED_KEYS = ["main_left_top", "main_left_bottom", "main_right_top", "nmp_center"];   // nightsplit.js ROOM_BED_KEYS
 const hhmm = (m) => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
-const night = (m) => (m < 720 ? m + 1440 : m);   // minutes on one axis across midnight, for the median
-const median = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
 
 export function computeNightStats(rows) {
   const lastOrder = {}, lastBeds = {};
@@ -20,7 +17,7 @@ export function computeNightStats(rows) {
     if (row.order_json && row.order_json !== "[]" && t >= (lastOrder[date] ? lastOrder[date].t : 0)) lastOrder[date] = { t, json: row.order_json, sh: Number(row.sh), ei: Number(row.ei) };
     if (row.beds_json && row.beds_json !== "{}" && t >= (lastBeds[date] ? lastBeds[date].t : 0)) lastBeds[date] = { t, json: row.beds_json };
   }
-  const parts = {}, beds = {}, known = {}, spans = {}, splits = {}, starts = {}, ends = {}, all = [[], [], [], []];
+  const parts = {}, beds = {}, known = {}, own = {}, starts = {};
   const dates = new Set([...Object.keys(lastOrder), ...Object.keys(lastBeds)]);
   dates.forEach((d) => {
     const o = lastOrder[d];
@@ -33,14 +30,12 @@ export function computeNightStats(rows) {
       let em = END_MIN[ei] !== undefined ? END_MIN[ei] : (ei >= 360 && ei <= 540 ? ei : END_MIN[0]);
       if (sh >= 20) em += 1440;
       if (order.length && em > sm) {
-        bump(starts, hhmm(sm)); bump(ends, hhmm(em));
+        bump(starts, hhmm(sm));
         const base = Math.floor((em - sm) / order.length), rem = (em - sm) % order.length;
         let c = sm;
         order.forEach((n, i) => {
           const e = i === order.length - 1 ? em : c + base + (i < rem ? 1 : 0);
-          const p = (spans[n] = spans[n] || [[], [], [], []])[i];
-          if (p) { p.push([night(c % 1440), night(e % 1440)]); all[i].push(p[p.length - 1]); }
-          bump(splits[n] = splits[n] || {}, hhmm(sm));
+          bump(own[n] = own[n] || {}, hhmm(c));
           c = e;
         });
       }
@@ -72,10 +67,6 @@ export function computeNightStats(rows) {
     at.forEach((v, b) => { if (v === null && rest.length) at[b] = rest.shift(); });
     at.forEach((i, b) => { if (i !== null) bump(beds[names[i]] = beds[names[i]] || {}, BED_KEYS[b]); });
   });
-  const win = (p) => (p.length ? hhmm(median(p.map((x) => x[0]))) + "–" + hhmm(median(p.map((x) => x[1]))) : "");
-  const wins = {};
-  Object.keys(spans).forEach((n) => { wins[n] = spans[n].map(win); });
-  const partWins = all.map(win);
   // bedNights: the nights someone arranged the beds; the rest are counted as shown
-  return { ok: true, nights: dates.size, bedNights: Object.keys(lastBeds).length, parts, beds, wins, partWins, splits, starts, ends };
+  return { ok: true, nights: dates.size, bedNights: Object.keys(lastBeds).length, parts, beds, own, starts };
 }
