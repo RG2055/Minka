@@ -1156,8 +1156,15 @@ let worldLoading = false, worldError = '', worldHasNext = false, worldRevision =
 let worldCatalogLoad = null, worldCountries = null, worldStats = (() => { try { const v = JSON.parse(localStorage.getItem('rg_world_stats_v1') || 'null'); return v && Number.isFinite(v.stations) ? v : null; } catch (_) { return null; } })();
 // Pasaule grouped (the user's Spotify-like catalogue): the page's stations by region, country or genre; "Skatīt visas"
 // opens one group (a region: all of it on this page; a country or a genre: its own catalogue)
-let worldGroupBy = 'region', worldExpand = '';
-const WORLD_GROUP_NAMES = { region: 'Pēc reģiona', country: 'Pēc valsts', genre: 'Pēc žanra' };
+let worldGroupBy = 'tops', worldExpand = '';
+// The tab opens on the tops, shelves as in RG Music (a title, a few stations, "Skatīt visas"): made on RG's server
+// in the background, nothing is fetched per station or tried here. The directory's own pages (the three "Katalogs"
+// groupings, a country, a genre, a search) are as before.
+const WORLD_GROUP_NAMES = { tops: 'Topi', topcountries: 'Valstu topi', topgenres: 'Žanru topi', region: 'Katalogs pēc reģiona', country: 'Katalogs pēc valsts', genre: 'Katalogs pēc žanra' };
+const TOP_NAMES = { foryou: 'Mums varētu patikt', hot: 'Šobrīd populārākās', rising: 'Strauji augošās', loved: 'Visu laiku iecienītākās', lv: 'Latvijas TOP', gems: 'Mazāk zināmas, bet labas' };
+const TOP_SHOWN = 8;
+let worldTops = null;
+const worldTopsMode = () => /^top/.test(worldGroupBy) && !worldCountry && !worldGenre && !stationPickerQuery.trim();
 const REGION_CODES = {
     'Eiropa': 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
     'Ziemeļamerika': 'US CA MX AG AI AW BB BL BM BQ BS BZ CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS NI PA PM PR SV SX TC TT VC VG VI',
@@ -1191,7 +1198,7 @@ function loadPopular() {
             const counts = new Map();
             (data?.days || []).forEach(d => { const k = normalizeStationText(d.station); if (k) counts.set(k, (counts.get(k) || 0) + 1); });
             popularNames = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]); popularFailed = false;
-            if (stationPickerSource === 'favorites' || stationPickerSource === 'popular') renderStationPickerList();
+            if (stationPickerSource === 'favorites' || stationPickerSource === 'popular' || (stationPickerSource === 'world' && worldTopsMode())) renderStationPickerList();
         })
         .catch(() => { popularNames = popularNames || []; popularFailed = true; popularAt = Date.now() - 25 * 60000; if (stationPickerSource === 'popular') renderStationPickerList(); });
 }
@@ -1201,7 +1208,7 @@ function loadWorldCatalog() {
     if (worldCatalogLoad) return worldCatalogLoad;
     worldCatalogLoad = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'js/radio-catalog.js?v=20261206rd5';
+        script.src = 'js/radio-catalog.js?v=20261206rd6';
         script.onload = () => resolve(window.rgRadioCatalog);
         script.onerror = () => { script.remove(); worldCatalogLoad = null; reject(new Error('Neizdevās ielādēt staciju katalogu.')); };
         document.head.appendChild(script);
@@ -1493,7 +1500,7 @@ function syncWorldPicker() {
         controls.addEventListener('click', event => {
             const g = event.target.closest('[data-wg]'), by = event.target.closest('[data-wgroup]');
             if (g) { worldGenre = g.dataset.wg; worldOffset = 0; worldExpand = ''; closeAll(); void loadWorldPage(); }
-            else if (by) { worldGroupBy = by.dataset.wgroup; worldExpand = ''; closeAll(); syncWorldPicker(); renderStationPickerList(); }
+            else if (by) { const tops = worldTopsMode(); worldGroupBy = by.dataset.wgroup; worldExpand = ''; closeAll(); if (tops !== worldTopsMode() || (worldTopsMode() && !worldTops)) void loadWorldPage(); else { syncWorldPicker(); renderStationPickerList(); } }   // (tops and catalogue pages are different lists: switching between them loads)
         });
         controls.querySelector('[data-world-page="prev"]').addEventListener('click', () => { worldOffset = Math.max(0, worldOffset - 60); void loadWorldPage(); });
         controls.querySelector('[data-world-page="next"]').addEventListener('click', () => { worldOffset += 60; void loadWorldPage(); });
@@ -1512,6 +1519,7 @@ function syncWorldPicker() {
     controls.querySelector('[data-world-page="prev"]').disabled = worldLoading || worldOffset === 0;
     controls.querySelector('[data-world-page="next"]').disabled = worldLoading || !worldHasNext;
     const total = worldGenre ? 0 : worldCountry ? (worldCountries?.find(c => c.code === worldCountry)?.count || 0) : (worldStats?.stations || 0);
+    controls.querySelector('.world-station-pages').hidden = worldTopsMode();   // tops are one list, not pages
     controls.querySelector('#worldStationPage').textContent = worldLoading ? '…' : `${Math.floor(worldOffset / 60) + 1}${total ? '/' + Math.max(1, Math.ceil(total / 60)) : ''}`;
 }
 // the world's station count on its tab, as the other tabs show theirs (the line "… stacijas no … valstīm" is gone)
@@ -1521,7 +1529,29 @@ function paintWorldCount() {
 }
 function worldCountryOpen(controls) { return !!controls.querySelector('.world-country-picker')?.open; }
 
+// The tops: the copy kept in this browser at once, then the server's (one small file), shown again only if it is newer.
+async function loadWorldTops() {
+    const request = ++worldRequest;
+    loadPopular();   // "Mums varētu patikt" reads RG's shared history, as the Populārākās tab
+    worldLoading = !worldTops; worldError = ''; worldHasNext = false; worldOffset = 0;
+    syncWorldPicker(); renderStationPickerList();
+    const show = tops => {
+        if (!tops || request !== worldRequest || stationPickerSource !== 'world' || !worldTopsMode()) return;
+        worldTops = tops; worldLoading = false; worldRevision++;
+        installWorldStations([...new Map(tops.tops.flatMap(t => t.items).map(s => [s.catalogKey, s])).values()], true);
+        syncWorldPicker(); renderStationPickerList();
+    };
+    try {
+        const api = await loadWorldCatalog();
+        if (!worldTops) show(api.cachedTops());
+        const fresh = await api.tops();
+        if (fresh && (!worldTops || fresh.at !== worldTops.at)) show(fresh);
+    } catch (_) {}
+    // no tops to show (the first visit with the server away): the directory itself
+    if (!worldTops && request === worldRequest && worldTopsMode()) { worldGroupBy = 'region'; void loadWorldPage(); }
+}
 async function loadWorldPage() {
+    if (worldTopsMode()) return loadWorldTops();
     const request = ++worldRequest;
     worldLoading = true; worldError = ''; worldRevision++;   // an opened region stays opened from page to page
     syncWorldPicker(); renderStationPickerList();
@@ -1599,12 +1629,12 @@ function stationLogoAttrs(station) {
 
 function radioStationKey(station){return station.catalogKey || (station.group==='latvija'?'lv:':'record:')+String(station.title||'').normalize('NFC').trim().toLocaleLowerCase('lv-LV');}
 function updateStationFavorites(){
-    const favoriteIds=window.__mkUnifiedMedia?.getRadio()?.favorites||[];
+    const favoriteIds=window.__mkUnifiedMedia?.getRadio()?.favorites||[],tops=stationPickerSource==='world'&&worldTopsMode()&&!!worldTops;
     document.querySelectorAll('#stationPickerList .station-entry').forEach(entry=>{
         const index=Number(entry.querySelector('[data-station-index]')?.dataset.stationIndex),station=stationsList[index];if(!station)return;
         const position=favoriteIds.indexOf(radioStationKey(station)),on=position>=0,button=entry.querySelector('.station-favorite');
         if(button){button.setAttribute('aria-pressed',String(on));button.textContent=on?'★':'☆';button.setAttribute('aria-label',(on?'Noņemt no favorītiem ':'Pievienot favorītiem ')+station.title);}
-        entry.style.order=String(on?position:1000+index);
+        entry.style.order=tops?'':String(on?position:1000+index);   // (a top keeps its own order: the order is the top)
     });
     const count=document.querySelector('[data-station-source="favorites"] span');if(count)count.textContent=favoriteIds.length;
 }
@@ -1769,8 +1799,45 @@ function worldGenreOf(station) {
     const tags = String(station.tooltip || '').split(': ').slice(-1)[0];
     return (tags.split(',')[0] || '').trim().toLowerCase().slice(0, 40);
 }
+// "Mums varētu patikt": the genres of what RG plays most (the shared history, by station name) as the tops know
+// them, and the tops' stations in those genres that RG has not played. Worked out here from the one tops file.
+function topsForUs() {
+    if (!worldTops || !popularNames || !popularNames.length) return null;
+    const all = new Map(), played = new Set(popularNames.slice(0, 20)), tags = new Map();
+    worldTops.tops.forEach(t => t.items.forEach(s => all.set(s.catalogKey, s)));
+    const tagsOf = s => String(s.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+    all.forEach(s => { if (played.has(normalizeStationText(s.title))) tagsOf(s).forEach(t => tags.set(t, (tags.get(t) || 0) + 1)); });
+    const why = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+    const items = [...all.values()].filter(s => !played.has(normalizeStationText(s.title)) && tagsOf(s).some(t => why.includes(t))).slice(0, 20);
+    return items.length >= 4 ? { id: 'foryou', items, why } : null;
+}
+function worldTopsHTML(items) {
+    // a station RG has in its own list is shown as that one (installWorldStations: the same stream, or in Latvia the same name)
+    const at = new Map();
+    items.forEach(it => {
+        at.set(radioStationKey(it.station), it);
+        [it.station.stream_320, it.station.stream_128, it.station.stream_hls].forEach(u => { if (u) at.set(u, it); });
+        if (it.station.group === 'latvija') at.set('lv ' + normalizeStationText(it.station.title), it);
+    });
+    const entry = s => at.get(s.catalogKey) || at.get(stationStreamUrl(s)) || (s.country === 'LV' ? at.get('lv ' + normalizeStationText(s.title)) : null);
+    const kind = worldGroupBy === 'topcountries' ? 'c:' : worldGroupBy === 'topgenres' ? 'g:' : '';
+    let tops = worldTops.tops.filter(t => kind ? t.id.startsWith(kind) : !/^[cg]:/.test(t.id));
+    const us = kind ? null : topsForUs();
+    if (us) tops = [us, ...tops];
+    const country = code => code === 'US' ? 'ASV' : (worldCountries?.find(c => c.code === code)?.name || (() => { try { return new Intl.DisplayNames(['lv'], { type: 'region' }).of(code); } catch (_) { return code; } })());
+    const title = id => id.startsWith('c:') ? country(id.slice(2)) : id.startsWith('g:') ? (DISCOVERY_GENRE_NAMES[id.slice(2)] || id.charAt(2).toUpperCase() + id.slice(3)) : (TOP_NAMES[id] || id);
+    const icon = id => id.startsWith('c:') ? `<span class="station-group-flag">${countryFlag(id.slice(2))}</span>` : id === 'lv' ? `<span class="station-group-flag">${countryFlag('LV')}</span>` : id.startsWith('g:') ? GROUP_ICON.note : id === 'foryou' ? GROUP_ICON.star : GROUP_ICON.globe;
+    // in the top's own order, no numbers (the user); a station this browser could not play is passed over for the next
+    const rows = (top, n) => top.items.map(entry).filter(Boolean).slice(0, n).map(it => stationRowHTML(it.station, it.index)).join('');
+    const note = top => top.why ? `<p class="station-group-note">Pēc tā, ko RG klausās: ${escapeHtml(top.why.map(t => DISCOVERY_GENRE_NAMES[t] || t).join(', '))}</p>` : '';
+    const open = worldExpand && tops.find(t => t.id === worldExpand);
+    if (open) return stationGroupHTML(title(open.id), icon(open.id), note(open) + rows(open, 20), null, '<button type="button" class="station-group-more" data-group-back>‹ Visi topi</button>');
+    return tops.map(top => stationGroupHTML(title(top.id), icon(top.id), note(top) + rows(top, TOP_SHOWN), null,
+        top.items.length > TOP_SHOWN ? `<button type="button" class="station-group-more" data-group-more="${escapeHtml(top.id)}">Skatīt visas ›</button>` : '')).join('');
+}
 function worldGroupsHTML(items) {
-    const by = worldGroupBy, groups = new Map();
+    if (worldTopsMode() && worldTops) return worldTopsHTML(items);
+    const by = /^top/.test(worldGroupBy) ? 'region' : worldGroupBy, groups = new Map();
     items.forEach(item => {
         const k = by === 'country' ? (item.station.country || '') : by === 'genre' ? worldGenreOf(item.station) : (REGION_OF[item.station.country] || '');
         if (!groups.has(k)) groups.set(k, []); groups.get(k).push(item);

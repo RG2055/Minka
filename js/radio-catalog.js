@@ -111,5 +111,28 @@
         }
         return result;
     }
-    window.rgRadioCatalog = { search, countries, genres, resolve, featured, stats: () => request('/json/stats'), normalize, PAGE_SIZE };
+    // The tops (hot, rising, all-time, countries, genres, less known) are made in the background on RG's server
+    // from the whole directory, every station checked to play here (cloudflare/radio-proxy/src/tops.js). One
+    // compact file; the last good copy stays in this browser, so the tab opens with tops at once and offline.
+    const TOPS_KEY = 'rg_world_tops_v1';
+    let topsRequest = null;
+    function unpackTops(data) {
+        if (!data || data.v !== 1 || !Array.isArray(data.stations) || !Array.isArray(data.tops)) return null;
+        const stations = data.stations.map(a => {
+            const s = normalize({ stationuuid: a[0], name: a[1], countrycode: a[2], url_resolved: a[3], favicon: a[4], tags: a[5], bitrate: a[6], codec: a[7], hls: a[8], lastcheckok: 1 });
+            if (s) s.tags = String(a[5] || '').toLowerCase();
+            return s;
+        });
+        const tops = data.tops.map(t => ({ id: String(t.id), items: (t.items || []).map(i => stations[i]).filter(Boolean) })).filter(t => t.items.length);
+        return tops.length ? { at: Number(data.at) || 0, tops } : null;
+    }
+    function cachedTops() { try { return unpackTops(JSON.parse(localStorage.getItem(TOPS_KEY) || 'null')); } catch (_) { return null; } }
+    function tops() {
+        if (!topsRequest) topsRequest = fetch('https://radio.rgapp.page/world/tops', { credentials: 'omit', referrerPolicy: 'no-referrer' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { const t = unpackTops(data); if (t) { try { localStorage.setItem(TOPS_KEY, JSON.stringify(data)); } catch (_) {} } else topsRequest = null; return t; })
+            .catch(() => { topsRequest = null; return null; });
+        return topsRequest;
+    }
+    window.rgRadioCatalog = { search, countries, genres, resolve, featured, tops, cachedTops, stats: () => request('/json/stats'), normalize, PAGE_SIZE };
 })();

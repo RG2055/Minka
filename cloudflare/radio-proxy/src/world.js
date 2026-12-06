@@ -40,7 +40,7 @@ function query(params) {
   return q;
 }
 
-async function directory(path, fetcher) {
+export async function directory(path, fetcher) {
   for (const host of HOSTS) {
     try {
       const res = await fetcher(host + path, { headers: { "user-agent": "rg-radio/1.0", accept: "application/json" } });

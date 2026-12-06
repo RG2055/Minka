@@ -3,6 +3,7 @@
 // replies are shared through the edge cache for a few seconds, and when Radio
 // Record answers 429 or an error the last good copy is served instead.
 import { handleWorld } from "./world.js";
+import { handleTops, refreshTops } from "./tops.js";
 const FRESH_SECONDS = (path) => (path.startsWith("/api/stations/now") ? 5 : 3600);
 const STALE_SECONDS = 600;
 
@@ -28,13 +29,17 @@ function cacheKey(target, kind) {
 }
 
 export default {
+  // The radio tops are rebuilt here in the background (src/tops.js); most runs find them fresh and do nothing.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(refreshTops(env).catch(() => {}));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     // The world directory, filtered to what RG's radio can play (src/world.js)
-    if (url.pathname === "/world/search") {
+    if (url.pathname === "/world/search" || url.pathname === "/world/tops") {
       if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders() });
-      return handleWorld(request, ctx, corsHeaders());
+      return url.pathname === "/world/tops" ? handleTops(request, env, ctx, corsHeaders()) : handleWorld(request, ctx, corsHeaders());
     }
     // Only allow /api/... paths
     if (!url.pathname.startsWith("/api/")) {

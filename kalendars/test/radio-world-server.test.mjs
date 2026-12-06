@@ -76,3 +76,62 @@ test('the list asks RG\'s server for a page and nothing is tried in the browser;
   assert.equal(down.r.items.length, 1); assert.equal(down.r.hasNext, false);
   assert.equal(down.urls.length, 2); assert.match(down.urls[1], /radio-browser\.info\/json\/stations\/search\?.*hidebroken=true/);
 });
+
+// ── the tops (cloudflare/radio-proxy/src/tops.js) ──
+import { buildTops, refreshTops, nameKey, TOPS } from '../../cloudflare/radio-proxy/src/tops.js';
+const uuid = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const st = (n, name, extra = {}) => ({ stationuuid: uuid(n), name, url_resolved: 'https://s/' + n, lastcheckok: 1, countrycode: 'DE', tags: 'pop', clickcount: 1000 - n, votes: 500, bitrate: 192, ...extra });
+const topsFetcher = (rowsFor, bad = new Set()) => async url => {
+  if (url.includes('radio-browser.info')) return { ok: true, json: async () => rowsFor(new URL(url).searchParams) };
+  return bad.has(url) ? reply({ 'content-type': 'audio/mpeg' }) : reply({ 'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' });
+};
+
+test('a top is the directory\'s order, without repeats of a name, a broadcaster\'s many channels, talk, or what cannot play', async () => {
+  const rows = [st(1, 'Radio One'), st(2, 'Radio One (128k)'), st(3, 'News 24', { tags: 'news,talk' }), st(4, 'Silent FM'), st(5, 'REY - a'), st(6, 'REY - b'), st(7, 'REY - c'), st(8, 'Jazz Two'), st(9, 'Plain http', { url_resolved: 'http://s/9' })];
+  const out = await buildTops({ fetcher: topsFetcher(() => rows, new Set(['https://s/4'])), verdicts: {}, now: 1e12 });
+  const names = id => out.tops.find(t => t.id === id).items.map(i => out.stations[i][1]);
+  assert.deepEqual(names('hot'), ['Radio One', 'REY - a', 'REY - b', 'Jazz Two']);
+  assert.deepEqual(names('rising'), ['REY - c'], 'what is rising is not what is at the top already, by name');
+  assert.ok(names('c:DE').includes('News 24'), 'a country\'s own top keeps its talk radio');
+  assert.equal(out.stations.length, 6, 'a station is stored once, however many tops hold it');
+  assert.equal(out.v, 1); assert.equal(out.complete, true);
+  assert.deepEqual(out.stations[0].slice(0, 4), [uuid(1), 'Radio One', 'DE', 'https://s/1']);
+});
+
+test('names that differ only by bitrate or codec are one station', () => {
+  assert.equal(nameKey('Radio X (128k)'), nameKey('Radio X')); assert.equal(nameKey('Radio X - AAC+'), nameKey('radio x'));
+  assert.notEqual(nameKey('Radio X'), nameKey('Radio Y'));
+});
+
+test('the cron does nothing while the tops are fresh, asks no station twice, and keeps the last good tops', async () => {
+  const kv = new Map(), env = { RADIO: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+  let streams = 0, directory = 0;
+  const fetcher = async url => { if (url.includes('radio-browser.info')) { directory++; return { ok: true, json: async () => [st(1, 'Radio One'), st(2, 'Radio Two')] }; } streams++; return reply({ 'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' }); };
+  const first = await refreshTops(env, fetcher, 1e12);
+  assert.equal(streams, 2); assert.equal(directory, TOPS.length); assert.ok(first.tops.length);
+  await refreshTops(env, fetcher, 1e12 + 3600e3);
+  assert.equal(directory, TOPS.length, 'an hour later the tops are fresh: nothing is asked');
+  await refreshTops(env, fetcher, 1e12 + 13 * 3600e3);
+  assert.equal(directory, 2 * TOPS.length); assert.equal(streams, 2, 'verdicts are remembered');
+  const down = await refreshTops(env, async () => { throw new Error('down'); }, 1e12 + 40 * 3600e3);
+  assert.deepEqual(down.tops, JSON.parse(kv.get('tops')).tops); assert.ok(down.tops.length, 'the directory away: the last good tops stay');
+});
+
+test('the page unpacks the tops, keeps the last copy, and "Mums varētu patikt" comes from what RG plays', async () => {
+  const catalog = fs.readFileSync(new URL('../../js/radio-catalog.js', import.meta.url), 'utf8');
+  const data = { v: 1, at: 5, stations: [[uuid(1), 'Radio One', 'DE', 'https://s/1', '', 'pop,dance', 192, 'MP3', 0], [uuid(2), 'Jazz Two', 'FR', 'https://s/2', '', 'jazz', 128, 'AAC', 0], [uuid(3), 'Pop Three', 'GB', 'https://s/3', '', 'pop', 128, 'MP3', 0], [uuid(4), 'Dance Four', 'NL', 'https://s/4', '', 'dance', 128, 'MP3', 0], [uuid(5), 'Pop Five', 'SE', 'https://s/5', '', 'pop', 128, 'MP3', 0], [uuid(6), 'Pop Six', 'FI', 'https://s/6', '', 'pop', 128, 'MP3', 0]], tops: [{ id: 'hot', items: [0, 1, 2, 3, 4, 5, 9] }, { id: 'empty', items: [] }] };
+  const kept = {}, window = {};
+  vm.runInNewContext(catalog, { window, URL, URLSearchParams, AbortController, Intl, Date, setTimeout, clearTimeout, localStorage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, fetch: async () => ({ ok: true, json: async () => data }) });
+  assert.equal(window.rgRadioCatalog.cachedTops(), null);
+  const tops = await window.rgRadioCatalog.tops();
+  assert.equal(tops.tops.length, 1); assert.equal(tops.tops[0].items.length, 6); assert.equal(tops.tops[0].items[0].catalogKey, 'rb:' + uuid(1)); assert.equal(tops.tops[0].items[0].tags, 'pop,dance');
+  assert.equal(window.rgRadioCatalog.cachedTops().tops[0].items.length, 6, 'the copy for the next visit');
+  const radio = fs.readFileSync(new URL('../../js/radio.js', import.meta.url), 'utf8');
+  const fn = radio.slice(radio.indexOf('function topsForUs() {'), radio.indexOf('function worldTopsHTML(items) {'));
+  const c = vm.createContext({ worldTops: tops, popularNames: ['radio one'], normalizeStationText: v => String(v).toLowerCase() });
+  vm.runInContext(fn, c);
+  const us = c.topsForUs();
+  assert.deepEqual([...us.why], ['pop', 'dance']);
+  assert.deepEqual([...us.items].map(s => s.title), ['Pop Three', 'Dance Four', 'Pop Five', 'Pop Six'], 'the genres of what RG plays, less what RG already plays');
+  c.popularNames = []; assert.equal(c.topsForUs(), null);
+});
