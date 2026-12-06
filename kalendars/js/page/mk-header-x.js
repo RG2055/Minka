@@ -262,7 +262,11 @@
     // the birthday chip stands after the name days, so their line stays while either has something to say
     els.namedaySlot.parentElement.hidden = (!nd || !(nd.dataset.hxNext || nd.textContent).trim() || nd.hidden) && els.bdaySlot.hidden;
     els.dayfactSlot.hidden = !dc || dc.hidden || !dc.textContent.trim();
-    fitTilesSoon();
+    // The day's fact rotates every seven seconds inside a tile already sized for its longest line (factWidth):
+    // the row is measured again only when something it is sized by changes.
+    var key = [activeDate(), els.bdaySlot.hidden, els.namedaySlot.parentElement.hidden, els.dayfactSlot.hidden,
+      nd && nd.dataset.hxNext, bday && bday.textContent, !!(dc && dc.querySelector('.mk-svinama-emoji'))].join('|');
+    if (IS_RAD || key !== syncFacts.key) { syncFacts.key = key; fitTilesSoon(); }
   }
 
   /* ── Spārni: kas dežūrā ──────────────────────────────────────────────── */
