@@ -352,7 +352,11 @@ async function pushNightStats(env, payload) {
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
       `).bind(row.date, row.savedAt, JSON.stringify(row.order), row.sh, row.ei, JSON.stringify(row.beds), row.source).run();
       // a saved order changes the night plans and habits the precomputed fatigue was made from
-      if (row.order.length) await env.DB.prepare("UPDATE upstream_cache SET hash = '' WHERE key = ?1").bind(FATIGUE_KEY).run().catch(() => {});
+      // (recomputed now, after the response: the next page asking finds it ready instead of waiting for the cron)
+      if (row.order.length) {
+        await env.DB.prepare("UPDATE upstream_cache SET hash = '' WHERE key = ?1").bind(FATIGUE_KEY).run().catch(() => {});
+        await refreshFatigue(env).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) })));
+      }
     }
   } catch (err) {
     console.error(JSON.stringify({ message: "NS stats log failed", error: String(err) }));
@@ -1530,9 +1534,10 @@ async function route(request, env, ctx) {
     // The precomputed fatigue (see refreshFatigue): read once per new roster or roster day, never per day switch.
     if (url.pathname === "/api/fatigue" && method === "GET") {
       const read = () => env.DB ? env.DB.prepare("SELECT body FROM upstream_cache WHERE key = ?1").bind(FATIGUE_KEY).first().catch(() => null) : null;
-      let row = await read();
-      if (!row || !row.body) { await refreshFatigue(env, true).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))); row = await read(); }
-      else ctx.waitUntil(refreshFatigue(env).catch(() => {}));
+      // Never computed while a page waits: the cron and the night plan saves keep it ready; a missing row (a wiped
+      // cache) is made after this answer and the page keeps its own model until its next try.
+      const row = await read();
+      ctx.waitUntil(refreshFatigue(env, !row || !row.body).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))));
       if (!row || !row.body) return json(request, { ok: false, error: "Fatigue unavailable" }, 503);
       return new Response(row.body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
