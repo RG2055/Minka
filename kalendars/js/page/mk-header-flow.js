@@ -197,12 +197,16 @@
         var R0 = row.getBoundingClientRect(), q = p.getBoundingClientRect(), k = row.offsetWidth ? R0.width / row.offsetWidth : 1;
         var sd = n((q.bottom - R0.top) / k + 4), hs = slim((q.left - R0.left) / k - half, (q.right - R0.left) / k + half, sd), f = fit(hs[0], hs[1], [mine, picked]), sx = n(f.a - R), key = f.w + '|' + sd + '|' + f.l + '|' + f.r;
         if (was.hshape !== key) { was.hshape = key; hov.style.width = n(f.w + 2 * R) + 'px'; hov.style.clipPath = windowPath(f.w, sd, f.l, f.r); }
+        was.join = !f.l || !f.r;   // it goes on into a drop beside it
         hov.style.transform = 'translateX(' + sx + 'px)';
         hov.style.setProperty('--hxf-hx', n((q.left + q.right) / 2 / k - R0.left / k) + 'px');   // where the pointer's day is: a light there (css)
         hovIn.style.transform = 'translateX(' + (-sx) + 'px)';
       }
       was.over = ghost ? p : null;
       cls(host, 'is-flow-over', ghost);
+      // joined to a drop beside it, the pointer's light stops: it reached the join, where the other drop has none,
+      // and the step in tone was a seam between them (the user)
+      cls(host, 'is-flow-join', ghost && !!was.join);
     };
     view.addEventListener('mouseover', hot);
     view.addEventListener('mouseleave', hot);

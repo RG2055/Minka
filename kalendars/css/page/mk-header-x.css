@@ -2397,6 +2397,7 @@
     -webkit-mask-composite: source-in; mask-composite: intersect; }
   /* light at the moment of touch: under the pointer's day, in the drop's own colour family, gone when it leaves */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b::after { background: radial-gradient(ellipse 38px 28px at var(--hxf-hx, -400px) 33px in oklch, color-mix(in oklab, var(--header-on-surface) 16%, transparent) 0, transparent 100%), var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-join > .hx-flow-hov > b::after { background: var(--header-progress-track); }
   /* public holidays: told by the colour of their words alone, as the weekend is (the user, after three other ways) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill.holiday-pill { background: none !important; }
   /* the days: none has a box. Today is the drop (dark words on its light), the day looked at is its own drop
@@ -2410,7 +2411,10 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:focus-visible { outline: 2px solid var(--header-primary) !important; outline-offset: 1px !important; }
   /* 00:00 to 08:00, two days in the drop: which is looked at is told by the luminous colour standing on it, not by
      the type; a very small arrow between them */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-two #grafiks-scroller .pill.hx-bridge-next::before { content: '→'; position: absolute; left: 0; bottom: 5px; translate: calc(-50% - 2px) 0; font: 700 10px/1 'Geist Sans', system-ui, sans-serif; color: #14241d; opacity: .5; pointer-events: none; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-two #grafiks-scroller .pill.hx-bridge-next::before { content: ''; position: absolute; left: 0; bottom: 6px; width: 8px; height: 8px; translate: calc(-50% - 2px) 0; background: #14241d; opacity: .5; pointer-events: none;
+    /* drawn, not the glyph: Windows set '→' from another font and it stood off the digits' middle (the user) */
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 4h5.6M4.4 1.6 6.8 4 4.4 6.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 4h5.6M4.4 1.6 6.8 4 4.4 6.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 }
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-flow, #minkaBarWrap .hx-flow :is(i, b), #minkaBarWrap #shift-progress-wrap { transition: none !important; } }
 :root[data-motion="reduced"] #minkaBarWrap .hx-flow, :root[data-motion="reduced"] #minkaBarWrap .hx-flow :is(i, b), :root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap { transition: none !important; }

@@ -288,8 +288,8 @@
     return order.map(function (k) { return groups[k]; }).sort(function (a, b) { return (a.start || '99').localeCompare(b.start || '99'); }).map(function (g) {
       var sh = parseInt(g.start, 10), eh = parseInt(g.end, 10);
       var kind = g.start && g.start === g.end ? 'full' : sh >= 15 ? 'night' : eh && eh <= 21 && sh < 15 ? 'leave' : 'dot';
-      var label = kind === 'full' ? 'Diennakts' : g.key.replace(/^0(\d)/, '$1').replace(/–0(\d)/, '–$1');
-      return { kind: kind, label: label, list: g.list, start: g.start, end: g.end };
+      var label = kind === 'full' ? '24 h' : g.key.replace(/^0(\d)/, '$1').replace(/–0(\d)/, '–$1');   // "Diennakts" wrapped a fourth row out of room
+      return { kind: kind, label: label, tip: kind === 'full' ? 'Diennakts' : '', list: g.list, start: g.start, end: g.end };
     });
   }
   /* RG: the large figure is how many are on duty at once, and a shift that changes that number says so with a
@@ -315,7 +315,7 @@
       if (fromStart && toEnd) return;
       g.tip = g.label;
       g.sign = (fromStart ? '−' : '+') + g.list.length;
-      g.label = fromStart ? hhmm(g.end) : toEnd ? hhmm(g.start) : g.label;
+      g.label = fromStart ? hhmm(g.end) : hhmm(g.start);   // a shift inside the day (9:00–17:00) shows when it comes, the range stays in the tooltip
     });
     groups.sort(function (a, b) { return (a.sign ? 1 : 0) - (b.sign ? 1 : 0); });   // those there all day first (the sort is stable)
     return present;
