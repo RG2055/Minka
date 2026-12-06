@@ -83,12 +83,12 @@
   #worker-modal#worker-modal .fh-month .fmc { --fmc-h: 50px; }
   #worker-modal#worker-modal .fh-month { padding: 10px 16px 8px; }
   #worker-modal#worker-modal .fh-month-head { margin-bottom: 4px; gap: 8px 14px; }
-  #worker-modal#worker-modal .fe-mtitle h3 { font-size: 22px; }
-  #worker-modal#worker-modal .fe-mtitle small { font-size: 14px; }
-  #worker-modal#worker-modal .fe-mfact { height: 40px; padding: 3px 14px 3px 6px; gap: 8px; }
-  #worker-modal#worker-modal .fe-mfact > .fe-ic { width: 28px; height: 28px; padding: 5px; }
-  #worker-modal#worker-modal .fe-mfact small { font-size: 12px; }
-  #worker-modal#worker-modal .fe-mfact b { font-size: 22px; }
+
+
+
+
+
+
   #worker-modal#worker-modal .fh-month .fmc-x { height: 18px; margin-top: 4px; }
   #worker-modal#worker-modal .fh-month .fmc-x span { font-size: 13px; }
   #worker-modal#worker-modal .fe-parts { margin-top: 6px; padding: 10px 14px 8px; border-radius: 28px; }
@@ -146,22 +146,22 @@
    plot keeps its height and data (fatigue.js monthCurveHtml). ── */
 #worker-modal#worker-modal .fh-month { padding: 16px 20px 12px; border-radius: 32px; background: #0f1513; }
 #worker-modal#worker-modal .fh-month-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 8px; }
-#worker-modal#worker-modal .fe-mtitle { display: flex; align-items: center; gap: 10px; margin-right: auto; }
-#worker-modal#worker-modal .fe-mtitle > .fe-ic { flex: none; width: 34px; height: 34px; fill: #f5c04a; }
-#worker-modal#worker-modal .fe-mtitle h3 { margin: 0; font: 800 28px/1.05 var(--pp-font); color: var(--pp-on); }
-#worker-modal#worker-modal .fe-mtitle small { display: block; font: 600 16px/1.3 var(--pp-font); color: var(--pp-on-var); }
+
+
+
+
 #worker-modal#worker-modal .fh-range button { font-size: 15px; }
-#worker-modal#worker-modal .fh-month-facts { display: flex; gap: 10px; }
-#worker-modal#worker-modal .fe-mfact { display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 4px 16px 4px 7px; border-radius: 26px 32px 28px 34px / 30px 26px 32px 28px; }
-#worker-modal#worker-modal .fe-mfact.is-low { background: #4a4214; }
-#worker-modal#worker-modal .fe-mfact.is-min { background: #4f2a30; }
-#worker-modal#worker-modal .fe-mfact > .fe-ic { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 50%; box-sizing: border-box; }
-#worker-modal#worker-modal .fe-mfact.is-low > .fe-ic { background: #fbe7a1; fill: #3a2f06; }
-#worker-modal#worker-modal .fe-mfact.is-min > .fe-ic { background: #ff9aa6; fill: #3d0d14; }
-#worker-modal#worker-modal .fe-mfact > span { display: flex; flex-direction: column; }
-#worker-modal#worker-modal .fe-mfact small { font: 600 12px/1.15 var(--pp-font); color: #f3ead0; }
-#worker-modal#worker-modal .fe-mfact b { display: flex; align-items: baseline; gap: 6px; font: 800 22px/1.05 var(--pp-font); color: #fff; font-variant-numeric: tabular-nums; }
-#worker-modal#worker-modal .fe-mfact b em { font: 500 15px/1 var(--pp-font); font-style: normal; color: #ffc2c9; }
+
+
+
+
+
+
+
+
+
+
+
 
 /* a 32 px strip over the plot for "Tagad" and "Prognoze"; a 130 px column on the right for the zones' names; the
    strip of duties and the dates keep the plot's width */
@@ -200,17 +200,16 @@
 #worker-modal#worker-modal .fe-view button:hover { background: rgba(255, 255, 255, .08); color: var(--pp-on); }
 #worker-modal#worker-modal .fe-view button[aria-pressed="true"] { background: #dbe5f5; color: #0d1726; cursor: default; }
 #worker-modal#worker-modal .fe-view button:focus-visible { outline: 2px solid #3cc8f0; outline-offset: 2px; }
-/* "Grafiks un aprēķins" closed sits on the footnote's line (right), not on a line of its own: the plot gets the room */
-#worker-modal#worker-modal .fh-health > .fh-more:not([open]) { align-self: flex-end; margin-top: -30px; }
-#worker-modal#worker-modal .fh-health > .fh-more > summary { padding: 6px 4px; font-size: 13px; }
+
+
 #worker-modal#worker-modal .fe-note { padding-right: 190px; }
 
 /* A low window: the head stays one row (the two facts show only when they fit beside the switches), the night parts
    lose the written sleep times (their bar shows them) and the plan chip (the tick says it). */
 @media (max-height: 1200px) {
   #worker-modal#worker-modal .fh-month-head { flex-wrap: wrap; }
-  #worker-modal#worker-modal .fe-mfact { height: 44px; }
-  #worker-modal#worker-modal .fe-mtitle > .fe-ic { width: 28px; height: 28px; }
+
+
   #worker-modal#worker-modal .fh-month .fmc-plot { margin-top: 28px; }
   #worker-modal#worker-modal .fh-month .fmc-now b, #worker-modal#worker-modal .fh-month .fmc-fut { top: -26px; }
 }
@@ -232,7 +231,7 @@
   #worker-modal#worker-modal .fe-num { font-size: 28px; }
   #worker-modal#worker-modal .fe-num--time { font-size: 20px; }
   #worker-modal#worker-modal .fe-sub { font-size: 12px; }
-  #worker-modal#worker-modal .fe-mtitle h3 { font-size: 18px; }
+
   #worker-modal#worker-modal .fe-view button, #worker-modal#worker-modal .fh-range button { height: 32px; min-height: 32px; padding: 0 10px; font-size: 13px; }
   #worker-modal#worker-modal .fh-month .fmc { --fmc-h: 40px; }
   #worker-modal#worker-modal .fh-month .fmc-x { height: 14px; margin-top: 2px; }
@@ -244,7 +243,7 @@
   #worker-modal#worker-modal .fe-parts { padding: 6px 10px; }
   #worker-modal#worker-modal .fe-parts-head { margin-bottom: 4px; }
   #worker-modal#worker-modal .fe-part { padding: 6px 10px; }
-  #worker-modal#worker-modal .fh-health > .fh-more:not([open]) { margin-top: 2px; }
+
 }
 
 /* ── Density (the user's review): lower tiles and header, no gap between the energy head and the line, the night parts
@@ -306,9 +305,7 @@
   #worker-modal#worker-modal .fe-part-scores span { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; white-space: nowrap; }
   #worker-modal#worker-modal .fe-part-scores b { font-size: 21px; }
 }
-/* a narrow card (a laptop window, the card beside the side columns): smaller tile numbers so "11 h 01 min" fits, and
-   the two facts as one line under the period, so the head stays one row and the line keeps its height */
-#worker-modal#worker-modal .fe-mtitle small.fe-msum { display: none; }
+
 @container fe (max-width: 760px) {
   #worker-modal#worker-modal .fe-tile { gap: 8px; padding: 4px 12px; }
   #worker-modal#worker-modal .fe-tile > .fe-ic { width: 32px; height: 32px; }
@@ -316,11 +313,11 @@
   #worker-modal#worker-modal .fe-num small { font-size: 15px; }
   #worker-modal#worker-modal .fe-num--time { font-size: 22px; }
   #worker-modal#worker-modal .fe-sub { font-size: 13px; }
-  #worker-modal#worker-modal .fe-tile.is-end em { display: none; }   /* the level stays: "Augsta enerģija" */
-  #worker-modal#worker-modal .fh-month-facts { display: none; }
-  #worker-modal#worker-modal .fe-mtitle small.fe-msum { display: block; font: 600 12px/1.3 var(--pp-font); color: #f3d57a; }
-  #worker-modal#worker-modal .fe-mtitle h3 { font-size: 20px; }
-  #worker-modal#worker-modal .fe-mtitle > .fe-ic { width: 26px; height: 26px; }
+  #worker-modal#worker-modal .fe-tile.is-end em { display: none; }
+
+
+
+
 }
 /* the name, surname and emoji get the header's left side: the tabs sit right, next to the hours and the close, instead
    of the middle (which left the name half the header minus the tabs, "RE…") */
@@ -352,11 +349,11 @@
 .fe-how-dlg .fe-how-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .fe-how-dlg .fe-how-zones span { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 14px; background: color-mix(in oklab, var(--t) 72%, #fff); color: #1a1012; font: 600 13px/1.2 'Google Sans', system-ui, sans-serif; }
 .fe-how-dlg .fe-how-zones b { font-size: 14px; }
-.fe-how-dlg .fh-drivers { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
-.fe-how-dlg .fh-driver { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: #1f2a27; font-size: 13px; }
-.fe-how-dlg .fh-driver b { font-size: 20px; }
-.fe-how-dlg .fh-facts { margin-top: 8px; }
-.fe-how-dlg .fe-how-note { margin: 12px 0 6px; font: 500 13px/1.4 'Google Sans', system-ui, sans-serif; color: #b8c7c0; }
+
+
+
+
+
 .fe-how-dlg .fh-model-details summary { cursor: pointer; font: 600 14px/1.4 'Google Sans', system-ui, sans-serif; color: #b8c7c0; }
 .fe-how-dlg .fh-model-details p { font-size: 12.5px; line-height: 1.5; color: #b8c7c0; }
 
@@ -381,7 +378,7 @@
 #worker-modal#worker-modal :is(.fe-view, .fh-range) button .fe-ic { display: none; width: 18px; height: 18px; fill: currentColor; }
 #worker-modal#worker-modal :is(.fe-view, .fh-range) button[aria-pressed="true"] .fe-ic { display: block; }
 #worker-modal#worker-modal .fh-month-head { flex-wrap: nowrap; align-items: center; }
-#worker-modal#worker-modal .fe-mtitle small.fe-msum { display: block; font: 600 14px/1.3 var(--pp-font); color: #f3d57a; }
+
 
 /* The head is just the two choices now (no title block): energy or fatigue on the left, the period on the right, small
    buttons, and the line takes the room the title had. */
@@ -407,7 +404,7 @@
 #worker-modal#worker-modal .fe-how-dlg .fe-how-steps { gap: 6px; }
 #worker-modal#worker-modal .fe-how-dlg .fe-how-steps li { padding: 8px 12px 8px 46px; font-size: 15px; line-height: 1.35; }
 #worker-modal#worker-modal .fe-how-dlg .fe-how-steps li::before { top: 7px; }
-#worker-modal#worker-modal .fe-how-dlg .fe-how-note { margin: 10px 0 4px; }
+
 
 /* the facts as small tiles: the value big on top, a few words under it, no icons, three to a row */
 #worker-modal#worker-modal .fe-how-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

@@ -137,9 +137,8 @@ html body #grafiks-list.grid-view.grid-view .card.card.mk-mid-card.mk-watch-face
 
 /* ---- picker: Dither toggle, variants and one-tap colours ---- */
 .mk-dither-switch {display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0 12px;}
-.mk-dither-toggle {height:34px;padding:0 16px;border-radius:10px;border:2px solid transparent;cursor:pointer;font:700 12.5px/1 Inter,system-ui,sans-serif;color:#dfe6f4;
-  background:linear-gradient(#141a24,#141a24) padding-box,repeating-conic-gradient(#ffffff55 0 25%,transparent 0 50%) 0 0/2px 2px border-box;}
-.mk-dither-toggle[aria-pressed="true"] {color:#0c1017;background:conic-gradient(at 1px 1px,#dfe6f4 75%,#9fb0c8 0) 0 0/2px 2px padding-box,repeating-conic-gradient(#dfe6f4 0 25%,transparent 0 50%) 0 0/2px 2px border-box;}
+
+
 .mk-dither-switch .wf-segment {margin:0;flex:1 1 240px;grid-template-columns:repeat(3,minmax(0,1fr));}
 .mk-dither-switch .wf-segment button[aria-pressed="true"] {color:#eaf4ff;background:#29394c;}
 .mk-dither-inks {display:flex;gap:6px;flex:1 0 100%;}

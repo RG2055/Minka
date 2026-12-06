@@ -67,9 +67,7 @@
   color: #04121f !important;
   box-shadow: 0 0 16px rgba(56,189,248,.35) !important;
 }
-:root:not(.mk-mobile-shell) #minkaBarWrap #sl-ns-slot #ns-bar-toggle .ns-moon {
-  display: none !important;
-}
+
 
 /* ── 3. Laika lineāls kā maketā: pilnā platumā, joslas pašā apakšmalā.
    Rindu secība mainīta tikai vizuāli (flex order) — DOM paliek tāds, kādu to

@@ -571,11 +571,9 @@ html body #grafiks-list.grid-view.grid-view.grid-view .card.card.card.mk-mid-car
 /* Dither cards: a solid black chip with a dotted rim (see-through dots made it unreadable). */
 .mk-wf-dial.dth.f1,.mk-wf-dial.dth.f2 {background:#060606f2;box-shadow:none;outline:2px dotted var(--wf-tint,#d5e6ef);outline-offset:-2px;}
 .mk-wf-dial svg {position:relative;display:block;width:100%;height:100%;overflow:visible;}
-/* the worked part of the shift: a conic mask, soft tint (dots on dither cards) */
-.mk-wf-dial .dial-done {position:absolute;inset:5%;border-radius:50%;background:currentColor;opacity:.24;
-  -webkit-mask:conic-gradient(from var(--a0),#000 0 var(--sp),transparent 0);mask:conic-gradient(from var(--a0),#000 0 var(--sp),transparent 0);}
-.mk-wf-dial.f2 .dial-done {opacity:.32;}
-.mk-wf-dial.dth .dial-done {opacity:.9;background:radial-gradient(circle,currentColor 40%,transparent 46%) 0 0/3px 3px;}
+
+
+
 .mk-wf-dial .tk {stroke:var(--dial-ink);stroke-width:1.3;stroke-linecap:round;opacity:.6;}
 .mk-wf-dial .tk.q {stroke-width:2.4;opacity:1;}
 .mk-wf-dial .tk.fine {stroke-width:.7;opacity:.45;}
@@ -586,9 +584,9 @@ html body #grafiks-list.grid-view.grid-view.grid-view .card.card.card.mk-mid-car
 .mk-wf-dial .num {fill:var(--dial-ink);font-family:inherit;font-weight:700;font-size:9.5px;text-anchor:middle;font-variant-numeric:tabular-nums;}
 .mk-wf-dial .sub {fill:#0000004d;stroke:var(--dial-ink);stroke-opacity:.5;stroke-width:1;}
 .mk-wf-dial .ring-track {fill:none;stroke:currentColor;stroke-opacity:.18;stroke-width:9;}
-.mk-wf-dial .ring-done {fill:none;stroke:currentColor;stroke-opacity:.42;stroke-width:9;}
-.mk-wf-dial .ring-rest {fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round;}
-.mk-wf-dial.dth .ring-done {stroke-dasharray:1.4 1.2;stroke-opacity:1;}
+
+
+
 .mk-wf-dial .px {fill:var(--dial-ink);opacity:.28;}
 .mk-wf-dial .px.rest-dot {fill:currentColor;opacity:.7;}
 .mk-wf-dial .px.on {fill:currentColor;opacity:1;}
@@ -622,7 +620,7 @@ html body #grafiks-list.grid-view.grid-view .card.card.mk-mid-card.mk-watch-face
 html body #grafiks-list.grid-view.grid-view .card.card.mk-mid-card.mk-watch-face[data-watch-face][data-watch-finish] [data-wf-part][hidden] {display:none !important;}
 /* Not started yet: the shift window dashed and quieter, its start point marked. */
 .mk-wf-dial .plan {stroke-dasharray:2.2 2.6;stroke-linecap:butt;opacity:.6;}
-.mk-wf-dial .ring-rest.plan {stroke-dasharray:3 3;opacity:.45;}
+
 .mk-wf-dial .start {fill:var(--dial-ink);stroke:currentColor;stroke-width:1.4;}
 .mk-wf-dial .start-tick {stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}
 /* Fatigue value keeps its meaning (green → red) but leans toward the card's text

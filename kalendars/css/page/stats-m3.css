@@ -279,7 +279,6 @@
   text-align: center;
 }
 #stats-modal .db-empty button,
-#stats-modal .db-tile--action button,
 #stats-modal .db-link[data-db-retry] {
   height: 36px;
   padding: 0 16px;
@@ -315,30 +314,14 @@
 #stats-modal .db-chart circle[data-db-day] { transition: r var(--mk-dur-effects-fast) var(--mk-ease-effects); }
 #stats-modal .db-chart circle[data-db-day]:hover { r: 7px; }
 
-/* Bars: flat rows on the dialog surface; the fill is a fixed-width layer
-   translated into place (no width animation, rounded end never squashed). */
-#stats-modal .db-bars { gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; }
-#stats-modal .db-bar-row { font: var(--mk-type-body-m); }
-#stats-modal .db-bar-label { color: var(--mk-sys-on-surface); font-weight: 600; }
-/* an M3 linear indicator in the theme's primary over the secondary-container track (one colour for every count) */
-#stats-modal .db-bar {
-  height: 8px;
-  border-radius: var(--mk-shape-full);
-  background: var(--mk-sys-secondary-container);
-  overflow: hidden;
-}
-#stats-modal .db-bar i {
-  width: 100%;
-  border-radius: var(--mk-shape-full);
-  background: var(--mk-sys-primary) !important;
-  transform: translateX(calc((var(--v, 1) - 1) * 100%));
-}
-#stats-modal .db-body.db-anim .db-bar i {
-  animation: mk-db-bar-in var(--mk-dur-spatial-default) var(--mk-ease-standard) both;
-}
+
+
+
+
+
 @keyframes mk-db-bar-in { from { transform: translateX(-100%); } }
-#stats-modal .db-bar-row b { color: var(--mk-sys-on-surface); }
-#stats-modal .db-bar-row small { color: var(--mk-sys-on-surface-variant); }
+
+
 
 /* Mood chips: tonal, not outlined. */
 #stats-modal .db-moodchip {
@@ -381,7 +364,6 @@
 #stats-modal :is(.db-person, .db-fat-row, .db-part-row) { border: 0 !important; border-radius: var(--mk-shape-sm) !important; background: transparent !important; padding: 10px 12px !important; position: relative; isolation: isolate; }
 #stats-modal :is(.db-person, .db-fat-row, .db-part-row)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mk-sys-on-surface); opacity: 0; transition: opacity var(--mk-dur-effects-fast) var(--mk-ease-effects); }
 #stats-modal :is(.db-person, .db-fat-row, .db-part-row):hover::before { opacity: var(--mk-state-hover); }
-#stats-modal .db-person,
 #stats-modal .db-coffee-row {
   position: relative;
   border: 0;
@@ -390,7 +372,6 @@
   isolation: isolate;
   transition: none;
 }
-#stats-modal .db-person::before,
 #stats-modal .db-coffee-row::before,
 #stats-modal .db-staff-item::before {
   content: '';
@@ -402,12 +383,9 @@
   opacity: 0;
   transition: opacity var(--mk-dur-effects-fast) var(--mk-ease-effects);
 }
-#stats-modal .db-person:hover,
 #stats-modal .db-coffee-row:hover { background: var(--mk-sys-surface-container); }
-#stats-modal .db-person:hover::before,
 #stats-modal .db-coffee-row:hover::before,
 #stats-modal .db-staff-item:hover::before { opacity: var(--mk-state-hover); }
-#stats-modal .db-person:active::before,
 #stats-modal .db-coffee-row:active::before { opacity: var(--mk-state-pressed); }
 /* a person: initials in a tonal circle (M3 primary-container), no emoji, one size per place */
 #stats-modal .db-av { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--mk-shape-full); background: var(--mk-sys-primary-container); color: var(--mk-sys-on-primary-container); font: var(--mk-type-label-l); letter-spacing: 0; box-shadow: none; }
@@ -421,14 +399,12 @@
 /* Lists and tables: flat, separated by hairlines, no own box. */
 #stats-modal .db-list { padding: 0; border: 0; border-radius: 0; background: none; }
 #stats-modal .db-list li { border-bottom-color: var(--mk-sys-outline-variant); padding: 10px 4px; }
-#stats-modal .db-scroll { border: 0; border-radius: 0; background: none; }
-#stats-modal .db-table th,
-#stats-modal .db-table td { border-bottom-color: var(--mk-sys-outline-variant); padding: 10px 12px; }
-#stats-modal .db-table th:first-child,
-#stats-modal .db-table td:first-child { padding-left: 4px; }
-#stats-modal .db-table thead th { font: var(--mk-type-label-m); letter-spacing: .01em; text-transform: none; color: var(--mk-sys-on-surface-variant); }
-#stats-modal .db-table tbody tr { transition: background-color var(--mk-dur-effects-fast) var(--mk-ease-effects); }
-#stats-modal .db-table tbody tr:hover { background: color-mix(in srgb, var(--mk-sys-on-surface) 5%, transparent); }
+
+
+
+
+
+
 #stats-modal .db-link { color: var(--mk-sys-secondary); }
 #stats-modal .db-chip { border-radius: var(--mk-shape-xs); }
 
@@ -488,34 +464,26 @@
   #stats-modal .db-chips { flex-wrap: wrap; }
 }
 
-/* ── Nogurums: flīzes, komandas grafiks, cilvēku rindas ─────────────── */
-#stats-modal .db-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 760px) { #stats-modal .db-tiles--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #stats-modal .db-tile b small { font-size: .6em; font-weight: 600; margin-left: 1px; opacity: .8; }
 #stats-modal .mk-stx-fat.is-bare { margin: 0; }
 #stats-modal .mk-stx-fat.is-bare .mk-stx-fat-card { border: 0; border-radius: var(--mk-shape-lg); background: var(--mk-sys-surface-container); padding: 12px 12px 6px; }
-#stats-modal .db-fat { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
-#stats-modal .db-fat-row {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) 72px auto; align-items: center; gap: 10px;
-  padding: 10px 14px; border: 0; border-radius: var(--mk-shape-lg);
-  background: var(--mk-sys-surface-container); color: inherit; text-align: left; cursor: pointer;
-  transition: background-color var(--mk-dur-effects-fast) var(--mk-ease-effects);
-}
-#stats-modal .db-fat-row:hover { background: var(--mk-sys-surface-container-high); }
-#stats-modal .db-fat-row .db-av { width: 36px; height: 36px; }
-#stats-modal .db-fat-name { display: grid; gap: 2px; min-width: 0; }
-#stats-modal .db-fat-name b { font: var(--mk-type-title-s); color: var(--mk-sys-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#stats-modal .db-fat-name small { font: var(--mk-type-body-s); color: var(--mk-sys-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#stats-modal .db-fat-name small span { font-weight: 700; font-variant-numeric: tabular-nums; }
-#stats-modal .db-spark { width: 72px; height: 28px; display: block; }
-#stats-modal .db-fat-val { display: grid; justify-items: end; gap: 1px; min-width: 44px; }
-#stats-modal .db-fat-val b { font: 700 17px/1 var(--mk-font-plain); }
-#stats-modal .db-fat-val small { font: var(--mk-type-body-s); color: var(--mk-sys-on-surface-variant); white-space: nowrap; }
-#stats-modal .db-fat-val b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+
+
+
+
+
+
+
+
+
+
+
+
 #stats-modal .db-fat-wait { font-variant-numeric: tabular-nums; }
 /* Person drill-down: the hourly month curve (fatigue-month.css) on a tonal card */
 #stats-modal .db-fmc { padding: 16px 16px 10px; border-radius: var(--mk-shape-lg); background: var(--mk-sys-surface-container); }
-#stats-modal .db-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 @media (max-width: 760px) { #stats-modal .db-fmc { padding: 12px 10px 8px; } }
 
 /* ── Garie saraksti: pirmie N, pārējie aiz vienas pogas ─────────────── */
@@ -577,13 +545,12 @@
 /* ── Nakts: gultas ─────────────────────────────────────────────────── */
 #stats-modal .db-beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 #stats-modal .db-bed { position: relative; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--mk-shape-lg); background: var(--mk-sys-surface-container); }
-/* Mazais istabu plāns stūrī: galvenā istaba 2×2 (viena vieta tukša) + NMP */
-#stats-modal .db-bedmap { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
-#stats-modal .db-bm-main { display: grid; grid-template-columns: repeat(2, 12px); grid-auto-rows: 12px; gap: 2px; padding: 3px; border-radius: 6px; background: var(--mk-sys-surface-container-high); }
-#stats-modal .db-bm-nmp { display: grid; place-items: center; width: 18px; padding: 3px; border-radius: 6px; background: var(--mk-sys-surface-container-high); }
-#stats-modal .db-bedmap i { display: block; width: 12px; height: 12px; border-radius: 3px; background: #2f3743; }
-#stats-modal .db-bedmap i.is-none { background: transparent; }
-#stats-modal .db-bedmap i.is-on { background: #23cdcf; }
+
+
+
+
+
+
 #stats-modal .db-bed-name { display: flex; align-items: baseline; gap: 6px; }
 #stats-modal .db-bed-name b { font: var(--mk-type-title-s); color: var(--mk-sys-on-surface); }
 #stats-modal .db-bed-name small { font: var(--mk-type-body-s); color: var(--mk-sys-on-surface-variant); }
@@ -896,10 +863,10 @@
 /* One person: the emoji in the shape, the shift kinds side by side, a calendar of shifts with big days and the
    bolus on its day, the energy as three plain numbers over the line */
 #stats-modal .db-badge-emoji { position: relative; font-size: 64px; line-height: 1; }
-#stats-modal .db-pkinds { display: flex; gap: 28px; }
-#stats-modal .db-pfacts { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 10px; padding: 14px 22px; border-radius: 28px; background: #14302a; font-family: var(--st-font); color: var(--mk-sys-on-surface); }
-#stats-modal .db-pfacts .db-fact b { font-size: 34px; line-height: 38px; }
-#stats-modal .db-pfacts .db-fact b small { font-size: 16px; font-weight: 500; opacity: .8; }
+
+
+
+
 #stats-modal .db-pcal { padding: 14px 18px 16px; }
 #stats-modal .db-pcal .db-px--shift { min-height: 72px; }
 #stats-modal .db-pcal .db-px--shift small { font: 700 16px/1.2 var(--st-font); }
@@ -965,31 +932,31 @@
 :is(#stats-modal, #wm-summary) .db-phours { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
 :is(#stats-modal, #wm-summary) .db-phours > b { font: 800 84px/0.95 var(--st-font); letter-spacing: -.03em; color: #fff6e6; }
 :is(#stats-modal, #wm-summary) .db-phours > small { font: 600 18px/1.2 var(--st-font); color: #fff6e6; }
-#stats-modal .db-pbar { display: block; height: 14px; margin-top: 4px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
-#stats-modal .db-pbar i { display: block; height: 100%; border-radius: 999px; background: #f9e58a; }
+
+
 :is(#stats-modal, #wm-summary) .db-phours > em { font: 600 15px/1 var(--st-font); font-style: normal; color: #e8e2cf; }
-#stats-modal .db-pdiff { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#stats-modal .db-pdiff .db-diff { height: 48px; padding: 0 20px; border-radius: 26px 22px 28px 20px / 24px 28px 20px 26px; background: #f5c04a !important; color: #2a1d00 !important; font: 800 28px/1 var(--st-font); }
-#stats-modal .db-pdiff small { font: 600 15px/1 var(--st-font); color: #e8e2cf; }
-#stats-modal .db-pkinds { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-#stats-modal .db-pk { display: flex; align-items: center; gap: 10px; }
-#stats-modal .db-pk .db-badge { width: 60px; height: 60px; }
-#stats-modal .db-pk .db-badge > :not(.db-badge-shape) { width: 30px !important; height: 30px !important; }
-#stats-modal .db-pk .db-badge svg:not(.db-badge-shape) { fill: currentColor; }
-#stats-modal .db-pk .db-badge rect[data-t] { fill: currentColor !important; }
-#stats-modal .db-pk .db-badge .db-badge-txt { width: auto !important; height: auto !important; font-size: 17px; }
-#stats-modal .db-pk > span { display: flex; flex-direction: column; }
-#stats-modal .db-pk > span > b { font: 800 34px/1 var(--st-font); color: #fff6e6; }
-#stats-modal .db-pk > span > b small { font-size: 18px; font-weight: 600; }
-#stats-modal .db-pk > span > small { font: 600 14px/1.2 var(--st-font); color: #e8e2cf; }
-#stats-modal .db-pk.is-k24 .db-badge { --sh: #9ee6c8; color: #0f2b20; }
-#stats-modal .db-pk.is-kday .db-badge { --sh: #ffb38a; color: #3a1806; }
-#stats-modal .db-pk.is-knight .db-badge { --sh: #9cc8ff; color: #0b2442; }
-#stats-modal .db-pk.is-kbolus .db-badge { --sh: #8ec5ff; color: #0b2442; }
-#stats-modal .db-pk.is-kenergy .db-badge { --sh: var(--ec); color: #10231c; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (max-width: 1500px) {
   :is(#stats-modal, #wm-summary) .db-hero.db-phero { grid-template-columns: auto auto minmax(0, 1fr); }
-  #stats-modal .db-pkinds { grid-column: 1 / -1; }
+
 }
 
 /* the worker window draws the same summary (personHero) in #wm-summary: the rules below are shared */
@@ -1426,38 +1393,37 @@
 #stats-modal .db-bed-who { flex-direction: column; align-items: flex-start; gap: 6px; }
 #stats-modal .db-bed-who > span:not(.db-dim) { height: 30px; padding: 0 14px; border-radius: 9999px; background: var(--bl); color: #1b1d33; font: 800 13px/1 var(--mk-font-plain, Inter), sans-serif; text-transform: uppercase; }
 #stats-modal .db-bed-who b { color: #1b1d33; font-family: 'M3 Digits', var(--mk-font-plain, Inter), sans-serif; }
-#stats-modal .db-bedmap { top: auto; bottom: 18px; right: 18px; display: grid; grid-template-columns: repeat(2, 34px); grid-auto-rows: 28px; gap: 5px; padding: 8px; border-radius: 14px; background: #2a2f3e; }
-#stats-modal .db-bedmap i { width: auto; height: auto; border-radius: 6px; background: color-mix(in srgb, var(--bc) 35%, #2a2f3e); }
-#stats-modal .db-bedmap i.is-on { background: var(--bl); }
-#stats-modal .db-bed-moon { position: absolute; top: 14px; right: 18px; width: 46px; fill: var(--bl); }
-#stats-modal .db-bed-moon .z { fill: none; stroke: var(--bl); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+
+
+
+
 @media (max-width: 1100px) { #stats-modal .db-parts, #stats-modal .db-beds { grid-template-columns: repeat(2, minmax(0, 1fr)); } #stats-modal .db-nv-hero { grid-template-columns: auto 1fr; } }
-/* the room plan: the main room 2x2 (one corner empty) and the NMP room as its own box */
-#stats-modal .db-bedmap { display: flex; gap: 6px; padding: 0; background: none; grid-template-columns: none; }
-#stats-modal .db-bedmap .db-bm-main { display: grid; grid-template-columns: repeat(2, 30px); grid-auto-rows: 26px; gap: 5px; padding: 7px; border-radius: 14px; background: #2a2f3e; }
-#stats-modal .db-bedmap .db-bm-nmp { display: grid; place-items: center; width: auto; padding: 7px; border-radius: 14px; background: #2a2f3e; }
-#stats-modal .db-bedmap .db-bm-nmp i { width: 30px; height: 26px; }
-#stats-modal .db-bedmap i.is-none { background: transparent; }
-#stats-modal .db-bedmap { align-items: center; gap: 10px; }   /* NMP: its own small room beside the main one, as in the night panel */
+
+
+
+
+
+   /* NMP: its own small room beside the main one, as in the night panel */
 /* beds, the user's notes: no blank — the name, nights and three people on the left, a bigger room plan on the right */
 #stats-modal .db-bed { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name moon" "total map" "who map"; align-items: start; column-gap: 14px; row-gap: 10px; }
 #stats-modal .db-bed > .db-bed-name { grid-area: name; max-width: none; }
 #stats-modal .db-bed > .db-bed-total { grid-area: total; }
 #stats-modal .db-bed > .db-bed-who { grid-area: who; }
-#stats-modal .db-bed > .db-bed-moon { position: static; grid-area: moon; justify-self: end; width: 44px; }
-#stats-modal .db-bed > .db-bedmap { position: static; grid-area: map; align-self: end; justify-self: end; }
+
+
 #stats-modal .db-bed-name b, #stats-modal .db-bed-name small { font-size: clamp(20px, 1.8vw, 28px); }
-#stats-modal .db-bedmap .db-bm-main { grid-template-columns: repeat(2, clamp(30px, 3vw, 46px)); grid-auto-rows: clamp(26px, 2.5vw, 38px); gap: 6px; padding: 8px; }
-#stats-modal .db-bedmap .db-bm-nmp i { width: clamp(30px, 3vw, 46px); height: clamp(26px, 2.5vw, 38px); }
-#stats-modal .db-bedmap .db-bm-nmp { padding: 8px; }
+
+
+
 /* beds: the plan beside the name and nights; the three people across the whole card under them, never squeezed */
 #stats-modal .db-bed { grid-template-areas: "name moon" "total map" "who who"; }
-#stats-modal .db-bed > .db-bedmap { align-self: center; }
+
 #stats-modal .db-bed-total { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 #stats-modal .db-bed-who { flex-direction: row; flex-wrap: wrap; }
 #stats-modal .db-bed-who > span:not(.db-dim) { white-space: nowrap; }
-#stats-modal .db-bedmap .db-bm-main { grid-template-columns: repeat(2, clamp(24px, 2.3vw, 40px)); grid-auto-rows: clamp(20px, 1.9vw, 32px); }
-#stats-modal .db-bedmap .db-bm-nmp i { width: clamp(24px, 2.3vw, 40px); height: clamp(20px, 1.9vw, 32px); }
+
+
 #stats-modal .db-nv-fact span small { display: block; margin-top: 6px; font-size: .78em; font-weight: 500; opacity: .85; }   /* what the total is made of */
 #stats-modal .db-nv-fact b .db-fact-unit { display: inline; font-size: .38em; font-weight: 700; letter-spacing: 0; }   /* "5 naktis no 30": the numbers big */
 #stats-modal .db-nv-fact.is-three b { white-space: nowrap; font-size: clamp(46px, 5vw, 88px); }   /* "5 naktis no 30" on one line */

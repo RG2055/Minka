@@ -926,44 +926,17 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgba(0,0,0,.70);
 }
-.rg-mood-src {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(2px, 1.2cqw, 5px);
-  white-space: nowrap;
-  /* Position comes from --rg-x/--rg-y, worked out in JS from the badge's angle
-     and the blob's measured radius. Composing rotate+translate in CSS put the
-     badges on the blob's face, because the percentage translate resolved
-     against an already-rotated frame. */
-  transform: translate(calc(-50% + var(--rg-x, 0px)), calc(-50% + var(--rg-y, 0px))) rotate(-3deg);
-  animation: rg-src-float 5.6s ease-in-out infinite;
-}
-.rg-mood-src :is(svg, img) {
-  display: block;
-  width: var(--rg-src-icon, clamp(25px, 11.5cqw, 31px));
-  height: var(--rg-src-icon, clamp(25px, 11.5cqw, 31px));
-  object-fit: contain;
-}
-.rg-mood-src b {
-  color: #f2ddba;
-  font: 700 var(--rg-src-num, clamp(14px, 6.6cqw, 19px))/1 Inter, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
+
+
+
 /* Base size per how full the ring is; JS then scales each badge around this
    from its own depth, so the two work together rather than fight. */
 [data-rg-dense="mid"] { --rg-src-icon: clamp(23px, 10.5cqw, 29px); --rg-src-num: clamp(13px, 6cqw, 17px); }
 [data-rg-dense="hi"]  { --rg-src-icon: clamp(21px, 9.5cqw, 26px); --rg-src-num: clamp(12px, 5.6cqw, 16px); }
 
-/* Four drift patterns, handed out round-robin so neighbouring badges never
-   bob in lockstep. Each keyframe re-states the base offset, otherwise the
-   animation would drop the badge back onto the blob for its whole run. */
-.rg-mood-f0 { animation-name: rg-src-f0; animation-duration: 5.6s; }
-.rg-mood-f1 { animation-name: rg-src-f1; animation-duration: 7.1s; animation-delay: -1.9s; }
-.rg-mood-f2 { animation-name: rg-src-f2; animation-duration: 6.3s; animation-delay: -3.4s; }
-.rg-mood-f3 { animation-name: rg-src-f3; animation-duration: 8s;   animation-delay: -0.8s; }
+
+
+
 @keyframes rg-src-f0 {
   0%, 100% { transform: translate(calc(-50% + var(--rg-x, 0px)), calc(-50% + var(--rg-y, 0px))) rotate(-3deg); }
   50%      { transform: translate(calc(-50% + var(--rg-x, 0px)), calc(-50% + var(--rg-y, 0px))) translateY(-4px) rotate(-3deg); }
@@ -1122,19 +1095,13 @@
   0%, 100% { opacity: .62; }
   50%      { opacity: 1; }
 }
-/* The work iGPUs run the app in mk-low-spec, where always-on compositor work
-   is deliberately killed. The blob keeps its looks and its mood transitions —
-   only the never-ending idle motion stops. */
-html.mk-low-spec .rg-mood-src,
 html.mk-low-spec .rg-mood-blob,
 html.mk-low-spec .rg-mood-stage.is-idle .rg-mood-glow { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .rg-mood-src,
   .rg-mood-blob,
   .rg-mood-blob-wrap.is-pop,
   .rg-mood-stage.is-idle .rg-mood-glow { animation: none; }
   .rg-mood-glow,
-  .rg-mood-coffee,
   .rg-feedback-card .rg-pulse-write { transition: none; }
 }
 

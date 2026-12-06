@@ -130,7 +130,7 @@
 #worker-modal#worker-modal .org-effects .mk-fx-size-wrap input[type="range"] {flex:1 1 auto;}
 #worker-modal#worker-modal .org-effects .mk-fx-row {display:flex !important;flex-wrap:wrap !important;gap:8px !important;flex-direction:row !important;}
 #worker-modal#worker-modal .org-effects .mk-dither-switch {margin:0 0 4px;}
-#worker-modal#worker-modal .org-effects .mk-dither-toggle {height:40px;border-radius:20px;}
+
 
 /* ---- Krāsas: tools as an M3 list — title left, controls right, one row each ---- */
 #worker-modal#worker-modal .org-colors .mk-skin-tools {display:flex !important;flex-direction:column !important;gap:0 !important;padding:4px 16px !important;}
@@ -204,10 +204,8 @@
 .wf-sel .wf-resize::before {content:'';position:absolute;inset:-8px;border-radius:50%;}
 .wf-sel .wf-resize:hover {transform:scale(1.25);}
 .wf-sel.no-size .wf-resize {display:none;}
-/* The element's name on its frame (inside it when the frame reaches the top). */
-.wf-sel-tag {position:absolute;left:-1.5px;bottom:100%;margin-bottom:5px;padding:2px 7px;border-radius:7px;background:#64d2ff;color:#04121c;
-  font:700 10.5px/1.25 var(--pp-font,system-ui);white-space:nowrap;pointer-events:none;}
-.wf-sel.tag-in .wf-sel-tag {bottom:auto;top:4px;left:4px;margin:0;}
+
+
 /* Hover and selection light up the element's own outline (card-faces.js contour filter). */
 
 /* picture effect row: six choices wrap into two tidy rows */
@@ -920,20 +918,17 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 #worker-modal#worker-modal .mk-txt-fx b {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 10.5px/1 var(--pp-font,system-ui) !important;}
 /* the Teksts tile spans the row now that it holds the effects */
 #worker-modal#worker-modal .org-colors .mk-skin-tool-text {grid-column:1 / -1;}
-/* Emoji tile (right column in Krāsas): the look first, then the background emoji
-   (switch | amount | value), "Negatīvs" under it; a note, if any, last. */
-#worker-modal#worker-modal .org-emoji-box {margin:0 0 10px;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool.mk-skin-tool-emoji {display:grid !important;grid-template-columns:auto minmax(0,1fr) 48px !important;align-items:center !important;gap:12px !important;padding:16px !important;border-radius:24px !important;background:var(--pp-c2,#1c222c) !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji > .mk-skin-custom {display:contents !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji > .mk-skin-tool-head {grid-column:1 / -1 !important;grid-row:1 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji > .mk-emoji-style {grid-column:1 / -1 !important;grid-row:2 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji .mk-switch {grid-column:1 !important;grid-row:3 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji input.mk-emoji-op {grid-column:2 !important;grid-row:3 !important;width:100% !important;min-width:0 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji .mk-emoji-op-val {grid-column:3 !important;grid-row:3 !important;font:500 15px/1 var(--pp-font,system-ui) !important;text-align:right;min-width:0 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji .mk-chk {grid-column:1 / -1 !important;grid-row:4 !important;}
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji > .org-lock-note {grid-column:1 / -1 !important;grid-row:5 !important;margin:0 !important;}
-/* when the background emoji cannot show (Dither), only its row is greyed, never the look */
-#worker-modal#worker-modal .org-colors.org-emoji-box .mk-skin-tool-emoji > .mk-skin-custom.org-locked > * {opacity:.38;pointer-events:none;}
+
+
+
+
+
+
+
+
+
+
+
 
 /* Fons → Emoji fonā: three layouts (small previews) and four looks */
 #worker-modal#worker-modal .mk-bg-emoji-head {margin:0 0 12px;font:600 11px/1.2 var(--pp-font,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--pp-on-var,#b8c1cd);}
@@ -955,8 +950,8 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 #worker-modal#worker-modal .mk-bg-emoji-looks button:first-child {border-radius:20px 8px 8px 20px;}
 #worker-modal#worker-modal .mk-bg-emoji-looks button:last-child {border-radius:8px 20px 20px 8px;}
 #worker-modal#worker-modal .mk-bg-emoji-looks button[aria-pressed="true"] {border-radius:20px;background:var(--pp-primary,#a8c7fa);color:var(--pp-on-primary,#0b2a57);}
-#worker-modal#worker-modal .mk-bg-emoji-none {margin:0 0 10px;font:500 13px/1.4 var(--pp-font,system-ui);color:var(--pp-on-var,#b8c1cd);}
-#worker-modal#worker-modal .mk-bg-emoji-pick {height:40px;padding:0 18px;border:0;border-radius:20px;background:var(--pp-primary,#a8c7fa);color:var(--pp-on-primary,#0b2a57);font:600 13px/1 var(--pp-font,system-ui);cursor:pointer;}
+
+
 /* Emoji tab: "Likt kā fonu" beside Saglabāt */
 #worker-modal#worker-modal .mkp-asbg {margin-right:8px;background:var(--pp-c3,#252c37) !important;color:var(--pp-on,#e3e7ee) !important;}
 /* Emoji fonā: which emoji (mine / another), and the Fluent set to pick another from */

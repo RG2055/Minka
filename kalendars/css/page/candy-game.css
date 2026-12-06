@@ -153,22 +153,20 @@
   border-radius: 24px; background: linear-gradient(180deg, #1b2338, #141a2b); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 18px 40px rgba(0, 0, 0, .35);
   text-align: center; font-family: Inter, system-ui, sans-serif; color: #eef3fb; animation: sw-card-in .28s cubic-bezier(.2, .8, .2, 1) both; transition: scale .18s ease-in; }
 .pc98-embed .sw-eyebrow { font: 700 11px/1 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #8fc5ff; }
-.pc98-embed .sw-lvnum { display: grid; place-items: center; width: 76px; height: 76px; margin: 2px 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(143, 197, 255, .55), 0 0 0 6px rgba(143, 197, 255, .06);
-  font: 800 40px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #fff; }
+
 .pc98-embed .sw-head { font: 800 24px/1.1 Inter, system-ui, sans-serif; letter-spacing: -.01em; color: #fff; }
 .pc98-embed .sw-note { font: 500 13.5px/1.35 Inter, system-ui, sans-serif; color: #9fb0c8; }
-.pc98-embed .sw-rule { display: flex; align-items: center; gap: 12px; width: 100%; margin: 2px 0; }
-.pc98-embed .sw-rule::before, .pc98-embed .sw-rule::after { content: ''; flex: 1; height: 1px; background: rgba(143, 197, 255, .18); }
-.pc98-embed .sw-rule span { font: 600 12px/1 Inter, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #8a9bb4; white-space: nowrap; }
-.pc98-embed .sw-rule:last-of-type span { letter-spacing: .02em; text-transform: none; font-size: 13px; color: #c9d6e8; }
-.pc98-embed .sw-tasks { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.pc98-embed .sw-tasks li { display: grid; grid-template-columns: 34px 1px 1fr; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 14px; background: rgba(255, 255, 255, .035);
-  text-align: left; font: 600 14.5px/1.25 Inter, system-ui, sans-serif; color: #f2f6fc; animation: sw-row-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 90ms); }
-.pc98-embed .sw-tasks li::before { content: ''; grid-column: 2; grid-row: 1; width: 1px; height: 22px; background: rgba(255, 255, 255, .1); }
-.pc98-embed .sw-tico { grid-column: 1; grid-row: 1; display: grid; place-items: center; width: 34px; height: 34px; }
-.pc98-embed .sw-tico img { width: 34px; height: 34px; object-fit: contain; }
-.pc98-embed .sw-tico i { width: 26px; height: 26px; }
-.pc98-embed .sw-tasks li > span:last-child { grid-column: 3; }
+
+
+
+
+
+
+
+
+
+
+
 .pc98-embed .sw-card .sw-go { min-width: 168px; min-height: 44px; margin-top: 4px; padding: 0 28px; border: 0; border-radius: 999px; cursor: pointer;
   background: linear-gradient(180deg, #a9d8ff, #74baff); color: #0b1a2e; font: 800 16px/1 Inter, system-ui, sans-serif; letter-spacing: .01em;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(20, 70, 140, .25), 0 6px 16px rgba(80, 160, 255, .22);
@@ -183,13 +181,12 @@
 /* a low board: everything a little tighter, nothing cut */
 @container (max-height: 380px) {
   .pc98-embed .sw-card { gap: 7px; padding: 14px 16px 12px; }
-  .pc98-embed .sw-lvnum { width: 56px; height: 56px; font-size: 30px; }
-  .pc98-embed .sw-tasks li { padding: 6px 12px; font-size: 13px; }
-  .pc98-embed .sw-tico, .pc98-embed .sw-tico img { width: 26px; height: 26px; }
+
+
+
   .pc98-embed .sw-card .sw-go { min-height: 38px; font-size: 15px; }
   .pc98-embed .sw-head { font-size: 20px; }
 }
-@container (max-height: 280px) { .pc98-embed .sw-lvnum { width: 44px; height: 44px; font-size: 24px; } .pc98-embed .sw-rule:first-of-type { display: none; } }
 @keyframes sw-fade { from { opacity: 0; } }
 @keyframes sw-card-in { from { opacity: 0; scale: .96; translate: 0 6px; } }
 @keyframes sw-row-in { from { opacity: 0; translate: 0 6px; } }
@@ -200,16 +197,16 @@
 .pc98-embed .sw-lvpill small { font: 700 9px/1 Inter, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--sw-ink); }
 .pc98-embed .sw-lvpill b { font: 800 19px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
 .pc98-embed .sw-side:not(.x) .sw-lvpill { display: none; }
-.pc98-embed .sw-vert .sw-side .sw-lvpill { display: grid; }
+
 /* the goals' chips: what is left of each; green with a tick when done */
 .pc98-embed .sw-goals > [hidden] { display: none !important; }
 .pc98-embed .sw-iico, .pc98-embed .sw-k-ice { display: inline-block; width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(180deg, #eef9ff, #9fd2ee); box-shadow: inset 0 0 0 1.5px #fff, inset 0 -3px 0 rgba(90,150,190,.35); flex: none; }
 .pc98-embed .sw-k-jelly { display: inline-block; width: 20px; height: 20px; border-radius: 6px; background: rgba(240, 90, 170, .45); box-shadow: inset 0 0 0 2px #ff78be; flex: none; }
 .pc98-embed .sw-k-score { display: inline-block; width: 20px; height: 20px; flex: none; background: #ffd75e; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); }
 .pc98-embed .sw-goals .is-done b::after { content: ' ✓'; color: #5ee07a; }
-.pc98-embed .sw-vert .sw-goals .sw-iico { width: 16px; height: 16px; margin: 2px; border-radius: 5px; }
+
 .pc98-embed .sw-icechip { display: grid; justify-items: center; gap: 4px; padding: 8px 2px 7px; border-radius: 14px; background: color-mix(in srgb, var(--sw-ink) 10%, transparent); }
-.pc98-embed .sw-vert .sw-icechip { padding: 0 2px; gap: 6px; grid-auto-flow: column; align-items: center; background: none; }
+
 .pc98-embed .sw-icechip b { font: 700 11px/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
 /* a goal's chip: its picture and what is left of it (green with a tick when done) */
 .pc98-embed .sw-chip { display: inline-flex; align-items: center; gap: 6px; }
@@ -219,40 +216,37 @@
 .pc98-embed .sw-chip.is-done b { color: #7fe39a; }
 .pc98-embed .sw-chip.is-done b::after { content: ' ✓'; }
 .pc98-embed .sw-k-timer { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #141a2b; box-shadow: inset 0 0 0 2px #8fc5ff; font: 800 11px/1 Inter, system-ui, sans-serif; font-style: normal; color: #fff; }
-.pc98-embed .sw-tasks li.sw-warn { background: rgba(229, 72, 77, .08); color: #ffd5d6; font-weight: 500; font-size: 13px; }
+
 /* three small stars after the points, lit as they are earned (beside the number, never on the bar) */
 .pc98-embed .sw-st { display: inline-flex; gap: 1px; margin-left: 4px; font-style: normal; }
 .pc98-embed .sw-st i { font: 900 11px/1 Inter, system-ui, sans-serif; font-style: normal; color: color-mix(in srgb, var(--sw-ink) 25%, #3a3f4a); transition: color .3s; }
 .pc98-embed .sw-st i.on { color: #ffd75e; }
 
-/* a narrow, tall box (the usual grid): the panel is a strip over the board, the board takes the width */
-.pc98-embed .sw-candy.sw-vert { padding: 74px 0 0; }
-.pc98-embed .sw-vert .sw-side { right: 0; bottom: auto; width: auto; height: 66px; padding: 8px 10px; display: grid; grid-template-columns: auto 50px minmax(0, 1fr) auto; grid-template-rows: 1fr auto;
-  column-gap: 10px; row-gap: 5px; align-items: center; border-radius: 16px; container-type: normal; }
-.pc98-embed .sw-vert .sw-lvpill { grid-column: 1; grid-row: 1 / 3; }
-.pc98-embed .sw-vert .sw-moves { grid-column: 2; grid-row: 1 / 3; }
-.pc98-embed .sw-vert .sw-goals { grid-column: 3; grid-row: 1; justify-self: start; }
-.pc98-embed .sw-vert .sw-prog { grid-column: 3; grid-row: 2; }
-.pc98-embed .sw-vert .sw-btns { grid-column: 4; grid-row: 1 / 3; }
-.pc98-embed .sw-vert :is(.sw-title, .sw-path, .sw-rank, .sw-top, .sw-streak, .sw-btns [data-c="table"]) { display: none !important; }
-.pc98-embed .sw-vert .sw-moves { width: 50px; height: 50px; min-height: 0; flex: none; }
-.pc98-embed .sw-vert .sw-moves circle { stroke-width: 9; }
-.pc98-embed .sw-vert .sw-moves b { font-size: 18px; }
+
+
+
+
+
+
+
+
+
+
 .pc98-embed .sw-side > :not(.sw-moves):not(.sw-top) { flex-shrink: 0; }
-.pc98-embed .sw-vert .sw-moves small { font-size: 8px; }
-.pc98-embed .sw-vert .sw-prog { min-width: 0; display: flex; align-items: center; gap: 8px; }
-.pc98-embed .sw-vert .sw-prog span { order: 2; flex: none; }
-.pc98-embed .sw-vert .sw-prog span small { display: none; }
-.pc98-embed .sw-vert .sw-candy .pc98-stars, .pc98-embed .sw-vert .pc98-stars { flex: 1; min-width: 0; height: 6px; }
-.pc98-embed .sw-vert .sw-goals { display: flex; gap: 6px; }
-.pc98-embed .sw-vert .sw-goals > div { padding: 0 2px; gap: 6px; grid-auto-flow: column; align-items: center; background: none; }
-.pc98-embed .sw-vert .sw-goals { gap: 14px; }
-.pc98-embed .sw-vert .sw-goals b { font-size: 13px; }
-.pc98-embed .sw-vert .sw-goals .pc98-gico { width: 20px; height: 20px; }
-.pc98-embed .sw-vert .sw-goals .pc98-jico { width: 16px; height: 16px; margin: 2px; }
-.pc98-embed .sw-vert .sw-goals b { font-size: 11px; }
-.pc98-embed .sw-vert .sw-btns { margin: 0; }
-.pc98-embed .sw-vert .sw-btns .pc98-btn { width: 30px; height: 30px; border-radius: 10px; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (prefers-reduced-motion: reduce) { .pc98-embed .sw-over { animation: none; } }
 /* --- the HUD over the board: Material 3 Expressive, flat (the user, 2026-11-29: "saturated tones, symmetric shapes, a
    compact HUD, no ugly 3D edges"; m3.material.io/styles/shape). One line as wide as the board's edge: the moves in a
@@ -388,43 +382,41 @@
 .pc98-embed .sw-candy.sw-hud > .sw-over > .sw-card { width: 100%; height: 100%; max-height: none; align-content: center; border-radius: 16px; }
 .pc98-embed .sw-candy.sw-hud > .sw-over > .sw-card > :is(.sw-tasks, .sw-rule) { width: 100%; max-width: 380px; }   /* a wide game: the lines keep a reading width */
 .pc98-embed .sw-candy.sw-hud .sw-card { gap: 6px; padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; }
-.pc98-embed .sw-card .sw-ghosts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.pc98-embed .sw-card .sw-ghosts .sw-ghost { min-height: 28px; padding: 0 10px; font-size: 12px; }
+
+
 /* the dialogs in the same flat M3 Expressive: a tonal surface, 28 px corners, a filled button and text buttons */
 .pc98-embed .sw-candy.sw-hud .sw-card { border-radius: 28px; background: color-mix(in srgb, var(--sw-ink) 16%, #101619); box-shadow: none; }
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-go { background: var(--sw-mint); color: var(--sw-on); box-shadow: none; border-radius: 999px; transition: border-radius 200ms cubic-bezier(.2, 0, 0, 1); }
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-go:active { border-radius: 14px; scale: 1; }
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-ghost { color: var(--sw-mint); }
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-ghost:hover { background: color-mix(in srgb, var(--sw-mint) 12%, transparent); }
-.pc98-embed .sw-candy.sw-hud .sw-tasks li { background: color-mix(in srgb, var(--sw-ink) 10%, rgba(255, 255, 255, .04)); box-shadow: none; }
-.pc98-embed .sw-candy.sw-hud .sw-lvnum { box-shadow: none; background: var(--sw-mint); color: var(--sw-on); }
+
+
 .pc98-embed .sw-candy.sw-hud .sw-eyebrow { color: var(--sw-mint); }
 .pc98-embed .sw-candy.sw-hud .sw-big-stars i.on { color: var(--sw-sun); }
-.pc98-embed .sw-card .sw-lvnum.is-date { width: auto; min-width: 76px; padding: 0 18px; border-radius: 999px; font-size: 24px; }   /* the day's puzzle: a date does not fit the round level badge */
+   /* the day's puzzle: a date does not fit the round level badge */
 /* a low game box (a 13" laptop): the cards tighter still, so Sākt and the two small choices always show */
 @container (max-height: 330px) {
   .pc98-embed .sw-candy.sw-hud .sw-card { gap: 4px; padding: 8px 12px; }
-  .pc98-embed .sw-candy.sw-hud .sw-lvnum { width: 38px; height: 38px; margin: 0; font-size: 20px; }
-  .pc98-embed .sw-candy.sw-hud .sw-lvnum.is-date { width: auto; height: 30px; font-size: 16px; }
-  .pc98-embed .sw-candy.sw-hud .sw-rule:first-of-type { display: none; }
-  .pc98-embed .sw-candy.sw-hud .sw-tasks { gap: 4px; }
-  .pc98-embed .sw-candy.sw-hud .sw-tasks li { padding: 4px 10px; font-size: 12px; gap: 8px; grid-template-columns: 24px 1px 1fr; }
+
+
+
+
+
   .pc98-embed .sw-candy.sw-hud :is(.sw-tico, .sw-tico img) { width: 22px; height: 22px; }
-  .pc98-embed .sw-candy.sw-hud .sw-rule span { font-size: 12px; }
+
   .pc98-embed .sw-candy.sw-hud .sw-card .sw-go { min-height: 34px; margin-top: 0; font-size: 14px; }
-  .pc98-embed .sw-candy.sw-hud .sw-card .sw-ghosts .sw-ghost { min-height: 24px; font-size: 11px; }
+
   .pc98-embed .sw-candy.sw-hud .sw-head { font-size: 18px; }
   .pc98-embed .sw-candy.sw-hud .sw-big-stars i { font-size: 26px; }
 }
-/* the start card without ornaments (the user: the lines and the outlined jelly looked made by a machine): no rules
-   either side of the moves, no hairline in a task, plain rows */
-.pc98-embed .sw-candy.sw-hud .sw-rule::before, .pc98-embed .sw-candy.sw-hud .sw-rule::after, .pc98-embed .sw-candy.sw-hud .sw-tasks li::before { display: none; }
-.pc98-embed .sw-candy.sw-hud .sw-rule { justify-content: center; }
-.pc98-embed .sw-candy.sw-hud .sw-rule:first-of-type { display: none; }
-.pc98-embed .sw-candy.sw-hud .sw-tasks li { grid-template-columns: auto 1fr; gap: 12px; background: color-mix(in srgb, var(--sw-ink) 12%, rgba(255, 255, 255, .05)); border-radius: 16px; }
-.pc98-embed .sw-candy.sw-hud .sw-tasks li > span:last-child { grid-column: 2; }
-.pc98-embed .sw-candy.sw-hud .sw-tico { display: grid; place-items: center; }
-.pc98-embed .sw-candy.sw-hud .sw-tico img { border-radius: 8px; }
+
+
+
+
+
+
+
 /* the points panel (the user's mockup): the score, the stars and the progress on one central axis. The stars 16 x 16 with
    4 px between, centred in their own row (the score's length never moves them); one continuous 7 px bar, no notches, no
    absolute positioning. The HUD's pills take its full height, so the three rows fit without empty room. */
@@ -449,14 +441,14 @@
 .pc98-embed .sw-goalset[data-n="2"] .sw-gart { width: 60px; height: 60px; }
 .pc98-embed .sw-goalset[data-n="2"] .sw-gbig b { font-size: 15px; }
 .pc98-embed .sw-bombs { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 13px/1.3 'Google Sans Text', Inter, system-ui, sans-serif; color: #ffb4b8; }
-.pc98-embed .sw-movechip { margin: 6px 0 2px; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--sw-mint) 14%, transparent); font: 600 13px/1 'Google Sans', Inter, system-ui, sans-serif; color: var(--sw-mint); }
+
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-go { min-width: 200px; min-height: 48px; font: 700 17px/1 'Google Sans', Inter, system-ui, sans-serif; }
 @container (max-height: 330px) {
   .pc98-embed .sw-gart { width: 52px; height: 52px; margin-bottom: 2px; }
   .pc98-embed .sw-goalset[data-n="2"] .sw-gart { width: 40px; height: 40px; }
   .pc98-embed .sw-gbig b { font-size: 15px; }
   .pc98-embed .sw-gbig small { font-size: 11px; }
-  .pc98-embed .sw-movechip { margin: 2px 0 0; padding: 4px 12px; font-size: 12px; }
+
   .pc98-embed .sw-candy.sw-hud .sw-card .sw-go { min-height: 38px; font-size: 15px; }
 }
 /* the start card's two small choices: icons in its top corner (the day's puzzle, the sound) */
@@ -563,8 +555,7 @@
 .pc98-embed .sw-pals { position: absolute; left: 100%; top: 50%; translate: 8px -50%; display: flex; align-items: center; gap: 2px; }
 .pc98-embed .sw-pals .sw-ava { width: 26px; height: 26px; font-size: 11px; }
 .pc98-embed .sw-pals em { font: 700 11px/1 'Google Sans', Inter, system-ui, sans-serif; font-style: normal; color: color-mix(in srgb, #f4fbf8 70%, transparent); }
-.pc98-embed .sw-logo { display: block; width: auto; height: 84px; max-width: 70%; margin: -6px auto -4px; object-fit: contain; }
-@container (max-height: 420px) { .pc98-embed .sw-logo { height: 56px; } }
+
 .pc98-embed .sw-row2 .sw-ghost { white-space: nowrap; }
 /* ── Konfektes, the candy world (2026-12-03, the user's picture reference/game-visual-target.png) ─────────────────
    Every surface is a drawn picture (assets/candy/*.svg, made by tools/candy-art.py): bodies with a contour, a lip
@@ -661,13 +652,13 @@
 .pc98-embed .sw-candy.sw-hud .sw-card:is(.sw-wide, .sw-mapcard) { background: linear-gradient(rgba(255, 250, 236, .93), rgba(255, 250, 236, .93)), #FFC4D4 url("../../assets/candy/world.svg?v=5") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud .sw-head { font-family: 'Google Sans', Inter, system-ui, sans-serif; font-weight: 700; color: var(--c-ink); }
 .pc98-embed .sw-candy.sw-hud .sw-eyebrow, .pc98-embed .sw-candy.sw-hud .sw-card .sw-eyebrow { color: #E0387F; }
-.pc98-embed .sw-candy.sw-hud .sw-note, .pc98-embed .sw-candy.sw-hud .sw-rule span, .pc98-embed .sw-candy.sw-hud .sw-rule:last-of-type span { color: var(--c-soft); }
+.pc98-embed .sw-candy.sw-hud .sw-note { color: var(--c-soft); }
 .pc98-embed .sw-candy.sw-hud .sw-gbig b { color: var(--c-ink); }
 .pc98-embed .sw-candy.sw-hud .sw-gbig small { color: var(--c-soft); }
-.pc98-embed .sw-candy.sw-hud .sw-tasks li { background: rgba(244, 71, 140, .09); color: var(--c-ink); }
-.pc98-embed .sw-candy.sw-hud .sw-movechip, .pc98-embed .sw-candy.sw-hud .sw-prize { background: rgba(244, 71, 140, .12); color: #C4226C; }
+
+.pc98-embed .sw-candy.sw-hud .sw-prize { background: rgba(244, 71, 140, .12); color: #C4226C; }
 .pc98-embed .sw-candy.sw-hud .sw-bombs { color: #C8163F; }
-.pc98-embed .sw-candy.sw-hud .sw-lvnum { background: #FF9AA8; color: var(--c-ink); }
+
 .pc98-embed .sw-candy.sw-hud .sw-big-stars { gap: 4px; }
 .pc98-embed .sw-candy.sw-hud .sw-big-stars i { width: 1.25em; height: 1.25em; color: transparent; background: url("../../assets/candy/star-off.svg?v=5") center / contain no-repeat; }
 .pc98-embed .sw-candy.sw-hud .sw-big-stars i.on { color: transparent; background-image: url("../../assets/candy/star.svg?v=5"); }
@@ -792,7 +783,7 @@
 /* a low game box (1470 x 720): the lists keep most of the room */
 @container (max-height: 330px) {
   .pc98-embed .sw-candy.sw-hud .sw-card.sw-wide { gap: 6px; padding: 10px 12px; }
-  .pc98-embed .sw-card.sw-wide > .sw-eyebrow, .pc98-embed .sw-card.sw-wide .sw-logo { display: none; }
+  .pc98-embed .sw-card.sw-wide > .sw-eyebrow { display: none; }
   .pc98-embed .sw-candy.sw-hud .sw-card.sw-wide .sw-head { font-size: 16px; }
   .pc98-embed .sw-candy.sw-hud .sw-card .sw-go { --bh: 42px; margin-top: 2px; font-size: 15px; }
   .pc98-embed .sw-candy.sw-hud .sw-door .sw-go, .pc98-embed .sw-candy.sw-hud .sw-sq, .pc98-embed .sw-candy.sw-hud .sw-anonb { --bh: 38px; }

@@ -755,13 +755,6 @@ html body .side-panel .mk-duty-avatar-group.is-night-summary {
   column-gap: 4px !important;
 }
 
-html body .side-panel .mk-duty-night-icon {
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-  display: block !important;
-  font-size: 14px !important;
-  line-height: 14.5px !important;
-}
 
 html body .side-panel .mk-duty-avatar-group.is-night-summary .mk-duty-avatar-names {
   grid-column: 4 !important;

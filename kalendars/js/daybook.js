@@ -201,7 +201,7 @@
     if (statsCss) return statsCss;
     statsCss = new Promise(function (resolve) {
       var l = document.createElement('link');
-      l.rel = 'stylesheet'; l.id = 'mk-stats-m3'; l.href = 'css/page/stats-m3.css?v=20261207iv1';
+      l.rel = 'stylesheet'; l.id = 'mk-stats-m3'; l.href = 'css/page/stats-m3.css?v=20261207dc1';
       l.onload = resolve; l.onerror = resolve;   // without its styles the statistics still work
       document.head.append(l);
       // the small night rooms (Gultas) share their sheet with the night panel; the phone page has no night panel to bring it

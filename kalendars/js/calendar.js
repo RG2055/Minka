@@ -7940,7 +7940,7 @@ function wmCss() {
   wmCssP = new Promise(resolve => {
     const done = () => { wmCssReady = true; resolve(); };
     const base = document.getElementById('mk-worker-modal-m3'), l = document.createElement('link');
-    l.rel = 'stylesheet'; l.id = 'mk-worker-modal-tabs'; l.href = 'css/page/mk-worker-modal-tabs.css?v=20261127wm53';
+    l.rel = 'stylesheet'; l.id = 'mk-worker-modal-tabs'; l.href = 'css/page/mk-worker-modal-tabs.css?v=20261207dc1';
     l.onload = done; l.onerror = done;
     if (base) base.insertAdjacentElement('afterend', l); else document.head.append(l);
     setTimeout(done, 1500);

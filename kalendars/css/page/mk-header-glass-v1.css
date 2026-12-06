@@ -234,12 +234,7 @@
   color: #0b1220 !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.30) !important;
 }
-:root:not(.mk-mobile-shell) #mkHeaderActions #ns-bar-toggle .ns-moon {
-  display: inline-block !important;
-  font-size: 9px !important;
-  filter: none !important;
-  animation: none !important;
-}
+
 :root:not(.mk-mobile-shell) #mkHeaderActions #ns-bar-toggle.is-on {
   background: rgba(165,222,250,.94) !important;
   color: #06131f !important;

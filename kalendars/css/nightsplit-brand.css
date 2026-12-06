@@ -236,7 +236,7 @@
 #nsPanel .ns-bedcare-quick-head small { color: #c3dbe9; font: 400 9px/1.4 Inter,system-ui,sans-serif; }
 #nsPanel .ns-bedcare-close { width: 28px; height: 28px; border: 1px solid rgba(196,228,247,.2); border-radius: 50%; background: #243e52; color: #d5eaf6; font: 400 19px/1 system-ui,sans-serif; cursor: pointer; }
 #nsPanel .ns-bedcare-close:hover { background: #385a72; color: #fff; }
-#nsPanel .ns-bedcare-icon { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #90b8ce; border-radius: 9px; background: linear-gradient(#92bed5,#4b7c9e 48%,#305a7a 49%,#477ba1); box-shadow: inset 0 1px #ddf7ff; color: #e8fbff; font: 700 16px/1 "Segoe UI Symbol",system-ui,sans-serif; }
+
 #nsPanel .ns-bedcare-date { min-width: 0; display: flex; flex-direction: column; gap: 6px; color: #d1e4ef; font: 500 10px/1.2 Inter,system-ui,sans-serif; }
 #nsPanel .ns-bedcare-date input { box-sizing: border-box; width: 100%; height: 36px; padding: 0 8px; border: 1px solid #698aa1; border-radius: 8px; background: #10273a; box-shadow: inset 0 2px 3px #0b1e2f; color: #f2fbff; color-scheme: dark; font: 500 11px/1 Inter,system-ui,sans-serif; }
 #nsPanel .ns-bedcare-date input:focus,
@@ -441,7 +441,7 @@
   pointer-events: none !important;
 }
 #nsPanel .nsc-moon-overlay svg { display: block !important; width: 100% !important; height: 100% !important; }
-#nsPanel .nsc-theme-moon .nsc-deco .ns-moon-float { display: none !important; }
+
 
 #nsPanel .nsc-full-card.nsc-has-checklist {
   height: 229px !important;
@@ -467,13 +467,7 @@
 }
 #nsPanel .ns-flow-bar .ns-flow-seg:hover { transform: none !important; filter: none !important; }
 #nsPanel .ns-flow-labels { margin: 7px 0 9px !important; color: rgba(194, 208, 220, .72) !important; font-size: 10.5px !important; }
-#nsPanel .ns-flow-time,
-#nsPanel .ns-flow-pct,
-#nsPanel .ns-flow-worker {
-  border: 1px solid rgba(221, 242, 255, .15) !important;
-  background: #182127 !important;
-  box-shadow: 3px 4px 8px rgba(0, 0, 0, .44), -1px -1px 2px rgba(197, 226, 234, .07), inset 1px 1px 0 rgba(255, 255, 255, .04) !important;
-}
+
 
 /* Rooms: a readable floor plan, not a miniature illustration. */
 #nsPanel .ns-room-block {
@@ -1743,48 +1737,18 @@ html.mk-low-spec:not(.mk-mobile-shell) #nsOverlay.open #nsPanel { transform: tra
   border-radius: 4px 0 0 4px !important;
   background: rgba(6, 11, 18, .52) !important;
 }
-/* "Tagad" rādītājs: vecais izkārtojums, ko viegli nolasīt — spoks tieši
-   tagadnes vietā uz joslas, vārds virs tā, atlikušais laiks pa kreisi, % pa
-   labi —, bet tīrie M3 čipi (viens tonis, plāna mala, pilni noapaļojumi). */
-#nsOverlay #nsPanel .ns-flow-worker,
-#nsOverlay #nsPanel .ns-flow-time,
-#nsOverlay #nsPanel .ns-flow-pct {
-  height: 22px !important;
-  display: inline-flex;
-  align-items: center !important;
-  padding: 0 9px !important;
-  border: 1px solid rgba(190, 214, 230, .18) !important;
-  border-radius: 11px !important;
-  background: #17212b !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .45) !important;
-  text-shadow: none !important;
-  color: #eef6fa !important;
-}
-#nsOverlay #nsPanel .ns-flow-time,
-#nsOverlay #nsPanel .ns-flow-pct { line-height: 20px !important; }
-#nsOverlay #nsPanel .ns-flow-time {
-  font: 800 12px/20px "JetBrains Mono", ui-monospace, monospace !important;
-  font-variant-numeric: tabular-nums !important;
-  letter-spacing: 0 !important;
-}
-#nsOverlay #nsPanel .ns-flow-pct {
-  color: #bfeff8 !important;
-  font: 800 11px/20px Inter, system-ui, sans-serif !important;
-  font-variant-numeric: tabular-nums !important;
-}
-#nsOverlay #nsPanel .ns-flow-worker {
-  gap: 5px !important;
-  max-width: 120px !important;
-  font: 800 10.5px/1 Inter, system-ui, sans-serif !important;
-  letter-spacing: .06em !important;
-}
-#nsOverlay #nsPanel .ns-flow-worker { transform: translate(-50%, -8px) !important; }
-#nsOverlay #nsPanel .ns-flow-worker.is-left-edge { transform: translate(6px, -8px) !important; }
-#nsOverlay #nsPanel .ns-flow-worker.is-right-edge { transform: translate(calc(-100% - 6px), -8px) !important; }
+
+
+
+
+
+
+
+
 #nsOverlay #nsPanel .ns-flow-worker-emoji { font-size: 13px !important; }
-#nsOverlay #nsPanel .ns-flow-time { margin-right: 6px !important; }
-#nsOverlay #nsPanel .ns-flow-pct { margin-left: 6px !important; }
-#nsOverlay #nsPanel .ns-flow-ghost { width: 24px !important; height: 17px !important; filter: none !important; }
+
+
+
 /* Vieta vārda čipam starp ritma rindiņām un joslu. */
 #nsOverlay #nsPanel .ns-flow-labels { margin: 10px 0 9px !important; color: rgba(194, 208, 220, .62) !important; }
 
@@ -1999,17 +1963,10 @@ html.mk-low-spec:not(.mk-mobile-shell) #nsOverlay.open #nsPanel { transform: tra
   border-radius: 0 !important;
   background: var(--pp-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 8 Q7 1.5 14 8 T28 8' fill='none' stroke='%23a8c7fa' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") left center / 28px 16px repeat-x !important;
 }
-#nsOverlay #nsPanel .ns-flow-worker,
-#nsOverlay #nsPanel .ns-flow-time,
-#nsOverlay #nsPanel .ns-flow-pct {
-  border: 0 !important;
-  background: var(--pp-c3) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .4) !important;
-  color: var(--pp-on) !important;
-}
-#nsOverlay #nsPanel .ns-flow-time { font-weight: 500 !important; font-size: 13px !important; }
-#nsOverlay #nsPanel .ns-flow-pct { background: var(--pp-primary-c) !important; color: var(--pp-on-primary-c) !important; font-weight: 700 !important; }
-#nsOverlay #nsPanel .ns-flow-worker { font-weight: 700 !important; letter-spacing: .02em !important; text-transform: none !important; }
+
+
+
+
 #nsOverlay #nsPanel .ns-flow-labels { color: var(--pp-on-var) !important; font-size: 12px !important; font-variant-numeric: tabular-nums !important; letter-spacing: 0 !important; }
 
 /* Istabas: virsraksti kā tonāli čipi */
@@ -2186,19 +2143,19 @@ html[data-motion="reduced"] #nsPanel .ns-room-bed[data-i].nsover .ns-room-bed-ca
 /* Bed picker: a press on a bed */
 .ns-bed-picker {position:fixed;z-index:100000;width:min(372px,calc(100vw - 16px));max-height:min(82vh,600px);overflow:auto;box-sizing:border-box;padding:12px 12px 14px;border-radius:22px;background:#161c26;color:#e3e7ee;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 44px rgba(0,0,0,.5);font-family:Inter,system-ui,sans-serif;animation:ns-pop .3s cubic-bezier(.2,.9,.25,1.15) both;scrollbar-width:thin;}
 @keyframes ns-pop {from{opacity:0;transform:scale(.94) translateY(6px);}to{opacity:1;transform:none;}}
-.ns-bp-head {display:flex;justify-content:space-between;align-items:center;font:700 15px/1.2 Inter,system-ui,sans-serif;}
-.ns-bp-x {width:32px;height:32px;border:0;border-radius:50%;background:#252c37;color:#e3e7ee;cursor:pointer;font-size:13px;}
-.ns-bp-sub {margin:12px 0 6px;color:#b8c1cd;font:700 12px/1 Inter,system-ui,sans-serif;}
-.ns-bp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
-.ns-bp-grid button {display:grid;justify-items:center;gap:4px;min-width:0;padding:6px 2px 7px;border:1px solid transparent;border-radius:14px;background:transparent;color:#b8c1cd;font:600 10.5px/1.1 Inter,system-ui,sans-serif;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.25,1.2),background-color .15s;}
-.ns-bp-grid button:hover {background:rgba(255,255,255,.05);}
-.ns-bp-grid button:active {transform:scale(.94);}
-.ns-bp-grid button span {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ns-bp-grid button img {width:40px;height:57px;object-fit:contain;}
-.ns-bp-grid button[aria-pressed="true"] {background:rgba(168,199,250,.14);border-color:rgba(168,199,250,.55);color:#e3e7ee;}
-.ns-bp-plush {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;}
-.ns-bp-plush button {height:36px;border:1px solid transparent;border-radius:11px;background:rgba(255,255,255,.04);color:#b8c1cd;font-size:18px;cursor:pointer;}
-.ns-bp-plush button[aria-pressed="true"] {background:rgba(168,199,250,.16);border-color:rgba(168,199,250,.55);}
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* ── Vēsture | Gultas and the bed studio: the panel's own segmented buttons with a
    liquid pill (MinkaMotion), springs on press. The studio lies over the history
    list, which keeps its place: the box never changes size, nothing overlaps. ── */

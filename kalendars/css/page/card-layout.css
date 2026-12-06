@@ -117,7 +117,7 @@ html.mk-cl-nomood:not(.mk-corridor) body #grafiks-app #grafiks-list .card.rg-fee
 .mk-cl-sheet[data-side="l"] { left: 8px; }
 .mk-cl-sheet[data-side="r"] { right: 8px; }
 .mk-cl-sheet h3 { margin: 0 2px; font: 700 15px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.01em; }
-.mk-cl-note { margin: 0 2px; font-size: 11.5px; opacity: .55; text-align: center; }
+
 /* opening (not every click): the views come in one after another, briefly */
 @keyframes mk-cl-in { from { opacity: 0; translate: 0 4px; } }
 .mk-cl-panel.is-entering .mk-cl-opt { animation: mk-cl-in 220ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
@@ -157,11 +157,11 @@ html.mk-cl-nomood:not(.mk-corridor) body #grafiks-app #grafiks-list .card.rg-fee
 .mk-cl-range output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .mk-cl-range input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--mk-cl-accent); }
 .mk-cl-range:has(input:disabled) { opacity: .4; }
-.mk-cl-own-toggles { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; }
-.mk-cl-seg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(0, 0, 0, .3); font-size: 11.5px; }
-.mk-cl-seg span { padding: 0 8px 0 6px; opacity: .75; }
-.mk-cl-seg button { height: 24px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; font: 600 11.5px/1 Inter, system-ui, sans-serif; }
-.mk-cl-seg button[aria-pressed="true"] { background: var(--mk-cl-accent); color: var(--mk-cl-on-accent); }
+
+
+
+
+
 .mk-cl-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; cursor: pointer; }
 .mk-cl-switch input { width: 15px; height: 15px; margin: 0; accent-color: var(--mk-cl-accent); }
 
@@ -312,21 +312,13 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-mword + .mk-cl-chip { margin-left: 4px; }
 .mk-cl-mood-line .mk-cl-mface { font-size: 18px; }
 .mk-cl-mood-line .mk-cl-mword { font-weight: 700; color: color-mix(in srgb, var(--ink, var(--mk-cl-accent)) 60%, #fff); }
-.mk-cl-moodrow { display: grid; justify-items: center; width: 100%; grid-template-areas: "taps"; grid-template-columns: minmax(0, 1fr); }   /* the mirrored row rules place the faces in area "taps": without that area the grid made a second, implicit column and the faces sat on the right */   /* the mood card's own row, its own rules (card-layout.js mirrorRowStyles) */
-/* the games: a small Windows 98 screen with the game's name, today's line and "Spēlēt" */
-.mk-cl-game-screen {
-  align-self: stretch; justify-self: stretch; display: grid; place-content: center; justify-items: center; gap: 8px; border-radius: 16px;
-  background: #008080; color: #fff; font-family: Tahoma, Verdana, system-ui, sans-serif; text-align: center;
-  box-shadow: inset 0 0 0 2px #c0c0c0, inset 0 0 0 4px #808080, inset 0 0 0 5px #000;
-}
-.mk-cl-game-screen i { font-style: normal; font-size: 46px; line-height: 1; }
-.mk-cl-game-screen b { font-size: 18px; }
-.mk-cl-game-screen span { font-size: 12px; opacity: .85; }
-.mk-cl-play {
-  margin-top: 4px; height: 30px; padding: 0 20px; border: 0; background: #c0c0c0; color: #000; font: 700 13px Tahoma, Verdana, sans-serif; cursor: pointer;
-  box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
-}
-.mk-cl-play:active { box-shadow: inset 1px 1px #0a0a0a, inset -1px -1px #fff, inset 2px 2px #808080, inset -2px -2px #dfdfdf; }
+.mk-cl-moodrow { display: grid; justify-items: center; width: 100%; grid-template-areas: "taps"; grid-template-columns: minmax(0, 1fr); }
+
+
+
+
+
+
 @media (prefers-reduced-motion: reduce) { .mk-cl-rain { animation: none; } }
 
 /* the menu's row of centres: small picture tiles under the views */

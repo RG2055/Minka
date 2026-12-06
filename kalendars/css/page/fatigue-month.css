@@ -52,39 +52,33 @@
 #worker-modal .fh-month { margin-top: 12px; padding: 16px 18px 12px; border-radius: 28px; background: var(--pp-c1, #152431); }
 #worker-modal .fh-month-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; }
 #worker-modal .fh-month-head h3 { margin: 0; font-size: 16px; font-weight: 500; color: var(--pp-on, #e2e8f0); }
-#worker-modal .fh-month-facts { display: flex; gap: 16px; font-size: 13px; color: var(--pp-on-var, #b4c5cd); }
-#worker-modal .fh-month-facts b { font-weight: 600; color: var(--pp-on, #e2e8f0); font-variant-numeric: tabular-nums; }
 
-/* Summary under the month curve: the same three facts, smaller. */
-#worker-modal#worker-modal .fh-summary--small { margin-top: 12px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile { padding-top: 12px; padding-bottom: 12px; gap: 3px; }
-#worker-modal#worker-modal .fh-summary--small .fh-number,
-#worker-modal#worker-modal .fh-summary--small .fh-current .fh-number { font-size: 26px; }
-#worker-modal#worker-modal .fh-summary--small .fh-time-number { font-size: 20px; }
-#worker-modal#worker-modal .fh-summary--small .fh-number small { font-size: 11px; }
-#worker-modal#worker-modal .fh-summary--small .fh-level { font-size: 12px; }
+
+
+
+
+
+
+
 #worker-modal .fh-month { margin-top: 0; }
 .fmc-now, .fmc-now b { font-style: normal; }
 
-/* Nogurums tab fits without scrolling: compact night parts under the curve. */
-#worker-modal#worker-modal .fh-comparison { margin-top: 12px; padding: 12px 16px 10px; }
-#worker-modal#worker-modal .fh-comparison-head { margin-bottom: 8px; }
-#worker-modal#worker-modal .fh-comparison-head h3 { font-size: 15px !important; }
-#worker-modal#worker-modal .fh-health .fh-option { padding: 10px 12px; gap: 2px; grid-template-rows: auto auto; }
-#worker-modal#worker-modal .fh-option-body { gap: 2px; }
-#worker-modal#worker-modal .fh-sleep-total { margin: 0; }
-#worker-modal#worker-modal .fh-sleep-total b { font-size: 20px; }
-#worker-modal#worker-modal .fh-sleep-times { margin-bottom: 0; }
-#worker-modal#worker-modal .fh-option .fh-sleep-note { margin: 0; font-size: 11px; }
-#worker-modal#worker-modal .fh-option .fh-slot-scores { flex-direction: row; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; padding-top: 6px; }
-#worker-modal#worker-modal .fh-slot-scores > small { display: none; }
-#worker-modal#worker-modal .fh-slot-scores span { min-height: 0; gap: 6px; font-size: 11px; }
-#worker-modal#worker-modal .fh-slot-scores b { font-size: 15px; }
-#worker-modal#worker-modal .fh-comparison > .fh-sleep-note { margin-top: 6px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile { padding-top: 8px; padding-bottom: 8px; }
-#worker-modal#worker-modal .fh-summary--small .fh-number,
-#worker-modal#worker-modal .fh-summary--small .fh-current .fh-number { font-size: 22px; }
-#worker-modal#worker-modal .fh-summary--small .fh-time-number { font-size: 18px; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #worker-modal .fh-month { padding: 12px 16px 8px; }
 #worker-modal .fh-month-head { margin-bottom: 8px; }
 
@@ -94,61 +88,50 @@
 #worker-modal .fh-month { padding: 12px 16px 10px; }
 #worker-modal .fh-month-head { margin-bottom: 8px; }
 #worker-modal .fh-month .fmc-key { margin-top: 2px; }
-#worker-modal#worker-modal .fh-comparison { margin-top: 10px; padding: 12px 14px 10px; }
-#worker-modal.mk-fatigue-mode .fh-comparison-head { margin-bottom: 6px; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-option { grid-template-rows: auto auto; gap: 2px; padding: 8px 10px; }
-#worker-modal.mk-fatigue-mode .fh-sleep-times { margin-bottom: 0; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-sleep-note { margin: 2px 0 0; font-size: 10px; line-height: 1.3; }
-/* Scores: two tight rows (label left, number right), no "/100" heading. */
-#worker-modal.mk-fatigue-mode .fh-option .fh-slot-scores { gap: 1px; margin-top: 6px; padding-top: 5px; }
-#worker-modal.mk-fatigue-mode .fh-slot-scores > small { display: none; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-slot-scores span { min-height: 0; white-space: nowrap; align-items: baseline; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-slot-scores b { font-size: 16px; }
-#worker-modal#worker-modal .fh-summary--small { margin-top: 10px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile { padding-top: 8px; padding-bottom: 8px; }
-#worker-modal#worker-modal .fh-summary--small .fh-number,
-#worker-modal#worker-modal .fh-summary--small .fh-current .fh-number { font-size: 22px; }
-#worker-modal#worker-modal .fh-summary--small .fh-time-number { font-size: 18px; }
-/* Summary as one line per fact: label, number, note side by side. */
-#worker-modal#worker-modal .fh-summary--small { padding: 6px 14px; border-radius: 20px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; padding: 6px 14px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile:first-child { padding-left: 4px; }
-#worker-modal#worker-modal .fh-summary--small .fh-eyebrow { width: 100%; font-size: 12px; }
-#worker-modal#worker-modal .fh-summary--small .fh-eyebrow small { font-size: 10px; }
-#worker-modal#worker-modal .fh-summary--small .fh-number,
-#worker-modal#worker-modal .fh-summary--small .fh-current .fh-number { font-size: 20px; line-height: 1.1; }
-#worker-modal#worker-modal .fh-summary--small .fh-time-number { font-size: 18px; line-height: 1.1; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile-note,
-#worker-modal#worker-modal .fh-summary--small .fh-level { font-size: 11px; line-height: 1.2; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #worker-modal .fh-month .fmc { --fmc-h: 100px; }
 #worker-modal .fh-month .fmc-x { margin-bottom: -4px; }
-/* One slim line: "Nogurums tagad 58/100 Augsts" per cell. */
-#worker-modal#worker-modal .fh-summary--small { padding: 2px 10px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile { flex-wrap: nowrap; gap: 6px; padding: 8px 12px; min-width: 0; }
-#worker-modal#worker-modal .fh-summary--small .fh-eyebrow { width: auto; flex: none; white-space: nowrap; }
-#worker-modal#worker-modal .fh-summary--small .fh-eyebrow small { display: none; }
-#worker-modal#worker-modal .fh-summary--small .fh-number,
-#worker-modal#worker-modal .fh-summary--small .fh-current .fh-number { font-size: 17px; }
-#worker-modal#worker-modal .fh-summary--small .fh-time-number { font-size: 16px; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile-note,
-#worker-modal#worker-modal .fh-summary--small .fh-level { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* Night parts: smaller sleep total, tighter rows. */
-#worker-modal.mk-fatigue-mode .fh-option .fh-sleep-total { margin: 0; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-sleep-total b { font-size: 18px; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-sleep-axis { margin: 2px 0; }
-#worker-modal.mk-fatigue-mode .fh-option-body { gap: 2px; }
-#worker-modal#worker-modal .fh-comparison > p { margin-top: 4px; }
+
+
+
+
+
+
+
+
+
+
+
+
 #worker-modal .fh-footnote { margin-top: 2px; }
-/* Full notes: wrap under the number instead of cutting with "…". */
-#worker-modal#worker-modal .fh-summary--small .fh-tile { flex-wrap: wrap; }
-#worker-modal#worker-modal .fh-summary--small .fh-tile-note,
-#worker-modal#worker-modal .fh-summary--small .fh-level { white-space: normal; overflow: visible; text-overflow: clip; }
-#worker-modal#worker-modal .fh-summary--small { margin: 10px 0 0; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-slot-scores span { display: flex; width: 100%; justify-content: space-between; }
+
+
+
+
 #worker-modal .fh-month .fmc { --fmc-h: 88px; }
 #worker-modal .fh-month { padding-bottom: 6px; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-option { padding: 7px 10px; }
-#worker-modal.mk-fatigue-mode .fh-option .fh-slot-scores { margin-top: 4px; padding-top: 4px; }
+
+
 
 /* Diena / Nedēļa / Mēnesis over the same curve (fatigue.js fhMonthHtml).
    M3 segmented buttons in the window's own tab colours; the facts stay on
@@ -156,7 +139,7 @@
 /* Title | switch | facts: the switch sits in its own centre column, so a
    longer title or facts never move it. */
 #worker-modal .fh-month-head:has(.fh-range) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
-#worker-modal .fh-month-head:has(.fh-range) .fh-month-facts { justify-self: end; }
+
 #worker-modal .fh-month-head:has(.fh-range) :is(h3, .fh-month-facts) { align-self: center; line-height: 1.25; margin: 0; }
 #worker-modal .fh-range { position: relative; display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .06); align-self: center; }
 /* the liquid pill (MinkaMotion.liquid): the pressed button's fill rides it */

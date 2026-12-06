@@ -459,10 +459,7 @@
   transform: none !important;
 }
 #grafiks-list .rg-feedback-card .rg-bmc-qrblock:focus-visible { outline: 2px solid #ffdd00 !important; outline-offset: 2px !important; }
-/* Statistika: savi vērtējumi. Tie paši --stx-* toņi, ko lieto viss logs;
-   emoji zīmē Fluent fonts tāpat kā pārējās sejiņas. */
 #stats-modal .db-px-own,
-#stats-modal .db-chart-own,
 #stats-modal .db-own .db-face {
   font-family: 'Fluent Emoji Gaps', 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
   font-variant-emoji: emoji !important;

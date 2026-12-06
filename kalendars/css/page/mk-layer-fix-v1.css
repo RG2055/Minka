@@ -1723,8 +1723,6 @@
 .nsc-full-fat  { font-size: 12px !important; }
 html.mk-no-blur * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.mk-no-anim * { animation: none !important; transition: none !important; }
-/* Work-PC saver: avoid animated glow/blur paints that can slow other PWAs. */
-.ns-flow-live::after,
 .nsc-full-card,
 .shift-progress-seg-label {
   animation: none !important;
@@ -1929,8 +1927,7 @@ html.mk-no-anim * { animation: none !important; transition: none !important; }
 #nsOverlay:not(.open) .ns-room-bed-zzz span {
   animation-play-state: paused !important;
 }
-html.mk-low-spec #nsOverlay .ns-room-bed-zzz span,
-html.mk-low-spec #ns-bar-toggle .ns-moon {
+html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
   animation: none !important;
 }
 
@@ -2967,7 +2964,6 @@ html.mk-low-spec #ns-bar-toggle .ns-moon {
 
 :root.mk-mobile-shell .duty-timer,
 :root.mk-mobile-shell .duty-done-badge,
-:root.mk-mobile-shell .side-fat-bar-wrap,
 :root.mk-mobile-shell .badge-row {
   transform: scale(.72) !important;
   transform-origin: left center !important;
@@ -4294,16 +4290,8 @@ html.mk-low-spec #ns-bar-toggle .ns-moon {
   0%, 100% { transform: translateY(0px);  }
   50%       { transform: translateY(-6px); }
 }
-.nsc-deco .ns-moon-float {
-  animation: ns-float-moon 4.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-  /* drop-shadow removed: animating a filtered group re-rasterizes every frame
-     (heavy on integrated GPUs) — the gradient halo in the SVG glows instead */
-}
-/* Weak machines: freeze the decorative star/moon animations entirely */
-html.mk-low-spec .nsc-deco .ns-stars circle,
-html.mk-low-spec .nsc-deco .ns-moon-float {
+
+html.mk-low-spec .nsc-deco .ns-stars circle {
   animation: none !important;
 }
 
@@ -6490,87 +6478,77 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   --mk-detail-accent: #ff5b73;
   --mk-detail-accent-rgb: 255, 91, 115;
 }
-#worker-modal .mk-fatigue-curve { margin:0; min-width:0; }
-#worker-modal .mk-fatigue-curve figcaption { color:#ccd7e2; font-size:12px; line-height:1.2; }
-#worker-modal .mk-fatigue-curve svg { display:block; width:100%; height:66px; }
-#worker-modal .mk-fatigue-curve svg text { font:10px system-ui,sans-serif; fill:#aeb9c4; }
-#worker-modal .mk-fatigue-curve-key { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:10px; color:#e0c77c; }
-#worker-modal .mk-fatigue-curve-key span+span { color:#6ee7b7; }
-@media (max-width:799px) { #worker-modal .mk-fatigue-curve { grid-column:1 / -1; } }
-#worker-modal .fh-comparison { background:#1b202a; border:1px solid #94c8ff28; border-radius:14px; padding:9px 12px; }
-#worker-modal .fh-comparison-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:7px; }
-#worker-modal .fh-comparison-head h3 { margin:0; }
-#worker-modal .fh-comparison-head>span { color:#aebace; font-size:11px; }
-#worker-modal .fh-options { display:flex; gap:8px; }
-#worker-modal .fh-option { flex:1; display:flex; flex-direction:column; gap:3px; border:1px solid #ffffff13; border-radius:9px; padding:6px 9px; min-width:0; }
-#worker-modal .fh-option.is-selected { border-color:#8dc9ff; background:#9cceff0b; }
-#worker-modal .fh-option-label { font-size:12px; color:#dce5f2; font-weight:600; }
-#worker-modal .fh-option-label small { font-size:10px; color:#9cceff; margin-left:4px; }
-#worker-modal .fh-option-time { font-size:11px; color:#aebace; }
-#worker-modal .fh-option>strong { font-size:23px; font-weight:650; line-height:1.05; }
-#worker-modal .fh-option>strong small { color:#aebace; font-size:11px; font-weight:400; }
-#worker-modal .fh-option .fh-option-past { color:#94a0b2; font-size:12px; }
-#worker-modal .fh-comparison p { margin:6px 0 0; color:#aebace; font-size:11px; }
-@media (min-width:800px) {
-  #worker-modal.mk-fatigue-mode .fh-health:has(.fh-comparison) .fh-explanation { grid-template-columns:1fr 1fr; }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (max-height:700px) and (min-width:800px) {
   #worker-modal.mk-fatigue-mode .mk-detail-fatigue.fh-health { gap:5px !important; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-tile { padding:8px 12px; gap:3px; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-current .fh-number { font-size:34px; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-comparison { padding:6px 10px; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-comparison-head { margin-bottom:4px; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-option { padding:4px 8px; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-chart .mk-fatigue-curve svg { height:42px; }
+
+
+
+
+
+
 }
 /* Calm summary cards; all colours use the shared fatigue thresholds. */
 #worker-modal.mk-fatigue-mode .mk-detail-fatigue.fh-health { display:flex !important; flex-direction:column; gap:10px !important; }
 #worker-modal .fh-health [hidden] { display:none !important; }
-#worker-modal .fh-summary { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-#worker-modal .fh-tile { display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; gap:5px; min-width:0; padding:14px 18px; border:1px solid #ffffff13; border-radius:18px; background:linear-gradient(135deg,#ffffff08,transparent),#1b1c26; }
-#worker-modal .fh-current { border-color:color-mix(in srgb,var(--fh-color) 36%,transparent); background:linear-gradient(125deg,color-mix(in srgb,var(--fh-color) 12%,transparent),transparent),#1b1c26; }
-#worker-modal .fh-eyebrow { color:#e0e4ee; font-size:13px; line-height:1.2; font-weight:600; }
-#worker-modal .fh-eyebrow small { color:#a2abba; font-size:11px; margin-left:6px; font-weight:400; }
-#worker-modal .fh-number { color:var(--fh-color); font:750 36px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
-#worker-modal .fh-current .fh-number { font-size:44px; }
-#worker-modal .fh-number small { color:#9ba5b7; font-size:13px; font-weight:400; margin-left:3px; }
-#worker-modal .fh-level { color:var(--fh-color); font-size:13px; font-weight:600; }
-#worker-modal .fh-tile-note { font-size:12px; color:#bbc5d6; line-height:1.2; }
-#worker-modal .fh-time-number { color:var(--fh-color); font-size:26px; font-weight:650; line-height:1.15; font-variant-numeric:tabular-nums; }
-#worker-modal .fh-middle { display:grid; grid-template-columns:1.15fr 1fr; gap:10px; }
-#worker-modal .fh-chart,#worker-modal .fh-rest { padding:10px 14px; border:1px solid #ffffff10; border-radius:16px; background:#191a23; min-width:0; }
-#worker-modal .fh-chart .mk-fatigue-curve svg { height:62px; }
-#worker-modal .fh-start-score { display:flex; align-items:baseline; gap:5px; font-size:11px; color:#b3bdd0; margin-top:3px; }
-#worker-modal .fh-start-score span { margin-left:auto; color:#929fb2; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #worker-modal .fh-health h3 { margin:0 0 7px; font-size:13px; color:#e0e6f0; font-weight:600; }
 #worker-modal .fh-health h3 small { font-size:11px; font-weight:400; color:#9ba9bb; margin-left:6px; }
-#worker-modal .fh-rest p,#worker-modal .fh-context p { margin:6px 0 0; font-size:12px; line-height:1.35; color:#aebace; }
-#worker-modal .fh-rest .fh-rest-missing { color:#ebc978; font-size:17px; font-weight:600; margin-top:9px; }
-#worker-modal .fh-rest-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-#worker-modal .fh-rest-fact { display:flex; flex-direction:column; gap:5px; }
-#worker-modal .fh-rest-fact span { color:#aebace; font-size:11px; }
-#worker-modal .fh-rest-fact b,#worker-modal .fh-rest-total { color:#79d8bc; font-size:17px; line-height:1.2; font-weight:600; }
-#worker-modal .fh-switch { display:flex; gap:4px; padding:3px; background:#20212b; border-radius:10px; align-self:flex-start; }
-#worker-modal .fh-switch button { border:0; border-radius:7px; background:transparent; color:#aebace; padding:7px 14px; font:600 12px system-ui,sans-serif; cursor:pointer; }
-#worker-modal .fh-switch button[aria-pressed="true"] { color:#eff5ff; background:#394354; box-shadow:0 1px 3px #0003; }
-#worker-modal .fh-switch button:focus-visible { outline:2px solid #9cceff; outline-offset:2px; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-facts { grid-template-columns:1fr 1fr !important; gap:0 20px !important; border:1px solid #ffffff10 !important; border-radius:14px; padding:4px 12px !important; background:#191a23 !important; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-facts .fatigue-row { background:transparent !important; border:0 !important; border-bottom:1px solid #ffffff09 !important; border-radius:0 !important; min-height:30px !important; padding:6px 0 !important; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-facts .fatigue-row-label { font-size:12px !important; color:#b9c4d5 !important; font-weight:500 !important; }
-#worker-modal.mk-fatigue-mode .fh-health .fh-facts .fatigue-row-val { font-family:system-ui,sans-serif !important; font-size:12px !important; font-weight:650 !important; }
-#worker-modal .fh-explanation { display:grid; grid-template-columns:1fr 1fr; gap:20px; background:#191a23; border:1px solid #ffffff10; padding:10px 14px; border-radius:14px; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #worker-modal .fh-footnote { margin:0; color:#9aa5b8; font-size:11px; line-height:1.3; }
 @media (max-height:700px) and (min-width:800px) {
-  #worker-modal .fh-tile { padding:10px 14px; }
-  #worker-modal .fh-current .fh-number { font-size:38px; }
+
+
   #worker-modal.mk-fatigue-mode .fh-health { gap:7px !important; }
-  #worker-modal .fh-chart .mk-fatigue-curve svg { height:46px; }
-}
-@media (max-width:650px) {
-  #worker-modal .fh-summary { grid-template-columns:1fr 1fr; }
-  #worker-modal .fh-time { grid-column:1/-1; }
-  #worker-modal .fh-middle,#worker-modal .fh-explanation { grid-template-columns:1fr; }
-  #worker-modal.mk-fatigue-mode .fh-health .fh-facts { grid-template-columns:1fr !important; }
+
 }
 /* Compact fatigue sheet: use width for explanations instead of adding height. */
 #worker-modal.mk-fatigue-mode { width:min(980px,96vw) !important; left:50% !important; top:12px !important; transform:translateX(-50%) !important; max-height:calc(100dvh - 24px) !important; }
@@ -6584,63 +6562,25 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 #worker-modal.mk-fatigue-mode #modal-fatigue-view { padding:0 !important; }
 #worker-modal.mk-fatigue-mode .mk-detail-fatigue { overflow:visible !important; }
 #worker-modal.mk-fatigue-mode .mk-detail-fatigue { display:grid !important; grid-template-columns:1.08fr 1fr; gap:8px !important; }
-#worker-modal.mk-fatigue-mode .mk-detail-stats { grid-template-columns:1fr !important; gap:5px !important; align-content:start; }
-#worker-modal.mk-fatigue-mode .mk-detail-stats .fatigue-row { padding:6px 10px !important; min-height:30px !important; gap:6px !important; grid-template-columns:18px minmax(0,1fr) auto !important; }
+
+
 @media (max-width:650px) {
   #worker-modal.mk-fatigue-mode .mk-detail-fatigue { grid-template-columns:1fr; }
   #worker-modal.mk-fatigue-mode .modal-content { overflow-y:auto !important; min-height:0; }
 }
 @media (min-width:800px) and (max-height:700px) {
-  #worker-modal.mk-fatigue-mode .mk-fatigue-curve svg { height:48px; }
+
   #worker-modal.mk-fatigue-mode .modal-header { padding:8px 16px !important; }
   #worker-modal.mk-fatigue-mode .mk-detail-fatigue { gap:5px !important; }
-  #worker-modal.mk-fatigue-mode .mk-detail-stats { gap:4px !important; }
-  #worker-modal.mk-fatigue-mode .mk-detail-stats .fatigue-row { min-height:26px !important; padding:4px 8px !important; }
+
+
 }
-#worker-modal .mk-detail-stats {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 7px !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: 0 !important;
-}
-#worker-modal .mk-detail-stats .fatigue-row {
-  display: grid !important;
-  grid-template-columns: 24px minmax(0, 1fr) auto !important;
-  align-items: center !important;
-  gap: 10px !important;
-  min-height: 36px !important;
-  padding: 8px 14px !important;
-  border-radius: 12px !important;
-  background: #14141d !important;
-  border: 1px solid #23232f !important;
-  box-shadow: none !important;
-}
-#worker-modal .mk-detail-stats .fatigue-row-label {
-  color: #fff !important;
-  font: 750 13px/1.12 Inter, system-ui, sans-serif !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  min-width: 0 !important;
-}
-#worker-modal .mk-detail-stats .fatigue-row-val {
-  color: rgba(255,255,255,.82) !important;
-  font: 800 13px/1.12 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  font-variant-numeric: tabular-nums !important;
-  text-align: right !important;
-  white-space: normal !important;
-  overflow-wrap: anywhere !important;
-}
-#worker-modal .mk-detail-stats .fatigue-ok {
-  color: #34d399 !important;
-  font-weight: 900 !important;
-}
-#worker-modal .mk-detail-stats .fatigue-warn,
-#worker-modal .mk-detail-stats .fatigue-val-warn {
-  color: #fbbf24 !important;
-}
+
+
+
+
+
+
 #worker-modal .wl-month-hdr,
 #worker-modal .wl-item {
   background: #14141d !important;
@@ -6652,14 +6592,8 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   color: #fff !important;
 }
 #worker-modal .worked,
-#worker-modal .worked .shift-label,
 #worker-modal .wl-shift {
   color: #34d399 !important;
-}
-@media (max-width: 760px) {
-  #worker-modal .mk-detail-stats {
-    grid-template-columns: 1fr !important;
-  }
 }
 
 /* ── Mobile rescue: keep current desktop logic, but stop tiny-card squeeze ── */
