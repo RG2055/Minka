@@ -241,64 +241,25 @@
    left anchor, while the real controls form a single stable centre pill. */
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-bottom {
   z-index: 5 !important;
-  gap: clamp(5px, 2cqw, 8px) !important;
-}
-/* Zīmulis un kafija stāv vienā rindā kreisajā malā zem vārda — abi mazi, abi
-   klusi, abi atdzīvojas tikai uz hover. Kartītes vidus paliek tukšs. */
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-status-icons {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 4px !important;
-  width: max-content !important;
-  /* Tieši zem vārda cilnes: cilnes augstums + 3px atstarpe. Tā kafija sākas
-     turpat, kur beidzas vārds, nevis kartītes vidū. */
-  top: clamp(16px, 12.5cqw, 30px) !important;
-  left: clamp(2px, 1.4cqw, 5px) !important;
-}
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-coffee {
-  position: relative !important;
-  min-height: clamp(25px, 10cqw, 34px) !important;
-  justify-content: center !important;
-}
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-copy {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  gap: 1px !important;
-  min-width: 0 !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-cups {
   display: none !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-step {
-  min-height: clamp(24px, 9.4cqw, 32px) !important;
-  width: clamp(96px, 49cqw, 126px) !important;
-  margin: 0 auto !important;
   border-color: rgba(196, 132, 69, .62) !important;
-  background: rgba(34, 23, 14, .84) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07) !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-sub,
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-add {
   flex: 0 0 clamp(27px, 11cqw, 35px) !important;
   min-width: 0 !important;
-  min-height: clamp(24px, 9.4cqw, 32px) !important;
-  font-size: clamp(14px, 6cqw, 20px) !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-mid {
-  flex: 1 1 auto !important;
   min-width: 0 !important;
-  min-height: clamp(24px, 9.4cqw, 32px) !important;
-  gap: clamp(3px, 1.4cqw, 5px) !important;
 }
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-mid svg {
   width: clamp(16px, 7cqw, 22px) !important;
   height: clamp(16px, 7cqw, 22px) !important;
   transform: translateX(3px) !important;
-}
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-coffee-num {
-  font-size: clamp(10px, 4.4cqw, 15px) !important;
 }
 
 /* The mobile shell keeps the same hierarchy without stealing vertical room. */

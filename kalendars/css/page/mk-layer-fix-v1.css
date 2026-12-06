@@ -1790,10 +1790,7 @@ html.mk-no-anim * { animation: none !important; transition: none !important; }
 }
 
 #nsPanelContent {
-  flex: 1 1 auto !important;
   min-height: 0 !important;
-  overflow-y: hidden !important;
-  overflow-x: hidden !important;
   padding-right: 2px !important;
 }
 
@@ -4277,13 +4274,9 @@ html.mk-low-spec .nsc-deco .ns-stars circle {
   justify-content: center !important;
   height: 17px !important;
   margin-left: 0 !important;
-  padding: 0 9px !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(167,139,250,.36) !important;
-  background: rgba(167,139,250,.14) !important;
   color: currentColor !important;
   font: 800 9px/1 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-  letter-spacing: .09em !important;
   white-space: nowrap !important;
 }
 .status-tag.radiologists .mk-shift-count-pill {
@@ -5030,9 +5023,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 }
 :root:not(.mk-mobile-shell) #minkaBarInner .mk-header-scenic-bg {
   position: absolute !important;
-  inset: 3px !important;
   width: auto !important;
-  border-radius: 5px !important;
   overflow: hidden !important;
   pointer-events: none !important;
   z-index: 0 !important;
@@ -5050,9 +5041,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   inset: 0 !important;
   z-index: 1 !important;
   pointer-events: none !important;
-  background:
-    linear-gradient(90deg, rgba(3,6,12,0.72) 0%, rgba(3,6,12,0.50) 26%, rgba(3,6,12,0.30) 48%, rgba(3,6,12,0.42) 74%, rgba(3,6,12,0.55) 100%),
-    linear-gradient(180deg, rgba(3,6,12,0.10) 0%, rgba(3,6,12,0.00) 40%, rgba(3,6,12,0.34) 100%) !important;
 }
 /* Text over the photo gets a hard shadow so it stays readable on bright skies */
 :root:not(.mk-mobile-shell) #minkaBarInner.mk-header-scenic {
@@ -5065,8 +5053,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   height: 100% !important;
   object-fit: cover !important;
   opacity: 0 !important;
-  filter: saturate(0.98) contrast(1.06) brightness(0.88) !important;
-  transition: opacity .22s ease !important;
 }
 :root:not(.mk-mobile-shell) #minkaBarInner .mk-header-scenic-bg.is-loaded .mk-header-scenic-img {
   opacity: 1 !important;
@@ -5239,7 +5225,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   min-height: 40px !important;
 }
 :root.mk-mobile-shell .scroll-row .mk-date-controls {
-  gap: 6px !important;
   margin-left: 6px !important;
 }
 :root.mk-mobile-shell .scroll-row .mk-date-controls .month-select {
@@ -5288,14 +5273,8 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   margin: 0 0 24px !important;
 }
 #grafiks-list.grid-view .cards-section-label {
-  display: flex !important;
-  align-items: center !important;
-  gap: 0 !important;
-  margin: 0 0 12px !important;
-  color: #a78bfa !important;
   font: 850 11px/1 Inter, system-ui, sans-serif !important;
   letter-spacing: .22em !important;
-  text-transform: uppercase !important;
 }
 #grafiks-list.grid-view .cards-section-label-rd {
   color: #ff6b7a !important;
@@ -5308,13 +5287,9 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   flex-direction: column !important;
   justify-content: space-between !important;
   padding: clamp(8px, 3.2cqw, 14px) !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(255, 255, 255, .08) !important;
-  border-radius: 22px !important;
   background:
     linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0) 44%),
     #14141d !important;
-  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, .28) !important;
   filter: none !important;
   transform: none !important;
   transition: none !important;
@@ -6045,7 +6020,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.mk-mobile-shell #grafiks-list.grid-view .cards-section-label {
   font-size: 10px !important;
   letter-spacing: .20em !important;
-  margin-bottom: 8px !important;
 }
 @media (max-width: 390px) {
   :root.mk-mobile-shell #grafiks-list.grid-view .cards-subgrid {
@@ -6339,7 +6313,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 
 
 @media (max-height:700px) and (min-width:800px) {
-  #worker-modal.mk-fatigue-mode .mk-detail-fatigue.fh-health { gap:5px !important; }
+  
 
 
 
@@ -6347,8 +6321,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 
 
 }
-/* Calm summary cards; all colours use the shared fatigue thresholds. */
-#worker-modal.mk-fatigue-mode .mk-detail-fatigue.fh-health { display:flex !important; flex-direction:column; gap:10px !important; }
 #worker-modal .fh-health [hidden] { display:none !important; }
 
 
@@ -6391,14 +6363,9 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 
 }
 /* Compact fatigue sheet: use width for explanations instead of adding height. */
-#worker-modal.mk-fatigue-mode { width:min(980px,96vw) !important; left:50% !important; top:12px !important; transform:translateX(-50%) !important; max-height:calc(100dvh - 24px) !important; }
-#worker-modal.mk-fatigue-mode .modal-header { padding:12px 20px !important; gap:12px !important; }
-#worker-modal.mk-fatigue-mode .modal-avatar { font-size:40px !important; min-width:56px !important; }
-#worker-modal.mk-fatigue-mode .modal-header h2 { font-size:24px !important; }
-#worker-modal.mk-fatigue-mode .modal-surname-line { font-size:14px !important; }
-#worker-modal.mk-fatigue-mode .view-toggle { padding:6px 16px 0 !important; }
+#worker-modal.mk-fatigue-mode { left:50% !important; top:12px !important; transform:translateX(-50%) !important; max-height:calc(100dvh - 24px) !important; }
+#worker-modal.mk-fatigue-mode .modal-header { gap:12px !important; }
 #worker-modal.mk-fatigue-mode .toggle-btn { padding:8px !important; }
-#worker-modal.mk-fatigue-mode .modal-content { padding:8px 16px 12px !important; }
 #worker-modal.mk-fatigue-mode #modal-fatigue-view { padding:0 !important; }
 #worker-modal.mk-fatigue-mode .mk-detail-fatigue { overflow:visible !important; }
 #worker-modal.mk-fatigue-mode .mk-detail-fatigue { display:grid !important; grid-template-columns:1.08fr 1fr; gap:8px !important; }
@@ -6443,7 +6410,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 }
 :root.mk-mobile-shell #stats-modal > div {
   width: min(calc(100vw - 14px), 760px) !important;
-  max-height: min(88dvh, calc(100dvh - 22px)) !important;
   border-radius: 18px !important;
 }
 :root.mk-mobile-shell #stats-table-wrap {
@@ -6482,11 +6448,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.mk-mobile-shell #grafiks-list.grid-view {
   padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
   scroll-padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)) !important;
-}
-:root.mk-mobile-shell #grafiks-list.grid-view .cards-subgrid {
-  --mk-mobile-mid-card-size: clamp(98px, calc((100vw - 38px) / 3), 120px) !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 7px !important;
 }
 :root.mk-mobile-shell #grafiks-list.grid-view .card.mk-mid-card {
   width: 100% !important;
@@ -6562,7 +6523,6 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.mk-mobile-shell .ns-room-stage {
   display: flex !important;
   flex-direction: column !important;
-  flex-wrap: nowrap !important;
   align-items: stretch !important;
   gap: 10px !important;
   width: 100% !important;
@@ -6616,64 +6576,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.mk-mobile-shell .ns-room-cat {
   display: none !important;
 }
-/* ── Scenic header on mobile: same panorama as desktop, with scrim ── */
-:root.mk-mobile-shell #minkaBarInner.mk-header-scenic {
-  position: relative !important;
-  height: auto !important;
-  min-height: 42px !important;
-  padding-bottom: 5px !important;
-  /* overflow un contain:paint nogrieza ŠODIEN pilulas apakšmalu — bildi
-     apgriež pats .mk-header-scenic-bg slānis, header drīkst būt visible */
-  overflow: visible !important;
-  isolation: isolate !important;
-  contain: none !important;
-  background: rgba(7,12,20,0.72) !important;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.55) !important;
-}
-:root.mk-mobile-shell #minkaBarInner.mk-header-scenic > :not(.mk-header-scenic-bg) {
-  position: relative !important;
-  z-index: 2 !important;
-}
-:root.mk-mobile-shell #minkaBarInner .mk-header-scenic-bg {
-  display: block !important;
-  position: absolute !important;
-  inset: 2px !important;
-  width: auto !important;
-  border-radius: inherit !important;
-  overflow: hidden !important;
-  pointer-events: none !important;
-  z-index: 0 !important;
-  background: transparent !important;
-}
-:root.mk-mobile-shell #minkaBarInner .mk-header-scenic-bg::before {
-  display: none !important;
-}
-:root.mk-mobile-shell #minkaBarInner .mk-header-scenic-bg::after {
-  content: '' !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 1 !important;
-  pointer-events: none !important;
-  background:
-    linear-gradient(90deg, rgba(3,6,12,0.42) 0%, rgba(3,6,12,0.26) 35%, rgba(3,6,12,0.18) 65%, rgba(3,6,12,0.30) 100%),
-    linear-gradient(180deg, rgba(3,6,12,0.10) 0%, rgba(3,6,12,0.00) 45%, rgba(3,6,12,0.24) 100%) !important;
-}
-:root.mk-mobile-shell #minkaBarInner .mk-header-scenic-img {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  opacity: 0 !important;
-  transition: opacity .22s ease !important;
-  filter: saturate(1.08) contrast(1.04) brightness(1.02) !important;
-}
-:root.mk-mobile-shell #minkaBarInner .mk-header-scenic-bg.is-loaded .mk-header-scenic-img {
-  opacity: 1 !important;
-}
 :root.mk-mobile-shell .ns-room-layout {
-  grid-template-columns: 280px 180px !important;
   gap: 10px !important;
   width: max-content !important;
   max-width: none !important;

@@ -331,9 +331,6 @@ html body :is(#grafiks-app,#worker-modal) .card.mk-watch-face.mk-addon-active.mk
   transform-origin: bottom left;
 }
 
-.mk-skin-main-tabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 
 .mk-addon-section .mk-skin-section-head small {
   color: rgba(255,255,255,.43);

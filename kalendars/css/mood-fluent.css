@@ -11,19 +11,8 @@
   --rg-fatigue-fill: 0%;
 }
 
-.rg-feedback-cloud {
-  inset: 4% -2% 0;
-  background:
-    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--rg-card-accent) 15%, transparent) 0%, transparent 62%),
-    radial-gradient(ellipse at 50% 76%, rgba(var(--rg-card-rgb), .07) 0%, transparent 68%);
-}
 
 .rg-mood-glow {
-  width: clamp(132px, 84cqw, 218px);
-  height: clamp(132px, 84cqw, 218px);
-  color: var(--rg-mood-glow-color);
-  background:
-    radial-gradient(circle at 50% 47%, currentColor 0%, color-mix(in srgb, currentColor 48%, transparent) 38%, transparent 70%);
   opacity: .92;
 }
 
@@ -267,11 +256,6 @@
     linear-gradient(145deg, rgba(157, 215, 255, .18), rgba(255, 255, 255, .05) 40%, rgba(5, 14, 27, .84));
 }
 
-.rg-mood-person.is-rd .rg-mood-person-glass {
-  background:
-    radial-gradient(circle at 31% 24%, rgba(255, 255, 255, .24), transparent 31%),
-    linear-gradient(145deg, rgba(255, 132, 143, .18), rgba(255, 255, 255, .04) 40%, rgba(29, 8, 18, .86));
-}
 
 html.mk-low-spec .rg-mood-blob-wrap.is-pop .rg-mood-fluent-face {
   animation: none !important;

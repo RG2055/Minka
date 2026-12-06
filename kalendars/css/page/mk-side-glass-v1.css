@@ -7,21 +7,6 @@
   --mk-side-glass-accent: var(--mk-side-fat-color, #5de3a2);
   border-radius: 18px !important;
   border: 1px solid rgba(255,255,255,.085) !important;
-  border-top-color: rgba(255,255,255,.20) !important;
-  /* Uz melna fona plašs gaišs pārklājums pāri visai virsmai kļūst par pelēku
-     plēvi — tieši tā ir tā "migla". Apple stikls tumšā UI strādā otrādi:
-     virsma paliek gandrīz melna, un stiklu nolasa šaura gaismas šķautne pa
-     augšmalu plus asa mala. Tāpēc gaišais gradients te beidzas jau pirmajā
-     ceturtdaļā, nevis stiepjas pāri visai kartītei. */
-  background-color: #090c11 !important;
-  background-image:
-    linear-gradient(180deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.014) 16%, rgba(255,255,255,0) 38%),
-    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--mk-side-glass-accent) 7%, transparent)) !important;
-  /* Nekādu ārējo ēnu ar izplūdumu: tieši tās izskatās kā mirdzums un ir tas,
-     kas vecajos datoros maksā. Tikai 0-blur šķautnes. */
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.13),
-    inset 0 -1px 0 rgba(0,0,0,.55) !important;
 }
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-card[data-fatigue="crit"],
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-card[data-fatigue="crit"] {
@@ -140,10 +125,7 @@
 .side-panel.side-panel.side-panel.side-panel #radiographers-duty .mk-side-shift-chip,
 .side-panel.side-panel.side-panel.side-panel #radiologists-duty .mk-side-shift-chip {
   border-radius: 8px !important;
-  color: var(--mk-side-glass-accent) !important;
   border: 1px solid color-mix(in srgb, var(--mk-side-glass-accent) 42%, rgba(255,255,255,.18)) !important;
-  background-color: rgba(55,60,57,.20) !important;
-  background-image: linear-gradient(145deg, rgba(40,44,42,.24), rgba(255,255,255,.07)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.14),
     inset 0 -1px 0 rgba(0,0,0,.30) !important;

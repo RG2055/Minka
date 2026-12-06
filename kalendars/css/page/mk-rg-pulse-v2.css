@@ -9,7 +9,6 @@
   width: 31px;
   height: 31px;
   min-width: 31px;
-  min-height: 31px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -84,7 +83,6 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(2,5,10,.72);
 }
 #rgFeedbackModal[hidden] { display: none !important; }
 .rg-feedback-dialog {
@@ -273,7 +271,7 @@
 #rgFeedbackText::placeholder { color: rgba(205,216,230,.30); }
 
 :root.mk-mobile-shell #grafiks-list.grid-view .cards-section-label-rg { min-height: 40px !important; }
-:root.mk-mobile-shell .rg-pulse-tap { width: 24px; height: 24px; min-width: 24px; min-height: 24px; font-size: 17px; }
+:root.mk-mobile-shell .rg-pulse-tap { width: 24px; height: 24px; font-size: 17px; }
 :root.mk-mobile-shell .rg-pulse-write { width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; justify-content: center; }
 :root.mk-mobile-shell .rg-pulse-write span { display: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -515,8 +513,6 @@
 }
 .rg-feedback-card .rg-pulse-write--comment > span {
   min-width: 0;
-  letter-spacing: -0.25px;
-  white-space: nowrap;
 }
 .rg-feedback-card .rg-comment-icon {
   position: relative;
@@ -1027,19 +1023,8 @@
 }
 .rg-feedback-card .rg-pulse-write:active { transform: translateY(1px); }
 .rg-feedback-card .rg-pulse-write.rg-pulse-write--comment {
-  width: 100%;
-  height: clamp(44px, 19cqw, 50px);
-  min-height: 44px;
-  gap: clamp(7px, 3cqw, 10px);
-  border-radius: 14px;
-  background: rgba(var(--rg-card-rgb), .17);
   font-size: clamp(12px, 5.8cqw, 14px);
   font-weight: 820;
-}
-.rg-feedback-card .rg-pulse-write--comment .rg-comment-icon {
-  width: clamp(16px, 7cqw, 19px);
-  height: clamp(12px, 5.2cqw, 14px);
-  flex-basis: clamp(16px, 7cqw, 19px);
 }
 :root.mk-mobile-shell .rg-feedback-card .rg-feedback-card-actions {
   grid-template-columns: minmax(0, 1fr);

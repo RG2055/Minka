@@ -15,9 +15,6 @@
   border: 1px solid rgba(91, 170, 224, .38) !important;
   border-radius: 18px !important;
   background: #07101b !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(164, 214, 244, .055),
-    0 8px 24px rgba(0, 0, 0, .22) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -27,10 +24,8 @@
 }
 :root:not(.mk-mobile-shell) #minkaBarWrap > .mk-header-scenic-bg {
   position: absolute !important;
-  inset: 3px !important;
   z-index: 0 !important;
   overflow: hidden !important;
-  border-radius: 14px !important;
   pointer-events: none !important;
   background: #07101b !important;
 }
@@ -88,10 +83,6 @@
 :root:not(.mk-mobile-shell) #minkaBarWrap #minkaBar.has-text #minkaBarInner,
 :root:not(.mk-mobile-shell) #minkaBarWrap #minkaBar.search-open #minkaBarInner {
   width: 100% !important;
-  height: 80px !important;
-  min-height: 80px !important;
-  padding: 0 12px !important;
-  gap: 10px !important;
   overflow: hidden !important;
   border: 0 !important;
   border-radius: 14px 14px 8px 8px !important;
@@ -117,11 +108,6 @@
   flex: 0 1 auto !important;
   width: max-content !important;
   min-width: 0 !important;
-  max-width: 50% !important;
-  height: 100% !important;
-  padding: 10px 2px 8px 8px !important;
-  justify-content: center !important;
-  gap: 6px !important;
 }
 :root:not(.mk-mobile-shell) #mkSearchDate .mk-search-date-main {
   display: flex !important;
@@ -130,14 +116,10 @@
   width: max-content !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  gap: clamp(8px, 1.1vw, 14px) !important;
 }
 :root:not(.mk-mobile-shell) #mkSearchDate .mk-search-date-num {
   flex: 0 0 auto !important;
-  font-size: clamp(25px, 2.25vw, 34px) !important;
-  line-height: 1 !important;
   font-weight: 450 !important;
-  letter-spacing: -.035em !important;
   white-space: nowrap !important;
 }
 :root:not(.mk-mobile-shell) #mkSearchDate .mk-search-weekday {
@@ -145,7 +127,6 @@
   min-width: 0 !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  font-size: clamp(14px, 1.22vw, 19px) !important;
   font-weight: 500 !important;
   white-space: nowrap !important;
 }
@@ -196,7 +177,6 @@
   width: max-content !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  gap: 8px !important;
   overflow: hidden !important;
 }
 :root:not(.mk-mobile-shell) #mkSearchDate .mk-search-date-meta > * {
@@ -220,18 +200,12 @@
   width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
-  height: 80px !important;
-  margin: 0 !important;
   overflow: hidden !important;
 }
 :root:not(.mk-mobile-shell) #minkaBarInner #mkSearchLaunch,
 :root:not(.mk-mobile-shell) #minkaBarInner #minkaBarMenu {
   flex: 0 0 36px !important;
-  width: 36px !important;
-  min-width: 36px !important;
-  height: 36px !important;
   margin: 0 !important;
-  border-radius: 11px !important;
   border-color: rgba(157, 211, 246, .16) !important;
   background: rgba(4, 10, 18, .42) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.04) !important;
@@ -266,17 +240,10 @@
    him a real member of this row, so elapsed time never sits underneath him. */
 :root:not(.mk-mobile-shell) #minkaBarWrap .sl-times-strip {
   position: relative !important;
-  display: grid !important;
   grid-template-columns: auto minmax(12px,1fr) auto minmax(6.5ch,auto) auto auto !important;
-  grid-template-rows: 16px 16px !important;
-  align-items: center !important;
   justify-content: stretch !important;
   width: 100% !important;
   min-width: 0 !important;
-  column-gap: 6px !important;
-  row-gap: 2px !important;
-  margin-top: 1px !important;
-  padding: 2px 4px 0 !important;
   border-top: 0 !important;
 }
 :root:not(.mk-mobile-shell) .sl-ts-elapsed {
@@ -300,15 +267,10 @@
 }
 :root:not(.mk-mobile-shell) #sl-lanes-slot {
   order: 7 !important;
-  grid-column: 5 !important;
-  grid-row: 1 / 3 !important;
   flex: 0 0 auto !important;
-  margin-left: 10px !important;
 }
 :root:not(.mk-mobile-shell) #sl-ns-slot {
   order: 8 !important;
-  grid-column: 6 !important;
-  grid-row: 1 / 3 !important;
   flex: 0 0 auto !important;
   margin-right: 0 !important;
 }
