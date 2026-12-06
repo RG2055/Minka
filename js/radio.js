@@ -2398,8 +2398,14 @@ function play(url, name) {
     if (typeof audio.removeAttribute === 'function') audio.removeAttribute('src');
     else audio.src = '';
     audio.load();
+    // A station's server may answer wrong once and right the next time (seen: the top's first station sent a
+    // garbled CORS header in one answer of three, and the user got "nesasniedzama" on a station that works).
+    // So a direct stream is asked once more before it is called unreachable.
+    let directTries = 0, retryTimer = 0;
+    cleanup.push(() => clearTimeout(retryTimer));
     const failedPlayback = () => {
         if (!active()) return;
+        if (directTries === 1 && !hls) { retryTimer = setTimeout(direct, 700); return; }
         radioHealth.mark(url, false);
         console.warn('[radio] Media playback failed '+JSON.stringify({code:audio.error?.code,message:audio.error?.message,rate:audio.playbackRate,readyState:audio.readyState,format:url.includes('.m3u8')?'hls':'direct',engine:hls?'hls.js':'native'}));
         const title = document.getElementById('npTitle');
@@ -2413,7 +2419,7 @@ function play(url, name) {
     // browser ask the server for that part only) and runs round.
     const live = radioStreamLive;
     audio.loop = !!live;
-    const direct = () => { if (!active()) return; audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url; requestRadioPlayback(); };
+    const direct = () => { if (!active()) return; directTries++; audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url; requestRadioPlayback(); };
     const isHLS = url.includes('.m3u8');
     // Chrome advertises native HLS, but changing a live stream to .88 speed
     // can fail with DEMUXER_ERROR_COULD_NOT_PARSE (observed on Record Remix).

@@ -120,6 +120,20 @@ test('a pending audio unlock does not prevent preparing the favorite stream',asy
   assert.equal(starts,2);assert.equal(c.audio.src,'favorite.mp3');assert.match(fields.playBtn.innerHTML,/fa-pause/);
 });
 
+test('a stream that fails once is asked again before the station is called unreachable',()=>{
+  const fields={},marks=[],timers=[];let onError,starts=0;
+  const c=vm.createContext({window:{},setupAudio(){},hls:null,aCtx:null,console:{warn(){}},
+    radioHealth:{mark:(url,ok)=>marks.push([url,ok])},setTimeout:fn=>(timers.push(fn),timers.length),clearTimeout(){},
+    audio:{paused:true,pause(){},load(){},play(){starts++;return Promise.resolve();},addEventListener:(type,fn)=>{if(type==='error')onError=fn;},removeEventListener(){}},
+    document:{getElementById:id=>fields[id]||=( {style:{},setAttribute(){}} )}});
+  vm.runInContext(section('let radioPlayAttempt =','function describeStationStream('),c);
+  c.play('https://s/flaky.mp3','Flaky');assert.equal(starts,1);
+  onError();assert.deepEqual(marks,[],'one bad answer is not a verdict');assert.equal(timers.length,1);
+  timers[0]();assert.equal(starts,2,'the same stream is opened once more');assert.equal(c.audio.src,'https://s/flaky.mp3');
+  onError();assert.deepEqual(marks,[['https://s/flaky.mp3',false]]);assert.equal(timers.length,1,'and only once more');
+  assert.match(fields.npTitle.textContent,/nav sasniedzama/);
+});
+
 test('a rejected older play request cannot overwrite a newer successful start',async()=>{
   let reject;const button={setAttribute(){}};
   const c=vm.createContext({window:{},aCtx:null,audio:{paused:false,play:()=>new Promise((_,r)=>reject=r)},document:{getElementById:()=>button}});
