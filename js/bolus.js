@@ -1634,8 +1634,6 @@
       '.bolus-main-title{color:#fff;font-size:14px;font-weight:900;letter-spacing:.18em;}'+
       '#bolus-guide-btn{display:flex;align-items:center;gap:5px;height:30px;padding:0 9px;border:1px solid #83dce1;border-radius:7px;background:#0a4168;color:#fff;font:900 9px/1 "Space Grotesk",system-ui;letter-spacing:.08em;cursor:pointer;white-space:nowrap;}'+
       '#bolus-guide-btn b{display:grid;place-items:center;width:16px;height:16px;border:1px solid #fff;border-radius:50%;font-size:11px;}'+
-      '#bolus-guide-btn.is-new{animation:bolusHelpPulse 2.2s ease-in-out infinite;}'+
-      '@keyframes bolusHelpPulse{50%{background:#11758a;box-shadow:0 0 0 3px rgba(107,218,225,.24),0 0 22px rgba(107,218,225,.42)}}'+
       '#bolus-rooms{background:linear-gradient(90deg,rgba(40,150,184,.08),rgba(4,23,48,.12),rgba(77,194,201,.08))!important;}'+
       '.brc[data-room="ge"],.brc[data-room="philips"]{background:linear-gradient(165deg,rgba(13,53,86,.98),rgba(4,21,43,.99))!important;border-color:#4daabf!important;--room-col:#73d4dc;}'+
       '.brc[data-room="philips"]{--room-col:#8ce2df;}'+
