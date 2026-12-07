@@ -1076,6 +1076,9 @@
       function nice(n) { n = String(n || '').trim(); return n === n.toLocaleUpperCase('lv') ? n.toLocaleLowerCase('lv').replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('lv'); }) : n; }
       function lvKey() { return LV_KEY + (player ? '|' + player : ''); }
       function animals() { try { return (window.MinkaAnimals || window.parent.MinkaAnimals)() || []; } catch (_e) { return []; } }
+      // a shared PC: a person's name is not kept from one opening to the next (the door offered "Turpināt: <name>" on every
+      // computer that name had played on); only an anonymous animal goes on, so its level stays with this computer
+      if (player && !animals().some(function (a) { return a.name === player; })) player = '';
       function ava(name) {
         var a = animals().filter(function (x) { return x.name === name; })[0]; if (a) return a.emoji;
         var p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase();

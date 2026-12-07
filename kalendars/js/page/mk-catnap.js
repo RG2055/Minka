@@ -726,6 +726,7 @@
       var old = box.querySelector('.cn-door'); if (old) old.remove();
       var duty = [], onDuty = false, day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '';
       var last = who || nice((store(PLAYER) || {}).name || (store('minkaCandyPlayerV1') || {}).name || '');
+      if (!who && !animals().some(function (a) { return a.name === last; })) last = '';   // a person's name is not kept between openings (a shared PC): only an anonymous animal goes on
       var anon = last && animals().some(function (a) { return a.name === last; }) ? last : day;   // anonymous goes on as the animal already played
       try { duty = (window.__minkaGetDutyRosterForDate() || []).filter(function (p) { return p.role === 'rg'; }).map(function (p) { return p.name; }); } catch (_e) {}
       var el = document.createElement('div'); el.className = 'cn-door';
