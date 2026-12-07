@@ -846,7 +846,7 @@
   var inkMemo = null, inkKey = '';
   function todayInk() {
     var hw = document.getElementById('minkaBarWrap'), de = document.documentElement, bd = document.body, tv = document.getElementById('mkThemeVars');
-    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (tv && tv.sheet && tv.sheet.cssRules[0] ? tv.sheet.cssRules[0].style.cssText : '') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
+    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (tv && tv.sheet && tv.sheet.cssRules[0] ? tv.sheet.cssRules[0].cssText : '') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
     if (inkMemo && key === inkKey) return inkMemo;
     var cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
     var a = get('--hxf-a0'), b = get('--hxf-t0');

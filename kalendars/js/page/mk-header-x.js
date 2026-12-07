@@ -819,12 +819,13 @@
   /* The theme's colours (--hxr-*, --header-*, card-layout's --mk-cl-*) are set on the parts that paint with them, in
      one rule, not on <html>: a change on <html> restyled every element of the calendar (1300-1900 elements, 65-90 ms
      at 4x CPU, at each radio open, close and song); the rule restyles only these parts. The phone keeps <html>
-     (header-appearance.js tints it there). A new part that takes these colours is added to THEME_PARTS. */
+     (header-appearance.js tints it there). A new part that takes these colours is added to THEME_PARTS. In the weakest layer (kalendars/index.html), so
+     any rule that sets one of these colours on a part still wins, as it did over <html>'s style. */
   var THEME_PARTS = '#minkaBarWrap, .mk-bday-pop, #grafiks-list .rg-feedback-card, .mk-cf-nav, #stats-modal, .mk-coffee-ask-dial, .rg-scape-sky, .mk-cl-center, .mk-cl-sheet, .mk-cl-bar, .mk-cl-moodrow, .mk-acc-box, .pc98-embed';
   var themeRule = null;
   function themeVars() {
     if (root.classList.contains('mk-mobile-shell')) return root.style;
-    if (!themeRule) { var s = doc.createElement('style'); s.id = 'mkThemeVars'; s.textContent = THEME_PARTS + '{}'; doc.head.appendChild(s); themeRule = s.sheet.cssRules[0]; }
+    if (!themeRule) { var s = doc.createElement('style'); s.id = 'mkThemeVars'; s.textContent = '@layer mk-theme{' + THEME_PARTS + '{}}'; doc.head.appendChild(s); themeRule = s.sheet.cssRules[0].cssRules[0]; }
     return themeRule.style;
   }
   var lightBar = false, albumGlow = null;

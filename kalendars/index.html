@@ -2,7 +2,7 @@
 <html lang="lv">
 <head>
 <!-- Dark first paint: prevents white flash and hides the incomplete data layout. -->
-<style>/* Galvene X un Noskaņa X: slāņi deklarēti pirmie, lai to !important labojumi (css/page/mk-header-x.css, mk-mood-x.css) pārspēj vecos slāņus. */@layer mk-ua, mk-hx, mk-mx, mk-fx;html{background:#060b13;}body{background:#060b13;}html.mk-schedule-booting #grafiks-app{visibility:hidden!important;}</style>
+<style>/* Galvene X un Noskaņa X: slāņi deklarēti pirmie, lai to !important labojumi (css/page/mk-header-x.css, mk-mood-x.css) pārspēj vecos slāņus; mk-theme (tēmas krāsas, mk-header-x.js) ir vājākais, kā agrāk <html> stils. */@layer mk-theme, mk-ua, mk-hx, mk-mx, mk-fx;html{background:#060b13;}body{background:#060b13;}html.mk-schedule-booting #grafiks-app{visibility:hidden!important;}</style>
 <script>
 document.documentElement.classList.add('mk-schedule-booting');
 // Safety net only: calendar.js reveals the page once it is parsed, styled and has fonts.
@@ -1715,7 +1715,7 @@ window.addEventListener('message', function(e) {
 
 <script src="js/page/mk-liquid.js?v=20261206pf4"></script>
 <script src="js/page/mood-feedback.js?v=20261207mo1"></script>
-<script src="js/page/mood-trend.js?v=20261207kw1" defer></script>
+<script src="js/page/mood-trend.js?v=20261207ly1" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261207ml1">
 
@@ -2029,7 +2029,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" id="mk-header-x" href="css/page/mk-header-x.css?v=20261207sm2">
 <script src="js/page/mk-search-core.js?v=20260928hx2" defer></script>
 <script src="js/page/rg-clock.js?v=20261129dn1" defer></script>
-<script src="js/page/mk-header-x.js?v=20261207ac2" defer></script>
+<script src="js/page/mk-header-x.js?v=20261207ly1" defer></script>
 <!-- Noskaņa X: jaunais noskaņas bloks RG datorā (izslēdzams ar ?mood=0, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-x" href="css/page/mk-mood-x.css?v=20261207sd1">
 <!-- Noskaņa B: Noskaņa X vienkāršāk un vieglāk (html.mk-mb, sk. <head>). -->
