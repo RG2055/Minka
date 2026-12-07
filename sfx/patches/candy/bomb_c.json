@@ -1,0 +1,58 @@
+{
+ "name": "bomb_c",
+ "description": "Pillow thump + falling kalimba C4",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     130.8
+    ],
+    [
+     0.2,
+     65.4
+    ]
+   ],
+   "env": {
+    "attack": 0.004,
+    "release": 0.25
+   }
+  },
+  {
+   "wave": "pluck",
+   "freq": "C4",
+   "at": [
+    0.1
+   ],
+   "pluck": {
+    "decay": 0.8,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.4
+  ]
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "name": "special_a",
+ "description": "Low soft whoomp (sine 140->70) + pop + carpet swish",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     146.8
+    ],
+    [
+     0.25,
+     73.4
+    ]
+   ],
+   "env": {
+    "attack": 0.005,
+    "release": 0.3
+   }
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/pop4.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_2.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -8,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.1
+  ]
+ }
+}

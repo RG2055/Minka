@@ -1,0 +1,59 @@
+{
+ "name": "ice_d",
+ "description": "Kenney light wood + glass G6 quiet",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/woodlight_3.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  },
+  {
+   "modes": "glass",
+   "freq": 1568,
+   "at": [
+    0.0
+   ],
+   "strike": {
+    "hardness": 0.1,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -10,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   1.4
+  ]
+ }
+}

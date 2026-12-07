@@ -1,0 +1,136 @@
+{
+ "name": "win_c",
+ "description": "Marimba tune G5 A5 C6 E6 C6, 110 ms",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": 784,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 880,
+   "at": [
+    0.11
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 1046,
+   "at": [
+    0.22
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 1318,
+   "at": [
+    0.33
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -1,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 1046,
+   "at": [
+    0.5
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "triangle",
+   "freq": "C4",
+   "at": [
+    0
+   ],
+   "env": {
+    "attack": 0.06,
+    "hold": 0.3,
+    "release": 0.6
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1400
+    }
+   ],
+   "gain_db": -14
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.6,
+   6
+  ]
+ }
+}

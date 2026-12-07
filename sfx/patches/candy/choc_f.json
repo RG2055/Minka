@@ -1,0 +1,76 @@
+{
+ "name": "choc_f",
+ "description": "Ceramic A4 tick + small bubble",
+ "layers": [
+  {
+   "modes": "ceramic",
+   "freq": 440,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     392.0
+    ],
+    [
+     0.04,
+     523.2
+    ]
+   ],
+   "at": [
+    0.01
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.06,
+    "curve": 2.5
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -16,
+     0.5
+    ]
+   ],
+   "gain_db": -6
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   1.0
+  ]
+ }
+}

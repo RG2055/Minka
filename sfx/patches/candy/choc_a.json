@@ -1,0 +1,58 @@
+{
+ "name": "choc_a",
+ "description": "Soft crunch: two carpet brushes 30 ms apart",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_3.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2200
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_1.wav",
+   "at": [
+    0.03
+   ],
+   "gain_db": -3,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2200
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   0.8
+  ]
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "name": "sticker_c",
+ "description": "Kenney rollover6, low-passed",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/rollover6.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   0.7
+  ]
+ }
+}

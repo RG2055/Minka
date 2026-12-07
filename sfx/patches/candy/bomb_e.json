@@ -1,0 +1,79 @@
+{
+ "name": "bomb_e",
+ "description": "Marimba falling G5 E5 C5, quick, a soft \"oh no\"",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": 784,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 659,
+   "at": [
+    0.07
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -1,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 523,
+   "at": [
+    0.14
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.1
+  ]
+ }
+}

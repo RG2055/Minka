@@ -1,0 +1,79 @@
+{
+ "name": "bomb_g",
+ "description": "Glass pair C6 + G5 together, then marimba C5",
+ "layers": [
+  {
+   "modes": "glass",
+   "freq": 1046,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.15,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "glass",
+   "freq": 784,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.15,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "modes": "wood_bar",
+   "freq": 523,
+   "at": [
+    0.1
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.8
+  ]
+ }
+}

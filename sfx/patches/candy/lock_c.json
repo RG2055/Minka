@@ -1,0 +1,58 @@
+{
+ "name": "lock_c",
+ "description": "Plank tap + small pop",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/plank_2.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/pop3.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -6,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   0.8
+  ]
+ }
+}

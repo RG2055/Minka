@@ -1,0 +1,40 @@
+{
+ "name": "select_c",
+ "description": "Kenney uiclick2, low-passed",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/uiclick2.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.03,
+   0.5
+  ]
+ }
+}

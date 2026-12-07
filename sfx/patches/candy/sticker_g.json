@@ -1,0 +1,76 @@
+{
+ "name": "sticker_g",
+ "description": "Marimba C6 + bubble",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": 1046,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     659.2
+    ],
+    [
+     0.05,
+     879.9
+    ]
+   ],
+   "at": [
+    0.03
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.07,
+    "curve": 2.5
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -16,
+     0.5
+    ]
+   ],
+   "gain_db": -4
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.1,
+   0.8
+  ]
+ }
+}

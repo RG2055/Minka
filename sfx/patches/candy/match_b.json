@@ -1,0 +1,79 @@
+{
+ "name": "match_b",
+ "description": "Bubble pop 380->620 Hz + felt puff",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     392.0
+    ],
+    [
+     0.06,
+     587.3
+    ]
+   ],
+   "at": [
+    0.0
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.08,
+    "curve": 2.5
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -16,
+     0.5
+    ]
+   ],
+   "gain_db": 0
+  },
+  {
+   "wave": "noise",
+   "at": [
+    0.0
+   ],
+   "env": {
+    "attack": 0.001,
+    "release": 0.04,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 300
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gain_db": -14
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   0.6000000000000001
+  ]
+ }
+}

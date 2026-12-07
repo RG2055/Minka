@@ -1,0 +1,59 @@
+{
+ "name": "ice_c",
+ "description": "Kalimba E6 short + a pop",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "E6",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.3,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/pop8.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -6,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.1,
+   1.0
+  ]
+ }
+}

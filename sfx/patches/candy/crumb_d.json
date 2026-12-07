@@ -1,0 +1,44 @@
+{
+ "name": "crumb_d",
+ "description": "Felt puff",
+ "layers": [
+  {
+   "wave": "noise",
+   "at": [
+    0.0
+   ],
+   "env": {
+    "attack": 0.001,
+    "release": 0.05,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 300
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1500
+    }
+   ],
+   "gain_db": 0
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.03,
+   0.5
+  ]
+ }
+}

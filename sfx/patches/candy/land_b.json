@@ -1,0 +1,57 @@
+{
+ "name": "land_b",
+ "description": "Tiny low bubble 260->200",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     261.6
+    ],
+    [
+     0.04,
+     196.0
+    ]
+   ],
+   "at": [
+    0.0
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.06,
+    "curve": 2.5
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -16,
+     0.5
+    ]
+   ],
+   "gain_db": 0
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.03,
+   0.5
+  ]
+ }
+}

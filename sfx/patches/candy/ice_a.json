@@ -1,0 +1,41 @@
+{
+ "name": "ice_a",
+ "description": "Glass tap E6, very soft",
+ "layers": [
+  {
+   "modes": "glass",
+   "freq": 1318,
+   "at": [
+    0.0
+   ],
+   "strike": {
+    "hardness": 0.1,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.5999999999999999
+  ]
+ }
+}

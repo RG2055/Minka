@@ -1,0 +1,40 @@
+{
+ "name": "win_a",
+ "description": "OGA cozy clear jingle (as in the cat game)",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/cozy_clear_jingle.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 60
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 7000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   1,
+   6
+  ]
+ }
+}

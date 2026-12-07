@@ -1,0 +1,59 @@
+{
+ "name": "lose_d",
+ "description": "Soft thud + kalimba C4",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/softheavy_1.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2000
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "C4",
+   "at": [
+    0.05
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.7
+  ]
+ }
+}

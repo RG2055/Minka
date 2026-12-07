@@ -1,0 +1,59 @@
+{
+ "name": "ice_b",
+ "description": "Ceramic G5 + carpet crunch",
+ "layers": [
+  {
+   "modes": "ceramic",
+   "freq": 784,
+   "at": [
+    0.0
+   ],
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_2.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": -8,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   1.0
+  ]
+ }
+}

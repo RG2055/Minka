@@ -1,0 +1,40 @@
+{
+ "name": "lose_c",
+ "description": "Low sine sigh 300->220 Hz",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     293.6
+    ],
+    [
+     0.4,
+     220.0
+    ]
+   ],
+   "env": {
+    "attack": 0.02,
+    "hold": 0.15,
+    "release": 0.35
+   }
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.2
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "name": "rush_a",
+ "description": "Kalimba C5, short",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "C5",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.25,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.08,
+   0.8
+  ]
+ }
+}

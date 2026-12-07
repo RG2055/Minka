@@ -1,0 +1,60 @@
+{
+ "name": "star_a",
+ "description": "Kalimba E6 + G6, dark",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "E6",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.6,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "G6",
+   "at": [
+    0.07
+   ],
+   "pluck": {
+    "decay": 0.7,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.7
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.4
+  ]
+ }
+}

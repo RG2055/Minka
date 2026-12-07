@@ -1,0 +1,59 @@
+{
+ "name": "special_d",
+ "description": "Kenney soft heavy thud + kalimba G5",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/softheavy_2.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "G5",
+   "at": [
+    0.02
+   ],
+   "pluck": {
+    "decay": 0.5,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.1
+  ]
+ }
+}

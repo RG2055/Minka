@@ -1,0 +1,40 @@
+{
+ "name": "land_a",
+ "description": "Felt tap: Kenney soft impact, very short",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/soft_3.wav",
+   "at": [
+    0.0
+   ],
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.03,
+   0.6000000000000001
+  ]
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "name": "bomb_d",
+ "description": "Wood box knock A2 + noise puff",
+ "layers": [
+  {
+   "modes": "wood_plate",
+   "freq": 110,
+   "at": [
+    0.0
+   ],
+   "strike": {
+    "hardness": 0.3,
+    "position": 0.3
+   },
+   "damping": 1.2,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "noise",
+   "at": [
+    0.0
+   ],
+   "env": {
+    "attack": 0.001,
+    "release": 0.15,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 300
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1200
+    }
+   ],
+   "gain_db": -8
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.2,
+   1.1
+  ]
+ }
+}

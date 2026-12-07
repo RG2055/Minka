@@ -1,0 +1,41 @@
+{
+ "name": "choc_e",
+ "description": "Marimba D5, dead short (a snap of a bar)",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": 587,
+   "at": [
+    0
+   ],
+   "strike": {
+    "hardness": 0.3,
+    "position": 0.3
+   },
+   "damping": 3,
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   0.03,
+   0.7
+  ]
+ }
+}

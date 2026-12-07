@@ -1,0 +1,117 @@
+{
+ "name": "win_b",
+ "description": "Harp arpeggio C5 E5 G5 C6 over a soft C3 pad",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "C5",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 1.1,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": 0,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "E5",
+   "at": [
+    0.09
+   ],
+   "pluck": {
+    "decay": 1.1,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -1,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "G5",
+   "at": [
+    0.18
+   ],
+   "pluck": {
+    "decay": 1.1,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -2,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "C6",
+   "at": [
+    0.27
+   ],
+   "pluck": {
+    "decay": 1.2,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -3,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "triangle",
+   "freq": "C3",
+   "at": [
+    0
+   ],
+   "env": {
+    "attack": 0.06,
+    "hold": 0.3,
+    "release": 0.8
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1400
+    }
+   ],
+   "gain_db": -12
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.7
+  }
+ },
+ "key": "C major pentatonic",
+ "expect": {
+  "duration": [
+   1,
+   6
+  ]
+ }
+}
