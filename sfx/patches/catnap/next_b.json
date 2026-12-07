@@ -1,0 +1,73 @@
+{
+ "name": "next_b",
+ "description": "Swelling pad F4 + C5 (triangle, 0.25 s rise) with air: a page turning to the next room",
+ "layers": [
+  {
+   "wave": "triangle",
+   "freq": "F4",
+   "env": {
+    "attack": 0.25,
+    "hold": 0.05,
+    "release": 0.35
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1500
+    }
+   ],
+   "detune_cents": 6
+  },
+  {
+   "wave": "triangle",
+   "freq": "C5",
+   "env": {
+    "attack": 0.28,
+    "hold": 0.03,
+    "release": 0.35
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gain_db": -4,
+   "detune_cents": 6
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.2,
+    "release": 0.3
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 600
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -18
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.5,
+   0.9
+  ]
+ }
+}

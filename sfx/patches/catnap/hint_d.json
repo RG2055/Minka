@@ -1,0 +1,58 @@
+{
+ "name": "hint_d",
+ "description": "Soft bell partials on F5 with a slow 6 ms attack (no ting), + a quiet octave",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": "F5",
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2.4,
+     -8,
+     0.7
+    ],
+    [
+     5.95,
+     -18,
+     0.4
+    ]
+   ],
+   "env": {
+    "attack": 0.006,
+    "release": 0.7,
+    "curve": 3
+   }
+  },
+  {
+   "wave": "sine",
+   "freq": "F6",
+   "env": {
+    "attack": 0.006,
+    "release": 0.4,
+    "curve": 3
+   },
+   "gain_db": -16
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.6
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.2
+  ]
+ }
+}

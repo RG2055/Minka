@@ -1,0 +1,41 @@
+{
+ "name": "turn_c",
+ "description": "Kenney light wood knock cut to 120 ms, a tone higher, low-passed",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/woodlight_3.wav",
+   "length": 0.12,
+   "env": {
+    "attack": 0.001,
+    "hold": 0.06,
+    "release": 0.06
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 150
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

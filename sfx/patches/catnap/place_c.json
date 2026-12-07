@@ -1,0 +1,61 @@
+{
+ "name": "place_c",
+ "description": "Snap and settle: plank knock shortened to 250 ms + driven sine 180->90 Hz cushion",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/plank_1.wav",
+   "length": 0.25,
+   "env": {
+    "attack": 0.001,
+    "hold": 0.15,
+    "release": 0.1
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 80
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     180
+    ],
+    [
+     0.12,
+     90
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "release": 0.14,
+    "curve": 2.5
+   },
+   "drive": 0.6,
+   "gain_db": -6
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.1,
+   0.6
+  ]
+ }
+}

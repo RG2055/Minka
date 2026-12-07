@@ -1,0 +1,30 @@
+{
+ "name": "miss_c",
+ "description": "Dull wooden box knock: wood_plate modes on F3, very soft strike, damped",
+ "layers": [
+  {
+   "modes": "wood_plate",
+   "freq": "F3",
+   "strike": {
+    "hardness": 0.15
+   },
+   "damping": 2
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.04,
+   0.4
+  ]
+ }
+}

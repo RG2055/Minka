@@ -1,0 +1,89 @@
+{
+ "name": "place_d",
+ "description": "Marimba-soft two notes C5 then F5 (40 ms apart) on a felt thump",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/soft_1.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 60
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2200
+    }
+   ],
+   "gain_db": -2
+  },
+  {
+   "wave": "sine",
+   "freq": "C5",
+   "at": [
+    0
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -14,
+     0.4
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "release": 0.25,
+    "curve": 2.5
+   },
+   "gain_db": -7,
+   "lead": true
+  },
+  {
+   "wave": "sine",
+   "freq": "F5",
+   "at": [
+    0.04
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -14,
+     0.4
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "release": 0.3,
+    "curve": 2.5
+   },
+   "gain_db": -8,
+   "lead": true
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.15,
+   0.8
+  ]
+ }
+}

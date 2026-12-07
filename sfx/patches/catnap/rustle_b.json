@@ -1,0 +1,71 @@
+{
+ "name": "rustle_b",
+ "description": "Cotton fibres: dense soft noise grains (8-25 ms, 60/s) over a dark wash; seamless 2 s loop",
+ "layers": [
+  {
+   "grains": {
+    "rate": 60,
+    "shape": "noise",
+    "length": [
+     0.008,
+     0.025
+    ],
+    "gain_db": 10
+   },
+   "env": {
+    "hold": 2.6
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 700
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "hold": 2.6
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 300
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1200
+    }
+   ],
+   "gain_db": -8,
+   "gust": {
+    "rate": 1.5,
+    "cutoff": 0.4,
+    "gain_db": 5
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.05,
+   "decay": 0.3
+  }
+ },
+ "expect": {
+  "duration": [
+   1.9,
+   2.1
+  ]
+ },
+ "duration": 2,
+ "render": {
+  "loop": true
+ }
+}

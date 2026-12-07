@@ -1,0 +1,35 @@
+{
+ "name": "ui_a",
+ "description": "Kenney UI click 2, low-passed at 2.5 kHz",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/uiclick2.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 200
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

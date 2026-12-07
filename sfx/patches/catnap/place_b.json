@@ -1,0 +1,53 @@
+{
+ "name": "place_b",
+ "description": "Kenney wooden step (soft) + a dark kalimba F5 ringing out",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/woodstep_2.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 80
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ],
+   "gain_db": -2
+  },
+  {
+   "wave": "pluck",
+   "freq": "F5",
+   "pluck": {
+    "decay": 0.45,
+    "brightness": 0.25,
+    "position": 0.2
+   },
+   "gain_db": -5,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.15,
+   0.9
+  ]
+ }
+}

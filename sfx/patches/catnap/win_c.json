@@ -1,0 +1,165 @@
+{
+ "name": "win_c",
+ "description": "Marimba-soft melody C5 F5 A5 C6 (110 ms apart, last held) with a warm octave below",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": "C5",
+   "at": [
+    0.0
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -12,
+     0.35
+    ],
+    [
+     10,
+     -24,
+     0.2
+    ]
+   ],
+   "env": {
+    "attack": 0.003,
+    "release": 0.35,
+    "curve": 2.5
+   },
+   "gain_db": 0.0,
+   "lead": true
+  },
+  {
+   "wave": "sine",
+   "freq": "F5",
+   "at": [
+    0.11
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -12,
+     0.35
+    ],
+    [
+     10,
+     -24,
+     0.2
+    ]
+   ],
+   "env": {
+    "attack": 0.003,
+    "release": 0.35,
+    "curve": 2.5
+   },
+   "gain_db": -0.5,
+   "lead": true
+  },
+  {
+   "wave": "sine",
+   "freq": "A5",
+   "at": [
+    0.22
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -12,
+     0.35
+    ],
+    [
+     10,
+     -24,
+     0.2
+    ]
+   ],
+   "env": {
+    "attack": 0.003,
+    "release": 0.35,
+    "curve": 2.5
+   },
+   "gain_db": -1.0,
+   "lead": true
+  },
+  {
+   "wave": "sine",
+   "freq": "C6",
+   "at": [
+    0.33
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     4,
+     -12,
+     0.35
+    ],
+    [
+     10,
+     -24,
+     0.2
+    ]
+   ],
+   "env": {
+    "attack": 0.003,
+    "release": 0.75,
+    "curve": 2.5
+   },
+   "gain_db": -1.5,
+   "lead": true
+  },
+  {
+   "wave": "triangle",
+   "freq": "F4",
+   "at": [
+    0.33
+   ],
+   "env": {
+    "attack": 0.02,
+    "hold": 0.1,
+    "release": 0.6
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1500
+    }
+   ],
+   "gain_db": -10
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.6
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.8,
+   2
+  ]
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "name": "pickup_d",
+ "description": "Kalimba tick: a short dark Karplus string on C5 with a carpet brush under it",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "C5",
+   "pluck": {
+    "decay": 0.18,
+    "brightness": 0.2,
+    "position": 0.25
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_0.wav",
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2200
+    }
+   ],
+   "gain_db": -10
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.08,
+   0.5
+  ]
+ }
+}

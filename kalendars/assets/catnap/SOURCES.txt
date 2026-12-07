@@ -1,0 +1,7 @@
+Kaķu miegs: one purr loop for every cat (each cat plays it at its own pitch), picked by ear from 11 recordings
+(sfx/review/purr): the whole recording, -2 dB to -22 LUFS, no other processing, then tools/catnap/pack.mjs
+(mono Opus with 0.25 s of the loop on each side; the game loops the inside).
+
+purr-0.opus  freesound.org/s/855008  "Loud & Bassy Cat Purr Loop" (odarmonix), CC0   whole file, 7.94 s
+
+Cats (cat-*.webp): rendered from tools/blender/catnap_cats.py (Blender, development only; nothing of Blender ships).

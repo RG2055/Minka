@@ -1,0 +1,59 @@
+{
+ "name": "miss_b",
+ "description": "Cushion bonk: sine 160->95 Hz, a touch of drive, cloth slap noise low-passed at 900 Hz",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     160
+    ],
+    [
+     0.12,
+     95
+    ]
+   ],
+   "env": {
+    "attack": 0.003,
+    "release": 0.16,
+    "curve": 2.5
+   },
+   "drive": 0.5
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.001,
+    "release": 0.05
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 150
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 900
+    }
+   ],
+   "gain_db": -10
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.08,
+   0.4
+  ],
+  "pitch": "falling"
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "name": "miss_a",
+ "description": "Heavy felt bump (Kenney soft heavy) a few tones lower, short",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/softheavy_0.wav",
+   "length": 0.3,
+   "env": {
+    "attack": 0.001,
+    "hold": 0.15,
+    "release": 0.15
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 50
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.08,
+   0.5
+  ]
+ }
+}

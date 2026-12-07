@@ -1345,6 +1345,25 @@ async function route(request, env, ctx) {
       return json(request, { ok: true, data });
     }
 
+    // Kaķu miegs' players (the cats' puzzle in the calendar's middle): GET the list by furthest level; POST
+    // { name, level } after a level is made: the level kept at its highest (a retry or an older save changes nothing)
+    if (url.pathname === "/api/catnap/players" && (method === "GET" || method === "POST")) {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      if (method === "GET") {
+        const rows = await env.DB.prepare("SELECT name, level FROM catnap_players ORDER BY level DESC, updated_at ASC LIMIT 200").all();
+        return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, level: Number(r.level) || 1 })) });
+      }
+      const body = await readJson(request);
+      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const level = Math.floor(Number(body?.level));
+      if (!name) return json(request, { ok: false, error: "name required" }, 400);
+      if (!Number.isFinite(level) || level < 1 || level > 100000) return json(request, { ok: false, error: "bad level" }, 400);
+      await env.DB.prepare(`INSERT INTO catnap_players (name, level, updated_at) VALUES (?1, ?2, ?3)
+        ON CONFLICT(name) DO UPDATE SET level = MAX(catnap_players.level, excluded.level),
+        updated_at = CASE WHEN excluded.level > catnap_players.level THEN excluded.updated_at ELSE catnap_players.updated_at END`).bind(name, level, Date.now()).run();
+      return json(request, { ok: true });
+    }
+
     // Konfektes' week cup: the days of this Riga week (Mon-Sun), each name's three best daily scores added up, so
     // colleagues on different shifts can still count; ?week=YYYY-MM-DD (any day of the week) for another week.
     if (url.pathname === "/api/candy/week" && method === "GET") {

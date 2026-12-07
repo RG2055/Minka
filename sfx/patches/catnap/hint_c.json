@@ -1,0 +1,61 @@
+{
+ "name": "hint_c",
+ "description": "Kalimba pair C6 + A5 (dark strings, 80 ms apart)",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "C6",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.6,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "A5",
+   "at": [
+    0.08
+   ],
+   "pluck": {
+    "decay": 0.7,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -2,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.6
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.3
+  ]
+ }
+}

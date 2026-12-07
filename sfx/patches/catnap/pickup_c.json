@@ -1,0 +1,59 @@
+{
+ "name": "pickup_c",
+ "description": "Felt lift: Kenney soft impact (felt) up 5 st and short, + a tiny bubble pop on top",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/soft_0.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ],
+   "env": {
+    "attack": 0.001,
+    "hold": 0.03,
+    "release": 0.06
+   }
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     440
+    ],
+    [
+     0.05,
+     660
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "release": 0.05,
+    "curve": 2.5
+   },
+   "gain_db": -8
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.05,
+   0.4
+  ]
+ }
+}

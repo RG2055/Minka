@@ -1,0 +1,45 @@
+{
+ "name": "place_a",
+ "description": "Felt thump + soft wooden plate on C5 + small room: settles onto the rug",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/soft_2.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 60
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  },
+  {
+   "modes": "wood_plate",
+   "freq": "C5",
+   "strike": {
+    "hardness": 0.35
+   },
+   "damping": 1.2,
+   "gain_db": -6
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.08,
+   0.6
+  ]
+ }
+}

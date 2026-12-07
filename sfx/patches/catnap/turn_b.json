@@ -1,0 +1,35 @@
+{
+ "name": "turn_b",
+ "description": "Kenney UI click 2 (the darkest), low-passed at 3 kHz",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/uiclick2.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 150
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

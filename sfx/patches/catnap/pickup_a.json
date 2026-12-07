@@ -1,0 +1,47 @@
+{
+ "name": "pickup_a",
+ "description": "OGA pop4 a tone lower, low-passed, over a whisper of carpet: a soft cork-like pop",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/pop4.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 150
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_3.wav",
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -12
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.05,
+   0.5
+  ]
+ }
+}

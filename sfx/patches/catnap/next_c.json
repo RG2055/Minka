@@ -1,0 +1,35 @@
+{
+ "name": "next_c",
+ "description": "Kenney maximize 8 (soft and low), low-passed",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/maximize8.wav",
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 120
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.1,
+   0.5
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "name": "turn_a",
+ "description": "Soft wooden tick: wood_bar modes on F5, felt-soft strike, damped",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": "F5",
+   "strike": {
+    "hardness": 0.2,
+    "position": 0.3
+   },
+   "damping": 1.5
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

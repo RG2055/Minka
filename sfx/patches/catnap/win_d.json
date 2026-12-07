@@ -1,0 +1,133 @@
+{
+ "name": "win_d",
+ "description": "Kalimba G5 A5 C6 then D6+F5 together, + a soft felt thump: content sigh",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/soft_3.wav",
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gain_db": -8
+  },
+  {
+   "wave": "pluck",
+   "freq": "G5",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.22
+   },
+   "gain_db": 0,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "A5",
+   "at": [
+    0.1
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.22
+   },
+   "gain_db": -1,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "C6",
+   "at": [
+    0.2
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.22
+   },
+   "gain_db": -1,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "D6",
+   "at": [
+    0.34
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.22
+   },
+   "gain_db": -2,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "F5",
+   "at": [
+    0.34
+   ],
+   "pluck": {
+    "decay": 0.9,
+    "brightness": 0.3,
+    "position": 0.22
+   },
+   "gain_db": -4,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.7
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.8,
+   2.2
+  ]
+ }
+}

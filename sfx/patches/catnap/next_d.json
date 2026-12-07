@@ -1,0 +1,65 @@
+{
+ "name": "next_d",
+ "description": "Blanket swish (carpet brushes) + a kalimba C6 at the end",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_1.wav",
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ]
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_2.wav",
+   "at": [
+    0.07
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -3
+  },
+  {
+   "wave": "pluck",
+   "freq": "C6",
+   "at": [
+    0.16
+   ],
+   "pluck": {
+    "decay": 0.5,
+    "brightness": 0.3,
+    "position": 0.2
+   },
+   "gain_db": -4,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   0.9
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "name": "purr_855008",
+ "description": "Real purr, freesound 855008 from 0.0 s, 7.1 s loop: highpass 45 Hz, gentle lowpass 4.5 kHz, nothing else",
+ "duration": 7.1000000000000005,
+ "render": {
+  "loop": 0.5
+ },
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/purr/855008.mp3",
+   "start": 0.0,
+   "length": 7.7,
+   "env": {
+    "attack": 0.001,
+    "hold": 7.6000000000000005,
+    "release": 0.05
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 45
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 4500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1.5
+ },
+ "expect": {
+  "duration": [
+   7.000000000000001,
+   7.2
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "name": "rustle_d",
+ "description": "Slow quilt swish: low noise band (q 1.2 at 900 Hz) breathing slowly; seamless 2 s loop",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "hold": 2.6
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": 900,
+     "q": 1.2
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2000
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gust": {
+    "rate": 1.2,
+    "cutoff": 0.8,
+    "gain_db": 10
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.05,
+   "decay": 0.3
+  }
+ },
+ "expect": {
+  "duration": [
+   1.9,
+   2.1
+  ]
+ },
+ "duration": 2,
+ "render": {
+  "loop": true
+ }
+}

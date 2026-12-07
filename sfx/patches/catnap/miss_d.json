@@ -1,0 +1,61 @@
+{
+ "name": "miss_d",
+ "description": "Two soft taps falling (A4 then F4) as a kalimba, the second quieter: a polite 'not here'",
+ "layers": [
+  {
+   "wave": "pluck",
+   "freq": "A4",
+   "at": [
+    0
+   ],
+   "pluck": {
+    "decay": 0.25,
+    "brightness": 0.2,
+    "position": 0.25
+   },
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  },
+  {
+   "wave": "pluck",
+   "freq": "F4",
+   "at": [
+    0.09
+   ],
+   "pluck": {
+    "decay": 0.3,
+    "brightness": 0.2,
+    "position": 0.25
+   },
+   "gain_db": -3,
+   "lead": true,
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 6500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.1,
+   0.7
+  ]
+ }
+}

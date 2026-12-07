@@ -1,0 +1,95 @@
+{
+ "name": "rustle_c",
+ "description": "Real carpet: five Kenney carpet brushes spread over 2 s, quiet and dark; seamless loop",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_0.wav",
+   "at": [
+    0.05
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": 0
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_1.wav",
+   "at": [
+    0.45
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -3
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_2.wav",
+   "at": [
+    0.85
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -1
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_3.wav",
+   "at": [
+    1.25
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -4
+  },
+  {
+   "wave": "sample",
+   "file": "../../sources/carpet_4.wav",
+   "at": [
+    1.62
+   ],
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 2500
+    }
+   ],
+   "gain_db": -2
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.05,
+   "decay": 0.3
+  }
+ },
+ "expect": {
+  "duration": [
+   1.9,
+   2.1
+  ]
+ },
+ "duration": 2,
+ "render": {
+  "loop": true
+ }
+}

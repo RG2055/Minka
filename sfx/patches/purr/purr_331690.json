@@ -1,0 +1,41 @@
+{
+ "name": "purr_331690",
+ "description": "Real purr, freesound 331690 from 3.0 s, 8.0 s loop: highpass 45 Hz, gentle lowpass 4.5 kHz, nothing else",
+ "duration": 8.0,
+ "render": {
+  "loop": 0.5
+ },
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/purr/331690.mp3",
+   "start": 3.0,
+   "length": 8.6,
+   "env": {
+    "attack": 0.001,
+    "hold": 8.5,
+    "release": 0.05
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 45
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 4500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1.5
+ },
+ "expect": {
+  "duration": [
+   7.9,
+   8.1
+  ]
+ }
+}

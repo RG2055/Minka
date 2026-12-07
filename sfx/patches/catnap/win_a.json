@@ -1,0 +1,38 @@
+{
+ "name": "win_a",
+ "description": "OGA Cozy Puzzle Clear jingle, the first 3.2 s with a slow fade",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/cozy_clear_jingle.wav",
+   "length": 3.2,
+   "env": {
+    "attack": 0.002,
+    "hold": 2.4,
+    "release": 0.8,
+    "curve": 1.5
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -18,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.0001,
+   "decay": 0.1
+  }
+ },
+ "expect": {
+  "duration": [
+   2.5,
+   4
+  ]
+ }
+}

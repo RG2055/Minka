@@ -1,0 +1,31 @@
+{
+ "name": "ui_b",
+ "description": "Soft wooden tap: wood_bar on C6, felt strike, fast damping",
+ "layers": [
+  {
+   "modes": "wood_bar",
+   "freq": "C6",
+   "strike": {
+    "hardness": 0.15,
+    "position": 0.35
+   },
+   "damping": 2
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

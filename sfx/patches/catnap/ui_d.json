@@ -1,0 +1,57 @@
+{
+ "name": "ui_d",
+ "description": "Felt key: 5 ms noise tick + sine 700->620 Hz, 25 ms",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.0005,
+    "release": 0.005
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 1000
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3000
+    }
+   ],
+   "gain_db": -4
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     700
+    ],
+    [
+     0.025,
+     620
+    ]
+   ],
+   "env": {
+    "attack": 0.001,
+    "release": 0.03,
+    "curve": 2.5
+   }
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.03,
+   "decay": 0.2
+  }
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.3
+  ]
+ }
+}

@@ -695,10 +695,10 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more svg { width: 20px !important; height: 20px !important; transition: rotate var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)) !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] svg { rotate: 180deg !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover),
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { margin-left: 6px !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { margin-left: 3px !important; }   /* 5 px apart with the gap: room for the fourth game, the cats */
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q svg { width: 20px !important; height: 20px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment :is(.rg-feedback-action-count, .rg-feedback-new-count) { top: 0 !important; }
-/* the bubble, the sweet and the runner stand at one spacing, 8 px (the user: the bubble was 22 px off); a 3-digit
+/* the bubble, the sweet, the runner and the cats stand at one spacing (now 5 px) (the user: the bubble was 22 px off); a 3-digit
    count still ends before the sweet's ground. The bubble itself plain (no dots inside, the count is the badge) */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover) { margin-right: 0 !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-taps .rg-pulse-write--comment .rg-comment-icon::before { content: none !important; display: none !important; }

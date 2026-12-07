@@ -1,0 +1,42 @@
+{
+ "name": "purr_b",
+ "description": "Real purr loop: purr_s540149.wav from 1.0 s, 10.0 s (whole breaths, cut at a quiet point), cleaned, seamless",
+ "duration": 10.0,
+ "render": {
+  "loop": 0.4
+ },
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/purr_s540149.wav",
+   "start": 1.0,
+   "length": 10.6,
+   "env": {
+    "attack": 0.001,
+    "hold": 10.5,
+    "release": 0.05
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 30
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 5000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1.5,
+  "highpass": 25
+ },
+ "expect": {
+  "duration": [
+   9.9,
+   10.1
+  ]
+ }
+}

@@ -62,6 +62,7 @@
     { id: 'mines', name: 'Mīnas', note: 'Mīnas noskaņas krāsā, spēlē uzreiz', icon: '💣', game: 'mines' },
     { id: 'candy', name: 'Konfektes', note: 'Konfektes 98 no galerijas, ar līmeņiem', icon: '🍬', game: 'candy' },
     { id: 'runner', name: 'Skrējiens', note: 'Nogurumiņš lec pāri krūzēm, katrs līmenis citā tonī', icon: '🏃', game: 'runner' },
+    { id: 'catnap', name: 'Kaķu miegs', note: 'Miegainus kaķus saliec uz paklāja', icon: '🐈', game: 'catnap' },
     // widgets: plain DOM in the mood's place (see mountWidget)
     { id: 'emoji', name: 'Emoji', note: 'Liels emoji pēc izvēles, ar kustību', icon: '😎', widget: 'emoji' },
     { id: 'month', name: 'Kalendārs', note: 'Mēneša kalendārs: klikšķis atver dienu', icon: '📅', widget: 'month' },
@@ -166,7 +167,7 @@
     } catch (_e) {}
     return b;
   }
-  function gameOn() { var c = centerNow(); return (c === 'candy' || c === 'runner') && current().mood !== false; }   // both games get the room (the runner stayed mood-card small)
+  function gameOn() { var c = centerNow(); return (c === 'candy' || c === 'runner' || c === 'catnap') && current().mood !== false; }   // both games get the room (the runner stayed mood-card small)
   function gameSpan() {
     // (the host ends this frame above its dock already: a further 64 px "for the dock" left an empty band under the game, as
     // it did under the walls, f07f8134)
@@ -289,7 +290,9 @@
     // the game, one press away: a gold segment of the same switch
     '<button type="button" class="mk-cl-candy" aria-pressed="false" aria-label="Konfektes: spēle noskaņas vietā" title="Konfektes">' + CANDY_ICON + '</button>' +
     // the other game, the same way: a Nogurumiņš that jumps over the shift's cups (js/page/mk-runner.js)
-    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Skrējiens: spēle noskaņas vietā" title="Skrējiens"><img src="assets/butnes/runner-icon.webp?v=20261124rn1" alt="" width="27" height="24" draggable="false"></button>';
+    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Skrējiens: spēle noskaņas vietā" title="Skrējiens"><img src="assets/butnes/runner-icon.webp?v=20261124rn1" alt="" width="27" height="24" draggable="false"></button>' +
+    // the third, a puzzle: sleepy cats laid on a rug (js/page/mk-catnap.js), dressed as the runner's segment
+    '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs"><img src="assets/catnap/icon.webp?v=20261207cn1" alt="" width="27" height="24" draggable="false"></button>';
   var quick = bar.querySelector('.mk-cl-quick'), btn = bar.querySelector('.mk-cl-more'), quickKey = '';
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
@@ -325,6 +328,8 @@
   candyCount(); candyFetch();
   var runBtn = bar.querySelector('.mk-cl-run');
   runBtn.addEventListener('click', function () { setCenter(centerNow() === 'runner' ? 'mood' : 'runner'); });
+  var napBtn = bar.querySelector('.mk-cl-nap');
+  napBtn.addEventListener('click', function () { setCenter(centerNow() === 'catnap' ? 'mood' : 'catnap'); });
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
   // while the app idled): three breaths when the bar appears, when another day is opened and under the pointer;
   // the CSS animation itself is as it was (card-layout.css), only its class comes and goes. No timer.
@@ -923,6 +928,7 @@
     var on = id !== 'mood' && !!M && !!mood && l.mood !== false;
     candyBtn.setAttribute('aria-pressed', String(on && id === 'candy'));
     runBtn.setAttribute('aria-pressed', String(on && id === 'runner'));
+    napBtn.setAttribute('aria-pressed', String(on && id === 'catnap'));
     // The game in the usual grid (Režģis): the mood card is one cell of two columns among the cards; for
     // the game it takes four and the height down to the switch, and the cards close up in the rest
     // (card-layout.css mk-cl-game-grid).
@@ -973,8 +979,17 @@
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
   var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261207sf7', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
+  var NAP_SRC = 'js/page/mk-catnap.js?v=20261207cn13', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
+    if (app === 'catnap') {   // its own file and pictures, fetched on the first opening
+      if (!napLoad) napLoad = new Promise(function (ok, no) {
+        if (window.MinkaCatNap) { ok(); return; }
+        var sc = document.createElement('script'); sc.src = NAP_SRC; sc.onload = ok; sc.onerror = function () { napLoad = null; no(); }; document.head.appendChild(sc);
+      });
+      napLoad.then(function () { if (box.isConnected && !game && centerNow() === 'catnap') game = window.MinkaCatNap.open({ mount: box }); }, function () {});
+      return;
+    }
     if (app === 'runner') {   // its own small file, fetched on the first opening; it keeps the mood card's own size
       if (!runLoad) runLoad = new Promise(function (ok, no) {
         if (window.MinkaRunner) { ok(); return; }

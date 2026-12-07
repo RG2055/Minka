@@ -1,0 +1,75 @@
+{
+ "name": "hint_b",
+ "description": "FM bell, ratio 2 and low index (warm, in tune), A5 then C6",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": "A5",
+   "at": [
+    0
+   ],
+   "fm": {
+    "ratio": 2,
+    "index": [
+     [
+      0,
+      1.2
+     ],
+     [
+      0.3,
+      0.2
+     ]
+    ]
+   },
+   "env": {
+    "attack": 0.003,
+    "release": 0.5,
+    "curve": 3
+   },
+   "lead": true
+  },
+  {
+   "wave": "sine",
+   "freq": "C6",
+   "at": [
+    0.11
+   ],
+   "fm": {
+    "ratio": 2,
+    "index": [
+     [
+      0,
+      1.2
+     ],
+     [
+      0.3,
+      0.2
+     ]
+    ]
+   },
+   "env": {
+    "attack": 0.003,
+    "release": 0.7,
+    "curve": 3
+   },
+   "gain_db": -2,
+   "lead": true
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.6
+  }
+ },
+ "key": "F major pentatonic",
+ "expect": {
+  "duration": [
+   0.3,
+   1.4
+  ]
+ }
+}

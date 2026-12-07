@@ -1,0 +1,50 @@
+{
+ "name": "rustle_a",
+ "description": "Cloth rustle bed: band of noise 500 Hz-2.2 kHz drifting (gust), dark; seamless 2 s loop",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "hold": 2.6
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 500
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 2200
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gust": {
+    "rate": 2.5,
+    "cutoff": 0.6,
+    "gain_db": 8
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   1.9,
+   2.1
+  ]
+ },
+ "duration": 2,
+ "render": {
+  "loop": true
+ }
+}

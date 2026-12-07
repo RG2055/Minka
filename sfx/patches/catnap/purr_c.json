@@ -1,0 +1,42 @@
+{
+ "name": "purr_c",
+ "description": "Real purr loop: purr_whiskers.wav from 0.2 s, 8.8 s (whole breaths, cut at a quiet point), cleaned, seamless",
+ "duration": 8.8,
+ "render": {
+  "loop": 0.4
+ },
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../../sources/purr_whiskers.wav",
+   "start": 0.2,
+   "length": 9.4,
+   "env": {
+    "attack": 0.001,
+    "hold": 9.3,
+    "release": 0.05
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 30
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 5000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1.5,
+  "highpass": 25
+ },
+ "expect": {
+  "duration": [
+   8.700000000000001,
+   8.9
+  ]
+ }
+}

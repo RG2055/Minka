@@ -1,0 +1,72 @@
+{
+ "name": "pickup_b",
+ "description": "Synth bubble pop: sine chirp 330->560 Hz in 60 ms with a soft felt puff; round, no click",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     330
+    ],
+    [
+     0.06,
+     560
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.07,
+    "curve": 2.5
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -14,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.001,
+    "release": 0.04,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 300
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 1800
+    }
+   ],
+   "gain_db": -14
+  }
+ ],
+ "master": {
+  "lufs": -21,
+  "peak_db": -1,
+  "highpass": 60,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.45
+  }
+ },
+ "expect": {
+  "duration": [
+   0.05,
+   0.4
+  ],
+  "pitch": "rising"
+ }
+}
