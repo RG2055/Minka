@@ -18,67 +18,19 @@
     box-shadow: none !important;
     border-color: transparent !important;
   }
-  /* --- the sky --- */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card > .mb-scene {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: -1 !important;
-    width: auto !important;
-    height: auto !important;
-    margin: 0 !important;
-    overflow: hidden;
-    pointer-events: none;
-    /* no window (the user): the sky fades into the page at every edge, as the ASCII one did */
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 9%, #000 78%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0, #000 9%, #000 78%, transparent 100%);
-    mask-composite: intersect;
-    background:
-      radial-gradient(70% 34% at 0% 100%, rgba(255, 122, 64, .12), transparent 72%),
-      radial-gradient(46% 22% at 60% 4%, rgba(255, 214, 120, .1), transparent 72%),
-      linear-gradient(175deg, #142338 0%, #0f1a2b 34%, #0a111d 68%, #070b14 100%);   /* subtle (the user): a hint of blue on the page's own dark */
-  }
-  :root.mk-mx.mk-mb[data-mb-sky="night"] #grafiks-list .rg-feedback-card > .mb-scene {
-    background:
-      radial-gradient(40% 18% at 64% 5%, rgba(235, 240, 255, .07), transparent 72%),
-      linear-gradient(175deg, #10172a 0%, #0c1222 40%, #090d18 72%, #060910 100%);
-  }
-  .mb-scene > .mb-wave {
-    position: absolute;
-    left: -20%;
-    right: -20%;
-    bottom: -32%;
-    height: 58%;
-    border-radius: 50%;
-    background: linear-gradient(180deg, rgba(60, 90, 140, 0) 0%, rgba(60, 90, 140, .16) 16%, rgba(8, 18, 40, 0) 72%);
-    rotate: -4deg;
-  }
-  :root[data-mb-sky="night"] .mb-scene > .mb-wave { background: linear-gradient(180deg, rgba(70, 92, 160, 0) 0%, rgba(70, 92, 160, .14) 16%, rgba(8, 14, 34, 0) 72%); rotate: 5deg; }
-  .mb-scene > img { position: absolute; display: block; pointer-events: none; user-select: none; }
-  .mb-scene > .mb-sun { left: 63%; top: 2px; width: 58px; height: 58px; translate: -50% 0; }
-  .mb-scene > .mb-moon { left: 60%; top: 10px; width: 46px; height: 46px; translate: -50% 0; filter: saturate(.3) brightness(1.18); }   /* not turned: a turned picture is resampled soft */
-  .mb-scene > .mb-stars {
-    position: absolute;
-    inset: 0 0 40% 0;
-    background:
-      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 18% 22% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 34% 8% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 1.2px, transparent 1.8px) 78% 30% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 88% 12% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 46% 34% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 8% 58% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 94% 64% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 1px, transparent 1.6px) 70% 86% / 4px 4px no-repeat,
-      radial-gradient(circle, #fff 0 .8px, transparent 1.4px) 24% 92% / 4px 4px no-repeat;
-    opacity: .7;
-  }
-  :root[data-mb-sky="day"] .mb-scene > :is(.mb-moon, .mb-stars),
-  :root[data-mb-sky="night"] .mb-scene > .mb-sun { display: none; }
+
+
+
+
+
+
+
+
+
   /* the old sky's wash round the face and the dark band of the stage: gone, the sky shows */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card :is(.rg-mood-stage, .rg-trend, .rg-trend-plot) { background: none !important; box-shadow: none !important; }
 
-  /* --- the fatigue: the big number, top left --- */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--left { top: 10px !important; left: 8px !important; align-items: flex-start !important; gap: 4px !important; }
+  
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue {
     height: auto !important;
     padding: 0 !important;
@@ -88,27 +40,15 @@
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue > svg { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue b {
-    color: #f6f8fb !important;
-    -webkit-text-fill-color: #f6f8fb !important;
-    font: 800 50px/.88 'Geist Sans', system-ui, sans-serif !important;
-    font-variant-numeric: tabular-nums !important;
-    letter-spacing: -.04em !important;
     text-shadow: none !important;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue b small {
-    margin-left: 2px;
-    color: var(--mb-acc);
-    -webkit-text-fill-color: var(--mb-acc);
-    font: 700 22px/1 'Geist Sans', system-ui, sans-serif;
     letter-spacing: 0;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--left .rg-mood-side-label {
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
-    color: rgba(236, 242, 250, .66) !important;
-    -webkit-text-fill-color: rgba(236, 242, 250, .66) !important;
-    font: 600 12px/1 'Geist Sans', system-ui, sans-serif !important;
     text-shadow: none !important;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--left .rg-mood-side-label::before {
@@ -123,29 +63,18 @@
   /* --- the month, top right, stacked; the shift's coffee a yellow chip under it --- */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top {
     left: auto !important;
-    right: 8px !important;
-    top: 10px !important;
     translate: none !important;
-    height: auto !important;
-    max-width: 46% !important;
     padding: 0 !important;
-    flex-direction: column !important;
-    align-items: flex-end !important;
-    gap: 2px !important;
     background: none !important;
     box-shadow: none !important;
-    overflow: visible !important;
   }
   /* nothing yet this month: no "Šomēnes" alone */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top:not(:has(.rg-month-item.is-on:not(.is-empty))) { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-mt-cap { padding: 0 !important; color: rgba(236, 242, 250, .58) !important; font: 600 11px/1.2 'Geist Sans', system-ui, sans-serif !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item {
-    height: auto !important;
-    padding: 0 !important;
     max-width: 100% !important;
     flex-direction: column !important;
     align-items: flex-end !important;
-    border-radius: 6px !important;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item :is(b, small) {
     color: #f6f8fb !important;
@@ -160,46 +89,29 @@
   /* the bolus: GE over Ph, a thin line between, the letters small and quiet */
   /* the dock's bolus icon at the left of GE over Ph (mood-feedback.js monthIcons); the total itself not shown */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus { flex-direction: row !important; align-items: center !important; gap: 8px !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus b { display: inline-flex !important; }
+  
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus b em { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus .rg-month-ico { width: 24px !important; height: 24px !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small { flex-direction: column !important; align-items: flex-end !important; gap: 3px !important; }
+  
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-split { display: none !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em { font-style: normal; }
+  
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em + em { padding-top: 3px; border-top: 1px solid rgba(236, 242, 250, .2); }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top .rg-month-item--bolus small em i {
     display: inline !important;
     margin-right: 5px !important;
-    color: rgba(236, 242, 250, .58) !important;
-    -webkit-text-fill-color: rgba(236, 242, 250, .58) !important;
-    font: 600 12px/1 'Geist Sans', system-ui, sans-serif !important;
     font-style: normal !important;
     vertical-align: .2em;
   }
-  /* the shift's coffee: a line under "Nogurums" (the two things about this shift together, the month on the right):
-     a cup, the number big in coffee's warm tint, the word; only when a coffee is logged */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--right {
-    top: 80px !important;
-    left: 8px !important;
-    right: auto !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 5px !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--right .rg-mood-side-label { order: 1; margin: 0 !important; color: rgba(236, 242, 250, .66) !important; -webkit-text-fill-color: rgba(236, 242, 250, .66) !important; font: 600 12px/1 'Geist Sans', system-ui, sans-serif !important; text-shadow: none !important; }
+  
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--right .rg-mood-side-label { order: 1; margin: 0 !important; text-shadow: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee {
     height: 20px !important;
-    padding: 0 !important;
-    gap: 4px !important;
     border: 0 !important;
     border-radius: 6px !important;
-    background: none !important;
     box-shadow: none !important;
-    color: #ffc46b !important;
-    -webkit-text-fill-color: #ffc46b !important;
   }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee b { font: 800 18px/1 'Geist Sans', system-ui, sans-serif !important; font-variant-numeric: tabular-nums !important; color: #ffc46b !important; -webkit-text-fill-color: #ffc46b !important; text-shadow: none !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee svg { width: 13px !important; height: 13px !important; color: #ffc46b !important; fill: currentColor; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee b { font-variant-numeric: tabular-nums !important; text-shadow: none !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee svg { fill: currentColor; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; }
 
   /* --- the ring round the bubble: the fatigue, in its colour --- */
@@ -238,24 +150,17 @@
      a kind big in coffee's warm tint when more than one (mood-feedback.js mxMoons); one kind is larger, three smaller,
      the stack never taller than the bubble --- */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person > .rg-mood-moon.mb-cups {
-    --k: 15px;
-    left: calc(100% + 4px) !important;
-    right: auto !important;
-    top: 50% !important;
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 1px !important;
-    transform: translateY(-50%) !important;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person > .rg-mood-moon.mb-cups-1 { --k: 19px; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person > .rg-mood-moon.mb-cups-3 { --k: 13px; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person > .rg-mood-moon.mb-cups.is-right { left: auto !important; right: calc(100% + 4px) !important; align-items: flex-end !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person > .rg-mood-moon.mb-cups.is-right { align-items: flex-end !important; }
   .rg-mood-moon.mb-cups > i { display: flex; align-items: center; gap: 2px; height: var(--k); font-style: normal; }
   .rg-mood-moon.mb-cups.is-right > i { flex-direction: row-reverse; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-moon.mb-cups > i > :is(svg, img) { width: var(--k) !important; height: var(--k) !important; flex: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-moon.mb-cups > i > b {
-    color: #ffc46b !important;
-    -webkit-text-fill-color: #ffc46b !important;
     font: 800 calc(var(--k) * .95)/1 'Geist Sans', system-ui, sans-serif !important;
     font-variant-numeric: tabular-nums !important;
     text-shadow: none !important;
@@ -267,7 +172,7 @@
   /* --- the colleagues without glass (the user), in the side cards' own principle: the emoji or the initials on a
      flat dark disc, and round it a line that fills with that person's fatigue in its colour (green, yellow,
      red), from the top, clockwise; a faint track under it. One conic gradient cut to a ring, drawn once --- */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass { background: rgba(255, 255, 255, .06) !important; box-shadow: none !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass { box-shadow: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass::after { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-liquid-vessel { display: none !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass::before {
@@ -336,17 +241,13 @@
     box-shadow: none !important;
   }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card :is(.rg-pulse-tap:not(.rg-pulse-own), .rg-pulse-write--comment):not([aria-disabled="true"]):hover::before { background: none !important; box-shadow: none !important; }   /* no disc under the pointer either (the user): the lift says it */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child { width: calc(var(--mx-tap) * 1.06) !important; height: calc(var(--mx-tap) * 1.06) !important; flex-basis: calc(var(--mx-tap) * 1.06) !important; border-radius: 50% !important; background: none !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child::before { width: 19px; height: 19px; background: linear-gradient(#eef3fa, #eef3fa) center / 100% 3px no-repeat, linear-gradient(#eef3fa, #eef3fa) center / 3px 100% no-repeat; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-tap:not(.rg-pulse-own) > span:first-child { font-size: calc(var(--mx-tap) * .84) !important; line-height: 1 !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child { border-radius: 50% !important; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-own > span:first-child::before { background: linear-gradient(#eef3fa, #eef3fa) center / 100% 3px no-repeat, linear-gradient(#eef3fa, #eef3fa) center / 3px 100% no-repeat; }
+  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-tap:not(.rg-pulse-own) > span:first-child { line-height: 1 !important; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-taps:has(.rg-pulse-tap.is-selected) .rg-pulse-tap[data-rg-pulse]:not(.is-selected):not(:hover) > span:first-child { opacity: .55; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-pulse-tap.is-selected::before { background: none !important; box-shadow: 0 0 0 2px var(--mb-acc) !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-comment-icon {
-    width: calc(var(--mx-tap, 36px) * .92) !important;
-    height: calc(var(--mx-tap, 36px) * .78) !important;
-    padding: 0 0 calc(var(--mx-tap, 36px) * .19) !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-comment-icon::before { font-size: 12px; }
+  
+  
   /* the curve's faces a size up, as its numbers (mood-trend.js) */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-scape-own { font-size: 19px; }
 }

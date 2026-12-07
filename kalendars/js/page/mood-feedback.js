@@ -4,9 +4,9 @@
   // Noskaņa X (kalendars/index.html <head>): the redesigned card on the RG
   // desktop. Its styles are css/page/mk-mood-x.css, its curve mood-trend.js.
   var MX = document.documentElement.classList.contains('mk-mx');
-  // Noskaņa B (kalendars/index.html): the same card simpler and lighter, see mbEnhance, mbColumns, mk-mood-b.css.
+  // Noskaņa B (kalendars/index.html): the same card simpler and lighter, see mbEnhance, m3Orbit, mk-mood-b.css; RG has it only as M3 (mk-mood-m3.css).
   var MB = MX && document.documentElement.classList.contains('mk-mb');
-  var M3 = MB && document.documentElement.classList.contains('mk-m3');   // B as Material 3 Expressive (css/page/mk-mood-m3.css)
+  var M3 = MB;   // B as Material 3 Expressive (css/page/mk-mood-m3.css): RG's desktop has both or neither
   // /rad keeps its own mood and comments in the browser too (same origin).
   var mkKey = (window.__mkKey || function (k) { return k; });
   var PULSE_KEY = mkKey('minkaShiftPulseV2');
@@ -342,8 +342,11 @@
   // Fixed-size skeleton for the team curve (mood-trend.js fills it), so the
   // card has its final height from the first frame and nothing shifts later.
   function moodTrendMarkup() {
+    var open = '<button class="rg-trend" type="button" data-rg-trend title="Katrs vērtējums anonīmi nonāk komandas statistikā" aria-label="Novērtē maiņu. Komandas sajūta 14 dienās, atvērt statistiku">';
+    // Noskaņa X draws the fortnight on its own canvas in the plot (mood-trend.js paintScape): no head, axis or svg
+    if (MX) return open + '<span class="rg-trend-plot"></span></button>';
     var faces = '<span class="rg-trend-axis" aria-hidden="true"><i>😍</i><i>😠</i></span>';
-    return '<button class="rg-trend" type="button" data-rg-trend title="Katrs vērtējums anonīmi nonāk komandas statistikā" aria-label="Novērtē maiņu. Komandas sajūta 14 dienās, atvērt statistiku">'
+    return open
       + '<span class="rg-trend-head"><span class="rg-trend-title">Novērtē maiņu</span>'
       + '<span class="rg-trend-meta">14 dienas<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></span></span>'
       + '<span class="rg-trend-plot">' + faces + '<svg class="rg-trend-svg" viewBox="0 0 280 44" aria-hidden="true" focusable="false"></svg></span>'
@@ -1010,29 +1013,7 @@
     orbit.anims.forEach(function (anim) { anim.cancel(); });
     orbit.anims = [];
     orbitListen();
-    if (M3) { m3Orbit(people, d); return; }
-    // the room for a column, as edges from the face's centre: under the big number and the month (84 px from the
-    // stage's top) down to just above the curve's numbers; a column that would not fit gets smaller glass, never
-    // glass over glass (the user: four a side overlapped)
-    // radiographers on the left, radiologists on the right, as their walls stand (the user: no mixing)
-    var topE = 84 - MX_FACE_Y, botE = d / 2 + 50;
-    var isRd = function (p) { return p.classList.contains('is-rd'); };
-    var card = people[0] && people[0].closest('.rg-feedback-card');
-    var chip = !!(card && card.querySelector('.rg-mood-side--right.is-mounted'));   // the shift's coffee chip, top right
-    [people.filter(function (p) { return !isRd(p); }), people.filter(isRd)].forEach(function (side, s) {
-      var top = M3 ? 92 - MX_FACE_Y : chip ? 106 - MX_FACE_Y : topE;   // both columns from one height: under the shift's coffee line when it shows (M3: under the chips, always)
-      var k = side.length, rows = k, size = big;
-      if (rows > 1) size = Math.min(big, (botE - top - (rows - 1) * 6) / rows);
-      var gap = rows > 1 ? Math.min(size + 16, (botE - top - size) / (rows - 1)) : 0, mid = (top + botE) / 2;
-      var x = (W / 2 - 6 - size / 2) * (s ? 1 : -1);
-      side.forEach(function (person, r) {
-        var y = mid + (r - (rows - 1) / 2) * gap;
-        person.style.setProperty('--rg-person-size', size.toFixed(1) + 'px');
-        person.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-        person.style.opacity = '';
-        mxMoons(person, person.__mxCoffee, size, s);
-      });
-    });
+    m3Orbit(people, d);
   }
   function orbitHold(held) {
     if (orbit.held === held) return;
@@ -1775,17 +1756,17 @@
       }
       var glass = document.createElement('span');
       glass.className = 'rg-mood-person-glass';
-      var liquidVessel = document.createElement('i');
-      liquidVessel.className = 'rg-mood-person-liquid-vessel';
-      var liquid = document.createElement('i');
-      liquid.className = 'rg-mood-person-liquid';
-      liquidVessel.appendChild(liquid);
+      if (!MB) {   // (B and M3 draw the person's fatigue as a ring, not as liquid)
+        var liquidVessel = document.createElement('i');
+        liquidVessel.className = 'rg-mood-person-liquid-vessel';
+        liquidVessel.appendChild(document.createElement('i')).className = 'rg-mood-person-liquid';
+        glass.appendChild(liquidVessel);
+      }
       var identity = document.createElement('span');
       identity.className = 'rg-mood-person-emoji';
       var pic3d = person.emoji && window.MinkaEmoji3D && window.MinkaEmoji3D.html(person.emoji, false, 'rg-mood-e3d');
       if (pic3d) { identity.innerHTML = pic3d; identity.classList.add('is-e3d'); }
       else identity.textContent = person.emoji || person.initials || '?';
-      glass.appendChild(liquidVessel);
       glass.appendChild(identity);
       /* M3: the disc and the ring of the person's fatigue are ONE drawing with one coordinate system (the user
          measured the ring 2 px off the disc when they were two boxes): viewBox 184, both centred on 92,92; the
@@ -2817,24 +2798,12 @@
     requestAnimationFrame(function () { mxCenterFaces(card); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) mxCenterFaces(card); });
   }
-  /* Noskaņa B: a still sky behind the card, drawn once by CSS (no canvas, nothing moving): by day the sun behind
-     a cloud and a warm light low in one corner, by night the moon and a few small stars (the user: as a watch face
-     that changes with the time). Day is 7:00 to 20:00; the switch is one timer, at the next sunrise or nightfall.
-     And a ring round the big bubble that fills with the fatigue, in its colour (paintMoodCoffee). */
-  var MB_SUN = 'assets/emoji3d/n6v-320.webp?v=20261010no5', MB_MOON = 'assets/emoji3d/n3q-320.webp?v=20261010no5';
+  /* Noskaņa B (RG's M3 card): a ring round the big bubble that fills with the fatigue, in its colour (paintMoodCoffee). */
   function mbEnhance(card) {
     var wrap = card.querySelector('.rg-mood-blob-wrap');
-    if (!M3 && !card.querySelector('.mb-scene')) {   // (M3: flat tonal surfaces, no sky picture)
-      var scene = document.createElement('div');
-      scene.className = 'mb-scene';
-      scene.setAttribute('aria-hidden', 'true');
-      scene.innerHTML = '<i class="mb-wave"></i><img class="mb-sun" alt="" decoding="async" src="' + MB_SUN + '"><img class="mb-moon" alt="" decoding="async" src="' + MB_MOON + '"><i class="mb-stars"></i>';
-      card.insertBefore(scene, card.firstChild);
-    }
     if (wrap && !wrap.querySelector('.mb-ring')) {
       wrap.insertAdjacentHTML('afterbegin', '<svg class="mb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="mb-ring-on" cx="50" cy="50" r="47" pathLength="100"/></svg>');
     }
-    mbDayNight();
     m3Web(card);
   }
   /* Material Web (material-components/material-web; vendor/material-web/md-web-mood.js: its ripple and focus ring,
@@ -2860,15 +2829,6 @@
       el.appendChild(document.createElement('md-ripple'));        // both attach to their parent by themselves
       el.appendChild(document.createElement('md-focus-ring'));
     });
-  }
-  var mbDayT = 0;
-  function mbDayNight() {
-    var now = new Date(), h = now.getHours(), day = h >= 7 && h < 20, next = new Date(now);
-    document.documentElement.dataset.mbSky = day ? 'day' : 'night';
-    next.setHours(day ? 20 : 7, 0, 5, 0);
-    if (next <= now) next.setDate(next.getDate() + 1);
-    clearTimeout(mbDayT);
-    mbDayT = setTimeout(mbDayNight, next - now);
   }
   /* Noskaņa B: the card's accent and the bubble's ring from the fatigue. Another day: the ring stands at its
      value at once (the user: it slid while the day came in); within a day a change glides. No value: empty. */

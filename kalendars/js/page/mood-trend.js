@@ -216,7 +216,7 @@
   // Noskaņa B (kalendars/index.html): a still sky in CSS instead of this ASCII one (nothing to build or step), and
   // the curve in the fatigue's own colour (--mb-acc on the card, mood-feedback.js), without the dither under it.
   var MB = MX && document.documentElement.classList.contains('mk-mb');
-  var M3 = MB && document.documentElement.classList.contains('mk-m3');   // the M3 look: a coffee bean over the days, not a small cup
+  var M3 = MB;   // RG's desktop card has both or neither (kalendars/index.html); the M3 look: a coffee bean over the days, not a small cup
   var FACES = { excellent: ['😍', 'Lieliski'], good: ['🙂', 'Labi'], ok: ['😐', 'Normāli'], bad: ['😞', 'Slikti'], terrible: ['😠', 'Ļoti slikti'] };
   var WD = ['svētdiena', 'pirmdiena', 'otrdiena', 'trešdiena', 'ceturtdiena', 'piektdiena', 'sestdiena'];
   var MON = ['janvāris', 'februāris', 'marts', 'aprīlis', 'maijs', 'jūnijs', 'jūlijs', 'augusts', 'septembris', 'oktobris', 'novembris', 'decembris'];
@@ -281,7 +281,6 @@
     var W = size ? size.W : plot.clientWidth, H = size ? size.H : plot.clientHeight;
     if (W < 120 || H < 200) return null;
     var faceY = mx.faceY || 132, ground = H - (mx.groundGap || 24), amp = 66;   // low enough that the coffee over the points stays clear of the ring
-    if (MB) { ground += 8; amp = 46; }   // B: flatter and lower, close over the rating row (the user: less empty room there), bigger marks
     if (M3) { ground = H - 26; amp = 30; }   // M3: a ribbon under the bigger glass, its faces just over the buttons; the day's coffees lift it further (drawScape); under it the days' dates (m3Days)
     return { W: W, H: H, cx: W / 2, faceY: faceY, faceR: (mx.faceD || 124) / 2,
       ground: ground, amp: amp, left: 14, right: W - 14, chartTop: ground - 4 - amp, chartBottom: ground - 14 };
@@ -730,10 +729,6 @@
     if (M3) { m3Strip(ctx, pts, geo, m.live, m.selected); m3Energy(ctx, pts, geo, card, plot); }
     else pts.forEach(function (p) {
       var sel = p.row.day === m.selected;
-      if (!p.row.mood && MB && scape.line) {   // B: a day without a rating is a quiet grey dot on the line
-        var gy = curveYAt(scape.line, p.x);
-        if (gy != null) { ctx.fillStyle = '#c3cad6'; ctx.beginPath(); ctx.arc(p.x, gy, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#0c0d11'; ctx.lineWidth = 1.5; ctx.stroke(); }
-      }
       if (!p.row.mood) return;
       var r = dotR(p.row);
       ctx.fillStyle = moodFor(p.row.mood.score).color;
@@ -761,7 +756,7 @@
       if (!emoji && M3) { html += '<i class="rg-scape-own is-none" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + 20).toFixed(1) + 'px"></i>'; return; }
       if (!emoji) return;
       var below = M3 ? 11 : p.row.mood ? dotR(p.row) : 2;   // right under its point (M3: under its bean)
-      html += '<i class="rg-scape-own" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + below + (M3 ? 9 : MB ? 11.5 : 9)).toFixed(1) + 'px">' + esc(emoji) + '</i>';
+      html += '<i class="rg-scape-own" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + below + 9).toFixed(1) + 'px">' + esc(emoji) + '</i>';
     });
     marks.innerHTML = html;
   }
@@ -817,7 +812,7 @@
   // the bright characters too. A day without a vote sits where the curve
   // passes its date.
   // a rated day's dot: larger with more votes (B: larger altogether, read from across the room)
-  function dotR(row) { return M3 ? 8.4 : row.mood ? (MB ? 4.6 : 3.2) + Math.min(MB ? 2.4 : 4, row.mood.total / 3) : (MB ? 3.4 : 1); }
+  function dotR(row) { return row.mood ? 3.2 + Math.min(4, row.mood.total / 3) : 1; }   // (not M3: its days are beans)
   /* M3: the fortnight as one strip, a column per day (the look the user chose of three, 2026-12; the same language
      as the header, docs/header/DESIGN.md): the day's coffees as a bean with the number on it, the day's face under it
      (the marks, drawScape), and its date at the foot as in the header's day strip, the weekday's letter over the
@@ -1080,9 +1075,9 @@
       body: new Path2D('M2.6 5.6h11v7.6a3.6 3.6 0 0 1-3.6 3.6H6.2a3.6 3.6 0 0 1-3.6-3.6V5.6Z'),
       handle: new Path2D('M14.2 7.6h1.1a2.6 2.6 0 0 1 0 5.2h-1.1')
     };
-    var k = (MB ? 12.5 : 9) / 20;   // B: the cup and its number a third bigger
+    var k = 9 / 20;
     ctx.save();
-    ctx.font = MB ? "800 13.5px 'Geist Sans', Inter, system-ui, sans-serif" : '800 9.5px Inter, system-ui, sans-serif';
+    ctx.font = '800 9.5px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
@@ -1096,14 +1091,6 @@
       [-6, 6].forEach(function (dx) { var side = curveYAt(line, p.x + dx); if (side != null && side - 2 < y - r) { y = side - 2; r = 0; } });
       var cupTop = y - r - 3 - 16.8 * k;                     // the cup just over the point (its body ends 3 px above)
       ctx.save();
-      if (M3) {   // a bean: a leaning oval with its crease (the user: a bean now and then; the cup stays in the shift's chip)
-        ctx.translate(p.x, cupTop + 11.2 * k);
-        ctx.rotate(-0.5);
-        ctx.fillStyle = '#f5c46b';
-        ctx.beginPath(); ctx.ellipse(0, 0, 3.6, 5.2, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(40,22,4,.85)'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0.6, -4.1); ctx.bezierCurveTo(-2.2, -1.4, 2.2, 1.4, -0.6, 4.1); ctx.stroke();
-      } else {
       ctx.translate(p.x - 9.6 * k, cupTop);
       ctx.scale(k, k);
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,7,14,.9)';
@@ -1112,7 +1099,6 @@
       ctx.fill(CUP.body);
       ctx.lineWidth = 1.9;
       ctx.stroke(CUP.handle);
-      }
       ctx.restore();
       var base = cupTop + 5.6 * k - 2;                       // the number over the cup
       ctx.lineWidth = 3;
