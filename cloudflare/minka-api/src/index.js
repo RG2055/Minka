@@ -634,6 +634,28 @@ function randomToken() {
   return "s1." + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+// Konfektes progress merge (pure): the furthest level and each level's stars keep their highest, the collection and
+// badges are unions of short ids. Anything else in the data is dropped.
+function candyMerge(a, b) {
+  const ids = (v) => (Array.isArray(v) ? v : []).map((x) => String(x)).filter((x) => /^[a-z0-9_-]{1,32}$/i.test(x));
+  const out = { lv: Math.max(1, Math.min(1000, Math.max(Math.floor(Number(a?.lv) || 1), Math.floor(Number(b?.lv) || 1)))), st: {}, col: [], badge: [] };
+  for (const src of [a?.st, b?.st]) for (const [k, v] of Object.entries(src && typeof src === "object" ? src : {})) {
+    const lv = Math.floor(Number(k)), n = Math.floor(Number(v));
+    if (lv >= 1 && lv <= 1000 && n >= 1 && n <= 3) out.st[lv] = Math.max(out.st[lv] || 0, n);
+  }
+  out.col = [...new Set([...ids(a?.col), ...ids(b?.col)])].slice(0, 400);
+  out.badge = [...new Set([...ids(a?.badge), ...ids(b?.badge)])].slice(0, 400);
+  return out;
+}
+
+// Konfektes week cup (pure): rows { name, day, score } with one best per name and day; each name's three best days.
+function candyWeekCup(rows) {
+  const by = new Map();
+  for (const r of rows) { const l = by.get(r.name) || []; l.push(Number(r.score) || 0); by.set(r.name, l); }
+  return [...by].map(([name, l]) => ({ name, points: l.sort((x, y) => y - x).slice(0, 3).reduce((s, x) => s + x, 0), days: l.length }))
+    .sort((x, y) => y.points - x.points).slice(0, 50);
+}
+
 async function sha256Hex(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -1269,11 +1291,71 @@ async function route(request, env, ctx) {
       const level = Math.floor(Number(body?.level)), add = Math.floor(Number(body?.add));
       if (!name) return json(request, { ok: false, error: "name required" }, 400);
       if (!Number.isFinite(level) || level < 1 || level > 1000) return json(request, { ok: false, error: "bad level" }, 400);
+      // v2: { name, level, score, stars, playId }. The play is counted once whatever the retries; the player's points
+      // grow only by what beats this level's own best, so replaying one level cannot pile points up.
+      if (body?.playId !== undefined) {
+        const playId = String(body.playId), score = Math.floor(Number(body?.score)), stars = Math.floor(Number(body?.stars) || 0);
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(playId)) return json(request, { ok: false, error: "bad play" }, 400);
+        if (!Number.isFinite(score) || score < 0 || score > 200000) return json(request, { ok: false, error: "bad points" }, 400);
+        if (stars < 0 || stars > 3) return json(request, { ok: false, error: "bad stars" }, 400);
+        const now = Date.now(), fresh = "NOT EXISTS (SELECT 1 FROM candy_plays WHERE play_id = ?1)";
+        // one transaction: the points (only what beats the level's best), the level's best, then the play's id; a play
+        // already counted changes nothing, a failed batch changes nothing and the retry counts it
+        const [pts] = await env.DB.batch([
+          env.DB.prepare(`INSERT INTO candy_players (name, level, points, games, updated_at)
+            SELECT ?2, ?3, MAX(0, ?4 - COALESCE((SELECT best FROM candy_level_best WHERE name = ?2 AND level = ?3), 0)), 1, ?5 WHERE ${fresh}
+            ON CONFLICT(name) DO UPDATE SET level = MAX(candy_players.level, excluded.level), points = candy_players.points + excluded.points,
+            games = candy_players.games + 1, updated_at = excluded.updated_at`).bind(playId, name, level, score, now),
+          env.DB.prepare(`INSERT INTO candy_level_best (name, level, best, stars, updated_at) SELECT ?2, ?3, ?4, ?6, ?5 WHERE ${fresh}
+            ON CONFLICT(name, level) DO UPDATE SET best = MAX(candy_level_best.best, excluded.best), stars = MAX(candy_level_best.stars, excluded.stars), updated_at = excluded.updated_at`).bind(playId, name, level, score, now, stars),
+          env.DB.prepare("INSERT INTO candy_plays (play_id, name, level, score, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(play_id) DO NOTHING").bind(playId, name, level, score, now)
+        ]);
+        if (Number(pts?.meta?.changes || 0) !== 1) return json(request, { ok: true, counted: false });
+        return json(request, { ok: true, counted: true });
+      }
       if (!Number.isFinite(add) || add < 0 || add > 200000) return json(request, { ok: false, error: "bad points" }, 400);
       await env.DB.prepare(`INSERT INTO candy_players (name, level, points, games, updated_at) VALUES (?1, ?2, ?3, 1, ?4)
         ON CONFLICT(name) DO UPDATE SET level = MAX(candy_players.level, excluded.level), points = candy_players.points + excluded.points,
         games = candy_players.games + 1, updated_at = excluded.updated_at`).bind(name, level, add, Date.now()).run();
       return json(request, { ok: true });
+    }
+
+    // Konfektes progress per player name (stars per level, collection, badges): GET ?name=, POST { name, data }.
+    // The server merges, never overwrites: stars and the furthest level keep their highest, the collection and
+    // badges only grow, so two computers saving out of order lose nothing.
+    if (url.pathname === "/api/candy/progress" && (method === "GET" || method === "POST")) {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      const nameOf = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const parse = (t) => { try { const o = JSON.parse(t); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+      if (method === "GET") {
+        const name = nameOf(url.searchParams.get("name"));
+        if (!name) return json(request, { ok: false, error: "name required" }, 400);
+        const row = await env.DB.prepare("SELECT data FROM candy_progress WHERE name = ?1").bind(name).first();
+        return json(request, { ok: true, data: candyMerge({}, parse(row?.data || "{}")) });
+      }
+      const body = await readJson(request);
+      const name = nameOf(body?.name);
+      if (!name) return json(request, { ok: false, error: "name required" }, 400);
+      const row = await env.DB.prepare("SELECT data FROM candy_progress WHERE name = ?1").bind(name).first();
+      const data = candyMerge(parse(row?.data || "{}"), body?.data || {});
+      const text = JSON.stringify(data);
+      if (text.length > 48000) return json(request, { ok: false, error: "too big" }, 413);
+      await env.DB.prepare(`INSERT INTO candy_progress (name, data, updated_at) VALUES (?1, ?2, ?3)
+        ON CONFLICT(name) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).bind(name, text, Date.now()).run();
+      return json(request, { ok: true, data });
+    }
+
+    // Konfektes' week cup: the days of this Riga week (Mon-Sun), each name's three best daily scores added up, so
+    // colleagues on different shifts can still count; ?week=YYYY-MM-DD (any day of the week) for another week.
+    if (url.pathname === "/api/candy/week" && method === "GET") {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      const rigaFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" });
+      const asked = String(url.searchParams.get("week") || "");
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : rigaFmt.format(Date.now());
+      const d0 = new Date(base + "T12:00:00Z"), mon = new Date(d0.getTime() - ((d0.getUTCDay() + 6) % 7) * 86400000);
+      const from = mon.toISOString().slice(0, 10), to = new Date(mon.getTime() + 6 * 86400000).toISOString().slice(0, 10);
+      const rows = await env.DB.prepare("SELECT name, day, MAX(score) AS score FROM candy_scores WHERE day >= ?1 AND day <= ?2 GROUP BY name, day").bind(from, to).all();
+      return json(request, { ok: true, from, to, cup: candyWeekCup(rows.results || []) });
     }
 
     if (url.pathname === "/api/art-likes" && (method === "GET" || method === "POST")) {

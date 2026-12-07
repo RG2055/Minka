@@ -5,7 +5,7 @@ import test from "node:test";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const worker = (await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`)).default;
-const rows = new Map(), players = new Map();
+const rows = new Map(), players = new Map(), plays = new Map(), bests = new Map(), progress = new Map();
 const DB = {
   prepare(sql) {
     const st = { sql: sql.replace(/\s+/g, " ").trim(), v: [] };
@@ -15,17 +15,33 @@ const DB = {
         const [day, voter, name, score, at] = st.v, k = day + voter, old = rows.get(k);
         rows.set(k, { day, voter, name, score: old ? Math.max(old.score, score) : score, created_at: at });
       }
-      if (st.sql.startsWith("INSERT INTO candy_players")) {
+      if (st.sql.startsWith("INSERT INTO candy_players") && !st.sql.includes("NOT EXISTS")) {
         const [name, level, add, at] = st.v, old = players.get(name);
         players.set(name, { name, level: old ? Math.max(old.level, level) : level, points: (old ? old.points : 0) + add, games: (old ? old.games : 0) + 1, updated_at: at });
       }
-      return {};
+      if (st.sql.includes("NOT EXISTS (SELECT 1 FROM candy_plays")) {
+        if (plays.has(st.v[0])) return { meta: { changes: 0 } };
+        const [, name, level, score, at, stars] = st.v, k = name + "|" + level, old = bests.get(k);
+        if (st.sql.startsWith("INSERT INTO candy_players")) {
+          const p = players.get(name), gain = Math.max(0, score - (old?.best || 0));
+          players.set(name, { name, level: p ? Math.max(p.level, level) : level, points: (p ? p.points : 0) + gain, games: (p ? p.games : 0) + 1, updated_at: at });
+        } else bests.set(k, { best: Math.max(old?.best || 0, score), stars: Math.max(old?.stars || 0, stars) });
+        return { meta: { changes: 1 } };
+      }
+      if (st.sql.startsWith("INSERT INTO candy_plays")) {
+        if (plays.has(st.v[0])) return { meta: { changes: 0 } };
+        plays.set(st.v[0], st.v); return { meta: { changes: 1 } };
+      }
+      if (st.sql.startsWith("INSERT INTO candy_progress")) progress.set(st.v[0], st.v[1]);
+      return { meta: { changes: 1 } };
     };
-    st.all = async () => st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => b.level - a.level || b.points - a.points) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
-    st.first = async () => null;
+    st.all = async () => st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
+      : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => b.level - a.level || b.points - a.points) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
+    st.first = async () => st.sql.includes("FROM candy_level_best") ? (bests.get(st.v[0] + "|" + st.v[1]) || null)
+      : st.sql.includes("FROM candy_progress") ? (progress.has(st.v[0]) ? { data: progress.get(st.v[0]) } : null) : null;
     return st;
   },
-  batch: async () => []
+  batch: async (list) => { const out = []; for (const st of list) out.push(await st.run()); return out; }
 };
 const env = { APP_PASSWORD: "app-secret", DB };
 const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
@@ -69,4 +85,29 @@ test("records: refuse no name, a silly level or points, and no login", async () 
   assert.equal((await call("POST", "/api/candy/players", { name: "X", level: 0, add: 1 })).status, 400);
   assert.equal((await call("POST", "/api/candy/players", { name: "X", level: 2, add: 9e9 })).status, 400);
   assert.equal((await call("GET", "/api/candy/players", null, "nope")).status, 401);
+});
+test("v2 records: a retried play counts once, a replayed level adds only what beats its best", async () => {
+  const play = { name: "Gamma Tests", level: 4, score: 3000, stars: 2, playId: "play-aaaa-0001" };
+  assert.equal((await (await call("POST", "/api/candy/players", play)).json()).counted, true);
+  assert.equal((await (await call("POST", "/api/candy/players", play)).json()).counted, false);
+  await call("POST", "/api/candy/players", { ...play, score: 2000, playId: "play-aaaa-0002" });
+  assert.equal((await (await call("POST", "/api/candy/players", { ...play, score: 3500, stars: 3, playId: "play-aaaa-0003" })).json()).counted, true);
+  const d = await (await call("GET", "/api/candy/players")).json();
+  const g = d.players.find((p) => p.name === "Gamma Tests");
+  assert.deepEqual([g.level, g.points, g.games], [4, 3500, 3]);
+  assert.equal((await call("POST", "/api/candy/players", { ...play, playId: "x" })).status, 400);
+});
+test("progress merges: stars keep the highest, collection only grows, junk dropped", async () => {
+  await call("POST", "/api/candy/progress", { name: "Gamma Tests", data: { lv: 7, st: { 1: 3, 2: 1 }, col: ["n1"], evil: "<x>" } });
+  const r = await (await call("POST", "/api/candy/progress", { name: "Gamma Tests", data: { lv: 5, st: { 2: 2, 1: 1, 2000: 3 }, col: ["n2", "<b>"] } })).json();
+  assert.deepEqual(r.data, { lv: 7, st: { 1: 3, 2: 2 }, col: ["n1", "n2"], badge: [] });
+  const g = await (await call("GET", "/api/candy/progress?name=" + encodeURIComponent("Gamma Tests"))).json();
+  assert.deepEqual(g.data.st, { 1: 3, 2: 2 });
+  assert.equal((await call("GET", "/api/candy/progress")).status, 400);
+});
+test("week cup: three best days per name", async () => {
+  const d = await (await call("GET", "/api/candy/week")).json();
+  assert.ok(d.ok && /^\d{4}-\d{2}-\d{2}$/.test(d.from));
+  const a = d.cup.find((c) => c.name === "Anonīmais gulbis");
+  assert.equal(a.points, 1200);
 });

@@ -21,7 +21,7 @@
   function rigaDay(ms) { return RIGA_DAY.format(ms == null ? Date.now() : ms); }
   function daysSince(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 86400000); }
   function seedOf(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function rng(seed) { var a = seed >>> 0 || 1, f = function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.get = function () { return a; }; f.set = function (v) { a = v >>> 0; }; return f; }   // get/set: the autosave keeps the generator's place
   function api() {
     function ready(a) { return a && typeof a.apiFetch === 'function' && a.getToken && a.getToken(); }
     try { if (ready(window.MinkaApi)) return window.MinkaApi; } catch (_e) {}
@@ -543,7 +543,7 @@
       // Effects quality, adapted to the frames the computer really makes (with hysteresis): 2 full, 1 fewer particles,
       // 0 few and drawn at 30 fps while only effects move. The game itself (layout, rules, tweens) is the same at all three.
       // tools/candy-sim.mjs sets window.__candySim before the game loads: every tween ends at once, nothing is drawn
-      var SIM = !!window.__candySim;
+      var SIM = !!window.__candySim, FF = false, rushStep = null;   // FF: the window is closing, what is in motion is finished at once (finishNow)
       var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
       var Q = 1, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], pix: [], chunks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
@@ -778,7 +778,7 @@
       function resolve(made) {
         if (G.def && dropBeans(made)) return;
         var rs = runs();
-        if (!rs.length) { busy = false; afterMove(); return; }
+        if (!rs.length) { busy = false; afterMove(); saveRun(); return; }
         G.chain++;
         var kill = [], spawn = [], used = {};
         rs.forEach(function (r) { r.cells.forEach(function (c) { kill.push(c); }); });
@@ -991,18 +991,18 @@
         busy = true; G.rushing = true; G.rushed = G.moves;
         var n = Math.min(G.moves, 10), i = 0;
         fx.word = { text: 'Saldais fināls!', life: 1 };
-        var step = function () {
-          if (!wins.candy) return;
+        var step = rushStep = function () {
+          if (!wins.candy || !G.rushing) return;
           if (i >= n) {
             var left = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (special(c)) left.push([x, y]); }); });
             G.chain = 2; clearCells(left, null, [], 'large', function () { busy = true; resolve(null); });
             return;
           }
           var plain = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (c && c.t >= 0 && !c.s && !c.lock) plain.push([x, y]); }); });
-          var q = plain[(Math.random() * plain.length) | 0];
-          if (q) { var c = G.board[q[1]][q[0]]; c.s = Math.random() < 0.5 ? 'h' : 'v'; c.k = 1.5; tween(220, function (k) { c.k = 1 + 0.5 * (1 - backOut(k)); }, null); burst(q[0], q[1], PCOL[c.t], 6); }
+          var q = plain[(G.rnd() * plain.length) | 0];
+          if (q) { var c = G.board[q[1]][q[0]]; c.s = G.rnd() < 0.5 ? 'h' : 'v'; c.k = 1.5; tween(220, function (k) { c.k = 1 + 0.5 * (1 - backOut(k)); }, null); burst(q[0], q[1], PCOL[c.t], 6); }
           G.moves = Math.max(0, G.moves - 1); G.score += 60; paintBar(); blip(523 * Math.pow(1.06, i), 0.06, 'triangle', 0.05);
-          i++; if (!G.moves) i = n; setTimeout(step, 110);
+          i++; if (!G.moves) i = n; if (FF) step(); else setTimeout(step, 110);
         };
         setTimeout(step, 450);
       }
@@ -1044,20 +1044,51 @@
       }
       function boardOf(name) { return (boardCache || []).filter(function (p) { return p.name === name; })[0] || null; }
       // a level made: the player's level and points to this computer and to everyone's records
-      function recordPlay(add) {
+      // The outbox: a made level (its own id, so a retry is never counted twice: minka-api candy_plays) and the player's
+      // progress wait on this computer until the server has them; sent at once, again on open and when the net returns.
+      var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false;
+      function outbox(item) { var q = store(OUT_KEY).q || []; if (item.k === 'prog') q = q.filter(function (x) { return !(x.k === 'prog' && x.name === item.name); }); q.push(item); keep(OUT_KEY, { q: q.slice(-300) }); sendOut(); }
+      function progOf(name) { var st = {}, lv = 1; try { st = JSON.parse(localStorage.getItem(STARS_KEY + '|' + name) || '{}') || {}; lv = (JSON.parse(localStorage.getItem(LV_KEY + '|' + name) || 'null') || {}).level || 1; } catch (_e) {} return { lv: lv, st: st }; }
+      function sendOut() {
+        var a = api(), q = store(OUT_KEY).q || [];
+        if (!a || outBusy || !q.length) return;
+        outBusy = true; var it = q[0];
+        var req = it.k === 'prog' ? ['/api/candy/progress', { name: it.name, data: progOf(it.name) }] : ['/api/candy/players', { name: it.name, level: it.level, score: it.score, stars: it.stars, playId: it.id }];
+        a.apiFetch(req[0], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req[1]) }).then(function (r) {
+          // kept for another try: no login, too many, the server down; dropped: a request the server will never take
+          if (!r.ok && (r.status < 400 || r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429)) throw new Error('later');
+          var left = (store(OUT_KEY).q || []).filter(function (x) { return x !== it && !(x.id && x.id === it.id) && !(x.k === 'prog' && it.k === 'prog' && x.name === it.name && x.at === it.at); });
+          keep(OUT_KEY, { q: left }); outBusy = false; sendOut();
+        }).catch(function () { outBusy = false; });
+      }
+      // the player's progress from the server (another computer may have more stars or a further level): highest wins
+      function pullProg(name) {
+        var a = api(); if (!a) return Promise.resolve();
+        return a.apiFetch('/api/candy/progress?name=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok || !d.data) return;
+          var mine = progOf(name), st = mine.st, more = false;
+          Object.keys(d.data.st || {}).forEach(function (k) { if ((st[k] || 0) < d.data.st[k]) { st[k] = d.data.st[k]; more = true; } });
+          if (more) keep(STARS_KEY + '|' + name, st);
+          if ((d.data.lv || 1) > mine.lv) keep(LV_KEY + '|' + name, { level: Math.min(MAX_LV, d.data.lv) });
+          if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1)) outbox({ k: 'prog', name: name, at: Date.now() });
+        }).catch(function () {});
+      }
+      function recordPlay(add, stars) {
         if (!player) return;
         var b = store(BOARD_KEY), r = b[player] || { level: 1, points: 0, games: 0 };
         r.level = Math.max(r.level, levelsBest().level || 1); r.points += add; r.games = (r.games || 0) + 1; b[player] = r; keep(BOARD_KEY, b);
         try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}   // the count on the sweet's button (card-layout.js)
         var mine = boardOf(player); if (mine) { mine.level = Math.max(mine.level, r.level); mine.points = Math.max(mine.points + add, r.points); }
-        var a = api(); if (!a) return;
-        a.apiFetch('/api/candy/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: player, level: r.level, add: add }) }).catch(function () {});
+        // the day's puzzle counts in the day's table and the week cup (/api/candy), not in a level's best
+        if (!G.daily) outbox({ k: 'play', id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), name: player, level: G.level, score: add, stars: stars || 0 });
+        outbox({ k: 'prog', name: player, at: Date.now() });
       }
       function choose(name) {
         player = name; keep(PLAYER_KEY, { name: name }); choosing = false;
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
         if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
         paintWho(); paintBoost(); newLevel(); if (w.refit) w.refit(); kick();
+        pullProg(name); sendOut();
       }
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
       // is someone else), the anonymous play and the whole list (search)
@@ -1376,9 +1407,39 @@
       function fails(add) { var f = store(FAIL_KEY), k = recKey(); f = { k: k, n: f.k === k ? f.n || 0 : 0 }; if (add != null) { f.n = add ? f.n + 1 : 0; keep(FAIL_KEY, f); } return f.n; }
       function dailyDef() { return levelDef(21 + ((rng(seedOf('candy-daily:' + today))() * 30) | 0)); }
       var total = 0;   // today's points over all the levels played (the day's table)
+      // Autosave (one run per player): the board, moves, goals, points, the generator's place and the rules' version,
+      // written whenever the board stands still (a move resolved, a level laid) and on close, so the game opens where
+      // it was left. A run from older rules (RUN_V) or another board width is dropped, not mended.
+      var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
+      function runKey() { return RUN_KEY + '|' + (player || '?'); }
+      function saveRun() {
+        if (!SW || SIM || choosing || !G.board || !G.board.length) return;
+        if (G.over) { try { localStorage.removeItem(runKey()); } catch (_e) {} return; }
+        if (busy) return;   // half a move: the last still board stays saved
+        keep(runKey(), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G });
+      }
+      // what is moving ends now, in order (a cascade, a sugar rush), as the logic would have it: then there is a still board to keep
+      function finishNow() {
+        if (SIM || !G.board) return;
+        FF = true;
+        try {
+          if (G.rushing && rushStep) rushStep();
+          for (var guard = 0; anim.length && guard < 5000; guard++) { var list = anim; anim = []; list.forEach(function (a) { a.each(1); if (a.done) a.done(); }); }
+        } catch (_e) {}
+        FF = false;
+      }
+      function resumeRun(o) {
+        var r = store(runKey()), g = r.g;
+        if (!g || r.v !== RUN_V || r.nx !== NX || r.ny !== NY || !g.board || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
+        if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
+        g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; } }); });
+        G = g; G.rnd = rng(1); G.rnd.set(r.rs); G.free = false; G.rushing = false;
+        laid(); return true;
+      }
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
         o = o || {};
+        if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
         var daily = !!o.daily, lv = daily ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
         var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv);
@@ -1426,7 +1487,10 @@
           var pa = plain(); if (pa.length) G.board[pa[0][1]][pa[0][0]].s = G.rnd() < 0.5 ? 'h' : 'v';
           if (G.goal.t >= 0) G.wt = G.set.map(function (t) { return t === G.goal.t ? 1.3 : 1; });
         }
-        G.def = d; buildChips();
+        G.def = d; laid(); saveRun();
+      }
+      function laid() {
+        buildChips();
         fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.pix = []; fx.chunks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
         var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
@@ -1535,6 +1599,7 @@
       // made: stars by points, the next level opened, today's points to the day's table
       function levelDone() {
         G.over = true; total += G.score; hint = null;
+        saveRun();   // the level is over: its kept run goes
         var n = Math.max(1, G.starAt.filter(function (v) { return G.score >= v; }).length);
         var best = store(BEST_KEY), was = best[recKey()] || 0, rec = G.score > was;
         if (rec) { best[recKey()] = G.score; keep(BEST_KEY, best); }
@@ -1547,7 +1612,7 @@
         }
         social.post(total);
         var prize = earned ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
-        if (SW) recordPlay(G.score);
+        if (SW) recordPlay(G.score, n);
         blip(659, 0.1, 'triangle', 0.06); setTimeout(function () { blip(880, 0.1, 'triangle', 0.06); }, 110); setTimeout(function () { blip(1175, 0.2, 'triangle', 0.06); }, 220);
         if (SW) confetti();
         if (rec && was) sticker('JAUNS REKORDS!', 'rose', true, true);
@@ -2207,7 +2272,7 @@
         }
         g.globalAlpha = 1; g.imageSmoothingEnabled = false;
       }
-      function tween(ms, each, done) { if (SIM) { each(1); if (done) done(); return; } anim.push({ t0: performance.now(), ms: ms, each: each, done: done }); kick(); }
+      function tween(ms, each, done) { if (SIM || FF) { each(1); if (done) done(); return; } anim.push({ t0: performance.now(), ms: ms, each: each, done: done }); kick(); }
       var last = 0;
       function tick(now) {
         raf = 0;
@@ -2310,10 +2375,13 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); };
+      w.onClose = function () { finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); };
+      // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
+      var onHide = function (e) { if (e.type === 'pagehide' || document.visibilityState === 'hidden') { finishNow(); saveRun(); } };
+      window.addEventListener('pagehide', onHide); document.addEventListener('visibilitychange', onHide); window.addEventListener('online', sendOut);
       if (SW && !SIM && !window.__candyTest) choosing = true;   // the door first: the level is laid once the player is known
       newGame(); kick();
-      if (SW) { social.load(); paintWho(); paintBoost(); if (choosing) whoSheet(); }
+      if (SW) { social.load(); sendOut(); paintWho(); paintBoost(); if (choosing) whoSheet(); }
       // the drinks as pieces, once their pictures are in
       var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';   // no board in the pixel pieces for the seconds the drinks' pictures take to load
       drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
@@ -2336,7 +2404,7 @@
             busy = false; trySwap(m[0], m[1], m[2], m[3]);
           }
           return { result: G.result || 'none', moves: G.moves, score: G.score, left: G.def ? G.def.goals.map(function (k) { return Math.max(0, leftOf(k)); }) : [] };
-        }, q: function () { return [Q, fx.parts.length, pool.length]; }, setQ: function (v) { Q = v; }, win: function () { levelDone(); }, combo: function (xa, ya, xb, yb) { busy = true; comboBlast(xa, ya, xb, yb); } });   // the test page only
+        }, q: function () { return [Q, fx.parts.length, pool.length]; }, setQ: function (v) { Q = v; }, win: function () { levelDone(); }, outBusy: function () { return outBusy; }, sendOut: function () { sendOut(); }, combo: function (xa, ya, xb, yb) { busy = true; comboBlast(xa, ya, xb, yb); } });   // the test page only
     }
 
     /* ── Iestatījumi: the desktop's wallpaper (as YesterPlayOS lets you change it) ── */
