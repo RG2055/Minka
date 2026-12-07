@@ -74,3 +74,17 @@ test('storage failures and malformed data fall back safely; settings never use a
   assert.equal(JSON.parse(stored).skin, 'hybrid');
   assert.equal(appearance.write({ setItem() { throw Error('quota'); } }, {}), false);
 });
+
+test('album colours: one seed for radio and RG Music, violet moved to an allowed hue, grey stays grey', () => {
+  const hue = h => appearance.toOklch(h)[2], chroma = h => appearance.toOklch(h)[1];
+  assert.deepEqual(appearance.albumSeed('#c83764', ''), { seed: '#c83764', second: '' }, 'an allowed colour passes unchanged');
+  assert.equal(appearance.albumSeed('rgb(40, 120, 200)').seed, '#2878c8', 'rgb() is read too');
+  const violet = appearance.albumSeed('#9b6bff', '#2a2433');
+  assert.ok(hue(violet.seed) <= 270 || hue(violet.seed) >= 335, 'no violet seed: ' + violet.seed);
+  assert.ok(chroma(violet.seed) > .1, 'it keeps its colour instead of going grey');
+  assert.equal(appearance.albumSeed('#808080', '#3366cc').seed, '#3366cc', 'the coloured one leads when the first is grey');
+  assert.equal(appearance.albumSeed('#d2d2d2').seed, '#d2d2d2', 'a grey cover stays grey');
+  assert.equal(appearance.albumSeed('', 'nonsense'), null);
+  const r = appearance.resolveColor({ palette: 'mint' }, { open: true, album: '#9b6bff', second: '#2a2433' }, '#789abc');
+  assert.equal(r.source, 'album'); assert.equal(r.seed, violet.seed);
+});

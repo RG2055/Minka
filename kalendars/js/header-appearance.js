@@ -80,12 +80,43 @@
     const x = luminance(a), y = luminance(b);
     return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
   }
+  // OKLCH (Björn Ottosson's OKLab) of a #rrggbb or rgb() colour, and back (chroma lowered until it fits sRGB)
+  const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  function toHex(c) {
+    if (/^#[a-f\d]{6}$/i.test(c || '')) return c.toLowerCase();
+    const v = (String(c || '').match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+    return v.length === 3 && v.every(n => n <= 255) ? hex(v) : '';
+  }
+  function toOklch(h) {
+    const [r, g, b] = rgb(h).map(lin);
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    const L = .2104542553 * l + .793617785 * m - .0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  function fromOklch(L, C, H) {
+    for (;; C *= .92) {
+      const A = C * Math.cos(H * Math.PI / 180), B = C * Math.sin(H * Math.PI / 180);
+      const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+      const v = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+      if (C < .001 || v.every(x => x >= -1e-4 && x <= 1.0001)) return hex(v.map(x => 255 * (x <= .0031308 ? 12.92 * Math.max(0, x) : 1.055 * Math.min(1, x) ** (1 / 2.4) - .055)));
+    }
+  }
+  // An album's two colours (the open radio's cover; RG Music's M3 primary and surface) as the one seed the header,
+  // the dock and the page are made from. The first leads unless it has no colour and the second has. A violet hue
+  // moves to the nearest allowed one (house rule) and keeps its colour; a grey cover stays a grey (dark) theme.
+  function albumSeed(a, b) {
+    const x = [toHex(a), toHex(b)].filter(Boolean).map(h => [h, ...toOklch(h)]);
+    if (!x.length) return null;
+    if (x[1] && x[0][2] < .02 && x[1][2] >= .02) x.reverse();
+    const fix = ([h, L, C, H]) => C < .02 || H <= 270 || H >= 335 ? h : fromOklch(L, C, H < 305 ? 262 : 355);
+    return { seed: fix(x[0]), second: x[1] ? fix(x[1]) : '' };
+  }
   function resolveColor(value, radio, scene, radioAccent = scene) {
-    const s = normalize(value);
-    if (radio?.open && /^#[a-f\d]{6}$/i.test(radio.album || '')) return radio.second ? { source: 'album', seed: radio.album, second: radio.second } : { source: 'album', seed: radio.album };
+    const s = normalize(value), album = radio?.open && albumSeed(radio.album, radio.second);
+    if (album) return album.second ? { source: 'album', seed: album.seed, second: album.second } : { source: 'album', seed: album.seed };
     return { source: 'palette', seed: seeds[s.palette] || (s.palette === 'radio' ? radioAccent : scene) };
   }
-  const core = { KEY, seeds, tileIds, tilesFor, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor };
+  const core = { KEY, seeds, tileIds, tilesFor, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor, albumSeed, toOklch };
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (!host || !host.document) return;
   const doc = host.document, root = doc.documentElement, RG = host.MINKA_APP !== 'rad';
@@ -183,7 +214,7 @@
     function watchRadio() {
       try {   // RG Music's mini player: its colours are watched too (it may be built later than the radio)
         const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
-        if (mini && mini !== miniNode) { miniNode = mini; new MutationObserver(schedule).observe(mini, { attributes: true, attributeFilter: ['style', 'hidden'] }); }
+        if (mini && mini !== miniNode) { miniNode = mini; new MutationObserver(schedule).observe(mini, { attributes: true, attributeFilter: ['data-album-acc', 'data-album-bg', 'hidden'] }); }
       } catch (_) {}
       const next = getRadio();
       if (next === radioNode) return;
@@ -206,17 +237,13 @@
       if (second) r.second = second;
       return r.open && r.album ? r : musicStatus() || r;
     }
-    // RG Music's mini player in the shell (read only): the two colours its player took from the cover
-    const asHex = c => { const v = /^#[a-f\d]{6}$/i.test(c) ? null : (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number); return v ? (v.length === 3 ? hex(v) : '') : c; };
+    // RG Music's mini player in the shell (read only): its player's M3 scheme from the cover, primary and surface
+    // (index.html keeps them on the mini as they came, also when the mini itself stays neutral)
     function musicStatus() {
       try {
         const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
-        if (!mini || mini.hidden) return null;
-        const acc = asHex(mini.style.getPropertyValue('--rgm-acc').trim()), bg = asHex(mini.style.getPropertyValue('--rgm-bg').trim());
-        if (!acc) return null;
-        // a grey cover: the player's backdrop has no colour and its accent is then its own, not the album's
-        const v = /^#[a-f\d]{6}$/i.test(bg) ? rgb(bg) : null;
-        return v && Math.max(...v) - Math.min(...v) <= 8 ? { open: true, album: '#d2d2d2' } : { open: true, album: acc, second: bg };
+        if (!mini || mini.hidden || !mini.dataset.albumAcc) return null;
+        return { open: true, album: mini.dataset.albumAcc, second: mini.dataset.albumBg || '' };
       } catch (_) { return null; }
     }
     // an album colour is taken once it has held for a second (a station change gives several); the first at once
@@ -267,12 +294,13 @@
       const sceneImg = header.querySelector('.mk-header-scenic-img');
       p.vivid = (effective.source === 'palette' && state.palette === 'scene' && imageVivid.get(sceneImg?.currentSrc || sceneImg?.src)) || effective.seed;
       // "Akcents" icon colour in the bottom bar follows the header palette.
-      try { if (host.parent !== host) host.parent.document.documentElement.style.setProperty('--dock-accent', effective.seed); } catch (_) {}
+      try { const sr = host.parent !== host && host.parent.document.documentElement.style; if (sr && sr.getPropertyValue('--dock-accent') !== effective.seed) sr.setProperty('--dock-accent', effective.seed); } catch (_) {}
       [header, dialog].filter(Boolean).forEach(node => {
         for (const [name, value] of Object.entries(p)) {
           if (node.style.getPropertyValue('--hs-' + name) !== value) node.style.setProperty('--hs-' + name, value);
         }
-        node.style.setProperty('--hs-surface-rgb', rgb(p.surface).join(','));
+        const srgb = rgb(p.surface).join(',');
+        if (node.style.getPropertyValue('--hs-surface-rgb') !== srgb) node.style.setProperty('--hs-surface-rgb', srgb);
       });
       };
       tint();

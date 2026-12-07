@@ -852,7 +852,11 @@
     tokens.pair = 'oklch(.9 ' + (grey ? (IS_RAD ? .04 : .008) : Math.max(.08, Math.min(C * 1.2, .12))).toFixed(3) + ' ' + ((Hp + 360) % 360).toFixed(1) + ')';
     // an album's colours as deep fields behind the page (index.html): the accent's, and the cover's other colour or
     // the same hue quieter; never a hue the cover lacks
-    albumGlow = ['oklch(.5 ' + Math.min(C * 1.6, .15).toFixed(3) + ' ' + H.toFixed(1) + ' / .62)', 'oklch(.4 ' + (Hs == null ? Math.min(C * .8, .07) : Math.min(two[1] * 1.6, .13)).toFixed(3) + ' ' + (Hs == null ? H : Hs).toFixed(1) + ' / .7)'];
+    // Low tones (the page stays a dark surface, M3 surface-container-like) with the chroma held in, so a bright cover
+    // tints and a grey one gives a dark grey, never a light grey wash over the page (the user, 2026-12-07). Dark yellow
+    // and orange read khaki or brown: those keep a cool slate here, as the surfaces do, and their colour in the accent.
+    var gH = warm ? 250 : H, gC = grey ? 0 : warm ? .012 : Math.min(C * .9, .085), sOk = Hs != null && !(Hs >= 40 && Hs <= 120);
+    albumGlow = ['oklch(.34 ' + gC.toFixed(3) + ' ' + gH.toFixed(1) + ' / .9)', 'oklch(.27 ' + (grey ? 0 : sOk ? Math.min(two[1] * 1.4, .07) : gC * .6).toFixed(3) + ' ' + (sOk ? Hs : gH).toFixed(1) + ' / .9)'];
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);

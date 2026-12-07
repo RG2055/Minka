@@ -5220,7 +5220,10 @@ window.__mkMiniDock = (function () {
     var key = JSON.stringify(tint || null);
     if (mini.__tint === key) return;
     mini.__tint = key;
-    var bad = !tint || violet(tint.bg) || violet(tint.accent) || brownish(tint.bg) || brownish(tint.accent);
+    // the album's scheme as it came, for the page's own colours (kalendars/js/header-appearance.js makes them allowed)
+    if (tint && tint.accent) { mini.dataset.albumAcc = tint.accent; mini.dataset.albumBg = tint.bg || ''; }
+    else { delete mini.dataset.albumAcc; delete mini.dataset.albumBg; }
+    var bad =!tint || violet(tint.bg) || violet(tint.accent) || brownish(tint.bg) || brownish(tint.accent);
     Object.keys(TINT).forEach(function (k) {
       if (!bad && tint[k] && !violet(tint[k])) mini.style.setProperty(TINT[k], tint[k]);
       else mini.style.removeProperty(TINT[k]);
