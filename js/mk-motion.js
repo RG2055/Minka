@@ -189,7 +189,7 @@
     if (opts.startNow && document.timeline) {
       try { anim.startTime = document.timeline.currentTime; } catch (_e) {}
     }
-    if (opts.measure) measure(finished(anim), t.duration);
+    if (opts.measure) measure(finished(anim), opts.duration || t.duration);
     return anim;
   }
   // First → Last → Invert → Play for one element whose box changes.
@@ -289,6 +289,9 @@
     delete surfaces[key];
     ctl.anims.forEach(function (a) { try { a.cancel(); } catch (_e) {} });
   }
+  // Windows open in 240 ms and close in 200 (the user, 2026-12-07: ~200-250 ms), on the same spring curves; the
+  // controls keep their tokens. Reduced motion keeps its own, shorter, opacity-only timing.
+  function surfaceMs(phase) { return level === 'reduced' ? 0 : phase === 'open' ? 240 : 200; }
   // opts: { key, origin (element or rect), scrim (element), from: 'bottom' }
   function openSurface(el, opts) {
     opts = opts || {};
@@ -307,14 +310,14 @@
       var big = box.width * box.height > .6 * window.innerWidth * window.innerHeight;
       // One spring (≈1 % overshoot), the same the controls use; full-screen
       // layers take the flat one.
-      anims.push(animate(el, [{ translate: pose.translate, scale: pose.scale }, { translate: '0 0', scale: '1' }], big ? 'spring-fast' : 'spring-default', { measure: true, standard: big }));
+      anims.push(animate(el, [{ translate: pose.translate, scale: pose.scale }, { translate: '0 0', scale: '1' }], big ? 'spring-fast' : 'spring-default', { measure: true, standard: big, duration: surfaceMs('open') }));
     } else if (opts.from === 'bottom') {
-      anims.push(animate(el, [{ translate: '0 ' + Math.round(48 * tr) + 'px' }, { translate: '0 0' }], 'spring-default', { measure: true }));
+      anims.push(animate(el, [{ translate: '0 ' + Math.round(48 * tr) + 'px' }, { translate: '0 0' }], 'spring-default', { measure: true, duration: surfaceMs('open') }));
     } else {
-      anims.push(animate(el, [{ translate: '0 ' + Math.round(20 * tr) + 'px', scale: String(1 - .06 * tr) }, { translate: '0 0', scale: '1' }], 'spring-default', { measure: true }));
+      anims.push(animate(el, [{ translate: '0 ' + Math.round(20 * tr) + 'px', scale: String(1 - .06 * tr) }, { translate: '0 0', scale: '1' }], 'spring-default', { measure: true, duration: surfaceMs('open') }));
     }
     anims.push(animate(el, [{ opacity: 0 }, { opacity: 1 }], 'effects-fast'));
-    if (opts.scrim) anims.push(animate(opts.scrim, [{ opacity: scrimFrom }, { opacity: 1 }], 'effects-default'));
+    if (opts.scrim) anims.push(animate(opts.scrim, [{ opacity: scrimFrom }, { opacity: 1 }], 'effects-fast'));
     anims = anims.filter(Boolean);
     var ctl = surfaces[key] = { anims: anims };
     var done = Promise.all(anims.map(finished));
@@ -331,14 +334,14 @@
     var pose = poseFrom(rectOf(opts.origin), el);
     var anims = [];
     if (pose) {
-      anims.push(animate(el, [{ translate: '0 0', scale: '1' }, { translate: pose.translate, scale: pose.scale }], 'spring-fast', { standard: true, fill: 'forwards' }));
-      anims.push(animate(el, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], 'spatial-fast', { standard: true, fill: 'forwards' }));
+      anims.push(animate(el, [{ translate: '0 0', scale: '1' }, { translate: pose.translate, scale: pose.scale }], 'spring-fast', { standard: true, fill: 'forwards', duration: surfaceMs('close') }));
+      anims.push(animate(el, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], 'spatial-fast', { standard: true, fill: 'forwards', duration: surfaceMs('close') }));
     } else if (opts.from === 'bottom') {
-      anims.push(animate(el, [{ translate: '0 0', opacity: 1 }, { translate: '0 ' + Math.round(48 * tr) + 'px', opacity: 0 }], 'effects-slow', { fill: 'forwards' }));
+      anims.push(animate(el, [{ translate: '0 0', opacity: 1 }, { translate: '0 ' + Math.round(48 * tr) + 'px', opacity: 0 }], 'effects-slow', { fill: 'forwards', duration: surfaceMs('close') }));
     } else {
-      anims.push(animate(el, [{ scale: '1', opacity: 1 }, { scale: String(1 - .04 * tr), opacity: 0 }], 'effects-default', { fill: 'forwards' }));
+      anims.push(animate(el, [{ scale: '1', opacity: 1 }, { scale: String(1 - .04 * tr), opacity: 0 }], 'effects-default', { fill: 'forwards', duration: surfaceMs('close') }));
     }
-    if (opts.scrim) anims.push(animate(opts.scrim, [{ opacity: 1 }, { opacity: 0 }], 'effects-default', { fill: 'forwards' }));
+    if (opts.scrim) anims.push(animate(opts.scrim, [{ opacity: 1 }, { opacity: 0 }], 'effects-default', { fill: 'forwards', duration: surfaceMs('close') }));
     anims = anims.filter(Boolean);
     if (!anims.length) { finish(); return Promise.resolve(); }
     var ctl = surfaces[key] = { anims: anims };
