@@ -857,7 +857,9 @@
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
     for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
     if (wasLight !== lightBar && top) paintNow();   // (the hours on the bar are dark on a light bar)
-    if (!IS_RAD) setTimeout(function () { window.dispatchEvent(new Event('mk-energy-view')); }, 0);   // the mood strip's "today" follows these colours (mood-trend.js)
+    // the mood strip's "today" follows these colours (mood-trend.js). Its own event: as mk-energy-view (the energy
+    // switch) it also rebuilt the closed Nakts panel, the side faces and the fatigue bars at every radio open and close
+    if (!IS_RAD) setTimeout(function () { window.dispatchEvent(new Event('mk-header-tokens')); }, 0);
   }
   function syncPaletteToRoot() {
     var wrap = $('minkaBarWrap');

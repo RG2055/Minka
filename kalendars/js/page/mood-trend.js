@@ -1309,6 +1309,7 @@
   window.addEventListener('minka:coffee-store-written', repaintSoon);   // the month's cups arrived (mood-feedback.js, Statistics)
   // the switch over the team's number (energy or fatigue) turns the curve's line too; a fatigue model that changed redraws it
   window.addEventListener('mk-energy-view', function () { scape.sig = ''; paint(); });
+  window.addEventListener('mk-header-tokens', function () { scape.sig = ''; paint(); });   // the header's colours: the strip's "today" (todayInk)
   // the fatigue model reports itself at every load and after each logged coffee: the team's fortnight moves by a
   // hair then, so it is worked out again at most every half hour (a month of the model for everyone each time)
   document.addEventListener('minka:fatigue-updated', function () { if (Date.now() - (team.at || 0) > 30 * 60000) team.key = ''; repaintSoon(); });
