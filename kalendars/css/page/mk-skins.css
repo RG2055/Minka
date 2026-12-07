@@ -283,18 +283,16 @@
     linear-gradient(180deg, rgba(7,10,17,.28) 0%, rgba(7,10,17,.14) 45%, rgba(7,10,17,.40) 100%),
     var(--mk-skin-img) !important;
 }
-/* ── v3: teksta krāsa (vārds, iniciāļi, mēneša stundas) ── */
 #grafiks-list.grid-view .card.mk-has-txt .name-main,
 #grafiks-list.grid-view .card.mk-has-txt .name-sub,
 #grafiks-list.grid-view .card.mk-has-txt .mk-mid-initials,
-#grafiks-list.grid-view .card.mk-has-txt .mk-mid-month-num,
-#grafiks-list.grid-view .card.mk-has-txt .mk-mid-month-label {
+#grafiks-list.grid-view .card.mk-has-txt .mk-mid-month-num {
   color: rgb(var(--mk-txt-color, 255,255,255)) !important;
   -webkit-text-fill-color: rgb(var(--mk-txt-color, 255,255,255)) !important;
 }
 #grafiks-list.grid-view .card.mk-has-txt .name-sub { opacity: .85; }
 #grafiks-list.grid-view .card.mk-has-txt .mk-mid-initials { opacity: .38; }
-#grafiks-list.grid-view .card.mk-has-txt .mk-mid-month-label { opacity: .6; }
+
 /* ── v3: emoji ūdenszīmes kontrole ── */
 #grafiks-list.grid-view .card.mk-emoji-custom .mk-mid-bg-emoji { opacity: var(--mk-emoji-op, .13) !important; }
 #grafiks-list.grid-view .card.mk-emoji-normal .mk-mid-bg-emoji { filter: none !important; }

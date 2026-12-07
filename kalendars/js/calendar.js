@@ -7139,7 +7139,6 @@ function filterFullList(btn) {
             </div>
             <div class="mk-mid-month">
               <div class="mk-mid-month-num">${monthHours || dutyHours}h</div>
-              <div class="mk-mid-month-label">MĒNESĪ</div>
               ${shiftEmoji ? `<div class="mk-mid-shift-icons"><span class="mk-mid-shift-emoji">${escapeHtml(shiftEmoji)}</span></div>` : ''}
             </div>
           </div>

@@ -120,10 +120,10 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 /* Readable on any picture: the name, surname, month hours and timer get a halo of the
    opposite tone (dark behind light text, light behind dark text), not one dark shadow
    that smears dark letters. Faces with their own ink (layer mk-fx) and Dither keep theirs. */
-html body #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) :is(.name-main,.name-sub,.mk-mid-month-num,.mk-mid-month-label,[data-wf-part="remaining"] .val) {
+html body #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) :is(.name-main,.name-sub,.mk-mid-month-num,[data-wf-part="remaining"] .val) {
   text-shadow:0 0 1px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8),0 0 4px rgba(0,0,0,.6),0 0 9px rgba(0,0,0,.45) !important;
 }
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-txt-dark:not(.rg-feedback-card) :is(.name-main,.name-sub,.mk-mid-month-num,.mk-mid-month-label,[data-wf-part="remaining"] .val) {
+html body #grafiks-list.grid-view .card.mk-mid-card.mk-txt-dark:not(.rg-feedback-card) :is(.name-main,.name-sub,.mk-mid-month-num,[data-wf-part="remaining"] .val) {
   text-shadow:0 0 1px rgba(255,255,255,.95),0 0 2px rgba(255,255,255,.9),0 0 4px rgba(255,255,255,.75),0 0 9px rgba(255,255,255,.55) !important;
 }
 html body #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .name-sub {opacity:.92 !important;}
@@ -135,7 +135,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="initials"] { font-size:10cqw !important;display:block !important; }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="month"] { display:flex !important;flex-direction:column;align-items:center;gap:2px; }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month-num {font-size:9cqw !important;color:var(--wf-tint) !important;line-height:1 !important;}
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month-label {font-size:3.8cqw !important;letter-spacing:.15em;color:var(--wf-tint) !important;opacity:.65;}
+
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="coffee"] { display:flex !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important; }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-step {
   display:flex !important;align-items:center;justify-content:center;gap:3px;
@@ -157,7 +157,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 }
 /* "MĒNESĪ" under the month's hours: never (the user: "156h" already says it). The first-declared layer, so its
    !important wins over every face's own (mk-fx, mk-nf) */
-@layer mk-ua { .card.mk-mid-card .mk-mid-month-label {display:none !important;} }
+@layer mk-ua { }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-meta-value {font-size:8cqw !important;line-height:1 !important;color:var(--wf-tint) !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="remaining"],
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-part="clock"] {
@@ -198,7 +198,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
   display:grid !important;grid-template-columns:auto auto;gap:1cqw 1.5cqw !important;align-items:center !important;
 }
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month-num {grid-column:1;grid-row:1;}
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month-label {grid-column:1 / -1;grid-row:2;line-height:1.2 !important;text-align:center;}
+
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-shift-icons {grid-column:2;grid-row:1;position:static !important;align-items:center;gap:0 !important;padding:0 !important;margin:0 !important;line-height:1 !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-shift-emoji {font-size:4.5cqw !important;line-height:1 !important;filter:none !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-watch-finish] [data-wf-part="emoji"] {
@@ -500,12 +500,10 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fin
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-finish="4"] .wf-colored {--wf-finish-paint:linear-gradient(145deg,#fff 3%,var(--wf-tint) 20%,#a4edf4 38%,#edd2fd 52%,var(--wf-tint) 67%,#fff1d8 83%,#fff 97%);}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-finish="5"] .wf-colored {--wf-finish-paint:linear-gradient(color-mix(in srgb,var(--wf-tint) 22%,transparent),color-mix(in srgb,var(--wf-tint) 5%,transparent));}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored:is([data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="initials"],[data-wf-part="emoji"]) {color:var(--wf-tint) !important;-webkit-text-fill-color:var(--wf-tint) !important;}
-/* Out-specifies the .mk-has-txt white fill on cards with a chosen text colour. */
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-name-wrap.wf-colored[data-wf-part="name"] .name-main,
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-name-wrap.wf-colored[data-wf-part="name"] .name-sub,
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-initials.wf-colored[data-wf-part="initials"],
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month.wf-colored[data-wf-part="month"] .mk-mid-month-num,
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month.wf-colored[data-wf-part="month"] .mk-mid-month-label {color:rgb(var(--mk-txt-color)) !important;-webkit-text-fill-color:rgb(var(--mk-txt-color)) !important;}
+html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-mid-month.wf-colored[data-wf-part="month"] .mk-mid-month-num {color:rgb(var(--mk-txt-color)) !important;-webkit-text-fill-color:rgb(var(--mk-txt-color)) !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored[data-wf-part="coffee"] .mk-coffee-mid {color:var(--wf-tint) !important;}
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored[data-wf-part="moon"] {color:var(--wf-tint) !important;}
 /* Whole-card look, all through colour-matrix filters on the picture layers
@@ -626,7 +624,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 }
 /* An element with its own colour (chosen, or given by Kontrasts → Mainīt) has its
    caption nearly opaque: the faded .65 caption is what failed on mid-tone plates. */
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored :is(.mk-mid-meta-label,.mk-mid-month-label,.name-sub) {opacity:.92 !important;}
+html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored :is(.mk-mid-meta-label,.name-sub) {opacity:.92 !important;}
 /* With its own colour (chosen for readability) the value leans further in: 25 % level colour. */
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored .mk-mid-meta-value {
   -webkit-text-fill-color:color-mix(in srgb,var(--mk-mid-fat-color,#30d158) 25%,rgb(var(--mk-txt-color,244,242,236))) !important;
@@ -684,9 +682,9 @@ html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch
 html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] :is([data-wf-plate="light"]:not([data-wf-part="coffee"]),[data-wf-part="coffee"][data-wf-plate="light"] .mk-coffee-step) {
   background:linear-gradient(180deg,#fdfdfe,#e8ecf1) !important;box-shadow:inset 0 -1px 0 #00000012,0 1.5px 5px #00000040 !important;}
 /* letters on the tinted and light plates */
-html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] :is([data-wf-plate="tinted"],[data-wf-plate="tinted"] :is(.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-label,.mk-mid-meta-value,.val,.mk-coffee-mid,.mk-coffee-num,.mk-coffee-sub,.mk-coffee-add)) {
+html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] :is([data-wf-plate="tinted"]) {
   color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:0 1px 1px #0003 !important;}
-html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] :is([data-wf-plate="light"],.wf-plate-ink-dark[data-wf-plate="tinted"],[data-wf-plate="light"] :is(.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-label,.mk-mid-meta-value,.val,.mk-coffee-mid,.mk-coffee-num,.mk-coffee-sub,.mk-coffee-add),.wf-plate-ink-dark[data-wf-plate="tinted"] :is(.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-label,.mk-mid-meta-value,.val,.mk-coffee-mid,.mk-coffee-num,.mk-coffee-sub,.mk-coffee-add)) {
+html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] :is([data-wf-plate="light"],.wf-plate-ink-dark[data-wf-plate="tinted"]) {
   color:#141a22 !important;-webkit-text-fill-color:#141a22 !important;text-shadow:none !important;}
 /* the fatigue value keeps its meaning (green to red), deep enough for a light plate */
 html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch-face[data-watch-face] [data-wf-plate="light"] .mk-mid-meta-value {color:color-mix(in srgb,var(--mk-mid-fat-color,#30d158) 62%,#000) !important;-webkit-text-fill-color:color-mix(in srgb,var(--mk-mid-fat-color,#30d158) 62%,#000) !important;}

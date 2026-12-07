@@ -5385,12 +5385,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   font: 900 clamp(13px, 6cqw, 20px)/1 Inter, system-ui, sans-serif !important;
   font-variant-numeric: tabular-nums !important;
 }
-#grafiks-list.grid-view .mk-mid-month-label {
-  margin-top: 3px !important;
-  color: rgba(160, 166, 184, .78) !important;
-  font: 800 clamp(6px, 2.8cqw, 10px)/1 Inter, system-ui, sans-serif !important;
-  letter-spacing: .12em !important;
-}
+
 #grafiks-list.grid-view .mk-mid-center {
   position: absolute !important;
   z-index: 1 !important;
@@ -5892,9 +5887,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.host-radio-open #grafiks-list.grid-view .mk-mid-month-num {
   font-size: clamp(11px, 6cqw, 15px) !important;
 }
-:root.host-radio-open #grafiks-list.grid-view .mk-mid-month-label {
-  display: none !important;
-}
+
 :root.host-radio-open #grafiks-list.grid-view .mk-mid-bg-emoji {
   font-size: clamp(48px, 42cqw, 84px) !important;
   opacity: .1 !important;
@@ -5980,9 +5973,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   max-width: 46px !important;
   overflow: visible !important;
 }
-:root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-month-label {
-  margin-top: 1px !important;
-}
+
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-bg-emoji {
   font-size: calc(var(--mk-mobile-mid-card-size) / 1.28) !important;
   opacity: .09 !important;
@@ -6091,8 +6082,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
   :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-fat-seg {
     height: 2px !important;
   }
-  :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-fat-pct,
-  :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-month-label {
+  :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-fat-pct {
     display: none !important;
   }
 }
@@ -6479,9 +6469,7 @@ html.has-wallpaper-bg #radiologists-duty .mk-side-card {
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-month-num {
   font-size: clamp(13px, 4vw, 17px) !important;
 }
-:root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-month-label {
-  font-size: 6px !important;
-}
+
 :root.mk-mobile-shell #grafiks-list.grid-view .mk-mid-initials {
   font-size: clamp(30px, 9.6vw, 40px) !important;
 }

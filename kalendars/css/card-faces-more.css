@@ -28,7 +28,7 @@
 
 .card.mk-watch-face[data-watch-face="ticket"] .tk-stub {position: absolute; right: 2.6%; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; white-space: pre; font: 800 3.8cqw/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; opacity: .9;}
 .wf-face-thumb :is(.tk-admit,.tk-stub) {display: none;}
-.card.mk-watch-face[data-watch-face="ticket"] :is(.mk-mid-meta-label,.mk-mid-month-label) {letter-spacing: .14em !important; text-transform: uppercase !important;}
+.card.mk-watch-face[data-watch-face="ticket"] :is(.mk-mid-meta-label) {letter-spacing: .14em !important; text-transform: uppercase !important;}
 
 /* ---------- Žurnāls: the picture is the cover, the name its masthead ---------- */
 .card.mk-watch-face[data-watch-face="cover"] [data-wf-part="name"] {z-index: 2 !important; width: 92% !important;}
@@ -66,7 +66,7 @@
 /* the emoji fills its round dial (a 3D picture was under half of it) */
 .card.mk-watch-face[data-watch-face="analog"] [data-wf-part="emoji"]:not([data-wf-plate]) .mk-mid-meta-emoji-fly {width:auto !important;height:auto !important;font-size:16cqw !important;line-height:1 !important;}
 .card.mk-watch-face[data-watch-face="analog"] [data-wf-part="emoji"]:not([data-wf-plate]) img.mk-e3d {width:19cqw !important;height:19cqw !important;vertical-align:0 !important;}
-:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="analog"] :is(.mk-mid-meta-label,.mk-mid-month-label) {color: var(--wf-tint) !important; -webkit-text-fill-color: var(--wf-tint) !important; opacity: 1 !important;}
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="analog"] :is(.mk-mid-meta-label) {color: var(--wf-tint) !important; -webkit-text-fill-color: var(--wf-tint) !important; opacity: 1 !important;}
 :is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="analog"] :is(.mk-mid-meta-value,.mk-mid-month-num,.mk-mid-meta-time) {color: #f4f4f6 !important; -webkit-text-fill-color: #f4f4f6 !important;}
 /* under the texts (z 4), over the dial art: the name and chips always read */
 .mk-wf-hands {position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; display: block !important; z-index: 3 !important; pointer-events: none;}
@@ -99,7 +99,7 @@
   border: 0 !important; border-radius: 11px 13px 10px 12px !important; backdrop-filter: none !important;
   box-shadow: inset 0 2px 1px #cfc0a570, inset 2px 0 2px #ffffff33, inset 0 -4px 3px #080605a3, inset -2px 0 3px #00000055, 0 2px 2px #201a1540, 0 6px 8px #201a1526 !important;
 }
-html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-watch-face[data-watch-face="stone"] :is([data-wf-part="fatigue"],[data-wf-part="month"],[data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="initials"],[data-wf-part="emoji"]):not([data-wf-plate]) :is(.mk-mid-meta-label,.mk-mid-meta-value,.mk-mid-month-num,.mk-mid-month-label,.mk-mid-meta-time,.mk-mid-timer,.val,span,b),
+html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-watch-face[data-watch-face="stone"] :is([data-wf-part="fatigue"],[data-wf-part="month"],[data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="initials"],[data-wf-part="emoji"]):not([data-wf-plate]) :is(.mk-mid-meta-label,.mk-mid-meta-value,.mk-mid-month-num,.mk-mid-meta-time,.mk-mid-timer,.val,span,b),
 html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-watch-face[data-watch-face="stone"] :is([data-wf-part="remaining"],[data-wf-part="clock"]):not([data-wf-plate]),
 html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-watch-face[data-watch-face="stone"] [data-wf-part="coffee"]:not([data-wf-plate]) .mk-coffee-step {
   color: #f6eee0 !important; -webkit-text-fill-color: #f6eee0 !important; text-shadow: 0 -1px 1px #080604, 0 1px 0 #ffffff44 !important;
@@ -221,9 +221,9 @@ html body :is(#grafiks-list,#worker-modal,#mk-any) .card.card.mk-mid-card.mk-wat
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"]::after {background: var(--m3-on-light); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 2h2v2h6V2h2v2h1.5A2.5 2.5 0 0 1 21 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-12A2.5 2.5 0 0 1 5.5 4H7V2Zm-2 8v8.5c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V10H5Zm2 2h3v3H7v-3Z'/%3E%3C/svg%3E") center / 56% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 2h2v2h6V2h2v2h1.5A2.5 2.5 0 0 1 21 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-12A2.5 2.5 0 0 1 5.5 4H7V2Zm-2 8v8.5c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V10H5Zm2 2h3v3H7v-3Z'/%3E%3C/svg%3E") center / 56% no-repeat;}
 .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"] > * {grid-column: 2 !important;}
 
-:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"] :is(.mk-mid-month-num,.mk-mid-month-label) {-webkit-text-fill-color: currentColor !important; text-align: left !important;}
+:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"] :is(.mk-mid-month-num) {-webkit-text-fill-color: currentColor !important; text-align: left !important;}
 :is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"] .mk-mid-month-num {color: var(--m3-on-dark) !important; line-height: 1 !important;}
-:is(#grafiks-list,#worker-modal,#mk-any) .card.mk-watch-face[data-watch-face="material"] [data-wf-part="month"] .mk-mid-month-label {color: color-mix(in oklab, var(--m3-on-dark) 62%, transparent) !important; opacity: 1 !important;}
+
 
 /* fatigue: an M3 Expressive circular progress round its value (card-faces.js
    paintM3Gauge draws the ring: round caps, wavy indicator, a gap, the track) */

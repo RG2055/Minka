@@ -226,10 +226,7 @@
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-month-num {
   font-size: clamp(10px, 5.2cqw, 17px) !important;
 }
-#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-month-label {
-  font-size: clamp(5px, 2.4cqw, 8px) !important;
-  opacity: .68 !important;
-}
+
 #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) .mk-mid-shift-icons {
   margin-top: clamp(3px, 1.3cqw, 5px) !important;
 }
