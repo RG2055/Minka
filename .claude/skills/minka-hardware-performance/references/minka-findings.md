@@ -230,3 +230,24 @@ hospital PC. Probe: session scratchpad `tools/liquid-probe.js` (patches createIm
 - Open Nakts idle ~126 ms/s x1 is many small stepped animations (pets 12/s, Zzz, dreams, dancers); JS ~3 ms/s.
 - Real-data runs must never write: a card click within 10 px of coffee "minus" presses it, the radio scenario counts a
   play. tools/perf-lab drops writes to *.rgapp.page.
+
+## 2026-12-07: whole-app idle, every window and game closed (Mac, real Chrome with GPU, 1470x745, 10 s windows)
+
+Synthetic server :8027 at 4.7.587, the header's news loading shimmer switched off (it runs only while the news fails to
+load, which it always does on the synthetic server: `.hx-loading::before/::after`, 12 x 1.1 s per retry, ~60
+compositor frames/s; it alone made "idle" look like GPU ~130 ms/s). Blank page for scale: GPU 0.3 ms/s.
+
+| state | renderer | GPU process | browser | frames drawn |
+|---|---:|---:|---:|---:|
+| idle after load | 19 ms/s | 0.6 ms/s | 9 ms/s | ~0.1/s |
+| idle after opening and closing Nakts, Bolus, Kalendārs, Plānotājs, Statistika, Pusdienas, Radio, Konfektes, Skrējiens, Kaķu miegs | 28 ms/s | 11 ms/s | 4 ms/s | ~2/s (ticker swap, mood liquid sync: one-off) |
+
+No running CSS/WAAPI/SMIL animation, no animated image and no playing video at idle, before or after the cycle (also
+checked on rgapp.page in the user's Chrome with real data: 0 running animations, 24 visible images, none animated).
+Wakeups that remain: the 1 s card timers (calendar.js `ensureLiveUpdates`, six visible hh:mm:ss texts), 5 s
+emoji-hover boot, 12 s polls (calendar, Nakts rooms), 30 s polls (coffee, mood, nameday, emoji, skins), and after the
+radio was opened once its 20 s now-playing tick (returns at once while paused/hidden). Open, not closed: the Bolus
+window's `#bolus-guide-btn.is-new` pulse is an infinite background/box-shadow animation (main-thread paint every frame:
+~115 style passes/s, ~60 commits/s while the window is open).
+Probe: session scratchpad `rgidle.mjs` (CDP SystemInfo per process + trace + callback census), `anims.mjs` (CDP
+Animation domain: every started animation with its node, compositor ones included).
