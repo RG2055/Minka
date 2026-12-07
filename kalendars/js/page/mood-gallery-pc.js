@@ -547,7 +547,8 @@
       var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
       var Q = 1, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], pix: [], chunks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
-      var hint = null, hintAt = 0, idleAt = performance.now(), swapOff = null;
+      var hint = null, hintAt = 0, idleAt = performance.now(), swapOff = null, overEl = null;
+      function sheetUp() { return !!(overEl && overEl.isConnected && !overEl.classList.contains('is-out')); }   // a card over the board: no hint is due under it
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
       w.el.querySelector('.pc98-best').textContent = best;
       function newGame() {
@@ -1204,6 +1205,7 @@
           + '<button type="button" class="sw-ib" data-x="board" title="Rekordi" aria-label="Rekordi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
           + '<button type="button" class="sw-ib" data-x="close" title="Aizvērt" aria-label="Aizvērt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
           + '<div class="sw-map">' + html + '</div>', function (x) {
+            if (io) io.disconnect();   // any button leaves the map: its sections need no more filling
             if (x === 'board') boardSheet();
             else if (choosing && (x === 'close' || !player)) whoSheet();   // from the door: back to it (a level needs its player first)
             else if (x.indexOf('lv:') === 0) { choosing = false; newLevel({ level: +x.slice(3) }); if (w.refit) w.refit(); kick(); }
@@ -1566,6 +1568,7 @@
           o.classList.add('is-out'); setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180); onClick(b.dataset.x);
         });
         (SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well')).appendChild(o);   // the sweet game: over the whole game (HUD and board), centred
+        overEl = o; hint = null;
         return o;
       }
       // the start card: what this level asks, in plain words; a tap starts it
@@ -2066,6 +2069,7 @@
       var swCache = {};
       function swCanvas(key, w2, h2, paint) {
         if (swCache[key]) return swCache[key];
+        if (Object.keys(swCache).length > 24) swCache = {};   // keyed by size: resizing would keep every old canvas
         var c2 = canvas(Math.round(w2), Math.round(h2)), q = c2.getContext('2d'); paint(q, c2.width, c2.height);
         return (swCache[key] = c2);
       }
@@ -2307,7 +2311,7 @@
         fx.flash = Math.max(0, fx.flash - dt * 3); fx.shake = Math.max(0, fx.shake - dt * 2.2);
         if (fx.word) { fx.word.life -= dt * 0.9; if (fx.word.life <= 0) fx.word = null; }
         // the hint: after 5 s with nothing pressed, the best move wobbles
-        if (!busy && !G.over && !hint && !sel && now - idleAt > 5000) { hint = bestMove(); hintAt = now; }
+        if (!busy && !G.over && !hint && !sel && now - idleAt > 5000 && !sheetUp()) { hint = bestMove(); hintAt = now; }
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
@@ -2319,7 +2323,7 @@
         raf = 0;
         setTimeout(function () {
           if (!wins.candy || raf) return;
-          if (!busy && !G.over && !hint && !sel && performance.now() - idleAt > 5000) { last = 0; raf = requestAnimationFrame(tick); } else idle();
+          if (!busy && !G.over && !hint && !sel && performance.now() - idleAt > 5000 && !sheetUp()) { last = 0; raf = requestAnimationFrame(tick); } else idle();
         }, 1000);
       }
 
@@ -2375,7 +2379,9 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop(); };
+      w.onClose = function () { finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+        if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; }   // an open context keeps the audio thread awake; the music window shares it
+      };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
       var onHide = function (e) { if (e.type === 'pagehide' || document.visibilityState === 'hidden') { finishNow(); saveRun(); } };
       window.addEventListener('pagehide', onHide); document.addEventListener('visibilitychange', onHide); window.addEventListener('online', sendOut);
