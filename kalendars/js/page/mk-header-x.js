@@ -816,6 +816,17 @@
   /* The header's colour tokens (--header-*, css/page/mk-header-x.css) from the date's colour (--hs-vivid): once per
      theme change (here, beside the other palette mirrors), never per minute; any colour works (#ff007d, #00ff00, #000000). */
   var lastTokens = '', clockSeed = null;
+  /* The theme's colours (--hxr-*, --header-*, card-layout's --mk-cl-*) are set on the parts that paint with them, in
+     one rule, not on <html>: a change on <html> restyled every element of the calendar (1300-1900 elements, 65-90 ms
+     at 4x CPU, at each radio open, close and song); the rule restyles only these parts. The phone keeps <html>
+     (header-appearance.js tints it there). A new part that takes these colours is added to THEME_PARTS. */
+  var THEME_PARTS = '#minkaBarWrap, .mk-bday-pop, #grafiks-list .rg-feedback-card, .mk-cf-nav, #stats-modal, .mk-coffee-ask-dial, .rg-scape-sky, .mk-cl-center, .mk-cl-sheet, .mk-cl-bar, .mk-cl-moodrow, .mk-acc-box, .pc98-embed';
+  var themeRule = null;
+  function themeVars() {
+    if (root.classList.contains('mk-mobile-shell')) return root.style;
+    if (!themeRule) { var s = doc.createElement('style'); s.id = 'mkThemeVars'; s.textContent = THEME_PARTS + '{}'; doc.head.appendChild(s); themeRule = s.sheet.cssRules[0]; }
+    return themeRule.style;
+  }
   var lightBar = false, albumGlow = null;
   // acc: the theme's colour; second: another colour of an album's cover (RG Music gives two), which then tints the
   // surfaces, so more of the album than one colour is seen (the user)
@@ -859,7 +870,7 @@
     albumGlow = ['oklch(.34 ' + gC.toFixed(3) + ' ' + gH.toFixed(1) + ' / .9)', 'oklch(.27 ' + (grey ? 0 : sOk ? Math.min(two[1] * 1.4, .07) : gC * .6).toFixed(3) + ' ' + (sOk ? Hs : gH).toFixed(1) + ' / .9)'];
     clockSeed = base; if (tiles && tiles.face) tiles.face.setBackground(base);   // the shift clock's faces take the theme too
     var key = JSON.stringify(tokens); if (key === lastTokens) return; lastTokens = key;
-    for (var t in tokens) root.style.setProperty('--header-' + t, tokens[t]);
+    var tv = themeVars(); for (var t in tokens) tv.setProperty('--header-' + t, tokens[t]);
     if (wasLight !== lightBar && top) paintNow();   // (the hours on the bar are dark on a light bar)
     // the mood strip's "today" follows these colours (mood-trend.js). Its own event: as mk-energy-view (the energy
     // switch) it also rebuilt the closed Nakts panel, the side faces and the fatigue bars at every radio open and close
@@ -878,8 +889,9 @@
     var vivid = wrap.style.getPropertyValue('--hs-vivid').trim(), second = wrap.style.getPropertyValue('--hs-second').trim();   // the date's own colour (--hxm-primary is made from it); an album's other colour
     if (!acc || acc + surf + vivid + second === lastPal) return;
     lastPal = acc + surf + vivid + second;
-    root.style.setProperty('--hxr-accent', acc);
-    root.style.setProperty('--hxr-surface', surf);
+    var tv = themeVars();
+    tv.setProperty('--hxr-accent', acc); tv.setProperty('--hxr-surface', surf);
+    if (tv !== root.style) { tv.setProperty('--mk-cl-accent', acc); tv.setProperty('--mk-cl-surface', surf); tv.setProperty('--mk-cl-on-accent', 'color-mix(in srgb, ' + surf + ' 35%, #000)'); }   // (card-layout.css makes these from --hxr-* on <html>)
     headerTokens(vivid || acc, second);
     // and to the shell around the calendar: its dock is tinted with them too
     try {

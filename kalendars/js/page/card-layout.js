@@ -1240,8 +1240,8 @@
   function css(c) { return 'rgb(' + c[0] + ' ' + c[1] + ' ' + c[2] + ')'; }
   var themeCache = null;
   function theme() {
-    // written inline on <html> by mk-header-x.js: read there (no style recalculation), else computed
-    var a = root.style.getPropertyValue('--hxr-accent').trim(), sf = root.style.getPropertyValue('--hxr-surface').trim();
+    // the header's palette, written inline by header-appearance.js (no style recalculation), else computed
+    var w = document.getElementById('minkaBarWrap'), a = w ? w.style.getPropertyValue('--hs-accent').trim() : '', sf = w ? w.style.getPropertyValue('--hs-surface').trim() : '';
     if (!a || !sf) { var cs = getComputedStyle(centerEl); a = a || cs.getPropertyValue('--mk-cl-accent').trim() || '#c8d3e2'; sf = sf || cs.getPropertyValue('--mk-cl-surface').trim() || '#1a2026'; }
     if (themeCache && themeCache.key === a + '|' + sf) return themeCache;
     var A = hsl.apply(null, rgbOf(a)), S = hsl.apply(null, rgbOf(sf));

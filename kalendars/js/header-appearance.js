@@ -243,7 +243,7 @@
       try {
         const mini = host.parent !== host ? host.parent.document.getElementById('rgMini') : null;
         if (!mini || mini.hidden || !mini.dataset.albumAcc) return null;
-        return { open: true, album: mini.dataset.albumAcc, second: mini.dataset.albumBg || '' };
+        return { open: true, album: mini.dataset.albumAcc, second: mini.dataset.albumBg || '', music: true };
       } catch (_) { return null; }
     }
     // an album colour is taken once it has held for a second (a station change gives several); the first at once
@@ -282,7 +282,10 @@
       let closing = false;
       try { closing = root.dataset.headerColorSource === 'album' && host.parent !== host && host.parent.document.body.classList.contains('radio-anim'); } catch (_) {}
       if (!closing) {
-      const effective = resolveColor(state, settledRadio(), sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
+      const rs = settledRadio(), effective = resolveColor(state, rs, sceneSeed(), state.palette === 'radio' ? radioSeed() : undefined);
+      // which album the page's backdrop is the cover of (index.html: the radio's or RG Music's)
+      const from = effective.source === 'album' ? (rs.music ? 'music' : 'radio') : '';
+      try { const sh = host.parent !== host && host.parent.document.documentElement; if (sh && (sh.dataset.albumFrom || '') !== from) { if (from) sh.dataset.albumFrom = from; else delete sh.dataset.albumFrom; } } catch (_) {}
       root.dataset.headerPalette = effective.source === 'album' ? 'album' : state.palette;
       root.dataset.headerColorSource = effective.source;
       lastDockAccent = effective.seed;

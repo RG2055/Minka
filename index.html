@@ -1684,7 +1684,7 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261206rd12']);
+  await loadAny(['js/radio.js?v=20261207ac2']);
   await loadAny(['js/radio-max.js?v=20261203tn4']);
   await loadAny(['js/radio_extras_v4.js?v=20261206rd2']);
   await loadAny(['js/radio-motion.js?v=20261130nd1']);
@@ -3388,8 +3388,13 @@ html[data-album-glow]:not(.has-wallpaper-bg) body::before {
 /* With the radio's cover readable, the backdrop is the cover itself as ytm-rs shows it: one 64 px picture, already
    tinted, blurred and dimmed (js/radio.js albumBackdrop), stretched a little past the window. The two colour
    fields above stay for RG Music and for a cover that cannot be read. */
-html[data-album-glow][data-album-art]:not(.has-wallpaper-bg) body::before {
+html[data-album-glow][data-album-from="radio"][data-album-art]:not(.has-wallpaper-bg) body::before {
   background: var(--mk-album-art) center / 112% 112% no-repeat !important;
+}
+/* RG Music's cover, made the same way (one picture per cover): a drawn or photographed cover is not one colour, the
+   page looks like the album (the user, 2026-12-07) */
+html[data-album-glow][data-album-from="music"][data-music-art]:not(.has-wallpaper-bg) body::before {
+  background: var(--mk-music-art) center / 112% 112% no-repeat !important;
 }
 /* On the tinted page the calendar has no glass panel of its own: its tone, sheen,
    frame and shadow ended in a straight line across the page above the dock (seen
@@ -5194,6 +5199,51 @@ window.__mkMiniDock = (function () {
     renderMini();
   });
 
+  // The page's backdrop under an album, built the way ytm-rs builds its own (art.rs `backdrop` and `soften`, the
+  // still mode of shader.rs, with its numbers; the user: "es tev devu viņu github"): the cover itself at 64x64,
+  // its dark parts pulled toward the dimmed accent, blurred wide (three passes of 13, six of 7), then saturated,
+  // vignetted and dimmed to half, further for a bright cover so white text stays readable, and by the third their
+  // page shade takes off. The page stretches this one small picture over the window: no filter, no frames.
+  // (here, not in js/radio.js, which loads only with the radio: RG Music's cover makes the same backdrop)
+  window.__mkAlbumBackdrop = function (px, accent, colour) {
+    const N = 64, n = N * N, lum = (r, g, b) => .299 * r + .587 * g + .114 * b;
+    let tint = accent.slice(1).match(/../g).map(v => parseInt(v, 16)), bright = 0;
+    if (lum(...tint) > 110) { const k = 110 / lum(...tint); tint = tint.map(v => v * k); }
+    const a = new Float32Array(n * 3), b = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const l = lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
+      bright += l;
+      for (let c = 0; c < 3; c++) a[i * 3 + c] = px[i * 4 + c] + (tint[c] - px[i * 4 + c]) * pull;
+    }
+    // one direction of a box blur with clamped edges, by a running sum (a few milliseconds for all eighteen)
+    const pass = (src, dst, r, step, line) => {
+      for (let j = 0; j < N; j++) for (let c = 0; c < 3; c++) {
+        const at = k => src[(j * line + Math.min(N - 1, Math.max(0, k)) * step) * 3 + c];
+        let sum = 0;
+        for (let k = -r; k <= r; k++) sum += at(k);
+        for (let x = 0; x < N; x++) { dst[(j * line + x * step) * 3 + c] = sum / (2 * r + 1); sum += at(x + r + 1) - at(x - r); }
+      }
+    };
+    const blur = r => { pass(a, b, r, 1, N); pass(b, a, r, N, 1); };
+    for (let i = 0; i < 3; i++) blur(6);
+    for (let i = 0; i < 6; i++) blur(3);
+    const shown = bright / n * .5 * .665, dim = .5 * .665 * (shown <= .2 ? 1 : (.2 + .1 * (1 - Math.exp(-(shown - .2) / .1))) / shown);
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
+    const context = canvas.getContext('2d'), out = context.createImageData(N, N);
+    for (let i = 0; i < n; i++) {
+      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, v = 1 - (x * x + y * y) * .3, grey = lum(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) * v;
+      // house rule, no brown: dimmed orange, yellow and olive read brown or khaki, so those parts keep little of
+      // their colour (a smooth weight by hue, no edge in the blur); red, pink, green and blue keep theirs
+      const r = a[i * 3], gg = a[i * 3 + 1], bb = a[i * 3 + 2], hi = Math.max(r, gg, bb), d = hi - Math.min(r, gg, bb);
+      const h = d < 1 ? 0 : (hi === r ? 60 * (gg - bb) / d + 360 : hi === gg ? 60 * (bb - r) / d + 120 : 60 * (r - gg) / d + 240) % 360;
+      const warm = d < 1 ? 0 : Math.min(1, Math.max(0, (h - 12) / 14), Math.max(0, (100 - h) / 16)), keep = 1.35 * (1 - .9 * warm);
+      for (let c = 0; c < 3; c++) out.data[i * 4 + c] = Math.max(0, Math.min(255, (grey + (a[i * 3 + c] * v - grey) * keep) * dim));
+      out.data[i * 4 + 3] = 255;
+    }
+    context.putImageData(out, 0, 0);
+    return canvas.toDataURL('image/png');
+  };
+
   /* Mini player (#rgMini): shown when the window closes while music plays, gone by its ×, 30 s after a pause, or when
      the window opens. It shows the player's last report and sends the buttons back as commands. */
   var state = null, miniOn = false, shownId = null, idleTimer = 0, IDLE_MS = 30000;
@@ -5229,6 +5279,35 @@ window.__mkMiniDock = (function () {
       else mini.style.removeProperty(TINT[k]);
     });
   }
+  // The page's backdrop under RG Music's cover, as the radio makes its own (window.__mkAlbumBackdrop), once per cover
+  // and accent, when the page is idle. A violet or brown accent pulls the dark parts toward slate instead.
+  var artOf = '', artJob = 0;
+  function paintMusicArt(song, tint) {
+    var url = song ? song.art || (song.id ? 'https://i.ytimg.com/vi/' + song.id + '/hqdefault.jpg' : '') : '';
+    var acc = tint && /^#[0-9a-f]{6}$/i.test(tint.accent || '') ? tint.accent : '', key = url + '|' + acc, root = document.documentElement;
+    if (key === artOf) return;
+    artOf = key;
+    var job = ++artJob;
+    if (!url || !acc) { root.removeAttribute('data-music-art'); return; }
+    if (violet(acc) || brownish(acc)) acc = '#8c9aa8';
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      (window.requestIdleCallback || setTimeout)(function () {
+        if (job !== artJob) return;
+        try {
+          // a video's thumbnail is 4:3 with bars: its centre square, as RG Music reads it
+          var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), h = img.naturalHeight, side = song.art ? Math.min(h, img.naturalWidth) : h * .75;
+          c.width = c.height = 64;
+          g.drawImage(img, (img.naturalWidth - side) / 2, (h - side) / 2, side, side, 0, 0, 64, 64);
+          root.style.setProperty('--mk-music-art', 'url("' + window.__mkAlbumBackdrop(g.getImageData(0, 0, 64, 64).data, acc, 1) + '")');
+          root.setAttribute('data-music-art', '');
+        } catch (e) { root.removeAttribute('data-music-art'); }
+      }, { timeout: 800 });
+    };
+    img.onerror = function () { if (job === artJob) root.removeAttribute('data-music-art'); };
+    img.src = url;
+  }
   // The dock's RG Music icon in the album's colour, as the radio's icon takes the radio's (never violet: the red stays)
   var dockTint = '';
   function paintDockIcon(tint) {
@@ -5248,6 +5327,7 @@ window.__mkMiniDock = (function () {
     if (mini.hidden) return;
     var s = state, song = s.song;
     paintMini(mini, s.tint);
+    paintMusicArt(song, s.tint);
     if (shownId !== song.id) {
       shownId = song.id;
       var img = mini.querySelector('.rgm-art img');

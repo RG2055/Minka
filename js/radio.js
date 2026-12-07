@@ -3365,44 +3365,7 @@ function focusRadio(){
     return { accent: hex(wash.map(v => neutral + (v - neutral) * keep), 1), second: '', colour };
   }
 
-  // The page's backdrop under an album, built the way ytm-rs builds its own (art.rs `backdrop` and `soften`, the
-  // still mode of shader.rs, with its numbers; the user: "es tev devu viņu github"): the cover itself at 64x64,
-  // its dark parts pulled toward the dimmed accent, blurred wide (three passes of 13, six of 7), then saturated,
-  // vignetted and dimmed to half, further for a bright cover so white text stays readable, and by the third their
-  // page shade takes off. The page stretches this one small picture over the window: no filter, no frames.
-  function albumBackdrop(px, accent, colour){
-    const N = 64, n = N * N, lum = (r, g, b) => .299 * r + .587 * g + .114 * b;
-    let tint = accent.slice(1).match(/../g).map(v => parseInt(v, 16)), bright = 0;
-    if (lum(...tint) > 110) { const k = 110 / lum(...tint); tint = tint.map(v => v * k); }
-    const a = new Float32Array(n * 3), b = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const l = lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
-      bright += l;
-      for (let c = 0; c < 3; c++) a[i * 3 + c] = px[i * 4 + c] + (tint[c] - px[i * 4 + c]) * pull;
-    }
-    // one direction of a box blur with clamped edges, by a running sum (a few milliseconds for all eighteen)
-    const pass = (src, dst, r, step, line) => {
-      for (let j = 0; j < N; j++) for (let c = 0; c < 3; c++) {
-        const at = k => src[(j * line + Math.min(N - 1, Math.max(0, k)) * step) * 3 + c];
-        let sum = 0;
-        for (let k = -r; k <= r; k++) sum += at(k);
-        for (let x = 0; x < N; x++) { dst[(j * line + x * step) * 3 + c] = sum / (2 * r + 1); sum += at(x + r + 1) - at(x - r); }
-      }
-    };
-    const blur = r => { pass(a, b, r, 1, N); pass(b, a, r, N, 1); };
-    for (let i = 0; i < 3; i++) blur(6);
-    for (let i = 0; i < 6; i++) blur(3);
-    const shown = bright / n * .5 * .665, dim = .5 * .665 * (shown <= .2 ? 1 : (.2 + .1 * (1 - Math.exp(-(shown - .2) / .1))) / shown);
-    const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
-    const context = canvas.getContext('2d'), out = context.createImageData(N, N);
-    for (let i = 0; i < n; i++) {
-      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, v = 1 - (x * x + y * y) * .3, grey = lum(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) * v;
-      for (let c = 0; c < 3; c++) out.data[i * 4 + c] = Math.max(0, Math.min(255, (grey + (a[i * 3 + c] * v - grey) * 1.35) * dim));
-      out.data[i * 4 + 3] = 255;
-    }
-    context.putImageData(out, 0, 0);
-    return canvas.toDataURL('image/png');
-  }
+  // The page's backdrop under an album: index.html (__mkAlbumBackdrop), shared with RG Music
   // The backdrop changes together with the header's colours, which settle up to a second after the cover: it waits
   // for the page's album tone to change, and goes by itself if the page is not following the album or its tone
   // stays the same. No fade: a fade of the whole window held back everything else that changed with it (the user).
@@ -3453,7 +3416,7 @@ function focusRadio(){
         // the backdrop is made when the page is idle, once per cover: never in the way of the radio's own work
         (window.requestIdleCallback || setTimeout)(() => {
           if (seed !== lastAlbumAccentKey) return;
-          if (albumArtOf !== coverUrl) { albumArtOf = coverUrl; albumArtMade = albumBackdrop(pixels, found.accent, found.colour); }
+          if (albumArtOf !== coverUrl) { albumArtOf = coverUrl; albumArtMade = window.__mkAlbumBackdrop(pixels, found.accent, found.colour); }
           albumArt = albumArtMade; queueAlbumArt();
         }, { timeout: 800 });
       } catch (_) {
