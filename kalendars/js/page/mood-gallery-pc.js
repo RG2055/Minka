@@ -1157,11 +1157,16 @@
       // an anonymous animal is listed by the animal alone ("Flamingo"): the row's picture already says it is anonymous
       function shortName(n) { var t = String(n).replace(/^Anonīm(ā|ais) /, ''); return t.charAt(0).toLocaleUpperCase('lv') + t.slice(1); }
       // Rekordi: everyone's level and points
-      function boardSheet() {
+      // the records: all time (levels and points) or this week's cup (/api/candy/week: each name's three best day's puzzles)
+      function boardSheet(week) {
         armBoost(null);
-        var o = sheet('<span class="sw-eyebrow">Visu laiku</span><b class="sw-head">Rekordi</b><ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol>'
-          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) { if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
+        var o = sheet('<div class="sw-doortools" role="group" aria-label="Rekordi"><button type="button" class="sw-chipb' + (week ? '' : ' is-on') + '" data-x="all" aria-pressed="' + !week + '">Visu laiku</button>'
+          + '<button type="button" class="sw-chipb' + (week ? ' is-on' : '') + '" data-x="week" aria-pressed="' + !!week + '">Šonedēļ</button></div>'
+          + '<b class="sw-head">' + (week ? 'Nedēļas kauss' : 'Rekordi') + '</b><ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol>'
+          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) {
+            if (x === 'all' || x === 'week') boardSheet(x === 'week'); else if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
         o.querySelector('.sw-card').classList.add('sw-wide');
+        if (week) { weekCup(o); return; }
         loadBoard().then(function (list) {
           // looked at: what the records show now is "seen" on this computer, so the sweet's button stops saying "new"
           var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
@@ -1172,6 +1177,18 @@
           }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
           var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
         });
+      }
+      function weekCup(o) {
+        var a = api(), ol = o.querySelector('.sw-board');
+        var paint = function (cup) {
+          if (!ol.isConnected) return;
+          ol.innerHTML = cup && cup.length ? cup.map(function (p, i) {
+            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>' + p.days + (p.days === 1 ? ' diena' : ' dienas') + '</em><strong>' + (+p.points || 0).toLocaleString('lv') + '</strong></li>';
+          }).join('') : '<li class="sw-bnone">' + (cup ? 'Šonedēļ vēl neviena dienas mīkla. Skaitās trīs labākās dienas.' : 'Nevar ielādēt. Pamēģini vēlāk.') + '</li>';
+          var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
+        };
+        if (!a) { paint(null); return; }
+        a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
       }
       /* The map: one winding candy road from level 1 at the bottom to MAX_LV at the top, through ten worlds of a
          hundred levels (each its own sky, its name pinned to the top while one scrolls through it). A stop made is a

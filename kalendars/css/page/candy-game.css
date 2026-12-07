@@ -672,6 +672,7 @@
   font: 700 13.5px/1 'Google Sans', Inter, system-ui, sans-serif; transition: scale 120ms cubic-bezier(.2, 0, 0, 1), background-color 120ms linear; }
 .pc98-embed .sw-candy.sw-hud .sw-chipb svg { width: 18px; height: 18px; fill: currentColor; }
 .pc98-embed .sw-candy.sw-hud .sw-chipb:hover { background: #FFCBB0; }
+.pc98-embed .sw-candy.sw-hud .sw-chipb.is-on { background: #E0387F; color: #fff; }   /* the records' view now shown */
 .pc98-embed .sw-candy.sw-hud .sw-chipb:active { scale: .94; }
 .pc98-embed .sw-candy.sw-hud .sw-chipb:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 2px; }
 .pc98-embed .sw-candy.sw-hud .sw-ib:focus-visible, .pc98-embed .sw-candy.sw-hud .sw-who:focus-visible { outline: 2px solid var(--c-ink); }
