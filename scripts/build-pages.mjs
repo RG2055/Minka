@@ -80,7 +80,7 @@ async function stampVersions(file, pattern) {
 }
 let stamped = 0;
 for (const file of shipped.filter((f) => f.endsWith('.css'))) stamped += await stampVersions(file, /url\(\s*["']?(?<ref>[^"')\s]+\?v=[\w.-]+)/g);
-for (const file of shipped.filter((f) => f.endsWith('.html'))) stamped += await stampVersions(file, /\s(?:src|href)=["'](?<ref>[^"']+\?v=[\w.-]+)/g);
+for (const file of shipped.filter((f) => f.endsWith('.html'))) stamped += await stampVersions(file, /\s(?:src|href)=["'](?<ref>[^"']+\?v=[\w.-]*)/g);   // an empty ?v= too: the server keeps any ?v= a year
 
 // Every literal local src/href in shipped HTML and url() in shipped CSS must
 // exist in dist/, and so must the service worker's precache list. Refs built
