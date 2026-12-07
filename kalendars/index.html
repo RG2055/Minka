@@ -181,16 +181,18 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
     }
   } catch (_e) {}
 })();
-/* Galvene X (2026-09-28): jaunā galvene datorā, RG un /rad (no 2026-09-30). Telefons paliek kā bija.
-   Salīdzināšanai ar veco: ?hx=0 (kalendāra vai čaulas adresē) vai localStorage mkHeaderX=0. */
+/* Galvene X: the desktop header (the phone keeps its own). /rad can still compare it with the old one: ?hx=0 or
+   localStorage mkHeaderX=0. */
 (function() {
   try {
     var root = document.documentElement;
     if (root.classList.contains('mk-mobile-shell')) return;
     var off = false;
-    try { off = new URLSearchParams(location.search).get('hx') === '0'; } catch (_q) {}
-    try { off = off || new URLSearchParams(parent.location.search).get('hx') === '0'; } catch (_p) {}
-    try { off = off || localStorage.getItem('mkHeaderX') === '0'; } catch (_s) {}
+    if (window.MINKA_APP === 'rad') {
+      try { off = new URLSearchParams(location.search).get('hx') === '0'; } catch (_q) {}
+      try { off = off || new URLSearchParams(parent.location.search).get('hx') === '0'; } catch (_p) {}
+      try { off = off || localStorage.getItem('mkHeaderX') === '0'; } catch (_s) {}
+    }
     if (!off) root.classList.add('mk-hx');
   } catch (_e) {}
 })();
