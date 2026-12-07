@@ -3369,7 +3369,7 @@ function focusRadio(){
   // The backdrop changes together with the header's colours, which settle up to a second after the cover: it waits
   // for the page's album tone to change, and goes by itself if the page is not following the album or its tone
   // stays the same. No fade: a fade of the whole window held back everything else that changed with it (the user).
-  let albumArt = '', albumArtShown = null, albumArtOf = '', albumArtMade = '', pageTone = '', pageTimer = 0;
+  let albumArt = '', albumArtShown = null, pageTone = '', pageTimer = 0;
   function showAlbumArt(){
     clearTimeout(pageTimer);
     if (albumArtShown === albumArt) return;
@@ -3416,8 +3416,10 @@ function focusRadio(){
         // the backdrop is made when the page is idle, once per cover: never in the way of the radio's own work
         (window.requestIdleCallback || setTimeout)(() => {
           if (seed !== lastAlbumAccentKey) return;
-          if (albumArtOf !== coverUrl) { albumArtOf = coverUrl; albumArtMade = window.__mkAlbumBackdrop(pixels, found.accent, found.colour); }
-          albumArt = albumArtMade; queueAlbumArt();
+          window.__mkAlbumBackdrop(pixels, found.accent, found.colour, coverUrl + '|' + found.accent).then(art => {
+            if (seed !== lastAlbumAccentKey) return;
+            albumArt = art; queueAlbumArt();
+          });
         }, { timeout: 800 });
       } catch (_) {
         fallback();

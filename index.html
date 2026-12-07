@@ -1684,7 +1684,7 @@ async function loadRadioScripts() {
   await loadAny(['js/radio-equalizer-ui.js?v=20261012dot1']);
   await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
   await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261207ac2']);
+  await loadAny(['js/radio.js?v=20261207kw1']);
   await loadAny(['js/radio-max.js?v=20261203tn4']);
   await loadAny(['js/radio_extras_v4.js?v=20261206rd2']);
   await loadAny(['js/radio-motion.js?v=20261130nd1']);
@@ -3396,6 +3396,16 @@ html[data-album-glow][data-album-from="radio"][data-album-art]:not(.has-wallpape
 html[data-album-glow][data-album-from="music"][data-music-art]:not(.has-wallpaper-bg) body::before {
   background: var(--mk-music-art) center / 112% 112% no-repeat !important;
 }
+/* A new cover crossfades into the last (Chrome blends the two pictures; 420 ms, then nothing runs). Only between
+   pictures: the rules without one have no transition, so the album going away stays one clean change. */
+html[data-album-glow][data-album-from="radio"][data-album-art]:not(.has-wallpaper-bg) body::before,
+html[data-album-glow][data-album-from="music"][data-music-art]:not(.has-wallpaper-bg) body::before {
+  transition: background-image 420ms cubic-bezier(.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) { html body::before { transition: none !important; } }
+/* Under a cover's backdrop the radio's colour fog (css/radio-ambience.css) tinted the page twice, a yellow cover turned
+   it olive, and kept its 22 s drift running: the backdrop is the album's colour now, so the fog stays out. */
+html[data-album-glow][data-album-from="radio"][data-album-art]:not(.has-wallpaper-bg) .minka-ambient-glow { display: none !important; }
 /* On the tinted page the calendar has no glass panel of its own: its tone, sheen,
    frame and shadow ended in a straight line across the page above the dock (seen
    at night against the stars). The calendar and the dock share the one page. */
@@ -5205,33 +5215,55 @@ window.__mkMiniDock = (function () {
   // vignetted and dimmed to half, further for a bright cover so white text stays readable, and by the third their
   // page shade takes off. The page stretches this one small picture over the window: no filter, no frames.
   // (here, not in js/radio.js, which loads only with the radio: RG Music's cover makes the same backdrop)
-  window.__mkAlbumBackdrop = function (px, accent, colour) {
+  // Kawarp's still frame (vendor/kawarp, MIT, the CPU one of better-lyrics' backdrop; the user, 2026-12-07) for the
+  // blur: the same pull toward the accent, then Kawase passes at 128 px and a soft noise warp that turns the cover
+  // into flowing fields. Loaded with the first cover, made once per cover and kept for the last 16. Without it
+  // (not loaded) the box blur below stays. Either way RG finishes it: saturation, no brown, dimmed for the text.
+  var kawarp = null, artCache = new Map();
+  window.__mkAlbumBackdrop = function (px, accent, colour, key) {
+    if (key && artCache.has(key)) return Promise.resolve(artCache.get(key));
+    kawarp = kawarp || import('./vendor/kawarp/frame.js?v=140').then(function (m) { return m.frame; }, function () { return null; });
+    return kawarp.then(function (frame) {
+      var url = albumBackdrop(px, accent, colour, frame);
+      if (key) { artCache.set(key, url); if (artCache.size > 16) artCache.delete(artCache.keys().next().value); }
+      return url;
+    });
+  };
+  function albumBackdrop(px, accent, colour, frame) {
     const N = 64, n = N * N, lum = (r, g, b) => .299 * r + .587 * g + .114 * b;
     let tint = accent.slice(1).match(/../g).map(v => parseInt(v, 16)), bright = 0;
     if (lum(...tint) > 110) { const k = 110 / lum(...tint); tint = tint.map(v => v * k); }
-    const a = new Float32Array(n * 3), b = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const l = lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
-      bright += l;
-      for (let c = 0; c < 3; c++) a[i * 3 + c] = px[i * 4 + c] + (tint[c] - px[i * 4 + c]) * pull;
-    }
-    // one direction of a box blur with clamped edges, by a running sum (a few milliseconds for all eighteen)
-    const pass = (src, dst, r, step, line) => {
-      for (let j = 0; j < N; j++) for (let c = 0; c < 3; c++) {
-        const at = k => src[(j * line + Math.min(N - 1, Math.max(0, k)) * step) * 3 + c];
-        let sum = 0;
-        for (let k = -r; k <= r; k++) sum += at(k);
-        for (let x = 0; x < N; x++) { dst[(j * line + x * step) * 3 + c] = sum / (2 * r + 1); sum += at(x + r + 1) - at(x - r); }
+    const a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) bright += lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255;
+    let vignetted = false;
+    if (frame) {
+      // its picture is upside down and already vignetted; saturation stays RG's (below)
+      const o = frame(px, N, N, N, N, { tintColor: tint.map(v => v / 255), tintIntensity: .45 * colour, saturation: 1, dithering: 0, time: 12 });
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let c = 0; c < 3; c++) a[(y * N + x) * 3 + c] = o[((N - 1 - y) * N + x) * 4 + c];
+      vignetted = true;
+    } else {
+      for (let i = 0; i < n; i++) {
+        const l = lum(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 255, t = Math.min(1, l / .5), pull = (1 - t * t * (3 - 2 * t)) * .45 * colour;
+        for (let c = 0; c < 3; c++) a[i * 3 + c] = px[i * 4 + c] + (tint[c] - px[i * 4 + c]) * pull;
       }
-    };
-    const blur = r => { pass(a, b, r, 1, N); pass(b, a, r, N, 1); };
-    for (let i = 0; i < 3; i++) blur(6);
-    for (let i = 0; i < 6; i++) blur(3);
+      // one direction of a box blur with clamped edges, by a running sum (a few milliseconds for all eighteen)
+      const b = new Float32Array(n * 3), pass = (src, dst, r, step, line) => {
+        for (let j = 0; j < N; j++) for (let c = 0; c < 3; c++) {
+          const at = k => src[(j * line + Math.min(N - 1, Math.max(0, k)) * step) * 3 + c];
+          let sum = 0;
+          for (let k = -r; k <= r; k++) sum += at(k);
+          for (let x = 0; x < N; x++) { dst[(j * line + x * step) * 3 + c] = sum / (2 * r + 1); sum += at(x + r + 1) - at(x - r); }
+        }
+      };
+      const blur = r => { pass(a, b, r, 1, N); pass(b, a, r, N, 1); };
+      for (let i = 0; i < 3; i++) blur(6);
+      for (let i = 0; i < 6; i++) blur(3);
+    }
     const shown = bright / n * .5 * .665, dim = .5 * .665 * (shown <= .2 ? 1 : (.2 + .1 * (1 - Math.exp(-(shown - .2) / .1))) / shown);
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = N;
     const context = canvas.getContext('2d'), out = context.createImageData(N, N);
     for (let i = 0; i < n; i++) {
-      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, v = 1 - (x * x + y * y) * .3, grey = lum(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) * v;
+      const x = i % N / N - .5, y = Math.floor(i / N) / N - .5, v = vignetted ? 1 : 1 - (x * x + y * y) * .3, grey = lum(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) * v;
       // house rule, no brown: dimmed orange, yellow and olive read brown or khaki, so those parts keep little of
       // their colour (a smooth weight by hue, no edge in the blur); red, pink, green and blue keep theirs
       const r = a[i * 3], gg = a[i * 3 + 1], bb = a[i * 3 + 2], hi = Math.max(r, gg, bb), d = hi - Math.min(r, gg, bb);
@@ -5242,7 +5274,7 @@ window.__mkMiniDock = (function () {
     }
     context.putImageData(out, 0, 0);
     return canvas.toDataURL('image/png');
-  };
+  }
 
   /* Mini player (#rgMini): shown when the window closes while music plays, gone by its ×, 30 s after a pause, or when
      the window opens. It shows the player's last report and sends the buttons back as commands. */
@@ -5300,8 +5332,11 @@ window.__mkMiniDock = (function () {
           var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), h = img.naturalHeight, side = song.art ? Math.min(h, img.naturalWidth) : h * .75;
           c.width = c.height = 64;
           g.drawImage(img, (img.naturalWidth - side) / 2, (h - side) / 2, side, side, 0, 0, 64, 64);
-          root.style.setProperty('--mk-music-art', 'url("' + window.__mkAlbumBackdrop(g.getImageData(0, 0, 64, 64).data, acc, 1) + '")');
-          root.setAttribute('data-music-art', '');
+          window.__mkAlbumBackdrop(g.getImageData(0, 0, 64, 64).data, acc, 1, key).then(function (art) {
+            if (job !== artJob) return;
+            root.style.setProperty('--mk-music-art', 'url("' + art + '")');
+            root.setAttribute('data-music-art', '');
+          });
         } catch (e) { root.removeAttribute('data-music-art'); }
       }, { timeout: 800 });
     };

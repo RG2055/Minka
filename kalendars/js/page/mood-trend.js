@@ -842,10 +842,11 @@
   // light mark alone where the bar has none (/rad)
   // Read once and kept while the theme and the header's time of day stay (the page's, the body's and the bar's
   // attributes, which cost nothing to read): it was read eleven times a day switch, each time restyling the page.
+  // (the theme's colours are one rule now, mk-header-x.js #mkThemeVars, not <html>'s style: its text is in the key)
   var inkMemo = null, inkKey = '';
   function todayInk() {
-    var hw = document.getElementById('minkaBarWrap'), de = document.documentElement, bd = document.body;
-    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
+    var hw = document.getElementById('minkaBarWrap'), de = document.documentElement, bd = document.body, tv = document.getElementById('mkThemeVars');
+    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (tv && tv.sheet && tv.sheet.cssRules[0] ? tv.sheet.cssRules[0].style.cssText : '') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
     if (inkMemo && key === inkKey) return inkMemo;
     var cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
     var a = get('--hxf-a0'), b = get('--hxf-t0');

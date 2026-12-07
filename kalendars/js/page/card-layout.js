@@ -898,8 +898,9 @@
     if (live) { live.api.ink(th.ramp); if (live.api.draw && !live.off) live.api.draw(live.t0); }
   }
   // a new header picture changes the theme's colour: the centre follows
-  new MutationObserver(function () { var was = themeCache; if (!centerEl.hidden && was && theme() !== was) paintMood(); })
-    .observe(root, { attributes: true, attributeFilter: ['style'] });
+  // (the header's palette is written inline on #minkaBarWrap: header-appearance.js)
+  var themeWatch = new MutationObserver(function () { var was = themeCache; if (!centerEl.hidden && was && theme() !== was) paintMood(); });
+  (function watchTheme() { var w = document.getElementById('minkaBarWrap'); if (w) themeWatch.observe(w, { attributes: true, attributeFilter: ['style'] }); else setTimeout(watchTheme, 500); })();
   var moodWatch = null, moodWatched = null;
   function watchMoodState(mood) {
     var st = mood && mood.querySelector('.rg-mood-stage');
