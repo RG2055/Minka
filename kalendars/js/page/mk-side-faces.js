@@ -8,7 +8,9 @@
    face. A press anywhere else on a face opens the person's fatigue, as the ring does. */
 (function () {
   'use strict';
-  var FACES = [['b', 'Nogurumiņš'], ['p', 'Dzīvnieks']];   // (Klasiskais and Spīdums taken out: not wanted)
+  // (Klasiskais and Spīdums taken out: not wanted.) Emoji is its own entry in the picker (the user), kept as a
+  // Nogurumiņš kind: sf 'b-emoji'
+  var FACES = [['b', 'Nogurumiņš'], ['p', 'Dzīvnieks'], ['e', 'Emoji']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* The person's own correction to their fatigue (points; minka-skins.js keeps it in the look as "fa": points and
@@ -750,8 +752,11 @@
      chosen, the pets open beside the list: their groups, twelve pictures a page (no scrolling), a press takes one. */
   var ICON = {
     b: '<path d="M10 23C10 10 16 4 22 4s12 6 12 19c0 3-24 3-24 0Z" fill="none" stroke-width="2.4"/><circle cx="18" cy="14" r="1.6" stroke="none" fill="currentColor"/><circle cx="26" cy="14" r="1.6" stroke="none" fill="currentColor"/>',
-    p: '<path d="M11 23V11l-1-7 6 4h12l6-4-1 7v12Z" fill="none" stroke-width="2.4"/><circle cx="18" cy="15" r="1.6" stroke="none" fill="currentColor"/><circle cx="26" cy="15" r="1.6" stroke="none" fill="currentColor"/>'
+    p: '<path d="M11 23V11l-1-7 6 4h12l6-4-1 7v12Z" fill="none" stroke-width="2.4"/><circle cx="18" cy="15" r="1.6" stroke="none" fill="currentColor"/><circle cx="26" cy="15" r="1.6" stroke="none" fill="currentColor"/>',
+    e: '<circle cx="22" cy="13" r="10.6" fill="none" stroke-width="2.4"/><circle cx="18" cy="10.5" r="1.6" stroke="none" fill="currentColor"/><circle cx="26" cy="10.5" r="1.6" stroke="none" fill="currentColor"/><path d="M17 15.5c2.6 3.2 7.4 3.2 10 0" fill="none" stroke-width="2.2"/>'
   };
+  // which of the picker's entries a card wears
+  function faceOf(card) { return card.dataset.sf === 'p' ? 'p' : petKind(read(card)) === 'emoji' ? 'e' : 'b'; }
   var PAGE = 12, pick = null;
   function place() {
     var el = pick.el, r = pick.card.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, left = r.left > innerWidth / 2 ? r.left - w - 10 : r.right + 10;
@@ -761,10 +766,18 @@
   function petPanel() {
     if (!pick) return;
     var box = pick.el.querySelector('.sfp-pets'), card = pick.card, on = (card.dataset.sf || 'b') === 'p';
+    if (faceOf(card) === 'e') {   // nothing to choose: the face is the energy's and the day's; one of each row, to show it
+      box.hidden = false;
+      box.innerHTML = '<div class="sfp-grid sfp-kinds">' + ['high_2', 'mid_4', 'low_2', 'crit_1'].map(function (n) {
+        return '<span><img src="assets/butnes/emoji/' + n + '.webp" alt="" draggable="false"></span>';
+      }).join('') + '</div><div class="sfp-nav"><span>Seja mainās pēc enerģijas</span></div>';
+      place();
+      return;
+    }
     if (card.dataset.sf === 'b') {
       var d = read(card), mine = petKind(d);
       box.hidden = false;
-      box.innerHTML = '<div class="sfp-grid sfp-kinds">' + KINDS.map(function (k) {
+      box.innerHTML = '<div class="sfp-grid sfp-kinds">' + KINDS.filter(function (k) { return k !== 'emoji'; }).map(function (k) {
         return '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === mine) + '" title="' + KIND_NAMES[k] + '"><img src="' + petSrc(k, { level: d.level, score: d.score, who: d.who }) + '" alt="' + KIND_NAMES[k] + '" draggable="false"></button>';
       }).join('') + '</div>';
       place();
@@ -802,7 +815,7 @@
     var worker = card.dataset.worker || '';
     if (pick && pick.worker === worker) { close(); return; }
     close();
-    var el = document.createElement('div'), cur = card.dataset.sf || 'b';
+    var el = document.createElement('div'), cur = faceOf(card);
     el.id = 'mkSfPick'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kartītes skats');
     el.innerHTML = '<div class="sfp-faces">' + FACES.map(function (f) {
       return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (f[0] === cur) + '"><svg viewBox="0 0 44 26" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[f[0]] + '</svg>' + f[1] + '</button>';
@@ -815,9 +828,11 @@
         // "k" is kept (not removed), so going back to the classic face reaches the other devices too; the pet stays the chosen one
         // the chosen pet or kind goes along only to the face it belongs to
         // the chosen pet or kind goes along to the face it belongs to, also after a look at another face
-        if (card.dataset.sfp) pick.own[card.dataset.sf] = card.dataset.sfp;
-        var own = pick.own[b.dataset.f];
-        window.mkPatchWorkerSkin(worker, { sf: own ? b.dataset.f + '-' + own : b.dataset.f });
+        if (card.dataset.sfp && card.dataset.sfp !== 'emoji') pick.own[card.dataset.sf] = card.dataset.sfp;
+        var f = b.dataset.f, own = pick.own[f];
+        // Nogurumiņš for someone whose lot is the emoji: the creature they had before the emoji came
+        if (f === 'b' && !own && kindOf(worker) === 'emoji') own = LOT[nameHash(worker) % LOT.length];
+        window.mkPatchWorkerSkin(worker, { sf: f === 'e' ? 'b-emoji' : own ? f + '-' + own : f });
         [].forEach.call(el.querySelectorAll('button[data-f]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       } else if (b.dataset.pet) window.mkPatchWorkerSkin(worker, { sf: 'p-' + b.dataset.pet });
       else if (b.dataset.kind) window.mkPatchWorkerSkin(worker, { sf: 'b-' + b.dataset.kind });
