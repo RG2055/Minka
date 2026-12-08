@@ -3,7 +3,9 @@
 // the first ask of a day takes it from Bing, already cut by Bing's own image service to the card's
 // 640x256 (smart crop, ~15-45 KB JPEG), so nothing is decoded or encoded here. When Bing has no picture
 // for that day or does not answer, the address sends the page to the last good day's picture for 10 min.
+// The picture's Mica colours (mica.js, the header tiles' surfaces) ride on the same answer, in its x-mica header.
 import { rigaOffset } from "./riga-date.js";
+import { micaColors } from "./mica.js";
 
 const KEY = "daily-image:";
 const LAST = "daily-image:last";
@@ -31,9 +33,15 @@ async function fromBing(day, fetchFn) {
 
 export async function dailyImage(env, day, headers, now = Date.now(), fetchFn = fetch) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) return new Response("Bad date", { status: 400, headers });
-  const image = (body, type) => new Response(body, { headers: { ...headers, "content-type": type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
+  const image = (body, type, mica) => new Response(body, { headers: { ...headers, "content-type": type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff",
+    ...(mica ? { "x-mica": mica, "access-control-expose-headers": [headers["access-control-expose-headers"], "x-mica"].filter(Boolean).join(", ") } : {}) } });
+  const mica = (body) => (micaColors(body) || []).join(" ");
   const kept = await env.MINKA_EMOJI.getWithMetadata(KEY + day, { type: "arrayBuffer", cacheTtl: 86400 });
-  if (kept.value) return image(kept.value, (kept.metadata && kept.metadata.type) || "image/jpeg");
+  if (kept.value) {
+    const meta = kept.metadata || {};
+    if (meta.mica == null) { meta.mica = mica(kept.value); await env.MINKA_EMOJI.put(KEY + day, kept.value, { expirationTtl: 40 * 24 * 3600, metadata: meta }); }   // (a day stored before the colours)
+    return image(kept.value, meta.type || "image/jpeg", meta.mica);
+  }
 
   const today = shiftDay(now), oldest = shiftDay(now - 7 * 24 * HOUR);
   let got = null;
@@ -41,10 +49,11 @@ export async function dailyImage(env, day, headers, now = Date.now(), fetchFn = 
     try { got = await fromBing(day, fetchFn); } catch (error) { console.error(JSON.stringify({ message: "Daily image fetch failed", day, error: String(error) })); }
   }
   if (got) {
-    await env.MINKA_EMOJI.put(KEY + day, got.body, { expirationTtl: 40 * 24 * 3600, metadata: { type: got.type, credit: got.credit } });
+    got.mica = mica(got.body);
+    await env.MINKA_EMOJI.put(KEY + day, got.body, { expirationTtl: 40 * 24 * 3600, metadata: { type: got.type, credit: got.credit, mica: got.mica } });
     const last = await env.MINKA_EMOJI.get(LAST);
     if (!last || day > last) await env.MINKA_EMOJI.put(LAST, day);
-    return image(got.body, got.type);
+    return image(got.body, got.type, got.mica);
   }
   const last = await env.MINKA_EMOJI.get(LAST);
   if (!last || last === day) return new Response("Not found", { status: 404, headers: { ...headers, "cache-control": "no-store" } });

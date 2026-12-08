@@ -135,6 +135,7 @@
     top = doc.createElement('div');
     top.id = 'hxTop';
     top.className = 'hx-top';
+    if (!IS_RAD) try { micaApply(localStorage.getItem('mk-day-mica')); } catch (_e) {}   // (the day picture's tile colours, from the first frame)
     top.innerHTML = wingHtml('rg')
       + '<div class="hx-center">'
       +   '<div class="hx-dateblock">'
@@ -856,7 +857,8 @@
     lightBar = !IS_RAD && warm;   // RG: a warm theme's own hue for the bar's start, light enough not to turn mustard or brown
     var tokens = { primary: tone(.84, 1.6, .13, .025), 'on-primary': tone(.24, .5, .06, .02),
       surface: tone(.22, .25 * Ck, .028, .018, .88, Hs), 'on-surface': tone(.97, .05, .008, .006), 'on-surface-variant': tone(.8, .2 * Ck, .025, .02, 0, Hs),
-      progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Ck, .018, .014, .88, Hs) };
+      progress: lightBar ? tone(.78, 1.6, .15, .05) : tone(.6, 1.6, .15, .05, 0, Hd), 'progress-track': tone(.24, .2 * Ck, .018, .014, .88, Hs),
+      'mica-c': grey ? '0' : '1' };   // (the tiles' Mica colours: none of the picture's colour in a grey theme)
     // the theme's luminous counterpart (Google: a lighter colour a small step into the NEIGHBOURING hue, never across
     // the wheel; yellow to pink was tried and was dull). The table is in docs/header/DESIGN.md; never violet.
     var Hp = grey ? 235 : H + (H < 15 || H >= 330 ? 18 : H < 40 ? -18 : H < 75 ? 20 : H < 120 ? 8 : H < 185 ? 26 : H < 232 ? -20 : H < 285 ? -30 : 25);
@@ -2249,21 +2251,36 @@
   // per duty day under its own address, asked for once the page is up. It becomes the tile's own background
   // (one layer with its veil, so the rounded corners are cut once). A day that does not load keeps the picture
   // shown (or, after a reload, the last one this browser loaded: its file is in the HTTP cache).
+  // The same answer brings the picture's Mica colours (x-mica: 4 columns x 2 rows of deep tones, made once on the
+  // server): the people, news and tools tiles lay them under the theme's tint (mk-header-x.css). They are kept, so a
+  // reload has them from the first frame.
+  function micaApply(cols) {
+    var c = String(cols || '').split(' ');
+    if (!top || c.length !== 8) return;
+    for (var i = 0; i < 8; i++) top.style.setProperty('--hx-mica-' + i, c[i]);
+    top.classList.add('has-mica');
+  }
   function dailyPhoto(day) {
     var box = top && top.querySelector('.hx-dateblock');
     if (IS_RAD || !box || !window.MINKA_API_BASE) return;
     if (!day) { var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1); day = pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '.' + t.getFullYear(); }
     var show = function (url, fallback) {
-      if (box.__photo === url) return;
-      var pic = new Image();
-      pic.onload = function () {
-        box.__photo = url;
-        box.style.setProperty('--hx-photo', 'url("' + url + '")');
+      if (box.__photoUrl === url) return;
+      var mica = '';
+      // (fetch, not an <img>: the colours are in a header; the file becomes a blob, so it is asked for once)
+      fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
+        if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error('no picture');
+        mica = r.headers.get('x-mica') || '';
+        return r.blob();
+      }).then(function (blob) {
+        var old = box.__photo;
+        box.__photoUrl = url; box.__photo = URL.createObjectURL(blob);
+        box.style.setProperty('--hx-photo', 'url("' + box.__photo + '")');
         box.classList.add('has-photo');
-        try { localStorage.setItem('mk-day-photo', url); } catch (_e) {}
-      };
-      pic.onerror = function () { var last = ''; try { last = localStorage.getItem('mk-day-photo') || ''; } catch (_e) {} if (fallback && !box.__photo && last && last !== url) show(last, false); };
-      pic.src = url;
+        if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1000);
+        micaApply(mica);
+        try { localStorage.setItem('mk-day-photo', url); if (mica) localStorage.setItem('mk-day-mica', mica); } catch (_e) {}
+      }).catch(function () { var last = ''; try { last = localStorage.getItem('mk-day-photo') || ''; } catch (_e) {} if (fallback && !box.__photo && last && last !== url) show(last, false); });
     };
     show(String(window.MINKA_API_BASE).replace(/\/+$/, '') + '/daily-image/' + day.split('.').reverse().join('-'), true);
   }

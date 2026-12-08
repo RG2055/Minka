@@ -47,3 +47,17 @@ test("Bing down or a future day: sent to the last good day, briefly cached", asy
   assert.equal(empty.status, 404);
   assert.equal((await dailyImage(env, "2026-1x-08", {}, NOW, bing())).status, 400);
 });
+
+// 64x32, 4:2:0: light grey top left, green bottom left, blue on the right
+const FX = Uint8Array.from(atob("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAgAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD6IooooAKKKKAPkKiiiv0g+YCiiigCCiiivyg4wooooAnooor9XOwKKKKAP//Z"), (c) => c.charCodeAt(0)).buffer;
+test("the Mica colours: 4 x 2 deep tones from the picture, in its x-mica header", async () => {
+  const { micaColors } = await import("../src/mica.js");
+  assert.deepEqual(micaColors(FX), ["#3b3b3b", "#3b3b3b", "#202e47", "#202e47", "#193521", "#193521", "#202e47", "#202e47"]);
+  assert.equal(micaColors(new Uint8Array(5000).buffer), null);
+  const env = { MINKA_EMOJI: kv() };
+  env.MINKA_EMOJI.m.set("daily-image:2026-12-08", { v: FX, meta: { type: "image/jpeg" } });   // stored before the colours
+  const r = await dailyImage(env, "2026-12-08", { "access-control-expose-headers": "x-minka-token" }, NOW, bing(false));
+  assert.equal(r.headers.get("x-mica").split(" ").length, 8);
+  assert.equal(r.headers.get("access-control-expose-headers"), "x-minka-token, x-mica");
+  assert.equal(env.MINKA_EMOJI.m.get("daily-image:2026-12-08").meta.mica, r.headers.get("x-mica"));
+});

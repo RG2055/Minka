@@ -2264,6 +2264,19 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-center) { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }   /* (!important: the unlayered rule that sets them would win over a layer) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools) { border-radius: 20px !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { padding-inline: 14px !important; }
+  /* Mica (Windows' material, the user's brief of 2026-12-08): the people, news and tools tiles take the day picture's
+     colours, as if it lay under them: each tile its own column of the picture, its top and bottom (x-mica from
+     minka-api, 4 x 2 deep quiet tones, made once a day on the server; mk-header-x.js sets them on #hxTop). The theme's
+     tint stays the larger part (72 %); a grey theme takes only their lightness. Painted once: nothing here moves. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica :is(.hx-wing, .hx-row-feed, .hx-row-tools) {
+    --hx-mica-t: oklch(from var(--hxt-tile) l c h / 1);
+    background: linear-gradient(in oklab,
+      color-mix(in oklab, var(--hx-mica-t), oklch(from var(--hx-mica-top) l calc(c * var(--header-mica-c, 1)) h) 28%),
+      color-mix(in oklab, var(--hx-mica-t), oklch(from var(--hx-mica-bot) l calc(c * var(--header-mica-c, 1)) h) 28%)) !important;
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica .hx-wing-rg { --hx-mica-top: var(--hx-mica-0); --hx-mica-bot: var(--hx-mica-4); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica .hx-row-feed { --hx-mica-top: var(--hx-mica-2); --hx-mica-bot: var(--hx-mica-6); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica :is(.hx-row-tools, .hx-wing-rd) { --hx-mica-top: var(--hx-mica-3); --hx-mica-bot: var(--hx-mica-7); }
   /* the tools: plain icons on their tile, no boxes inside the box */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-searchbox, .hx-chip) { background: none !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools .hx-searchbox-sep { display: none !important; }
