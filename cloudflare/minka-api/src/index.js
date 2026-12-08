@@ -886,6 +886,12 @@ async function route(request, env, ctx) {
       return new Response(null, { headers: cors(request) });
     }
 
+    const dailyImageMatch = url.pathname.match(/^\/daily-image\/([\d-]{10})$/);
+    if (dailyImageMatch && method === "GET") {
+      const { dailyImage } = await import("./daily-image.js");
+      return dailyImage(env, dailyImageMatch[1], cors(request));
+    }
+
     const skinAssetMatch = url.pathname.match(/^\/skin-assets\/([a-f0-9]{32})\.webp$/);
     if (skinAssetMatch && method === "GET") {
       const image = await env.MINKA_EMOJI.get(SKIN_ART_PREFIX + skinAssetMatch[1], { type: "arrayBuffer", cacheTtl: 86400 });

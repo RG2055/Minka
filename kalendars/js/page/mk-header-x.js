@@ -2243,6 +2243,34 @@
   window.addEventListener('minka:weather', function () { if (popKind === 'weather') fillPop('weather'); paintMoon(); });
   document.addEventListener('minka:storeReady', function () { peopleCache = null; adopt(); renderDate(); });
   window.addEventListener('minka:auto-day-rollover', renderDate);
+  window.addEventListener('minka:auto-day-rollover', function (e) { dailyPhoto(e.detail && e.detail.to); });
+
+  // The date card's photo: Bing's picture of the day (cloudflare/minka-api/src/daily-image.js), one small file
+  // per duty day under its own address, asked for once the page is up. It becomes the tile's own background
+  // (one layer with its veil, so the rounded corners are cut once). A day that does not load keeps the picture
+  // shown (or, after a reload, the last one this browser loaded: its file is in the HTTP cache).
+  function dailyPhoto(day) {
+    var box = top && top.querySelector('.hx-dateblock');
+    if (IS_RAD || !box || !window.MINKA_API_BASE) return;
+    if (!day) { var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1); day = pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '.' + t.getFullYear(); }
+    var show = function (url, fallback) {
+      if (box.__photo === url) return;
+      var pic = new Image();
+      pic.onload = function () {
+        box.__photo = url;
+        box.style.setProperty('--hx-photo', 'url("' + url + '")');
+        box.classList.add('has-photo');
+        try { localStorage.setItem('mk-day-photo', url); } catch (_e) {}
+      };
+      pic.onerror = function () { var last = ''; try { last = localStorage.getItem('mk-day-photo') || ''; } catch (_e) {} if (fallback && !box.__photo && last && last !== url) show(last, false); };
+      pic.src = url;
+    };
+    show(String(window.MINKA_API_BASE).replace(/\/+$/, '') + '/daily-image/' + day.split('.').reverse().join('-'), true);
+  }
+  if (!IS_RAD) {
+    var photoLater = function () { (window.requestIdleCallback || setTimeout)(function () { dailyPhoto(); }, { timeout: 4000 }); };
+    if (doc.readyState === 'complete') photoLater(); else window.addEventListener('load', photoLater, { once: true });
+  }
 
   // Facts appear and disappear with their data (birthday list, name days).
   var factObserver = new MutationObserver(function () { syncFacts(); });
