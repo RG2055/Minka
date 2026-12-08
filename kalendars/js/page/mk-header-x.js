@@ -2331,14 +2331,14 @@
   var RGW = new URL('assets/rg-weather/', doc.baseURI).href;
   var RGW_SCENE = { clear: 'clear', 'partly-cloudy': 'partly-cloudy', cloudy: 'cloudy', rain: 'rain', 'heavy-rain': 'heavy-rain',
     snow: 'snow', sleet: 'sleet', hail: 'sleet', fog: 'fog', thunderstorm: 'thunder' };
-  // the visible x bounds of the font's digits (1000 units, all 571 wide). The whole ink is centred, minus and degree
-  // included (they hang outside the digits' box): with the digits alone centred, "1°" sat to the right (the user)
+  // the visible x bounds of the font's digits (1000 units, all 571 wide). Centred as Apple's Weather does it (measured
+  // on its screens): the number's ink, minus included, on the centre line, nudged left by an eighth of what the degree
+  // hangs out on the right (the gap and its ink, to 364)
   var RGW_INK = [[43, 528], [83, 381], [44, 528], [42, 522], [19, 553], [57, 520], [46, 531], [36, 530], [43, 528], [42, 527]];
   function rgwShift(d, neg) {
     if (!/^\d+$/.test(d)) return 0;
-    // the box (the digits, centred by the tile) against the ink from the minus' (571 wide, ink from 57) or the first
-    // digit's left edge to the degree's right one (364)
-    return -((neg ? 57 - 571 : RGW_INK[+d[0]][0]) + 364) / 2000;
+    var n = d.length, last = RGW_INK[+d[n - 1]][1], left = neg ? 57 - 571 : RGW_INK[+d[0]][0], right = (n - 1) * 571 + last;
+    return ((n * 571 - left - right) / 2 - .12 * (571 - last + 364)) / 1000;
   }
   function rgwText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
   function rgwVar(el, k, v) { if (el.style.getPropertyValue(k) !== v) { if (v) el.style.setProperty(k, v); else el.style.removeProperty(k); } }

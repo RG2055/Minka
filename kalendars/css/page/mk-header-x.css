@@ -1849,7 +1849,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-chip { position: relative; width: 100%; height: auto; min-height: 0; padding: 0; border-radius: 14px; background: none; box-shadow: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-chip:is(:hover, [aria-expanded="true"]) { background: var(--hx-glass-hover); }
 /* the number fills the room over the moon (the fewer characters, the larger); the minus and the degree hang outside
-   the digits' box, and the whole ink, minus to degree, is on the centre line (--rgw-optical-shift) */
+   the digits' box; the number's ink is centred as in Apple's Weather (--rgw-optical-shift, mk-header-x.js) */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-weather { position: static; display: grid; place-items: center; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp {
   position: relative;
