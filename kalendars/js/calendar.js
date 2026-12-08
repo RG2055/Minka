@@ -462,8 +462,15 @@ function revealGrafiksApp() {
       img => img.decode ? img.decode().catch(() => {}) : null)),
     new Promise(resolve => setTimeout(resolve, 600))
   ]);
+  // Emoji the font does not draw get a still frame (js/page/emoji-hover-animation.js): put in before the
+  // pictures are awaited, so the first paint has the frame, not the font's glyph first.
+  const emojiFramesReady = () => {
+    const F = window.MinkaEmojiFilm;
+    return Promise.race([F && F.ready ? F.ready() : Promise.resolve(), new Promise(resolve => setTimeout(resolve, 600))])
+      .then(() => { try { if (F && F.apply) F.apply(); } catch (_e) {} });
+  };
   const show = () => requestAnimationFrame(() => root.classList.remove('mk-schedule-booting'));
-  parsed.then(sheetsLoaded).then(fontsReady).then(effectsReady).then(picturesReady).then(show, show);
+  parsed.then(sheetsLoaded).then(fontsReady).then(effectsReady).then(emojiFramesReady).then(picturesReady).then(show, show);
 }
 
 function notifyHostAppReady() {

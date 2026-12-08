@@ -19,6 +19,7 @@
      turklāt nozīmē, ka service worker tos kešo parastajā ceļā un tie strādā
      bezsaistē. */
   var BASE = 'assets/emoji-anim/';
+  var manifestLoaded, manifestReady = new Promise(function (ok) { manifestLoaded = ok; });
   var manifest = null, loading = false, playing = null, nudging = null, activeText = '';
   /* Samazināta kustība (Windows "Rādīt animācijas" izslēgts, "labākā veiktspēja"):
      uzejot nekas nespēlē. Agrāk JS glifu paslēpa, bet CSS tajā pašā režīmā paslēpa
@@ -58,7 +59,8 @@
     fetch(BASE + 'manifest.json?v=20260824perfaudit3')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (m) { manifest = m || { emoji: {} }; applyStatics(); })
-      .catch(function () { manifest = { emoji: {} }; });
+      .catch(function () { manifest = { emoji: {} }; })
+      .then(manifestLoaded);
   }
 
   function targetOf(node) {
@@ -401,6 +403,8 @@
     // The still frames for cards just built (the day switch calls it before
     // its new day is shown, instead of waiting for the observer's frame).
     apply: function () { applyStatics(); },
+    // settles once the list is known (calendar.js holds the first reveal for it, so no glyph shows first)
+    ready: function () { return manifestReady; },
     staticSrc: function (text) {
       text = String(text || '').trim();
       var info = manifest && manifest.emoji && manifest.emoji[text];

@@ -626,6 +626,9 @@
   // An emoji into an element: a 3D emoji picture (js/emoji3d.js) or the text, as before.
   function paintEmoji(el, value, big) {
     var E3 = typeof window !== 'undefined' && window.MinkaEmoji3D;
+    // The same emoji, maybe with its still frame: left as it is (rewriting it dropped the frame,
+    // and the font's glyph showed until the frame module's next check, 5 s later).
+    if (!(E3 && E3.decode(value)) && el.textContent === value && Array.prototype.every.call(el.children, function (c) { return c.classList.contains('mk-emoji-film-box'); })) return;
     // A still Fluent frame (emoji-hover-animation) hides the glyph with a transparent text
     // colour; a new emoji written here drops that frame, so the colour goes with it
     // (else the next emoji stayed invisible). The module adds a frame again if it needs one.
