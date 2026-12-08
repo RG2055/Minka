@@ -84,7 +84,11 @@
      nightcap). While a drink's caffeine works it holds the drink (<row>-<vessel>-hold: a can, or a cup for the
      coffees; no brands), the row's own face then, not the person's of the day. */
   var EMO_CUP = { cupcoffee: 1, lofbergs: 1, mycoffee: 1, narvesen: 1, philips: 1 };
-  function emojiRow(d) { var e = 100 - Math.max(0, Math.min(100, +d.score || 0)); return e >= 80 ? 'high' : e >= 55 ? 'mid' : e >= 30 ? 'low' : 'crit'; }
+  // the row is the card's own fatigue step (the one its ring is coloured by), so the face and the ring never disagree
+  function emojiRow(d) {
+    var e = 100 - Math.max(0, Math.min(100, +d.score || 0));
+    return { low: 'high', mid: 'mid', high: 'low', crit: 'crit' }[d.level] || (e >= 80 ? 'high' : e >= 55 ? 'mid' : e >= 30 ? 'low' : 'crit');
+  }
   function emojiHold(d) { return d.cf && DRINKS.indexOf(d.cf.src) >= 0 ? 'assets/butnes/emoji/' + emojiRow(d) + '-' + (EMO_CUP[d.cf.src] ? 'cup' : 'can') : ''; }
   function emojiSrc(d) {
     var row = emojiRow(d);
@@ -669,7 +673,7 @@
       // the emoji's is three pictures in one strip (it holds the drink, sips, is pleased), then the still again
       var still = pi.getAttribute('src'), strip = emojiHold(d) + '-film.webp', im = new Image();
       fig.classList.add('pre');
-      pi.src = emojiSrc({ score: d.score, who: d.who });   // as it was before the drink, until the strip is here
+      pi.src = emojiSrc({ level: d.level, score: d.score, who: d.who });   // as it was before the drink, until the strip is here
       im.onload = function () {
         if (!fig.isConnected) return;
         var f = document.createElement('i');
