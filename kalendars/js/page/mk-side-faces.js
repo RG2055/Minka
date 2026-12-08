@@ -47,14 +47,16 @@
   // by hand. All twelve are one family (scripts/blender/rg_master.py): the body takes the fatigue's colour, the
   // cheeks, the inside of the ears and what each wears on its head are its own and stay.
   var LOT = ['pufs', 'astonis', 'lacis', 'zakis', 'antenas', 'cekuls'];
-  var ALL_KINDS = LOT.concat(['mizi', 'lumo', 'koro', 'aksi', 'asns', 'pele']);
+  var ALL_KINDS = LOT.concat(['mizi', 'lumo', 'koro', 'aksi', 'asns', 'pele', 'emoji']);
   // each kind's picture's width to height (scripts/build-butnes.py prints them): the button finds the picture's edge
-  var KIND_AR = { pufs: 1.26, astonis: 1.29, lacis: 1.25, zakis: 1.07, antenas: 1.02, cekuls: 1.03, mizi: 1.21, lumo: 1.11, koro: 1.20, aksi: 1.32, asns: 1.05, pele: 1.15 };
+  var KIND_AR = { pufs: 1.26, astonis: 1.29, lacis: 1.25, zakis: 1.07, antenas: 1.02, cekuls: 1.03, mizi: 1.21, lumo: 1.11, koro: 1.20, aksi: 1.32, asns: 1.05, pele: 1.15, emoji: 1 };
   var KINDS = ALL_KINDS.filter(function (k) { return KIND_AR[k]; });   // a kind is offered once its pictures are there
-  var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele' };
+  var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele', emoji: 'Emoji' };
+  function nameHash(s) { for (var h = 0, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  // by lot: half of the people get the emoji faces (the user), the rest keep the creature they had
   function kindOf(name) {
-    for (var h = 0, i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-    return LOT[h % LOT.length];
+    var h = nameHash(name);
+    return Math.floor(h / LOT.length) % 2 ? 'emoji' : LOT[h % LOT.length];
   }
   var PICK = '<button type="button" class="sf-pick" aria-label="Mainīt nogurumiņu vai kartītes skatu" title="Mainīt nogurumiņu"></button>';
   function petKind(d) { return KINDS.indexOf(d.sfp) >= 0 ? d.sfp : kindOf(d.who); }
@@ -74,7 +76,18 @@
   var FILM_FRAMES = 38, FILM_MS = 3040;
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
   function step(d) { return { low: 'low', mid: 'mid', high: 'high' }[d.level] || (d.score > 85 ? 'exh' : 'crit'); }
+  /* Emoji (assets/butnes/emoji: the user's own set, 128 px): the row by the energy the card shows (80-100 % green,
+     55-79 yellow, 30-54 orange, under 30 red), one of its five faces by the person and the duty day (the same all
+     day), and about one day in twelve the row's rare face (green: sunglasses and a sparkle, red: the nightcap). */
+  function emojiSrc(d) {
+    var e = 100 - Math.max(0, Math.min(100, +d.score || 0)), row = e >= 80 ? 'high' : e >= 55 ? 'mid' : e >= 30 ? 'low' : 'crit';
+    var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1);
+    var h = nameHash((d.who || '') + t.getFullYear() + '-' + t.getMonth() + '-' + t.getDate());
+    var face = (row === 'high' || row === 'crit') && h % 100 < 8 ? 'rare' : String(1 + Math.floor(h / 100) % 5);
+    return 'assets/butnes/emoji/' + row + '_' + face + '.webp';
+  }
   function petSrc(kind, d) {
+    if (kind === 'emoji') return emojiSrc(d);
     if (held(d, kind)) return 'assets/butnes/' + kind + '-hold-' + step(d) + '.webp';
     return 'assets/butnes/' + kind + '-' + ({ low: 'happy', mid: 'normal', high: 'tired' }[d.level] || (d.score > 85 ? 'exhausted' : 'very-tired')) + '.webp';
   }
@@ -366,7 +379,7 @@
     DRINKS.forEach(function (s) { ['low', 'crit', 'exh'].forEach(function (p) { urls.push('assets/butnes/dz-' + s + '-' + p + '.webp'); }); });
     document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf="b"]').forEach(function (card) {
       var d = read(card), k = petKind(d);
-      if (KIND_DZ[k]) urls.push('assets/butnes/' + k + '-hold-' + step(d) + '.webp', petSrc(k, { level: d.level, score: d.score }));
+      if (KIND_DZ[k]) urls.push('assets/butnes/' + k + '-hold-' + step(d) + '.webp', petSrc(k, { level: d.level, score: d.score, who: d.who }));
     });
     urls.forEach(function (u) { if (!warmed[u]) { (warmed[u] = new Image()).src = u; } });   // kept: a picture let go may have to be read again
   }
@@ -648,7 +661,7 @@
     var st = step(d), urls = ['assets/butnes/' + k + '-film-' + st + '.webp', 'assets/butnes/dzf-' + source + '-' + (st === 'exh' || st === 'crit' ? st : 'low') + '.webp'];
     var after = pi.getAttribute('src'), left = 2;
     fig.classList.add('pre');   // the drink is not in its paw yet
-    pi.src = petSrc(k, { level: d.level, score: d.score });
+    pi.src = petSrc(k, { level: d.level, score: d.score, who: d.who });
     function play() {
       if (--left || !fig.isConnected) return;
       var a = document.createElement('i'), b = document.createElement('i');
@@ -729,7 +742,7 @@
       var d = read(card), mine = petKind(d);
       box.hidden = false;
       box.innerHTML = '<div class="sfp-grid sfp-kinds">' + KINDS.map(function (k) {
-        return '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === mine) + '" title="' + KIND_NAMES[k] + '"><img src="' + petSrc(k, { level: d.level, score: d.score }) + '" alt="' + KIND_NAMES[k] + '" draggable="false"></button>';
+        return '<button type="button" data-kind="' + k + '" aria-pressed="' + (k === mine) + '" title="' + KIND_NAMES[k] + '"><img src="' + petSrc(k, { level: d.level, score: d.score, who: d.who }) + '" alt="' + KIND_NAMES[k] + '" draggable="false"></button>';
       }).join('') + '</div>';
       place();
       return;
