@@ -1,0 +1,6 @@
+RG Weather Glass: modified digit and unit outlines from Open Sans Semibold (2011).
+Digitized data copyright © 2011, Google Corporation.
+Open Sans source outlines distributed under Apache License, Version 2.0.
+Modifications in this kit: subset, distinct font family, re-scaled and softly rounded outlines, translucent frosted vector gradients, edge treatments and COLRv1 foreground tinting.
+The weather background art was generated for this kit and is original; no Apple artwork or proprietary Apple font was copied.
+Moon textures are original generated imagery with schematic illumination, not scientific lunar photographs or ephemerides. Optional vector phase artwork is also original.

@@ -444,6 +444,9 @@
     syncMoon: syncMoonPhase,
     renderTemperature: renderTemperature,
     renderMoon: renderMoon,
+    // the weather tile's sky (mk-header-x.js): the same reading of the condition and of day or night
+    conditionState: conditionState,
+    conditionPeriod: conditionPeriod,
     diagnostics: function() {
       return {
         state: layer.dataset.weatherState,

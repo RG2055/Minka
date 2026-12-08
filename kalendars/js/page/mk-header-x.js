@@ -40,7 +40,6 @@
   /* ── Ikonas (viena līnija, 24 px režģis, apaļi gali) ─────────────────── */
   var PATHS = {
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-    grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v1.9M12 19.3v1.9M5.5 5.5l1.3 1.3M17.2 17.2l1.3 1.3M2.8 12h1.9M19.3 12h1.9M5.5 18.5l1.3-1.3M17.2 6.8l1.3-1.3"/>',
     moon: '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1Z"/>',
     arrive: '<path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M4 12h11m-4-4 4 4-4 4"/>',
@@ -130,7 +129,7 @@
     if (!wrap || $('hxTop')) return !!$('hxTop');
     if (!IS_RAD) wrap.classList.add('hx-rg');   // RG's own look (the light mark, the count-led wings): /rad keeps its header
     // the bar and the selected day as one shape: its own late file, after the first paint
-    if (!IS_RAD) (window.requestIdleCallback || setTimeout)(function () { var js = doc.createElement('script'); js.src = 'js/page/mk-header-flow.js?v=' + WV; doc.head.appendChild(js); });
+    if (!IS_RAD) (window.requestIdleCallback || setTimeout)(function () { var js = doc.createElement('script'); js.src = 'js/page/mk-header-flow.js?v=20261207iv1'; doc.head.appendChild(js); });
     var beatEnd = function (e) { if (e.animationName === 'hx-beat') wrap.classList.remove('hx-beat'); };
     wrap.addEventListener('animationend', beatEnd); wrap.addEventListener('animationcancel', beatEnd);
     top = doc.createElement('div');
@@ -1075,7 +1074,7 @@
       return '<button type="button" class="hx-mi" role="menuitem" data-tool="' + id + '"><span class="hx-mi-ic">' + icon(ic) + '</span><b>' + title + '</b></button>';
     }
     return '<div class="hx-menu" role="menu" aria-label="Rīki">' + item('phones', 'phone', 'Tālruņi') + item('cal', 'calendar', 'Datums')
-      + (root.dataset.headerLayout === 'tiles' ? item('widgets', 'grid', 'Logrīki') : '') + item('look', 'palette', 'Izskats') + '</div>';
+      + item('look', 'palette', 'Izskats') + '</div>';
   }
   function runTool(id) {
     var from = els.tools;
@@ -1083,7 +1082,6 @@
     if (id === 'phones') openPhones(from);
     else if (id === 'cal') openDate(from);
     else if (id === 'look') openLook(from);
-    else if (id === 'widgets') openWidgets();
   }
 
   /* ── Datuma izvēle: M3 kalendārs ─────────────────────────────────────────
@@ -2242,7 +2240,7 @@
       if (dp.el && !dp.el.hidden && !dp.el.__closing) dpRender();
     });
   });
-  window.addEventListener('minka:weather', function () { if (popKind === 'weather') fillPop('weather'); if (wmod.api) wmod.api.paint(); });
+  window.addEventListener('minka:weather', function () { if (popKind === 'weather') fillPop('weather'); paintMoon(); });
   document.addEventListener('minka:storeReady', function () { peopleCache = null; adopt(); renderDate(); });
   window.addEventListener('minka:auto-day-rollover', renderDate);
 
@@ -2255,7 +2253,7 @@
      status row), and the shift has a tile (.hx-shift): the clock, the time left, and a wave that rises
      with the part of the shift that has gone. Nothing loops: the tile is repainted once a minute, and
      the wave slides one period then. */
-  var tiles = { on: false, wx: null, shift: null, moonPic: null, timer: 0 };
+  var tiles = { on: false, wx: null, shift: null, temp: null, moonImg: null, moonPct: null, timer: 0 };
   function shiftSpan() {
     var d = parseDMY(shiftToday()) || new Date();
     d.setHours(8, 0, 0, 0);
@@ -2282,15 +2280,48 @@
     el.setAttribute('aria-label', 'Tagad ' + clock + ', maiņā atlicis ' + rest + ', pagājuši ' + Math.round(p * 100) + ' %');
     el.title = 'Maiņa 08:00–08:00, pagājuši ' + Math.round(p * 100) + ' %';
   }
-  /* The moon in the weather tile is a drawing of its phase, not an icon: the lit part is as wide as the moon
-     is lit, on the right while it grows and on the left while it wanes (as seen from Latvia). */
+  /* The weather tile (RG Weather Kit, assets/rg-weather): the sky of the real weather (OpenWeather's condition,
+     day or night by its own icon) behind the temperature in a tintable glass font, the moon's phase picture
+     and how much of it is lit under it. One picture of each at a time; written only when it changes. */
+  var RGW = new URL('assets/rg-weather/', doc.baseURI).href;
+  var RGW_SCENE = { clear: 'clear', 'partly-cloudy': 'partly-cloudy', cloudy: 'cloudy', rain: 'rain', 'heavy-rain': 'heavy-rain',
+    snow: 'snow', sleet: 'sleet', hail: 'sleet', fog: 'fog', thunderstorm: 'thunder' };
+  // the visible x bounds of the font's digits (1000 units, all 571 wide): the digits' ink is centred, not the sign or degree
+  var RGW_INK = [[43, 528], [83, 381], [44, 528], [42, 522], [19, 553], [57, 520], [46, 531], [36, 530], [43, 528], [42, 527]];
+  function rgwShift(d) {
+    if (!/^\d+$/.test(d)) return 0;
+    return (d.length * 571 - RGW_INK[+d[0]][0] - ((d.length - 1) * 571 + RGW_INK[+d[d.length - 1]][1])) / 2000;
+  }
+  function rgwText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  function rgwVar(el, k, v) { if (el.style.getPropertyValue(k) !== v) { if (v) el.style.setProperty(k, v); else el.style.removeProperty(k); } }
   function paintMoon() {
-    var pic = tiles.moonPic, m = typeof window.currentMoon === 'function' ? window.currentMoon() : null;
-    if (!pic) return;
-    var lit = moonLit(m);
-    pic.lastChild.setAttribute('d', lit[0]);
-    pic.lastChild.setAttribute('transform', lit[1]);
+    var card = tiles.wx;
+    if (!card || !tiles.temp) return;
+    var H = window.MinkaHeaderWeather, w = window.__mkBarWeatherData;
+    var m = typeof window.currentMoon === 'function' ? window.currentMoon() : null;
+    var has = !!w && w.t !== '' && w.t != null && isFinite(+w.t);
+    var state = has && H && H.conditionState ? H.conditionState(w) : '', scene = RGW_SCENE[state] || '';
+    var period = has && H && H.conditionPeriod ? H.conditionPeriod(w) : 'day';
+    rgwVar(card, '--rgw-background', scene ? 'url("' + RGW + 'backgrounds/' + scene + '-' + period + '.webp")' : '');
+    rgwVar(card, '--rgw-icon', scene ? 'url("' + RGW + 'icons/' + (scene === 'clear' || scene === 'partly-cloudy' ? scene + '-' + period : scene) + '.svg")' : '');
+    var t = has ? Math.round(+w.t) : null, digits = t == null ? '' : String(Math.abs(t));
+    rgwText(tiles.temp.children[0], t != null && t < 0 ? '−' : '');
+    rgwText(tiles.temp.children[1], t == null ? '—' : digits);
+    rgwText(tiles.temp.children[2], t == null ? '' : '°');
+    rgwVar(tiles.temp, '--rgw-optical-shift', rgwShift(digits).toFixed(4) + 'em');
+    // the fewer characters (minus and digits), the larger the number (css: data-rgw-len)
+    var len = String(Math.min(3, digits.length + (t < 0 ? 1 : 0)));
+    if (tiles.temp.getAttribute('data-rgw-len') !== len) tiles.temp.setAttribute('data-rgw-len', len);
+    var wlabel = t == null ? 'Laikapstākļi Rīgā' : 'Laikapstākļi Rīgā: ' + (w.desc ? w.desc + ', ' : '') + t + ' °C';
+    if (els.weather.getAttribute('aria-label') !== wlabel) els.weather.setAttribute('aria-label', wlabel);
+    // the phase picture: 32 states, the cycle from the new moon; lit on the right while it grows (as seen from Latvia)
+    var src = m ? RGW + 'moon/phase-' + pad(Math.round((+m.dayOfCycle || 0) / 29.5306 * 32) % 32) + '.webp' : '';
+    if (tiles.moonImg.getAttribute('src') !== src) { if (src) tiles.moonImg.setAttribute('src', src); else tiles.moonImg.removeAttribute('src'); }
+    tiles.moonImg.hidden = !src;
+    rgwText(tiles.moonPct, m ? m.illum + '%' : '');
     els.moon.title = m ? cap(m.name) + ', apgaismots ' + m.illum + ' %' : 'Mēness';
+    var mlabel = m ? 'Mēness: ' + m.name + ', apgaismots ' + m.illum + ' %' : 'Mēness';
+    if (els.moon.getAttribute('aria-label') !== mlabel) els.moon.setAttribute('aria-label', mlabel);
   }
   // [path, transform] of the lit part in a 48 x 48 box (the disc: r 21 at 24, 24)
   function moonLit(m) {
@@ -2312,7 +2343,6 @@
     if (beatBox && beatBar && !beatBar.hidden) beatBox.classList.add('hx-beat');
     tiles.ticked = true;
     flow();
-    if (wmod.api) wmod.api.paint();
     tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
   }
   function arrangeTiles() {
@@ -2332,8 +2362,11 @@
         tiles.wx.setAttribute('aria-label', 'Laikapstākļi un mēness');
         center.appendChild(tiles.shift);
         center.appendChild(tiles.wx);
-        els.moon.insertAdjacentHTML('afterbegin', '<svg class="hx-moonpic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path/></svg>');
-        tiles.moonPic = els.moon.firstElementChild;
+        els.weather.insertAdjacentHTML('afterbegin', '<span class="rgw-icon" aria-hidden="true"></span><span class="rgw-temp" aria-hidden="true"><span></span><span>—</span><span></span></span>');
+        els.moon.insertAdjacentHTML('afterbegin', '<img class="rgw-moon" alt="" width="48" height="48" decoding="async" hidden><span class="rgw-pct" aria-hidden="true"></span>');
+        tiles.temp = els.weather.querySelector('.rgw-temp');
+        tiles.moonImg = els.moon.querySelector('.rgw-moon');
+        tiles.moonPct = els.moon.querySelector('.rgw-pct');
       }
       tiles.wx.appendChild(els.weather);
       tiles.wx.appendChild(els.moon);
@@ -2342,7 +2375,6 @@
       tiles.timer = setTimeout(shiftTick, 60000 - Date.now() % 60000 + 250);
     } else {
       clearTimeout(tiles.timer);
-      if (wmod.api) wmod.api.exit();
       if (status) { status.insertBefore(els.moon, status.firstChild); status.insertBefore(els.weather, els.moon); }
       top.classList.remove('hxt-s', 'hxt-ts');
       top.style.removeProperty('--hxt-z');
@@ -2352,8 +2384,7 @@
     // The top block's height (mk-integrated-duty-header.js) and the wings' fit follow the layout.
     window.dispatchEvent(new Event('resize'));
   }
-  /* Which tiles stand in the row: the profile's list (data-header-tiles, js/header-appearance.js), in its
-     order. The row never overflows. A window too narrow for all of them first makes the tools tile small
+  /* Which tiles stand in the row: all seven, in this order. The row never overflows. A window too narrow for all of them first makes the tools tile small
      (.hxt-ts: icons only), then loses the weather, then the news; narrower still, every tile turns compact
      (.hxt-s), and under that the whole row is scaled down to fit.
      [selector, least width, least width compact (0: not shown compact)], as the CSS sizes them. */
@@ -2415,11 +2446,7 @@
   function fitTiles(m) {
     m = tiles.on && top ? m || tileWidths() : null;
     if (!m) return;
-    var asked = String(root.dataset.headerTiles || '').split(' ').filter(Boolean);
-    // an extra widget in the profile: its module is fetched once, and the row is fitted again when it is in
-    if (asked.some(function (id) { return !TILE[id]; })) needWidgets(function () { fitTiles(); ['rg', 'rd'].forEach(renderWing); });
-    var want = asked.filter(function (id) { return TILE[id]; });
-    if (!want.length) want = CORE_TILES.slice();
+    var want = CORE_TILES;
     var room = m.room;
     // The date tile asks for the room its longest line needs, so the day's fact, the name days and the
     // birthday are read whole (460 px at most): the date with its label, the weekday with the fact, the names.
@@ -2434,8 +2461,6 @@
       }, 0) + 6 * (list.length - 1);
     }
     var list = want.slice();
-    // extra widgets give way first, the last one first
-    for (var x = list.length - 1; x >= 0 && need(list, 1) > room; x--) if (TILE[list[x]][3]) list.splice(x, 1);
     if (need(list, 1) > room) smallTools = true;
     function drop(id) { if (need(list, 1) > room) list = list.filter(function (t) { return t !== id; }); }
     drop('wx');
@@ -2459,45 +2484,9 @@
     top.classList.toggle('hxt-ts', smallTools && !compact);
     if (zoom < 1) top.style.setProperty('--hxt-z', zoom.toFixed(3)); else top.style.removeProperty('--hxt-z');
   }
-  new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); if (wmod.api) { wmod.api.paint(); wmod.api.sync(); } })
-    .observe(root, { attributes: true, attributeFilter: ['data-header-layout', 'data-header-tiles'] });
+  new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); })
+    .observe(root, { attributes: true, attributeFilter: ['data-header-layout'] });
 
-  // extra widgets and their picker: js/page/mk-header-widgets.js (+ css), fetched only when used; it calls _w.register
-  var WV = '20261207iv1';
-  var wmod = { state: 0, api: null, queue: [] };   // state: 0 not asked, 1 on its way, 2 in
-  function needWidgets(cb) {
-    if (wmod.state === 2) { if (cb) cb(); return; }
-    if (cb) wmod.queue.push(cb);
-    if (wmod.state) return;
-    wmod.state = 1;
-    var left = 2;
-    function arrived() {
-      if (--left) return;
-      wmod.state = wmod.api ? 2 : 0;   // a failed fetch may be tried again
-      var q = wmod.queue; wmod.queue = [];
-      if (wmod.api) q.forEach(function (f) { f(); });
-    }
-    var css = doc.createElement('link'), js = doc.createElement('script');
-    css.rel = 'stylesheet'; css.href = 'css/page/mk-header-widgets.css?v=' + WV;
-    js.src = 'js/page/mk-header-widgets.js?v=' + WV;
-    css.onload = css.onerror = js.onload = js.onerror = arrived;
-    doc.head.appendChild(css); doc.head.appendChild(js);
-  }
-  function registerWidgets(api) {
-    Object.keys(api.defs).forEach(function (id) {
-      var el = doc.createElement('div');
-      el.className = 'hx-w hx-w-' + id;
-      el.innerHTML = api.defs[id].html;
-      // out of the row until the profile asks for it (fitTiles): the picker opening must change nothing
-      el.setAttribute('data-hxt-off', '');
-      center.appendChild(el);
-      TILE[id] = ['.hx-w-' + id, api.defs[id].w, 0, 1];   // [3]: an extra widget
-    });
-    wmod.api = api;
-    fitTiles();
-    api.paint();
-  }
-  function openWidgets() { if (tiles.on) needWidgets(function () { wmod.api.enter(); }); }
 
   var started = false;
   function start() {
@@ -2522,12 +2511,7 @@
     if (Date.now() - bmcCheckedAt >= 36e5) setTimeout(function () { idle(function () { loadBmc(); }); }, 8000);
   }
   window.MkHeaderX = { openSearch: openSearch, closeSearch: closeSearch, goToday: goToday,
-    openMobile: function () { if (els.mobile) openPop('mobile', els.mobile, true); }, editTiles: openWidgets,
-    // for js/page/mk-header-widgets.js
-    _w: { register: registerWidgets, TILE: TILE, core: CORE_TILES, fit: fitTiles, layerSync: layerSync, esc: esc, cap: cap, pad: pad, icon: icon, wimg: wimg,
-      shiftSpan: shiftSpan, leftText: leftText,
-      top: function () { return top; }, toolsBtn: function () { return els.tools; },
-      closeAll: function () { closePop(); closeSearch(false); closeDate(false); } } };
+    openMobile: function () { if (els.mobile) openPop('mobile', els.mobile, true); } };
   // A click outside the calendar frame (the shell's dock, its edges) closes the
   // header windows too, the same as a click anywhere else in the calendar.
   try {

@@ -1689,7 +1689,7 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel:not(.is-today) { color: var(--header-on-surface-variant); background: none; box-shadow: none; padding: 0; }
 
 /* the tile */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) {
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools) {
   position: relative;
   box-sizing: border-box;
   min-width: 0;
@@ -1780,7 +1780,7 @@
 /* the shift: the RG clock (js/page/rg-clock.js; assets/rg-clock): the Dino, all day; it fills the tile, its colours
    from the header's theme */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-shift { display: block; flex: 0 0 132px; padding: 0; }
-.hx-shift, .hx-wx, .hx-w, .hx-moonpic { display: none; }
+.hx-shift, .hx-wx { display: none; }
 /* the same drawn moon in its window: a dark disc, so the lit part reads on the light panel */
 .hx-pop .hx-moonpic { display: block; flex: 0 0 56px; width: 56px; height: 56px; }
 .hx-pop .hx-moonpic circle { fill: #1c2430; }
@@ -1814,30 +1814,74 @@
 .rg-handover__left { position: absolute; top: 31%; inset-inline: 0; margin: 0; font-size: max(10px, 6.05cqi); line-height: 1; text-align: center; font-weight: 600; font-optical-sizing: none;
   font-variation-settings: "wght" 600, "wdth" 100, "opsz" 13, "ROND" 12; color: var(--rg-handover-label); white-space: nowrap; }
 
-/* the weather over the moon: one tile, both read at a glance */
+/* The weather tile (RG Weather Kit, assets/rg-weather; painted by mk-header-x.js paintMoon): the real weather's sky,
+   toned by the tile's own surface; the temperature in a COLRv1 glass font whose colour is the theme's tint (CSS colour
+   drives it, one font for every theme); the moon's phase picture and how much of it is lit. No filter, blur or motion. */
+@font-face {
+  font-family: "RG Weather Glass";
+  src: url("../../assets/rg-weather/RGWeatherGlass.woff2") format("woff2") tech(color-COLRv1);
+  font-display: block;   /* 6 KB: never the fallback digits first and the glass a moment later */
+  unicode-range: U+0025, U+002B-002E, U+0030-003A, U+00B0, U+2212;
+}
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx {
+  --rgw-ink: #edf4f8;
+  --rgw-tint: color-mix(in srgb, var(--header-primary) 60%, #dce6f8 40%);
   flex: 0 0 108px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-  padding: 6px;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 6px 6px 7px;
+  background-color: var(--hxt-tile);
+  background-image: linear-gradient(155deg, oklch(from var(--hxt-tile) l c h / .42), oklch(from var(--hxt-tile) l c h / .14)), var(--rgw-background, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-chip {
-  justify-content: center;
-  width: 100%;
-  height: 40px;
-  padding: 0 4px;
-  border-radius: 13px;
-  background: none;
-  box-shadow: none;
-}
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-chip { position: relative; width: 100%; height: auto; min-height: 0; padding: 0; border-radius: 14px; background: none; box-shadow: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-chip:is(:hover, [aria-expanded="true"]) { background: var(--hx-glass-hover); }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-moon.is-tucked { display: inline-flex; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-moon { height: 40px; gap: 8px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic { display: block; flex: 0 0 30px; width: 30px; height: 30px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic circle { fill: rgba(255, 255, 255, .1); stroke: rgba(255, 255, 255, .24); stroke-width: 1.2; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-moonpic path { fill: oklch(.9 .11 92); }   /* sun and moon: warm yellow */
+/* the number fills the room over the moon (the fewer characters, the larger), its digits' ink on the centre line
+   (--rgw-optical-shift); the minus and the degree hang outside it */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-weather { position: static; display: grid; place-items: center; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp {
+  position: relative;
+  left: var(--rgw-optical-shift, 0em);
+  display: inline-block;
+  font-size: 56cqi;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  font-kerning: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--rgw-tint);
+  -webkit-text-fill-color: var(--rgw-tint);
+}
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp[data-rgw-len="2"] { font-size: 46cqi; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp[data-rgw-len="3"] { font-size: 38cqi; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp > span:nth-child(2) { display: inline-block; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp > span:is(:first-child, :last-child) { position: absolute; top: 0; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp > span:first-child { right: 100%; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-temp > span:last-child { left: 100%; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-icon {
+  position: absolute;   /* in the tile's corner, clear of its 20 px rounding (the button is only as wide as its number) */
+  top: 11px;
+  left: 12px;
+  width: 14cqi;
+  height: 14cqi;
+  background-color: var(--rgw-ink);
+  -webkit-mask: var(--rgw-icon, linear-gradient(transparent, transparent)) center / contain no-repeat;
+  mask: var(--rgw-icon, linear-gradient(transparent, transparent)) center / contain no-repeat;
+}
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .hx-moon { display: flex; align-items: center; justify-content: center; gap: 6cqi; height: auto; padding: 1px 0; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-moon { flex: none; width: 22cqi; height: 22cqi; object-fit: contain; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-moon[hidden] { display: none; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx .rgw-pct { font-size: 16cqi; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--rgw-ink); -webkit-text-fill-color: var(--rgw-ink); white-space: nowrap; }
+/* (Geist on everything in #minkaBarWrap and the chips' display are !important in later layers: mk-hx, declared first
+   in index.html, wins over them) */
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx :is(#mkTempChip, #mkMoonChip) { display: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wx :is(.rgw-temp, .rgw-temp > span) { font-family: "RG Weather Glass", "Geist Sans", system-ui, sans-serif !important; }
+}
 
 /* the news: the label and the time over a headline of four lines */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-row-feed {
@@ -1882,24 +1926,13 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-date-num { font-size: 22px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-rel { display: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-shift { flex-basis: 116px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-wx { flex-basis: 84px; padding: 6px 2px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-wx .hx-chip { padding: 0 2px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-moonpic { flex-basis: 24px; width: 24px; height: 24px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .hx-wx { flex-basis: 84px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop:is(.hxt-s, .hxt-ts) .hx-row-tools { flex-basis: 92px; padding: 0 8px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop:is(.hxt-s, .hxt-ts) .hx-mobile { display: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop:is(.hxt-s, .hxt-ts) .hx-status { justify-content: space-between; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop:is(.hxt-s, .hxt-ts) .hx-account { flex: 0 0 34px; }
 
 @layer mk-hx {
-  /* the moved chips inside the tiles */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-value { color: var(--header-primary) !important; -webkit-text-fill-color: var(--header-primary) !important; font-size: 21px !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-icon { width: 36px !important; height: 36px !important; flex-basis: 36px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-moon-value { font-size: 17px !important; font-weight: 600 !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .mk-weather-temp-value { font-size: 17px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .mk-weather-temp-icon { width: 28px !important; height: 28px !important; flex-basis: 28px !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop.hxt-s .mk-moon-value { font-size: 15px !important; }
-  /* the phase is drawn (.hx-moonpic, mk-header-x.js paintMoon); the small icon is not needed beside it */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .mk-moon-icon { display: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge {
     height: 19px !important;
     padding: 0 !important;
@@ -2220,7 +2253,7 @@
      the tint from the picture and the radio as before; a warm or grey seed stays near neutral (headerTokens) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hx-s: oklch(from var(--header-surface) .265 calc(c * 2) h / .97); --hx-s2: oklch(from var(--header-surface) .35 calc(c * 2.2) h / 1);   /* (/ 1: a colour made from another keeps that one's alpha; the control tone was 88 % see-through, so wherever it lay twice, as in a drop under the track, it was another tone) */ --header-progress-track: var(--hx-s2); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-center) { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }   /* (!important: the unlayered rule that sets them would win over a layer) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools, .hx-w) { border-radius: 20px !important; box-shadow: none !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools) { border-radius: 20px !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { padding-inline: 14px !important; }
   /* the tools: plain icons on their tile, no boxes inside the box */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-searchbox, .hx-chip) { background: none !important; box-shadow: none !important; }
@@ -2377,3 +2410,4 @@
 }
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-flow, #minkaBarWrap .hx-flow :is(i, b), #minkaBarWrap #shift-progress-wrap { transition: none !important; } }
 :root[data-motion="reduced"] #minkaBarWrap .hx-flow, :root[data-motion="reduced"] #minkaBarWrap .hx-flow :is(i, b), :root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap { transition: none !important; }
+

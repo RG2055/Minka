@@ -12,17 +12,6 @@
   const progressStyles = ['classic', 'm3', 'cat', 'pixel', 'dither', 'ekg'];
   // The top block's arrangement: the classic rows, or widget tiles (css/page/mk-header-x.css, "Flīzes").
   const layouts = ['classic', 'tiles'];
-  // Tiles: which ones stand in the row and in what order. Three ready profiles and the user's own;
-  // the tools tile is in every one (the way back to this panel is in it).
-  // the first seven are the header's own tiles; the rest are extra widgets (js/page/mk-header-widgets.js)
-  const tileIds = ['rg', 'date', 'shift', 'wx', 'news', 'tools', 'rd', 'clock', 'dots', 'ring', 'month', 'year', 'sun', 'hours', 'wind'];
-  const coreTiles = tileIds.slice(0, 7);
-  const tileProfiles = { full: coreTiles, duty: ['rg', 'rd', 'shift', 'date', 'tools'], calm: ['date', 'shift', 'wx', 'news', 'tools'] };
-  function ownTiles(list) {
-    const out = (Array.isArray(list) ? list : coreTiles).filter((t, i, a) => tileIds.includes(t) && a.indexOf(t) === i);
-    return out.includes('tools') ? out : out.concat('tools');
-  }
-  function tilesFor(s) { return s.profile === 'own' ? s.ownTiles : tileProfiles[s.profile] || coreTiles; }
   const dockBars = ['default', 'dark', 'dots', 'fade', 'grid', 'kapas', 'tors', 'signals', 'rezgis'];
   function normalize(value) {
     const s = value && typeof value === 'object' ? value : {};
@@ -31,7 +20,6 @@
       motion: s.motion !== false, background: backgrounds.includes(s.background) ? s.background : 'mix', day: /^\d{4}-\d{2}-\d{2}$/.test(s.day || '') ? s.day : '',
       progress: progressStyles.includes(s.progress) ? s.progress : 'classic',
       layout: layouts.includes(s.layout) ? s.layout : 'tiles',   // tiles are the default; "Klasiskais" stays a choice
-      profile: s.profile === 'own' || tileProfiles[s.profile] ? s.profile : 'full', ownTiles: ownTiles(s.ownTiles),
       dockBar: dockBars.includes(s.dockBar) ? s.dockBar : s.dockBar === 'amoled' ? 'dark' : s.dockBar === 'dither' ? 'dots' : 'default' };
   }
   function dayKey(now = new Date()) {
@@ -116,7 +104,7 @@
     if (album) return album.second ? { source: 'album', seed: album.seed, second: album.second } : { source: 'album', seed: album.seed };
     return { source: 'palette', seed: seeds[s.palette] || (s.palette === 'radio' ? radioAccent : scene) };
   }
-  const core = { KEY, seeds, tileIds, tilesFor, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor, albumSeed, toOklch };
+  const core = { KEY, seeds, normalize, dayKey, shuffle, resolveDay, read, write, palette, contrast, resolveColor, albumSeed, toOklch };
   if (typeof module === 'object' && module.exports) module.exports = core;
   if (!host || !host.document) return;
   const doc = host.document, root = doc.documentElement, RG = host.MINKA_APP !== 'rad';
@@ -166,7 +154,6 @@
   root.dataset.headerPalette = state.palette;
   root.dataset.headerProgress = state.progress;
   root.dataset.headerLayout = RG ? 'tiles' : state.layout;   // RG has the tiles only (the user, 2026-12-04); /rad keeps the choice
-  root.dataset.headerTiles = tilesFor(state).join(' ');
   if (state.daily) write(storage, state);
 
   function mount() {
@@ -266,8 +253,6 @@
       root.dataset.headerProgress = state.progress;
       const layout = RG ? 'tiles' : state.layout;
       if (root.dataset.headerLayout !== layout) { root.dataset.headerLayout = layout; if (window.g_sizeMonthPicker) window.g_sizeMonthPicker(); }
-      const tileList = tilesFor(state).join(' ');
-      if (root.dataset.headerTiles !== tileList) root.dataset.headerTiles = tileList;
       if (state.progress === 'cat') syncPet();
       // The bottom bar lives in the shell document; it reads the same saved state (index.html),
       // this keeps it in step while the panel is open.
@@ -335,7 +320,6 @@
       const press = (key, value) => dialog.querySelectorAll('[data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
       ['layout', 'skin', 'background', 'palette', 'progress', 'dockBar'].forEach(key => press(key, state[key]));
       const rotate = dialog.querySelector('[data-rotate]'); if (rotate) rotate.hidden = state.background !== 'mix';
-      dialog.querySelector('[data-widgets]').hidden = !RG && state.layout !== 'tiles';
       dialog.style.setProperty('--dock-accent', lastDockAccent);
       dialog.querySelector('#hsDaily').checked = state.daily;
       dialog.querySelector('#hsMotion').checked = state.motion;
@@ -371,7 +355,7 @@
       const pictures = (attr, cls, items, inner) => '<div class="' + cls + '" role="group">' + items.map(([key, label]) =>
         '<button type="button" data-' + attr + '="' + key + '" aria-pressed="false" aria-label="' + label + '" title="' + label + '">' + inner(key) + '</button>').join('') + '</div>';
       dialog.innerHTML = '<div class="hs-heading"><h2 id="hsTitle">Izskats</h2><button type="button" data-close aria-label="Aizvērt">×</button></div>' +
-        row('Izkārtojums', (RG ? '' : words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']])) + '<button type="button" data-widgets class="hs-link">Logrīki</button>') +
+        (RG ? '' : row('Izkārtojums', words('layout', [['tiles', 'Flīzes'], ['classic', 'Klasiskais']]))) +
         // RG has no picture behind the header (2026-12-04); /rad keeps both rows
         (RG ? '' : row('Stils', words('skin', [['panorama', 'Panorāma'], ['hybrid', 'Material']])) +
         row('Fons', words('background', [['riga', 'Rīga'], ['mix', 'Kolekcija']]) + '<button type="button" data-rotate class="hs-link" hidden>Cits attēls</button>')) +
@@ -394,7 +378,6 @@
         else if (b.hasAttribute('data-rotate')) host.MinkaHeaderScenic?.rotate?.();
         else if (b.dataset.progress) set({ progress: b.dataset.progress });
         else if (b.dataset.layout) set({ layout: b.dataset.layout });
-        else if (b.hasAttribute('data-widgets')) { dialog.close(); host.MkHeaderX?.editTiles?.(); }
         else if (b.dataset.dockBar) set({ dockBar: b.dataset.dockBar });
         else if (b.hasAttribute('data-shuffle')) { state = shuffle(state); persist(); }
         else if (b.hasAttribute('data-reset')) { state = normalize(); persist(); }
@@ -502,7 +485,7 @@
     });
     reduced.addEventListener('change', schedule);
     // This event-driven bridge is also usable by a future profile adapter.
-    host.MinkaHeaderAppearance = { open, close: () => dialog?.close(), snapshot: () => ({ ...state }), set, tileIds,
+    host.MinkaHeaderAppearance = { open, close: () => dialog?.close(), snapshot: () => ({ ...state }), set,
       shuffle: () => { state = shuffle(state); persist(); } };
     function installHeaderButton() {
       const actions = doc.getElementById('mkRailActions') || header.querySelector('.mk-date-controls');
