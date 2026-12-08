@@ -2314,8 +2314,15 @@
     if (tiles.temp.getAttribute('data-rgw-len') !== len) tiles.temp.setAttribute('data-rgw-len', len);
     var wlabel = t == null ? 'Laikapstākļi Rīgā' : 'Laikapstākļi Rīgā: ' + (w.desc ? w.desc + ', ' : '') + t + ' °C';
     if (els.weather.getAttribute('aria-label') !== wlabel) els.weather.setAttribute('aria-label', wlabel);
-    // the phase picture: 32 states, the cycle from the new moon; lit on the right while it grows (as seen from Latvia)
-    var src = m ? RGW + 'moon/phase-' + pad(Math.round((+m.dayOfCycle || 0) / 29.5306 * 32) % 32) + '.webp' : '';
+    // the phase picture: 32 states, the cycle from the new moon; lit on the right while it grows (as seen from Latvia).
+    // Its place in the cycle comes from the lit part shown beside it, so 100 % is the full disc (the rounded day
+    // of the cycle gave a 99 % picture beside "100%")
+    var src = '';
+    if (m) {
+      var half = Math.acos(1 - 2 * Math.max(0, Math.min(100, +m.illum || 0)) / 100) / (2 * Math.PI);
+      var at = (+m.dayOfCycle || 0) > 14.77 ? 1 - half : half;
+      src = RGW + 'moon/phase-' + pad(Math.round(at * 32) % 32) + '.webp';
+    }
     if (tiles.moonImg.getAttribute('src') !== src) { if (src) tiles.moonImg.setAttribute('src', src); else tiles.moonImg.removeAttribute('src'); }
     tiles.moonImg.hidden = !src;
     rgwText(tiles.moonPct, m ? m.illum + '%' : '');
