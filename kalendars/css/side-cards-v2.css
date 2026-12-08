@@ -1034,8 +1034,9 @@ html body #radiologists-next.mk-next-shift-crew {
   height: 0 !important;
 }
 
-/* The high-fatigue glass shares the mood segment's clean lemon colour. */
-#grafiks-app :is(#radiographers-duty, #radiologists-duty) .mk-side-card[data-fatigue="high"] {
+/* The high-fatigue glass shares the mood segment's clean lemon colour. Only the classic glass card: a card with a
+   face (.mk-has-ticks) keeps the step's own orange, the colour its creature or emoji is drawn in, on its ring too. */
+#grafiks-app :is(#radiographers-duty, #radiologists-duty) .mk-side-card[data-fatigue="high"]:not(.mk-has-ticks) {
   --mk-side-fat-color: #f5e548 !important;
 }
 #grafiks-app :is(#radiographers-duty, #radiologists-duty) .mk-side-card[data-fatigue="high"] .liquid-fill {
