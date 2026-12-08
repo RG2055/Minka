@@ -10,7 +10,7 @@
   'use strict';
   // (Klasiskais and Spīdums taken out: not wanted.) Emoji is its own entry in the picker (the user), kept as a
   // Nogurumiņš kind: sf 'b-emoji'
-  var FACES = [['b', 'Nogurumiņš'], ['p', 'Dzīvnieks'], ['e', 'Emoji']];
+  var FACES = [['b', 'Nogurumiņš'], ['p', 'Dzīvnieks'], ['e', 'Seja']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* The person's own correction to their fatigue (points; minka-skins.js keeps it in the look as "fa": points and
@@ -53,7 +53,7 @@
   // each kind's picture's width to height (scripts/build-butnes.py prints them): the button finds the picture's edge
   var KIND_AR = { pufs: 1.26, astonis: 1.29, lacis: 1.25, zakis: 1.07, antenas: 1.02, cekuls: 1.03, mizi: 1.21, lumo: 1.11, koro: 1.20, aksi: 1.32, asns: 1.05, pele: 1.15, emoji: 1 };
   var KINDS = ALL_KINDS.filter(function (k) { return KIND_AR[k]; });   // a kind is offered once its pictures are there
-  var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele', emoji: 'Emoji' };
+  var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele', emoji: 'Seja' };
   function nameHash(s) { for (var h = 0, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   // by lot: half of the people get the emoji faces (the user), the rest keep the creature they had
   function kindOf(name) {
