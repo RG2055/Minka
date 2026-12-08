@@ -2331,11 +2331,14 @@
   var RGW = new URL('assets/rg-weather/', doc.baseURI).href;
   var RGW_SCENE = { clear: 'clear', 'partly-cloudy': 'partly-cloudy', cloudy: 'cloudy', rain: 'rain', 'heavy-rain': 'heavy-rain',
     snow: 'snow', sleet: 'sleet', hail: 'sleet', fog: 'fog', thunderstorm: 'thunder' };
-  // the visible x bounds of the font's digits (1000 units, all 571 wide): the digits' ink is centred, not the sign or degree
+  // the visible x bounds of the font's digits (1000 units, all 571 wide). The whole ink is centred, minus and degree
+  // included (they hang outside the digits' box): with the digits alone centred, "1°" sat to the right (the user)
   var RGW_INK = [[43, 528], [83, 381], [44, 528], [42, 522], [19, 553], [57, 520], [46, 531], [36, 530], [43, 528], [42, 527]];
-  function rgwShift(d) {
+  function rgwShift(d, neg) {
     if (!/^\d+$/.test(d)) return 0;
-    return (d.length * 571 - RGW_INK[+d[0]][0] - ((d.length - 1) * 571 + RGW_INK[+d[d.length - 1]][1])) / 2000;
+    // the box (the digits, centred by the tile) against the ink from the minus' (571 wide, ink from 57) or the first
+    // digit's left edge to the degree's right one (364)
+    return -((neg ? 57 - 571 : RGW_INK[+d[0]][0]) + 364) / 2000;
   }
   function rgwText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
   function rgwVar(el, k, v) { if (el.style.getPropertyValue(k) !== v) { if (v) el.style.setProperty(k, v); else el.style.removeProperty(k); } }
@@ -2353,7 +2356,7 @@
     rgwText(tiles.temp.children[0], t != null && t < 0 ? '−' : '');
     rgwText(tiles.temp.children[1], t == null ? '—' : digits);
     rgwText(tiles.temp.children[2], t == null ? '' : '°');
-    rgwVar(tiles.temp, '--rgw-optical-shift', rgwShift(digits).toFixed(4) + 'em');
+    rgwVar(tiles.temp, '--rgw-optical-shift', rgwShift(digits, t < 0).toFixed(4) + 'em');
     // the fewer characters (minus and digits), the larger the number (css: data-rgw-len)
     var len = String(Math.min(3, digits.length + (t < 0 ? 1 : 0)));
     if (tiles.temp.getAttribute('data-rgw-len') !== len) tiles.temp.setAttribute('data-rgw-len', len);
