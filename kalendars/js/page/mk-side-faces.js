@@ -50,8 +50,8 @@
   // cheeks, the inside of the ears and what each wears on its head are its own and stay.
   var LOT = ['pufs', 'astonis', 'lacis', 'zakis', 'antenas', 'cekuls'];
   var ALL_KINDS = LOT.concat(['mizi', 'lumo', 'koro', 'aksi', 'asns', 'pele', 'emoji']);
-  // each kind's picture's width to height (scripts/build-butnes.py prints them): the button finds the picture's edge
-  var KIND_AR = { pufs: 1.26, astonis: 1.29, lacis: 1.25, zakis: 1.07, antenas: 1.02, cekuls: 1.03, mizi: 1.21, lumo: 1.11, koro: 1.20, aksi: 1.32, asns: 1.05, pele: 1.15, emoji: 1 };
+  // each kind's picture's width to height (256 px wide, every state of a kind the same size): the button finds the picture's edge
+  var KIND_AR = { pufs: 1.05, astonis: 1.10, lacis: 1.05, zakis: 0.89, antenas: 0.89, cekuls: 0.92, mizi: 1.02, lumo: 1.17, koro: 1.01, aksi: 1.31, asns: 0.89, pele: 1.10, emoji: 1 };
   var KINDS = ALL_KINDS.filter(function (k) { return KIND_AR[k]; });   // a kind is offered once its pictures are there
   var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele', emoji: 'Seja' };
   function nameHash(s) { for (var h = 0, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -63,34 +63,34 @@
   var PICK = '<button type="button" class="sf-pick" aria-label="Mainīt nogurumiņu vai kartītes skatu" title="Mainīt nogurumiņu"></button>';
   function petKind(d) { return KINDS.indexOf(d.sfp) >= 0 ? d.sfp : kindOf(d.who); }
   // A drink in its paw (the card's data-cf: calendar.js __minkaCaffeineNow), for as long as the caffeine works: the
-  // creature's picture is then the one where it holds something (<kind>-hold-<step>), and the drink itself is laid
-  // over it (dz-<drink>-<pose>: rendered alone, already cut by the paw in front of it). Another drink logged is
-  // another picture on top; when the caffeine is gone the card is drawn without both.
+  // creature's picture is then the one where it holds its paw up (<kind>-hold-low: green, for the two lighter
+  // steps of fatigue; <kind>-hold-crit: red, for the heavier ones), and the drink itself is laid over the paw
+  // (dz-<drink>: the whole drink, one picture for every pose). Another drink logged is another picture on top;
+  // when the caffeine is gone the card is drawn without both.
+  // (Since 2026-12-09 the creatures are the user's translucent "Jelly" ones; the fluffy ones before them had a
+  // hold picture per step, drinks cut by the paw and a 38-frame film of the sip: 11 MB of pictures, gone.)
   var DRINKS = ['philips', 'lofbergs', 'narvesen', 'monster', 'monsterultra', 'redbull', 'brite', 'dynamit', 'kongstrong', 'cupcoffee', 'mycoffee'];
-  // where the drink's picture lies on each kind's picture: left, top, width, in % of it (scripts/build-butnes.py prints them)
-  var KIND_DZ = { pufs: [65.76, 53.08, 15.49], astonis: [65.59, 53.29, 15.32], lacis: [65.18, 55.56, 14.92], zakis: [65.68, 60.82, 15.41], antenas: [65.85, 61.11, 15.57], cekuls: [65.85, 61.54, 15.57], mizi: [65.59, 56.49, 15.32], lumo: [65.68, 59.23, 15.41], koro: [65.59, 56.88, 15.32], aksi: [65.1, 53.61, 14.84], asns: [65.68, 61.8, 15.41], pele: [65.76, 58.11, 15.49] };
-  // The film of taking the drink (scripts/build-butnes.py writes these): the kinds that have one for every step, the
-  // drinks that have one, where the drink's film lies on each kind's picture (left, top, width in %), its shape.
-  var KIND_FILM = { aksi: 1, antenas: 1, asns: 1, astonis: 1, cekuls: 1, koro: 1, lacis: 1, lumo: 1, mizi: 1, pele: 1, pufs: 1, zakis: 1 };
-  var DRINK_FILM = { brite: 1, cupcoffee: 1, dynamit: 1, kongstrong: 1, lofbergs: 1, monster: 1, monsterultra: 1, mycoffee: 1, narvesen: 1, philips: 1, redbull: 1 };
-  var KIND_DZF = { aksi: [43.06, 53.26, 40.97], antenas: [42.71, 60.83, 42.99], asns: [42.79, 61.52, 42.52], astonis: [42.83, 52.94, 42.29], cekuls: [42.71, 61.25, 42.99], koro: [42.83, 56.56, 42.29], lacis: [43.02, 55.23, 41.19], lumo: [42.79, 58.93, 42.52], mizi: [42.83, 56.17, 42.29], pele: [42.75, 57.8, 42.75], pufs: [42.75, 52.74, 42.75], zakis: [42.79, 60.53, 42.52] };
-  var DZF_AR = 1.255;
-  var FILM_FRAMES = 38, FILM_MS = 3040;
+  // where the drink lies on each kind's picture, at its raised paw: left, top, height, in % of the picture. By its
+  // height, its width its own: a slim can and a wide mug both keep their shape.
+  var KIND_DZ = { pufs: [63.4, 44.1, 34.2], astonis: [62.9, 44.1, 34.2], lacis: [63.4, 44.4, 34.1], zakis: [63.4, 53.1, 28.7], antenas: [63.4, 52.8, 29.0], cekuls: [63.4, 51.3, 29.9], mizi: [63.4, 45.8, 33.2], lumo: [61.9, 45.1, 33.6], koro: [63.4, 46.6, 32.8], aksi: [60.9, 44.1, 34.2], asns: [63.4, 53.1, 28.9], pele: [61.8, 48.8, 31.6] };
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
-  function step(d) { return { low: 'low', mid: 'mid', high: 'high' }[d.level] || (d.score > 85 ? 'exh' : 'crit'); }
+  // The pictures' addresses carry a version: the service worker keeps a picture for good under its address (sw.js),
+  // and these stand under the names the fluffy ones had. Changed pictures need a new one.
+  var ART = '.webp?v=jl1';
+  function holdSrc(kind, d) { return 'assets/butnes/' + kind + '-hold-' + (d.level === 'low' || d.level === 'mid' ? 'low' : 'crit') + ART; }
   /* Seja (kind 'emoji'): the face of the energy the card shows, one of the user's twenty (mk-outline.js energyFace,
      the same pictures as the team's face in the mood card). One still picture per band of energy; no drink in
      hand and no film (the set has none: before 2026-12-09 it was an older set of four coloured rows with those). */
   function emojiSrc(d) { return window.MkOutline.energyFace(100 - Math.max(0, Math.min(100, +d.score || 0))); }
   function petSrc(kind, d) {
     if (kind === 'emoji') return emojiSrc(d);
-    if (held(d, kind)) return 'assets/butnes/' + kind + '-hold-' + step(d) + '.webp';
-    return 'assets/butnes/' + kind + '-' + ({ low: 'happy', mid: 'normal', high: 'tired' }[d.level] || (d.score > 85 ? 'exhausted' : 'very-tired')) + '.webp';
+    if (held(d, kind)) return holdSrc(kind, d);
+    return 'assets/butnes/' + kind + '-' + ({ low: 'happy', mid: 'normal', high: 'tired' }[d.level] || (d.score > 85 ? 'exhausted' : 'very-tired')) + ART;
   }
   function pet(d) {
-    var k = petKind(d), cf = held(d, k), at = KIND_DZ[k], st = step(d);
-    return '<div class="sf-pet" data-l="' + esc(d.level || 'mid') + '" style="--ar:' + KIND_AR[k] + '"><i class="gs" aria-hidden="true"></i><span class="ps"><img class="pi" src="' + petSrc(k, d) + '" alt="" draggable="false">'
-      + (cf && at ? '<img class="pd" src="assets/butnes/dz-' + cf.src + '-' + (st === 'exh' || st === 'crit' ? st : 'low') + '.webp" alt="" draggable="false" style="left:' + at[0] + '%;top:' + at[1] + '%;width:' + at[2] + '%">' : '')
+    var k = petKind(d), cf = held(d, k), at = KIND_DZ[k];
+    return '<div class="sf-pet" data-l="' + esc(d.level || 'mid') + '" style="--ar:' + KIND_AR[k] + '"><i class="gs" aria-hidden="true"></i><span class="ps"><img class="pi" src="' + petSrc(k, d) + '" alt="" draggable="false" decoding="async">'
+      + (cf && at ? '<img class="pd" src="assets/butnes/dz-' + cf.src + ART + '" alt="" draggable="false" decoding="async" style="left:' + at[0] + '%;top:' + at[1] + '%;height:' + at[2] + '%">' : '')
       + '</span></div>';   // the faces' button is the card's, in its corner (sketch)
   }
   // a press on the creature: it squashes and springs back (and the press does not open the card)
@@ -321,6 +321,7 @@
     if (id === 'p') { loadPets(); var pi = petIndex(card); if (pi >= 0) { d.pet = pets[pi].dir + 'spritesheet.webp'; d.petName = pets[pi].name; } }
     var sig = id + (EN() ? 'e' : 'f') + JSON.stringify(d);
     if (layer && layer.__sig === sig) return;
+    if (layer && layer.__sip) { layer.__sip = 2; return; }   // a sip is playing on it: drawn again when that ends (drinkIt)
     if (!layer) {
       layer = document.createElement('div');
       layer.tabIndex = 0; layer.setAttribute('role', 'button');
@@ -364,18 +365,18 @@
     if (pi.complete && pi.naturalWidth) shown();
     else { pi.addEventListener('load', shown, { once: true }); pi.addEventListener('error', function () { pi.style.opacity = ''; if (pd) pd.style.opacity = ''; ps.style.background = ''; }, { once: true }); }
   }
-  /* And the pictures a card may need next are fetched ahead, once, when the page is idle: for each creature on
-     the screen the one where it holds a drink (its step of fatigue now), and the drinks themselves (33 small files). */
+  /* And the pictures a card may need next are fetched ahead, once, when the page is idle: the eleven drinks (47 KB
+     together), and for each creature on the screen the two pictures a logged drink shows next (sipping, and
+     holding at its step of fatigue now). Never the whole set. */
   var warmed = {}, warmTimer = 0;
   function warm() {
     warmTimer = 0;
     // The phone has no side panels (display: none): nothing there to fetch ahead for.
     if (document.documentElement.classList.contains('mk-mobile-shell')) return;
-    var urls = [];
-    DRINKS.forEach(function (s) { ['low', 'crit', 'exh'].forEach(function (p) { urls.push('assets/butnes/dz-' + s + '-' + p + '.webp'); }); });
+    var urls = DRINKS.map(function (s) { return 'assets/butnes/dz-' + s + ART; });
     document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf="b"]').forEach(function (card) {
       var d = read(card), k = petKind(d);
-      if (KIND_DZ[k]) urls.push('assets/butnes/' + k + '-hold-' + step(d) + '.webp', petSrc(k, { level: d.level, score: d.score, who: d.who }));
+      if (KIND_DZ[k]) urls.push('assets/butnes/' + k + '-sip-low' + ART, holdSrc(k, d));
     });
     urls.forEach(function (u) { if (!warmed[u]) { (warmed[u] = new Image()).src = u; } });   // kept: a picture let go may have to be read again
   }
@@ -641,38 +642,59 @@
       + '<button type="button" data-d="5" aria-label="Vairāk enerģijas" title="Jūtos mazāk noguris: enerģija +5.' + tip + '"' + (noLess ? ' disabled' : '') + '>↑</button></div>';
   }
   /* A drink (calendar.js playCoffeeAddedEffect). The latest drink is in the creature's paw for as long as its
-     caffeine works (pet() above). When it is added, the creature takes a sip and answers in the drink's own way. sip (every coffee): it leans back, content; buzz (the energy drinks): it
+     caffeine works (pet() above). When it is added, the creature takes a sip (drinkIt) and answers in the drink's own way. sip (every coffee): it leans back, content; buzz (the energy drinks): it
      shivers and hops; fizz (Brite): a squash and a bounce; flex (Kong Strong): it swells with strength.
      One movement of under a second, carried over a redrawn card like a correction's (settle). Nothing with reduced
      motion, and nothing moves between drinks. */
   var DRINK = { monster: 'buzz', monsterultra: 'buzz', redbull: 'buzz', dynamit: 'buzz', brite: 'fizz', kongstrong: 'flex' };
   var MOVES = ['sip', 'buzz', 'fizz', 'flex', 'up', 'dn'];
-  /* The film: the creature notices the drink, takes it, drinks, lowers it, waves once, and is left holding it. Two
-     strips of frames played together, once (the creature's for its step of fatigue; the drink's, cut by the paws,
-     over it); the card's own two pictures are hidden meanwhile and are what the last frame shows. Until both strips
-     are loaded the card shows the creature as it was before the drink, so the film starts from what was there. */
-  function film(card, fig, source) {
-    var d = read(card), k = petKind(d), ps = fig.querySelector('.ps'), pi = ps && ps.querySelector('.pi'), at = KIND_DZF[k];
-    if (!pi || !KIND_FILM[k] || !DRINK_FILM[source] || !at || !held(d, k)) return false;
-    var st = step(d), urls = ['assets/butnes/' + k + '-film-' + st + '.webp', 'assets/butnes/dzf-' + source + '-' + (st === 'exh' || st === 'crit' ? st : 'low') + '.webp'];
-    var after = pi.getAttribute('src'), left = 2;
-    fig.classList.add('pre');   // the drink is not in its paw yet
-    pi.src = petSrc(k, { level: d.level, score: d.score, who: d.who });
-    function play() {
-      if (--left || !fig.isConnected) return;
-      var a = document.createElement('i'), b = document.createElement('i');
-      a.className = 'pf'; a.style.backgroundImage = 'url(' + urls[0] + ')';
-      b.className = 'pf pfd'; b.style.cssText = 'background-image:url(' + urls[1] + ');left:' + at[0] + '%;top:' + at[1] + '%;width:' + at[2] + '%;aspect-ratio:' + DZF_AR;
-      ps.appendChild(a); ps.appendChild(b);
-      fig.classList.add('film');
-      a.addEventListener('animationend', function () {
-        pi.src = after;
-        fig.classList.remove('film', 'pre');
-        a.remove(); b.remove();
-      }, { once: true });
+  /* The sip: the drink comes to its paw, the creature lifts it to its mouth and drinks, and is left holding it.
+     Three pictures of the creature (as it was, sipping, holding) and the drink's own picture moved over them, once,
+     about two seconds, then the drink's answer (react). Only transform and opacity move, through Web Animations: the
+     browser makes a layer for this one card while it plays and lets it go after; nothing is left running. The two
+     pictures it changes to are decoded before it starts, so no frame is empty; if one cannot be had, the card just
+     shows the creature holding the drink. While it plays the card is not redrawn (paint waits for it).
+     The moves were drawn for a creature 184 px wide (the user's own page of them) and are scaled to this one. */
+  function drinkIt(card, fig, source, how) {
+    var d = read(card), k = petKind(d), layer = fig.closest('.mk-sf'), ps = fig.querySelector('.ps'), pi = ps && ps.querySelector('.pi'), pd = ps && ps.querySelector('.pd');
+    if (!pi || !pd || !layer || !held(d, k) || !ps.animate || !window.Promise) return false;
+    var after = pi.getAttribute('src'), before = petSrc(k, { level: d.level, score: d.score, who: d.who }), sipping = 'assets/butnes/' + k + '-sip-low' + ART;
+    var u = ps.offsetWidth / 184;
+    var at = function (x, y, s, r, o, off) { var f = { transform: 'translate(' + (x * u).toFixed(1) + 'px,' + (y * u).toFixed(1) + 'px) scale(' + s + ') rotate(' + r + 'deg)' }; if (o != null) f.opacity = o; if (off != null) f.offset = off; return f; };
+    var body = function (sx, sy, y, off) { var f = { transform: 'translateY(' + (y * u).toFixed(1) + 'px) scale(' + sx + ',' + sy + ')' }; if (off != null) f.offset = off; return f; };
+    function end(played) {
+      pd.style.opacity = '';
+      if (pi.isConnected) pi.src = after;
+      var again = layer.__sip === 2;
+      layer.__sip = 0;
+      if (again && card.isConnected) paint(card);
+      else if (played && fig.isConnected) react(card, fig, how);
     }
-    urls.forEach(function (u) { var im = new Image(); im.onload = play; im.onerror = function () { pi.src = after; fig.classList.remove('pre'); }; im.src = u; });
+    layer.__sip = 1;
+    pd.style.opacity = '0';   // not in its paw yet
+    pi.src = before;
+    Promise.all([before, sipping].map(function (src) { var im = new Image(); im.src = src; return im.decode ? im.decode() : new Promise(function (ok, no) { im.onload = ok; im.onerror = no; }); })).then(function () {
+      if (!fig.isConnected) return end(false);
+      pd.style.opacity = '';
+      ps.animate([body(1, 1, 0), body(1.06, .94, 0, .45), body(.98, 1.03, 0)], { duration: 420, easing: 'ease-out' });
+      pd.animate([at(26, 28, .2, 18, 0), at(14, 4, 1.08, -6, 1, .65), at(10, 6, 1, 0, 1)], { duration: 420, easing: 'cubic-bezier(.22, 1.2, .36, 1)', fill: 'forwards' }).onfinish = function () {
+        if (!fig.isConnected) return end(false);
+        pi.src = sipping;
+        ps.animate([body(1, 1, 0), body(.95, 1.06, -4, .28), body(1.09, .91, 5, .58), body(.96, 1.05, -3, .8), body(1, 1, 0)], { duration: 1120, easing: 'ease-in-out' });
+        var lift = pd.animate([at(10, 6, 1, 0), at(-44, -14, 1.12, -26, null, .32), at(-46, -20, 1.14, -42, null, .62), at(-40, -12, 1.08, -20, null, .82), at(0, 0, 1, 0)], { duration: 1120, easing: 'cubic-bezier(.35, 0, .25, 1)' });
+        lift.onfinish = lift.oncancel = function () { pd.getAnimations().forEach(function (a) { a.cancel(); }); end(true); };
+      };
+    }, function () { end(false); });
     return true;
+  }
+  // the drink's answer: the creature's own short move for that drink, and the line round it
+  function react(card, fig, how) {
+    settle[card.dataset.worker || ''] = [how, performance.now()];
+    MOVES.forEach(function (c) { fig.classList.remove(c); });
+    void fig.offsetWidth;   // the same move twice in a row starts again
+    fig.style.setProperty('--sf-late', '0ms');
+    fig.classList.add(how);
+    swoosh(fig, card);
   }
   /* The drink's moment, as in the user's own picture of it: one thin line sweeps round the creature low down, in
      front of it, and two small four-pointed stars come and go at its sides. Drawn once over the figure (not over the
@@ -693,15 +715,10 @@
   }
   window.__minkaSideFaceDrink = function (card, source) {
     var layer = card && card.querySelector(':scope > .mk-sf'), fig = layer && layer.querySelector('.sf-pet, .sf-spr');
-    if (!fig || !fig.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    var how = DRINK[source] || 'sip', r = (fig.querySelector('.ps') || fig).getBoundingClientRect();
-    if (film(card, fig, source)) return;
-    settle[card.dataset.worker || ''] = [how, performance.now()];
-    MOVES.forEach(function (c) { fig.classList.remove(c); });
-    void fig.offsetWidth;   // the same move twice in a row starts again
-    fig.style.setProperty('--sf-late', '0ms');
-    fig.classList.add(how);
-    swoosh(fig, card);
+    // with reduced motion nothing plays: the card already shows the creature holding the drink
+    if (!fig || !fig.animate || document.documentElement.dataset.motion === 'reduced' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var how = DRINK[source] || 'sip';
+    if (!drinkIt(card, fig, source, how)) react(card, fig, how);
   };
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('.mk-sf .sf-adj button'), card = b && b.closest('.mk-side-card');

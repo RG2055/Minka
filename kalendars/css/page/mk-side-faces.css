@@ -143,13 +143,8 @@
      over it the drink it holds (.pd, placed in % of the picture by mk-side-faces.js). What moves, moves .ps: both go. */
   &.mk-sf-b .ps { left: 50%; bottom: 0; translate: -50% 0; height: min(100%, calc(var(--pw) / var(--ar, 1.2))); aspect-ratio: var(--ar, 1.2); transform-origin: 50% 100%; }
   &.mk-sf-b .pi { display: block; width: 100%; height: 100%; -webkit-user-drag: none; user-select: none; }
-  &.mk-sf-b .pd { position: absolute; height: auto; pointer-events: none; -webkit-user-drag: none; user-select: none; }
-  /* the film of taking a drink (mk-side-faces.js film): two strips of frames over the picture, stepped through once */
-  &.mk-sf-b .pf { position: absolute; inset: 0; background-repeat: no-repeat; background-size: auto 100%; pointer-events: none; }
-  &.mk-sf-b .pfd { inset: auto; height: auto; }
-  &.mk-sf-b .sf-pet.pre .pd, &.mk-sf-b .sf-pet.film :is(.pi, .pd) { visibility: hidden; }
-  &.mk-sf-b .sf-pet.film .pf { animation: mk-sf-film 3.04s steps(38, jump-none) 1 both; }
-  /* the emoji's: three pictures (holds 0.5 s, sips 1 s, pleased 1 s), each coming with a small spring */
+  /* (placed and sized by its height: its width is the drink's own, so a slim can and a wide mug keep their shapes) */
+  &.mk-sf-b .pd { position: absolute; width: auto; max-width: 28%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
   /* it breathes only while the card is pointed at: standing still costs a weak computer nothing (the user's choice) */
   &.mk-sf-b:hover .ps { animation: mk-sf-breathe 3s ease-in-out infinite; }
   &.mk-sf-b:hover [data-l="low"] .ps { animation-name: mk-sf-hop; animation-duration: 2.2s; }   /* rested: a little hop in its breath */
@@ -357,7 +352,6 @@
   &:has(> .sf-ring) .sf-fat > .sf-adj button::before { --g: 19px; }   /* px: the button's own font-size is 0 */
   &:has(> .sf-ring) .sf-fat > .sf-adj button[data-d="-5"] { background: color-mix(in srgb, var(--c) 24%, #0d0f12); }
 }
-@keyframes mk-sf-film { from { background-position: 0 0; } to { background-position: 100% 0; } }
 /* a drink. Every one starts with the sip (the head goes back); none rises more than 4% (the card's top is 9px away) */
 @keyframes mk-sf-sip { 0%, 100% { transform: none; } 28%, 58% { transform: rotate(-7deg) scale(1.02, .98); } 80% { transform: rotate(3deg) scale(1.04, .96); } }
 @keyframes mk-sf-buzz { 0%, 100% { transform: none; } 24%, 40% { transform: rotate(-7deg); } 48%, 60%, 72% { transform: translateX(-3%); } 54%, 66% { transform: translateX(3%); } 86% { transform: translateY(-3%) scale(.97, 1.03); } }

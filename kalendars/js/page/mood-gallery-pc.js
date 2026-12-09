@@ -291,7 +291,7 @@
       // creatures, each in the colour of its fatigue: rested green, tired orange, very tired red (pieces 18 to
       // 20). Their pictures are fetched here, with the game; without them the game plays with the old set.
       return Promise.all(NOG.map(function (name) {
-        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = new URL('../../assets/butnes/' + name + '.webp', SELF || location.href).href; });
+        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = new URL('../../assets/butnes/' + name + '.webp?v=jl1', SELF || location.href).href; });   // (versioned: the service worker keeps a picture for good under its address)
       })).then(function (list) {
         list.forEach(function (im) {
           var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height) * 0.96;
