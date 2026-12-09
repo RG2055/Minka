@@ -53,13 +53,20 @@ test('it moves on the shared slow clock, stops when its canvas leaves the page, 
   assert.ok(still.drawn.arcs.length > 0, 'one frame is drawn');
 });
 
-// The team's face beside the blob (page/mood-feedback.js mbBlob): one picture per band of energy.
-test('every energy from 1 to 100 has a face, and its picture is there', () => {
-  const page = fs.readFileSync(new URL('../js/page/mood-feedback.js', import.meta.url), 'utf8');
-  const tops = JSON.parse(/var MB_FACES = (\[[\d, ]+\]);/.exec(page)[1]);
-  assert.equal(tops.length, 20);
-  assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
-  assert.equal(tops[tops.length - 1], 100);
-  for (let e = 1; e <= 100; e++) assert.ok(tops.find((top) => e <= top), 'energy ' + e);
-  for (const top of tops) assert.ok(fs.existsSync(new URL('../assets/energy/rg-energy-' + String(top).padStart(3, '0') + '.webp', import.meta.url)), 'picture ' + top);
+// The face of an energy level (page/mk-outline.js energyFace): the team's in the mood card, a side card's "Seja".
+test('every energy from 0 to 100 has a face whose picture is there; no number, no face', () => {
+  const w = {};
+  vm.runInContext(fs.readFileSync(new URL('../js/page/mk-outline.js', import.meta.url), 'utf8'), vm.createContext({ window: w }));
+  const seen = new Set();
+  for (let e = 0; e <= 100; e++) {
+    const pic = w.MkOutline.energyFace(e);
+    assert.ok(fs.existsSync(new URL('../' + pic, import.meta.url)), 'energy ' + e + ': ' + pic);
+    seen.add(pic);
+  }
+  assert.equal(seen.size, 20);
+  assert.equal(w.MkOutline.energyFace(60), 'assets/energy/rg-energy-060.webp');   // tiredness shows up to 60
+  assert.equal(w.MkOutline.energyFace(61), 'assets/energy/rg-energy-065.webp');   // the first open eyes
+  assert.equal(w.MkOutline.energyFace(84), 'assets/energy/rg-energy-086.webp');   // the wide grin
+  assert.equal(w.MkOutline.energyFace(null), '');
+  assert.equal(w.MkOutline.energyFace(NaN), '');
 });

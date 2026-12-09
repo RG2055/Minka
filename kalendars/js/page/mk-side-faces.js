@@ -78,26 +78,10 @@
   var FILM_FRAMES = 38, FILM_MS = 3040;
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
   function step(d) { return { low: 'low', mid: 'mid', high: 'high' }[d.level] || (d.score > 85 ? 'exh' : 'crit'); }
-  /* Emoji (assets/butnes/emoji: the user's own set, scripts/build-emoji.py): the row by the energy the card shows
-     (80-100 % green, 55-79 yellow, 30-54 orange, under 30 red), one of its five faces by the person and the duty day
-     (the same all day), and about one day in twelve the row's rare face (green: sunglasses and a sparkle, red: the
-     nightcap). While a drink's caffeine works it holds the drink (<row>-<vessel>-hold: a can, or a cup for the
-     coffees; no brands), the row's own face then, not the person's of the day. */
-  var EMO_CUP = { cupcoffee: 1, lofbergs: 1, mycoffee: 1, narvesen: 1, philips: 1 };
-  // the row is the card's own fatigue step (the one its ring is coloured by), so the face and the ring never disagree
-  function emojiRow(d) {
-    var e = 100 - Math.max(0, Math.min(100, +d.score || 0));
-    return { low: 'high', mid: 'mid', high: 'low', crit: 'crit' }[d.level] || (e >= 80 ? 'high' : e >= 55 ? 'mid' : e >= 30 ? 'low' : 'crit');
-  }
-  function emojiHold(d) { return d.cf && DRINKS.indexOf(d.cf.src) >= 0 ? 'assets/butnes/emoji/' + emojiRow(d) + '-' + (EMO_CUP[d.cf.src] ? 'cup' : 'can') : ''; }
-  function emojiSrc(d) {
-    var row = emojiRow(d);
-    if (emojiHold(d)) return emojiHold(d) + '-hold.webp';
-    var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1);
-    var h = nameHash((d.who || '') + t.getFullYear() + '-' + t.getMonth() + '-' + t.getDate());
-    var face = (row === 'high' || row === 'crit') && h % 100 < 8 ? 'rare' : String(1 + Math.floor(h / 100) % 5);
-    return 'assets/butnes/emoji/' + row + '_' + face + '.webp';
-  }
+  /* Seja (kind 'emoji'): the face of the energy the card shows, one of the user's twenty (mk-outline.js energyFace,
+     the same pictures as the team's face in the mood card). One still picture per band of energy; no drink in
+     hand and no film (the set has none: before 2026-12-09 it was an older set of four coloured rows with those). */
+  function emojiSrc(d) { return window.MkOutline.energyFace(100 - Math.max(0, Math.min(100, +d.score || 0))); }
   function petSrc(kind, d) {
     if (kind === 'emoji') return emojiSrc(d);
     if (held(d, kind)) return 'assets/butnes/' + kind + '-hold-' + step(d) + '.webp';
@@ -669,23 +653,6 @@
      are loaded the card shows the creature as it was before the drink, so the film starts from what was there. */
   function film(card, fig, source) {
     var d = read(card), k = petKind(d), ps = fig.querySelector('.ps'), pi = ps && ps.querySelector('.pi'), at = KIND_DZF[k];
-    if (k === 'emoji' && pi && emojiHold(d)) {
-      // the emoji's is three pictures in one strip (it holds the drink, sips, is pleased), then the still again
-      var still = pi.getAttribute('src'), strip = emojiHold(d) + '-film.webp', im = new Image();
-      fig.classList.add('pre');
-      pi.src = emojiSrc({ level: d.level, score: d.score, who: d.who });   // as it was before the drink, until the strip is here
-      im.onload = function () {
-        if (!fig.isConnected) return;
-        var f = document.createElement('i');
-        f.className = 'pf pfe'; f.style.backgroundImage = 'url(' + strip + ')';
-        ps.appendChild(f);
-        fig.classList.add('film');
-        f.addEventListener('animationend', function () { pi.src = still; fig.classList.remove('film', 'pre'); f.remove(); }, { once: true });
-      };
-      im.onerror = function () { pi.src = still; fig.classList.remove('pre'); };
-      im.src = strip;
-      return true;
-    }
     if (!pi || !KIND_FILM[k] || !DRINK_FILM[source] || !at || !held(d, k)) return false;
     var st = step(d), urls = ['assets/butnes/' + k + '-film-' + st + '.webp', 'assets/butnes/dzf-' + source + '-' + (st === 'exh' || st === 'crit' ? st : 'low') + '.webp'];
     var after = pi.getAttribute('src'), left = 2;
@@ -770,10 +737,10 @@
   function petPanel() {
     if (!pick) return;
     var box = pick.el.querySelector('.sfp-pets'), card = pick.card, on = (card.dataset.sf || 'b') === 'p';
-    if (faceOf(card) === 'e') {   // nothing to choose: the face is the energy's and the day's; one of each row, to show it
+    if (faceOf(card) === 'e') {   // nothing to choose: the face is the energy's; four of the twenty, to show it
       box.hidden = false;
-      box.innerHTML = '<div class="sfp-grid sfp-kinds">' + ['high_2', 'mid_4', 'low_2', 'crit_1'].map(function (n) {
-        return '<span><img src="assets/butnes/emoji/' + n + '.webp" alt="" draggable="false"></span>';
+      box.innerHTML = '<div class="sfp-grid sfp-kinds">' + [95, 75, 40, 10].map(function (e) {
+        return '<span><img src="' + window.MkOutline.energyFace(e) + '" alt="" draggable="false"></span>';
       }).join('') + '</div><div class="sfp-nav"><span>Seja mainās pēc enerģijas</span></div>';
       place();
       return;

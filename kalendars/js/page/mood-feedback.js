@@ -2854,15 +2854,11 @@
     var has = stats.fatigue !== null, color = has ? F.getPresentation(stats.fatigue).color : '#8a939c';
     window.MkBlob.sync(cv, { color: color, energy: has ? 100 - stats.fatigue : 20, dpr: moodDpr() });
     mbNumber(card, has ? num : null, energy, color);
-    // The team's face: one of twenty by the energy left (the user's own set, RG-Fluent-Energy-v4, as WebP by
-    // cwebp -q 88 -resize 176 176 in assets/energy; a file is named by the top of its band). The bands are unequal
-    // on purpose: tiredness shows up to 60, the first open eyes at 61, a smile at 70, the wide grin at 84.
-    // One still picture, changed only when the band does; none without a number.
-    var face = card.querySelector('.mb-face'), left = has ? Math.max(1, 100 - stats.fatigue) : 0;
-    var band = has ? MB_FACES.find(function (top) { return left <= top; }) : 0;
-    if (face && face.__band !== band) { face.__band = band; face.hidden = !band; if (band) face.src = 'assets/energy/rg-energy-' + ('00' + band).slice(-3) + '.webp'; }
+    // The team's face: one of twenty by the energy left (mk-outline.js energyFace). One still picture, changed
+    // only when the band does; none without a number.
+    var face = card.querySelector('.mb-face'), pic = has && window.MkOutline && window.MkOutline.energyFace ? window.MkOutline.energyFace(100 - stats.fatigue) : '';
+    if (face && face.__pic !== pic) { face.__pic = pic; face.hidden = !pic; if (pic) face.src = pic; }
   }
-  var MB_FACES = [7, 14, 21, 29, 36, 44, 52, 60, 65, 69, 73, 77, 80, 83, 86, 89, 92, 95, 98, 100];
   /* The team's number, drawn once per change on its own still canvas over the blob (the blob's motion cannot
      touch it). The digits alone stand on the blob's exact middle, by their drawn shapes: across by the ink of
      this very number, up and down by the ink of all ten digits, so every value from 0 to 100 has one middle and

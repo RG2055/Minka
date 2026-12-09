@@ -118,5 +118,15 @@
     try { if (on) localStorage.removeItem('mkEnergyView'); else localStorage.setItem('mkEnergyView', '0'); } catch (_) {}
     window.dispatchEvent(new CustomEvent('mk-energy-view', { detail: { energy: !!on } }));
   }
-  window.MkOutline = { svg: outlineSvg, tone: outlineTone, settle: outlineSettle, energyView: energyView, setEnergyView: setEnergyView };
+  /* The face of an energy level, one of twenty pictures (the user's own set, RG-Fluent-Energy-v4, as WebP by
+     cwebp -q 88 -resize 176 176 in assets/energy; a file is named by the top of its band). The bands are unequal on
+     purpose: tiredness shows up to 60, the first open eyes at 61, a smile at 70, the wide grin at 84. For the team
+     in the mood card (page/mood-feedback.js) and a side card's "Seja" (page/mk-side-faces.js). No number, no face. */
+  var FACES = [7, 14, 21, 29, 36, 44, 52, 60, 65, 69, 73, 77, 80, 83, 86, 89, 92, 95, 98, 100];
+  function energyFace(energy) {
+    if (energy == null || !isFinite(energy)) return '';
+    var e = Math.max(1, Math.min(100, Math.round(energy)));
+    return 'assets/energy/rg-energy-' + ('00' + FACES.find(function (top) { return e <= top; })).slice(-3) + '.webp';
+  }
+  window.MkOutline = { svg: outlineSvg, tone: outlineTone, settle: outlineSettle, energyView: energyView, setEnergyView: setEnergyView, energyFace: energyFace };
 })();
