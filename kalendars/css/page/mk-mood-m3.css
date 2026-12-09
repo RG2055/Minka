@@ -579,6 +579,7 @@
    with equal gaps. --- */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps { flex-wrap: wrap !important; align-content: flex-start !important; justify-content: space-between !important; row-gap: 0 !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps::after { content: '' !important; order: 10 !important; flex: 0 0 100% !important; height: 1px !important; margin: 2px 0 !important; background: var(--md-sys-color-outline-variant, rgba(196, 199, 197, .22)) !important; display: block !important; position: static !important; }
+:root.minka-rad.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps::after { display: none !important; }   /* /rad: one row (no layout switch there), so no line between two */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > :is(.rg-pulse-tap, .rg-pulse-write--comment):is(*, :hover),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is([data-rg-pulse="excellent"], [data-rg-pulse="terrible"]):is(*, :hover, :active) { margin: 0 !important; }
@@ -644,6 +645,7 @@
    32 px buttons, 20 px icons; 4 px inside; the hairline 1 px with 2 px each side; M3 corners kept (selected 10 px on a
    32 px button, the layouts' pill 16). Its size never depends on the radio. --- */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps { height: 77px !important; padding-top: 4px !important; padding-bottom: 4px !important; border-radius: 22px !important; }
+:root.minka-rad.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps { height: 40px !important; border-radius: 20px !important; }   /* /rad: its one row */
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap:is(*, :hover) { flex: 0 1 32px !important; width: 32px !important; min-width: 28px !important; height: 32px !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is(*, :hover, :active),
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-tap[data-rg-pulse]:is([data-rg-pulse="excellent"], [data-rg-pulse="terrible"]):is(*, :hover, :active),
@@ -743,6 +745,9 @@
      ran out under it: the user); on the light row its track is the row's darker tone and the blob, before a
      rating, the lighter one (card-layout.css --tb-*) */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial { height: 32px; border-radius: 16px; --rg-dial-a: var(--tb-blob-a, var(--rg-ink-a, #9fe6d8)); --rg-dial-b: var(--tb-blob-b, var(--rg-ink-b, #cdf5ef)); }
+  /* /rad has no layout switch (card-layout.js is RG's own), so its rating block is one row: the dial gives up the
+     room the comments need at the row's end (alone in a second row they looked left behind) */
+  :root.minka-rad.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial { flex: 1 1 150px !important; min-width: 0 !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-step { height: 32px; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-arc { top: 4px; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-dial .rg-pulse-dial-thumb { border-radius: 14px; }

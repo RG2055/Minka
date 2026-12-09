@@ -7,7 +7,6 @@
   // Noskaņa B (kalendars/index.html): the same card simpler and lighter, see mbEnhance, m3Orbit, mk-mood-b.css; RG has it only as M3 (mk-mood-m3.css).
   var MB = MX && document.documentElement.classList.contains('mk-mb');
   var M3 = MB;   // B as Material 3 Expressive (css/page/mk-mood-m3.css): RG's desktop has both or neither
-  var MK_LIQUID = M3 ? null : window.MkLiquid;   // the glass's drawn liquid (js/page/mk-liquid.js): M3 has the blob in the glass's place (js/page/mk-blob.js)
   // /rad keeps its own mood and comments in the browser too (same origin).
   var mkKey = (window.__mkKey || function (k) { return k; });
   var PULSE_KEY = mkKey('minkaShiftPulseV2');
@@ -975,7 +974,11 @@
   function m3Orbit(people, d) {
     var ringOut = d * .446 + 12;                           // the glass you see (the lens picture's clear part) and the fatigue ring's outer edge
     var isRd = function (p) { return p.classList.contains('is-rd'); };
-    [people.filter(function (p) { return !isRd(p); }), people.filter(isRd)].forEach(function (side, s) {
+    var sides = [people.filter(function (p) { return !isRd(p); }), people.filter(isRd)];
+    // /rad: eight residents and two radiologists stood eight to one side, one disc over the next: there the two
+    // sides are evened out (who is over goes across, the last first)
+    if (window.MINKA_APP === 'rad') [0, 1].forEach(function (s) { while (sides[s].length - sides[1 - s].length > 1) sides[1 - s].push(sides[s].pop()); });
+    sides.forEach(function (side, s) {
       var k = side.length, size = 34, lo, hi = k > 4 ? 52 : 48, R, pitch;   // (the lowest disc no deeper than 46 degrees: under it runs the team's line over the curve, mood-trend.js m3Energy)   // degrees from the level line, down positive: under the number and the month, over the curve (five and more take a little more of the arc)
       if (!k) return;
       for (;;) {                                           // many on a side: smaller discs, never one over another
@@ -2055,8 +2058,6 @@
     refs.stage.style.setProperty('--rg-fatigue-fill', fatigueFill.toFixed(1) + '%');
     refs.stage.style.setProperty('--rg-fatigue-liquid-rgb', moodFatigueLiquidRgb(fatigueValue));
     refs.stage.classList.toggle('has-liquid', coffeeFill > .4 || fatigueFill > .4);
-    // desktop: the glass's liquid is drawn from the values themselves (js/page/mk-liquid.js); the fills above stay for the phone
-    if (MK_LIQUID) MK_LIQUID.sync(refs.stage, { fatigue: stats.fatigue === null ? null : fatigueValue, cups: coffeeTotal });
     var liquidSignature = coffeeFill.toFixed(1) + ':' + fatigueFill.toFixed(1);
     var previousLiquidSignature = refs.stage.dataset.rgLiquidLevel || '';
     refs.stage.dataset.rgLiquidLevel = liquidSignature;
@@ -2282,7 +2283,6 @@
     var own = ownMoodFor(shiftDayKey());
     if (refs.fluentFace) {
       refs.fluentFace.textContent = (!preview && own && own.emoji) || visual.emoji || moodVisuals._none.emoji;
-      if (MK_LIQUID) MK_LIQUID.sync(refs.stage);   // the face behind the liquid changed
     }
     if (refs.stage) refs.stage.classList.toggle('has-own-mood', !preview && !!(own && own.emoji));
     if (refs.label) {
@@ -2335,7 +2335,6 @@
       live.stage.classList.toggle('is-bored', night);
       live.stage.classList.toggle('is-waiting', !night);
       if (live.fluentFace) live.fluentFace.textContent = night ? '😴' : (moodVisuals._none.emoji || '🙂');
-      if (MK_LIQUID) MK_LIQUID.sync(live.stage);
     };
     var remaining = MOOD_BORED_DELAY - (Date.now() - moodBoredSince);
     if (remaining <= 0) showBored();

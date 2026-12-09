@@ -196,8 +196,9 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
     if (!off) root.classList.add('mk-hx');
   } catch (_e) {}
 })();
-/* The desktop mood card. RG: Noskaņa M3, drawn as Noskaņa X with two layers over it (mk-mood-b.css, mk-mood-m3.css);
-   /rad: Noskaņa X, the old one as a fallback with ?mood=0 (remembered in mkMoodX). The phone keeps the classic card. */
+/* The desktop mood card. RG and /rad: Noskaņa M3, drawn as Noskaņa X with two layers over it (mk-mood-b.css,
+   mk-mood-m3.css); /rad alone keeps the old card as a fallback with ?mood=0 (remembered in mkMoodX). The phone keeps
+   the classic card. */
 (function() {
   try {
     var root = document.documentElement;
@@ -209,7 +210,7 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
     try { if (q === '0') localStorage.setItem('mkMoodX', '0'); else if (q === '1') localStorage.removeItem('mkMoodX'); } catch (_w) {}
     var on = q !== '0';
     try { on = on && (q === '1' || localStorage.getItem('mkMoodX') !== '0'); } catch (_s) {}
-    if (on) root.classList.add('mk-mx');
+    if (on) root.classList.add('mk-mx', 'mk-mb', 'mk-m3');   // (/rad has the same card as RG since 2026-12-09: the user)
   } catch (_e) {}
 })();
 </script>
@@ -237,7 +238,7 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
 <script src="js/skin-builder.js?v=20261010ec1" defer></script>
 <link rel="stylesheet" href="css/side-cards-v2.css?v=20261208sd2">
 <link rel="stylesheet" href="css/header-weather.css?v=20261207sd1">
-<link rel="stylesheet" href="css/mood-fluent.css?v=20261207xd1">
+<link rel="stylesheet" href="css/mood-fluent.css?v=20261209rd1">
 <link rel="stylesheet" href="css/depth-cards.css?v=20261206pf2">
 
 <!-- Fluent Emoji webfont (fluentmoji, MIT) — neblokējoši, tāpat kā pārējie fonti.
@@ -1713,10 +1714,9 @@ window.addEventListener('message', function(e) {
 
 <link rel="stylesheet" id="mk-rg-pulse-v2" href="css/page/mk-rg-pulse-v2.css?v=20261207xd1">
 
-<script src="js/page/mk-liquid.js?v=20261206pf4"></script>
 <script src="js/page/mk-blob.js?v=20261209bl6"></script>
-<script src="js/page/mood-feedback.js?v=20261209bl4"></script>
-<script src="js/page/mood-trend.js?v=20261207ly1" defer></script>
+<script src="js/page/mood-feedback.js?v=20261209rd1"></script>
+<script src="js/page/mood-trend.js?v=20261209rd1" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261207ml1">
 
@@ -2036,7 +2036,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <!-- Noskaņa B: Noskaņa X vienkāršāk un vieglāk (html.mk-mb, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-b" href="css/page/mk-mood-b.css?v=20261209bl5">
 <!-- Noskaņa M3: Noskaņa B Material 3 Expressive veidolā (html.mk-m3, sk. <head>). -->
-<link rel="stylesheet" id="mk-mood-m3" href="css/page/mk-mood-m3.css?v=20261209bl3">
+<link rel="stylesheet" id="mk-mood-m3" href="css/page/mk-mood-m3.css?v=20261209rd3">
 <link rel="stylesheet" id="mk-corridor" href="css/page/corridor.css?v=20261201cf1">
 <link rel="stylesheet" href="css/page/card-layout.css?v=20261207pr2">
 <link rel="stylesheet" href="css/page/face-headneck.css?v=20261201hn5">

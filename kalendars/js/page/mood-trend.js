@@ -217,6 +217,7 @@
   // the curve in the fatigue's own colour (--mb-acc on the card, mood-feedback.js), without the dither under it.
   var MB = MX && document.documentElement.classList.contains('mk-mb');
   var M3 = MB;   // RG's desktop card has both or neither (kalendars/index.html); the M3 look: a coffee bean over the days, not a small cup
+  var RAD = window.MINKA_APP === 'rad';
   var FACES = { excellent: ['😍', 'Lieliski'], good: ['🙂', 'Labi'], ok: ['😐', 'Normāli'], bad: ['😞', 'Slikti'], terrible: ['😠', 'Ļoti slikti'] };
   var WD = ['svētdiena', 'pirmdiena', 'otrdiena', 'trešdiena', 'ceturtdiena', 'piektdiena', 'sestdiena'];
   var MON = ['janvāris', 'februāris', 'marts', 'aprīlis', 'maijs', 'jūnijs', 'jūlijs', 'augusts', 'septembris', 'oktobris', 'novembris', 'decembris'];
@@ -917,7 +918,7 @@
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
       var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
-      if (day === selected) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }
+      if (day === selected && !RAD) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }   // (/rad: no tab, its rating row has no layout switch to grow one from: the day is written here as the others)
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
         ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(p.x - 10, H - 26.5, 20, 26, 8); ctx.fill();
