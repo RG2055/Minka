@@ -10,12 +10,12 @@ function world(motion) {
   const ctx2d = new Proxy({}, { get: (t, k) => k === 'arc' ? (x, y, r) => drawn.arcs.push([x, y, r]) : k === 'drawImage' ? () => { drawn.images++; } : k in t ? t[k]
     : (/^create/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   const canvas = () => ({ width: 0, height: 0, isConnected: true, getContext: () => ctx2d });
-  const ticks = [];
-  const win = { MinkaMotion: { onSlowTick: (fn) => { ticks.push(fn); return () => ticks.splice(ticks.indexOf(fn), 1); } }, devicePixelRatio: 1 };
+  const ticks = [], heard = {};
+  const win = { MinkaMotion: { onSlowTick: (fn) => { ticks.push(fn); return () => ticks.splice(ticks.indexOf(fn), 1); } }, devicePixelRatio: 1, addEventListener: (type, fn) => { heard[type] = fn; } };
   const sandbox = { window: win, document: { createElement: canvas, documentElement: { dataset: { motion } }, querySelector: () => null },
     performance: { now: () => 0 }, Path2D: class { lineTo() {} moveTo() {} closePath() {} addPath() {} }, Float32Array, Math };
   vm.runInContext(src, vm.createContext(sandbox));
-  return { blob: win.MkBlob, canvas, ticks, drawn };
+  return { blob: win.MkBlob, canvas, ticks, drawn, heard };
 }
 
 test('the particles crowd towards the membrane and leave the middle clean for the number', () => {
@@ -37,15 +37,22 @@ test('less energy draws fewer particles; the canvas is sized by the screen', () 
   assert.ok(low < w.drawn.arcs.length * .6, low + ' against ' + w.drawn.arcs.length);
   assert.equal(cv.width, 368);
 });
-test('it moves on the shared slow clock, stops when its canvas leaves the page, and stands still with reduced motion', () => {
+test('it moves on the shared slow clock; rests a minute after the last move of the pointer and goes on at the next; stops when its canvas leaves the page; stands still with reduced motion', () => {
   const w = world('full'), cv = w.canvas();
   w.blob.sync(cv, { color: '#42d991', energy: 50, dpr: 1 });
   assert.equal(w.ticks.length, 1);
   const before = w.blob.state.t;
   w.ticks[0](200);
   assert.ok(w.blob.state.t > before);
+  w.heard.pointermove({ timeStamp: 5000 });
+  w.ticks[0](64000);                         // 59 s after that move: still moving
+  assert.equal(w.ticks.length, 1);
+  w.ticks[0](65200);                         // over a minute: it rests, nothing runs
+  assert.equal(w.ticks.length, 0);
+  w.heard.keydown({ timeStamp: 90000 });
+  assert.equal(w.ticks.length, 1);
   cv.isConnected = false;
-  w.ticks[0](400);
+  w.ticks[0](90200);
   assert.equal(w.ticks.length, 0);
   const still = world('reduced');
   still.blob.sync(still.canvas(), { color: '#42d991', energy: 50, dpr: 1 });
