@@ -37,8 +37,7 @@
   /* --- the blob (js/page/mk-blob.js), in the glass's place: its canvas a little larger than the glass was (the
      colleagues stand round it exactly as they stood round the glass's ring). Over it a second, still canvas of
      the same size with the team's number, drawn so the digits' own shapes stand on the exact middle
-     (mood-feedback.js mbNumber); under the digits the switch between energy and fatigue, two arrows, placed
-     from the middle point by itself. Nothing here is a centred group: each thing has its own place, so none can
+     (mood-feedback.js mbNumber). Nothing there is a centred group: each thing has its own place, so none can
      move another. The old big number top left and the glass (lens, liquid, face) are not shown; the lens keeps
      its box: the orbit is measured from it. --- */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-side--left,
@@ -47,22 +46,44 @@
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-glass-lens { visibility: hidden !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-blob,
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-num { position: absolute !important; left: 50% !important; top: 50% !important; width: 184px !important; height: 184px !important; translate: -50% -50% !important; pointer-events: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-num,
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en { transition: opacity .35s ease-out !important; }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-blob-wrap.mk-dancing > .mb-num,
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-blob-wrap.mk-dancing > .mb-en { opacity: 0 !important; pointer-events: none !important; }   /* the dancers have the blob (js/radio-dancers.js) */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en { position: absolute !important; left: 50% !important; top: 50% !important; z-index: 12 !important; width: 0 !important; height: 0 !important; }   /* the middle point */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button {
-    position: absolute !important; left: -16px !important; display: grid !important; place-items: center !important; width: 32px !important; height: 22px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 11px !important; background: none !important; cursor: pointer !important;
-    color: var(--md-sys-color-on-surface-variant) !important; pointer-events: auto !important;
-    transition: scale var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-num { transition: opacity .35s ease-out !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-blob-wrap.mk-dancing > .mb-num { opacity: 0 !important; }   /* the dancers have the blob (js/radio-dancers.js) */
+  /* The switch between energy and fatigue (mood-feedback.js), beside the team's face: its left edge 10 px after
+     the face, and it ends before the month's bars. One top line for the face, the switch and the bars (the user). M3 Expressive's connected
+     buttons, 3 px apart, one height: the chosen one a fully round pill in the accent's light tone with its icon
+     and word (6 px between icon and word; a little narrower than it was top left, so the longer word, Nogurums, still ends clear of the bars); the other its icon alone on a dark tinted shape,
+     round on the outside and with small inner corners, its icon at full strength (it is a choice, not a disabled
+     button). The shapes, colours and the word's width move on the app's spring; nothing moves under the pointer.
+     No border, shadow or box round the two. */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en {
+    position: absolute !important; left: 78px !important; top: 5px !important; z-index: 30 !important; display: flex !important; gap: 3px !important; pointer-events: auto !important;
   }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button:active { scale: .9 !important; }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button:focus-visible { outline: 2px solid var(--md-sys-color-on-surface, #fff) !important; outline-offset: 1px !important; }
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button > svg { width: 16px !important; height: 16px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2.1 !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
-  /* the team's face (mood-feedback.js mbBlob), top left where the old number stood, level with the month's bars;
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button {
+    display: inline-flex !important; align-items: center !important; height: 22px !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; cursor: pointer !important; overflow: hidden !important;
+    background: color-mix(in srgb, var(--mb-acc, #f7a43a) 14%, var(--md-sys-color-surface-container-high, #232a31)) !important; color: color-mix(in srgb, var(--mb-acc, #f7a43a) 40%, #fff) !important;
+    -webkit-text-fill-color: currentColor !important; font: 600 12px/1 'Geist Sans', system-ui, sans-serif !important; letter-spacing: .005em !important; white-space: nowrap !important;
+    transition: border-radius var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)), padding var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)), background-color 220ms cubic-bezier(.34, .8, .34, 1), color 220ms cubic-bezier(.34, .8, .34, 1), scale var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+  }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button:first-child { border-radius: 11px 5px 5px 11px !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button:nth-child(2) { border-radius: 5px 11px 11px 5px !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button[aria-pressed="true"] {
+    padding: 0 10px 0 8px !important; border-radius: 11px !important; background: var(--md-sys-color-primary-fixed) !important; color: var(--md-sys-color-on-primary-fixed) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button > span {
+    display: block !important; max-width: 0 !important; margin-left: 0 !important; opacity: 0 !important; overflow: hidden !important;
+    transition: max-width var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)), margin-left var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)), opacity 160ms ease-out;
+  }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button[aria-pressed="true"] > span { max-width: 90px !important; margin-left: 6px !important; opacity: 1 !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button:active { scale: .95 !important; border-radius: 8px !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button:focus-visible { outline: 2px solid var(--md-sys-color-on-surface, #fff) !important; outline-offset: 2px !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button > svg { flex: none !important; width: 14px !important; height: 14px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2.1 !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
+  /* the chosen button shows its own sign and word, the other the two arrows of a switch */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button > .mb-en-swap { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button[aria-pressed="false"] > .mb-en-own { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card > .mb-en > button[aria-pressed="false"] > .mb-en-swap { display: block !important; }
+  /* the team's face (mood-feedback.js mbBlob), top left where the old number stood, its top on the month's bars' top line;
      the colleagues' highest disc keeps under 65 px, so nothing stands under it. Still: no motion at rest. */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-face { position: absolute !important; left: 10px !important; top: 4px !important; width: 58px !important; height: 58px !important; pointer-events: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-face { position: absolute !important; left: 10px !important; top: -1px !important; width: 58px !important; height: 58px !important; pointer-events: none !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-face[hidden] { display: none !important; }
   /* the month's bars start 5 px under the card's top */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.has-mb-en .mx-month-top { top: -1px !important; }

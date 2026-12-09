@@ -2131,19 +2131,29 @@
         // shape with small inner corners.
         var mbCard = M3 && window.MkOutline && window.MkOutline.setEnergyView && fatigue.closest('.rg-feedback-card');
         if (mbCard) {
-          // The switch between energy and fatigue: one button with two arrows under the number in the blob
-          // (the number, its sign and its percent are drawn: mbNumber). It says what is shown and what a press does.
-          var sw = mbCard.querySelector('.mb-en'), swHost = refs.wrap || mbCard;
+          // The switch between energy and fatigue: M3 Expressive's connected buttons beside the team's face, top left
+          // (the user had it taken into the blob as two bare arrows, then asked for this one back). The chosen one a
+          // round pill with its icon and word, the other its icon alone.
+          var sw = mbCard.querySelector(':scope > .mb-en');
           if (!sw) {
             sw = document.createElement('span');
-            sw.className = 'mb-en'; sw.setAttribute('role', 'group');
-            sw.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14M14.5 4.5l4 4-4 4M20 15.5H6M9.5 11.5l-4 4 4 4"/></svg></button>';
+            sw.className = 'mb-en'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Ko rādīt: enerģiju vai nogurumu');
+            // each button: its own sign and word (shown when it is the chosen one), and the two arrows (shown when it
+            // is not: a press on it changes what is shown; a moon alone read as the moon, the user)
+            var SWAP = '<svg class="mb-en-swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14M14.5 4.5l4 4-4 4M20 15.5H6M9.5 11.5l-4 4 4 4"/></svg>';
+            sw.innerHTML = '<button type="button" data-mb-en="1"><svg class="mb-en-own" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg>' + SWAP + '<span>Enerģija</span></button>'
+              + '<button type="button" data-mb-en="0"><svg class="mb-en-own" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg>' + SWAP + '<span>Nogurums</span></button>';
+            mbCard.appendChild(sw);
           }
-          if (sw.parentNode !== swHost) swHost.appendChild(sw);
           mbCard.classList.add('has-mb-en');
-          var swBtn = sw.firstChild, swSays = teamEn ? 'Enerģija ' + teamNum + ' %: komandas vidējā atlikusī enerģija, ieskaitot kofeīna īslaicīgo efektu. Spied, lai rādītu nogurumu.'
-            : 'Nogurums ' + teamNum + ' %: komandas vidējais noguruma līmenis. Spied, lai rādītu enerģiju.';
-          if (swBtn.title !== swSays) { swBtn.title = swSays; swBtn.setAttribute('aria-label', swSays); swBtn.setAttribute('data-mb-en', teamEn ? '0' : '1'); }   // (a press asks for the other one: the listener below)
+          [].forEach.call(sw.querySelectorAll('[data-mb-en]'), function (btn) {
+            var isEn = btn.getAttribute('data-mb-en') === '1', on = isEn === teamEn;
+            if (btn.getAttribute('aria-pressed') !== String(on)) btn.setAttribute('aria-pressed', String(on));
+            // the words the user chose, as the browser's own tooltip (nothing drawn over the card)
+            var t = on ? (isEn ? 'Enerģija: komandas vidējā atlikusī enerģija, ieskaitot kofeīna īslaicīgo efektu.' : 'Nogurums: komandas vidējais noguruma līmenis.')
+              : (isEn ? 'Pārslēgt uz enerģiju.' : 'Pārslēgt uz nogurumu.');
+            if (btn.title !== t) { btn.title = t; btn.setAttribute('aria-label', t); }
+          });
         }
         if (fnum) { if (MB) fnum.innerHTML = teamNum + '<small>%</small>'; else fnum.textContent = teamNum + '%'; }   // B: the % smaller, in the accent
         fatigue.style.setProperty('--rg-fat', moodFatigueColor(stats.fatigue));
@@ -2857,8 +2867,8 @@
      touch it). The digits alone stand on the blob's exact middle, by their drawn shapes: across by the ink of
      this very number, up and down by the ink of all ten digits, so every value from 0 to 100 has one middle and
      one size (the user: optical centring, by the glyphs' own bounds, not a centred box). The sign before them
-     (a bolt for energy, a crescent for fatigue), the percent after them and the switch under them are each
-     placed from the digits' box: none of them can push the digits. */
+     (a bolt for energy, a crescent for fatigue) and the percent after them are each placed from the digits'
+     box: neither can push the digits. */
   var MB_NUM_FONT = "700 56px 'M3 Digits', 'Geist Sans', system-ui, sans-serif", MB_SIGN = [['M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z', 11.5, 12], ['M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z', 12, 12]];
   function mbNumber(card, num, energy, color) {
     var cv = card.querySelector('.mb-num'), px = Math.round(184 * moodDpr()), key = [num, energy, color, px, card.__mbFont || 0].join('|');
@@ -2878,8 +2888,6 @@
     c.fillStyle = color; c.fillText('%', half + 4 + c.measureText('%').actualBoundingBoxLeft, base);   // on the digits' baseline, its ink 4 px after theirs
     var sign = MB_SIGN[energy ? 0 : 1];   // 18 px, its own middle on the digits' middle line, 5 px before them
     c.translate(-half - 5 - 9 - sign[1] * .75, -sign[2] * .75); c.scale(.75, .75); c.fill(new Path2D(sign[0]));
-    var sw = card.querySelector('.mb-en > button');
-    if (sw) sw.style.top = Math.round((all.actualBoundingBoxAscent + all.actualBoundingBoxDescent) / 2 + 7) + 'px';   // the switch: 7 px under the digits
   }
   // the accent of the whole card: green while rested, orange tired, red very tired (the fatigue pill's own bands)
   function mbAccent(score) { return score > 70 ? '#ff6b5f' : score > 20 ? '#f7a43a' : '#3ad07a'; }
