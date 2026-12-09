@@ -2797,6 +2797,8 @@
   function mbEnhance(card) {
     var wrap = card.querySelector('.rg-mood-blob-wrap');
     if (wrap && !wrap.querySelector('.mb-blob')) wrap.insertAdjacentHTML('afterbegin', '<canvas class="mb-blob" aria-hidden="true"></canvas><canvas class="mb-num" aria-hidden="true"></canvas>');
+    var faceStage = card.querySelector('.rg-mood-stage');   // the team's face, top left where the old number stood (mbBlob picks which)
+    if (M3 && faceStage && !faceStage.querySelector('.mb-face')) faceStage.insertAdjacentHTML('beforeend', '<img class="mb-face" alt="" aria-hidden="true" width="58" height="58" decoding="async" hidden>');
     // the number's digits have their own font: drawn again once it is in (a canvas does not redraw itself)
     if (M3 && !card.__mbFontAsked && document.fonts && document.fonts.load) {
       card.__mbFontAsked = 1;
@@ -2842,7 +2844,15 @@
     var has = stats.fatigue !== null, color = has ? F.getPresentation(stats.fatigue).color : '#8a939c';
     window.MkBlob.sync(cv, { color: color, energy: has ? 100 - stats.fatigue : 20, dpr: moodDpr() });
     mbNumber(card, has ? num : null, energy, color);
+    // The team's face: one of twenty by the energy left (the user's own set, RG-Fluent-Energy-v4, as WebP by
+    // cwebp -q 88 -resize 176 176 in assets/energy; a file is named by the top of its band). The bands are unequal
+    // on purpose: tiredness shows up to 60, the first open eyes at 61, a smile at 70, the wide grin at 84.
+    // One still picture, changed only when the band does; none without a number.
+    var face = card.querySelector('.mb-face'), left = has ? Math.max(1, 100 - stats.fatigue) : 0;
+    var band = has ? MB_FACES.find(function (top) { return left <= top; }) : 0;
+    if (face && face.__band !== band) { face.__band = band; face.hidden = !band; if (band) face.src = 'assets/energy/rg-energy-' + ('00' + band).slice(-3) + '.webp'; }
   }
+  var MB_FACES = [7, 14, 21, 29, 36, 44, 52, 60, 65, 69, 73, 77, 80, 83, 86, 89, 92, 95, 98, 100];
   /* The team's number, drawn once per change on its own still canvas over the blob (the blob's motion cannot
      touch it). The digits alone stand on the blob's exact middle, by their drawn shapes: across by the ink of
      this very number, up and down by the ink of all ten digits, so every value from 0 to 100 has one middle and

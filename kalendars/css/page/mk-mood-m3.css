@@ -60,6 +60,10 @@
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button:active { scale: .9 !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button:focus-visible { outline: 2px solid var(--md-sys-color-on-surface, #fff) !important; outline-offset: 1px !important; }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-en > button > svg { width: 16px !important; height: 16px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2.1 !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
+  /* the team's face (mood-feedback.js mbBlob), top left where the old number stood, level with the month's bars;
+     the colleagues' highest disc keeps under 65 px, so nothing stands under it. Still: no motion at rest. */
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-face { position: absolute !important; left: 10px !important; top: 4px !important; width: 58px !important; height: 58px !important; pointer-events: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .mb-face[hidden] { display: none !important; }
   /* the month's bars start 5 px under the card's top */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card.has-mb-en .mx-month-top { top: -1px !important; }
   /* a section's heading row ("Radiologi") spans the whole width in a narrow window and lay, invisible, over the mood

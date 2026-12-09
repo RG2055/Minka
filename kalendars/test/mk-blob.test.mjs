@@ -52,3 +52,14 @@ test('it moves on the shared slow clock, stops when its canvas leaves the page, 
   assert.equal(still.ticks.length, 0);
   assert.ok(still.drawn.arcs.length > 0, 'one frame is drawn');
 });
+
+// The team's face beside the blob (page/mood-feedback.js mbBlob): one picture per band of energy.
+test('every energy from 1 to 100 has a face, and its picture is there', () => {
+  const page = fs.readFileSync(new URL('../js/page/mood-feedback.js', import.meta.url), 'utf8');
+  const tops = JSON.parse(/var MB_FACES = (\[[\d, ]+\]);/.exec(page)[1]);
+  assert.equal(tops.length, 20);
+  assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
+  assert.equal(tops[tops.length - 1], 100);
+  for (let e = 1; e <= 100; e++) assert.ok(tops.find((top) => e <= top), 'energy ' + e);
+  for (const top of tops) assert.ok(fs.existsSync(new URL('../assets/energy/rg-energy-' + String(top).padStart(3, '0') + '.webp', import.meta.url)), 'picture ' + top);
+});
