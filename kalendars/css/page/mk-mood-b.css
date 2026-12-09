@@ -1,11 +1,10 @@
 /* Noskaņa B (2026-11-23): the Noskaņa X card simpler, clearer and lighter, as a watch face (the user: Xiaomi
-   Smart Band; after a 24-hour shift everything readable at a glance; the old charm kept: the glass, the 3D
-   faces, the colleagues' liquid, the faces on the curve). On with html.mk-mb (kalendars/index.html, RG only).
+   Smart Band; after a 24-hour shift everything readable at a glance; the old charm kept: the faces on the curve;
+   since 2026-12-09 the glass with its liquid and 3D face is a blob, js/page/mk-blob.js). On with html.mk-mb (kalendars/index.html, RG only).
    Same layer as mk-mood-x.css and loaded after it, one class more in every selector: these win.
    - a still sky drawn once (gradients and two small pictures; no canvas, no blend modes, no blur): by day
      the sun behind a cloud and a warm light low on the left, by night the moon and a few stars (data-mb-sky)
-   - the fatigue as the big number top left, the card's accent from it (--mb-acc: green, orange, red), and a
-     ring round the bubble that fills with it (--mb-fat)
+   - the card's accent from the fatigue (--mb-acc: green, orange, red)
    - the month's numbers stacked top right, the shift's coffee a yellow chip under them, only when logged
    - the colleagues still, in two columns (mood-feedback.js mbColumns); the bottom row all glass, the chat a
      drawn speech bubble with its count inside */
@@ -31,34 +30,6 @@
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card :is(.rg-mood-stage, .rg-trend, .rg-trend-plot) { background: none !important; box-shadow: none !important; }
 
   
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue {
-    height: auto !important;
-    padding: 0 !important;
-    background: none !important;
-    box-shadow: none !important;
-    border: 0 !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue > svg { display: none !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue b {
-    text-shadow: none !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--fatigue b small {
-    letter-spacing: 0;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--left .rg-mood-side-label {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    text-shadow: none !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-side--left .rg-mood-side-label::before {
-    content: '';
-    width: 11px;
-    height: 11px;
-    background: var(--mb-acc);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h6l-1 8 9-12h-6l1-8Z'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h6l-1 8 9-12h-6l1-8Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
 
   /* --- the month, top right, stacked; the shift's coffee a yellow chip under it --- */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .mx-month-top {
@@ -114,20 +85,6 @@
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee svg { fill: currentColor; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; }
 
-  /* --- the bubble's liquid as water (the user: more real, as in games, no load): light just under the surface,
-     deeper and darker below, a bright line at the surface; all still --- */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-liquid--fatigue {
-    background:
-      radial-gradient(70% 36% at 32% 6%, rgba(255, 255, 255, .3), transparent 62%),
-      linear-gradient(180deg, transparent 25%, rgba(0, 14, 30, .4) 100%),
-      linear-gradient(180deg, rgba(var(--rg-fatigue-liquid-rgb, 45, 212, 191), .44) 0%, rgba(var(--rg-fatigue-liquid-rgb, 45, 212, 191), .66) 100%) !important;
-  }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-liquid::before {
-    height: 4px !important;
-    opacity: .95 !important;
-    background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .8), currentColor 52%, transparent 78%) !important;
-  }
-
   /* --- a colleague's drinks: each kind's own icon in a stack beside the bubble on the middle's side, the count of
      a kind big in coffee's warm tint when more than one (mood-feedback.js mxMoons); one kind is larger, three smaller,
      the stack never taller than the bubble --- */
@@ -147,10 +104,6 @@
     font-variant-numeric: tabular-nums !important;
     text-shadow: none !important;
   }
-  /* the big bubble's liquid stays under the face's chin (the ring and the number say how much): under half its old rise */
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-liquid--coffee { height: calc(var(--rg-coffee-fill) * .45) !important; }
-  :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-liquid--fatigue { bottom: calc(var(--rg-coffee-fill) * .45) !important; height: calc(var(--rg-fatigue-fill) * .45) !important; }
-
   /* --- the colleagues without glass (the user), in the side cards' own principle: the emoji or the initials on a
      flat dark disc, and round it a line that fills with that person's fatigue in its colour (green, yellow,
      red), from the top, clockwise; a faint track under it. One conic gradient cut to a ring, drawn once --- */

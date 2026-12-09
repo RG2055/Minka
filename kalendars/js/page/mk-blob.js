@@ -161,5 +161,5 @@
     draw();
     listen();
   }
-  window.MkBlob = { sync: sync, state: st, frame: function (t) { st.t = t; draw(); } };
+  window.MkBlob = { sync: sync, state: st };
 })();
