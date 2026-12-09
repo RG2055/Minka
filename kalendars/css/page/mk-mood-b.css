@@ -114,24 +114,6 @@
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee svg { fill: currentColor; }
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-pill--coffee:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; }
 
-  /* --- the ring round the bubble: the fatigue, in its colour --- */
-  .rg-mood-blob-wrap > .mb-ring {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 1;
-    width: 116%;
-    height: 116%;
-    translate: -50% -50%;
-    rotate: -90deg;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .mb-ring circle { fill: none; stroke: rgba(236, 242, 250, .12); stroke-width: 2.6; }
-  .mb-ring circle.mb-ring-on { stroke: var(--mb-acc, #3ad07a); stroke-linecap: round; stroke-dasharray: calc(var(--mb-fat, 0) * 1) 100; transition: stroke-dasharray .6s cubic-bezier(.2, .9, .25, 1), stroke .6s ease; }
-  /* another day: straight to its value (mood-feedback.js mbFatigue) */
-  .rg-feedback-card.mb-jump .mb-ring circle.mb-ring-on { transition: none !important; }
-
   /* --- the bubble's liquid as water (the user: more real, as in games, no load): light just under the surface,
      deeper and darker below, a bright line at the surface; all still --- */
   :root.mk-mx.mk-mb #grafiks-list .rg-feedback-card .rg-mood-liquid--fatigue {

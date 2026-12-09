@@ -7,6 +7,7 @@
   // Noskaņa B (kalendars/index.html): the same card simpler and lighter, see mbEnhance, m3Orbit, mk-mood-b.css; RG has it only as M3 (mk-mood-m3.css).
   var MB = MX && document.documentElement.classList.contains('mk-mb');
   var M3 = MB;   // B as Material 3 Expressive (css/page/mk-mood-m3.css): RG's desktop has both or neither
+  var MK_LIQUID = M3 ? null : window.MkLiquid;   // the glass's drawn liquid (js/page/mk-liquid.js): M3 has the blob in the glass's place (js/page/mk-blob.js)
   // /rad keeps its own mood and comments in the browser too (same origin).
   var mkKey = (window.__mkKey || function (k) { return k; });
   var PULSE_KEY = mkKey('minkaShiftPulseV2');
@@ -1299,7 +1300,7 @@
     return el.__mxSize != null ? el.__mxSize : (el.classList.contains('rg-mood-glass-lens') ? el.offsetWidth : el.clientWidth);
   }
   // the layout slider resized the mood: the faces and the spectrum redraw at its new size (moodDpr)
-  window.addEventListener('mk-card-layout', function () { mxSpec.w = 0; if (mxRing && mxRing.isConnected) placeMoodStaffMx(mxRing); });
+  window.addEventListener('mk-card-layout', function () { mxSpec.w = 0; if (mxRing && mxRing.isConnected) placeMoodStaffMx(mxRing); if (M3) paintMoodCoffee(); });   // (the blob is drawn again at its new size)
   function placeMoodStaffMx(ring) {
     var card = ring && ring.closest('.rg-feedback-card');
     var stage = card && card.querySelector('.rg-mood-stage');
@@ -2055,7 +2056,7 @@
     refs.stage.style.setProperty('--rg-fatigue-liquid-rgb', moodFatigueLiquidRgb(fatigueValue));
     refs.stage.classList.toggle('has-liquid', coffeeFill > .4 || fatigueFill > .4);
     // desktop: the glass's liquid is drawn from the values themselves (js/page/mk-liquid.js); the fills above stay for the phone
-    if (window.MkLiquid) window.MkLiquid.sync(refs.stage, { fatigue: stats.fatigue === null ? null : fatigueValue, cups: coffeeTotal });
+    if (MK_LIQUID) MK_LIQUID.sync(refs.stage, { fatigue: stats.fatigue === null ? null : fatigueValue, cups: coffeeTotal });
     var liquidSignature = coffeeFill.toFixed(1) + ':' + fatigueFill.toFixed(1);
     var previousLiquidSignature = refs.stage.dataset.rgLiquidLevel || '';
     refs.stage.dataset.rgLiquidLevel = liquidSignature;
@@ -2130,34 +2131,28 @@
         // shape with small inner corners.
         var mbCard = M3 && window.MkOutline && window.MkOutline.setEnergyView && fatigue.closest('.rg-feedback-card');
         if (mbCard) {
-          var sw = mbCard.querySelector(':scope > .mb-en');
+          // The switch between energy and fatigue: one button with two arrows under the number in the blob
+          // (the number, its sign and its percent are drawn: mbNumber). It says what is shown and what a press does.
+          var sw = mbCard.querySelector('.mb-en'), swHost = refs.wrap || mbCard;
           if (!sw) {
             sw = document.createElement('span');
-            sw.className = 'mb-en'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Ko rādīt: enerģiju vai nogurumu');
-            // each button: its own sign and word (shown when it is the chosen one), and the two arrows (shown when it
-            // is not: a press on it changes what is shown; a moon alone read as the moon, the user)
-            var SWAP = '<svg class="mb-en-swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14M14.5 4.5l4 4-4 4M20 15.5H6M9.5 11.5l-4 4 4 4"/></svg>';
-            sw.innerHTML = '<button type="button" data-mb-en="1"><svg class="mb-en-own" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg>' + SWAP + '<span>Enerģija</span></button>'
-              + '<button type="button" data-mb-en="0"><svg class="mb-en-own" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z"/></svg>' + SWAP + '<span>Nogurums</span></button>';
-            mbCard.appendChild(sw);
+            sw.className = 'mb-en'; sw.setAttribute('role', 'group');
+            sw.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14M14.5 4.5l4 4-4 4M20 15.5H6M9.5 11.5l-4 4 4 4"/></svg></button>';
           }
-          mbCard.classList.add('has-mb-en');   // the switch says what the number is: the word over it steps aside (its room kept)
-          [].forEach.call(sw.querySelectorAll('[data-mb-en]'), function (btn) {
-            var isEn = btn.getAttribute('data-mb-en') === '1', on = isEn === teamEn;
-            if (btn.getAttribute('aria-pressed') !== String(on)) btn.setAttribute('aria-pressed', String(on));
-            // the words the user chose, as the browser's own tooltip (nothing drawn over the card)
-            var t = on ? (isEn ? 'Enerģija: komandas vidējā atlikusī enerģija, ieskaitot kofeīna īslaicīgo efektu.' : 'Nogurums: komandas vidējais noguruma līmenis.')
-              : (isEn ? 'Pārslēgt uz enerģiju.' : 'Pārslēgt uz nogurumu.');
-            if (btn.title !== t) { btn.title = t; btn.setAttribute('aria-label', t); }
-          });
+          if (sw.parentNode !== swHost) swHost.appendChild(sw);
+          mbCard.classList.add('has-mb-en');
+          var swBtn = sw.firstChild, swSays = teamEn ? 'Enerģija ' + teamNum + ' %: komandas vidējā atlikusī enerģija, ieskaitot kofeīna īslaicīgo efektu. Spied, lai rādītu nogurumu.'
+            : 'Nogurums ' + teamNum + ' %: komandas vidējais noguruma līmenis. Spied, lai rādītu enerģiju.';
+          if (swBtn.title !== swSays) { swBtn.title = swSays; swBtn.setAttribute('aria-label', swSays); swBtn.setAttribute('data-mb-en', teamEn ? '0' : '1'); }   // (a press asks for the other one: the listener below)
         }
         if (fnum) { if (MB) fnum.innerHTML = teamNum + '<small>%</small>'; else fnum.textContent = teamNum + '%'; }   // B: the % smaller, in the accent
         fatigue.style.setProperty('--rg-fat', moodFatigueColor(stats.fatigue));
         fatigue.style.setProperty('--rg-fat-ink', moodFatigueInk(stats.fatigue));
-        mbFatigue(refs, stats.fatigue, teamEn ? teamNum : null);
+        mbFatigue(refs, stats.fatigue);
       } else {
         mbFatigue(refs, null);
       }
+      if (M3) mbBlob(fatigue.closest('.rg-feedback-card'), stats, stats.fatigue === null ? null : (moodEnergyView() ? 100 - stats.fatigue : stats.fatigue), moodEnergyView());
     }
   }
   // Everything the badges have to stay off, in blob-centre coordinates. The
@@ -2277,7 +2272,7 @@
     var own = ownMoodFor(shiftDayKey());
     if (refs.fluentFace) {
       refs.fluentFace.textContent = (!preview && own && own.emoji) || visual.emoji || moodVisuals._none.emoji;
-      if (window.MkLiquid) window.MkLiquid.sync(refs.stage);   // the face behind the liquid changed
+      if (MK_LIQUID) MK_LIQUID.sync(refs.stage);   // the face behind the liquid changed
     }
     if (refs.stage) refs.stage.classList.toggle('has-own-mood', !preview && !!(own && own.emoji));
     if (refs.label) {
@@ -2330,7 +2325,7 @@
       live.stage.classList.toggle('is-bored', night);
       live.stage.classList.toggle('is-waiting', !night);
       if (live.fluentFace) live.fluentFace.textContent = night ? '😴' : (moodVisuals._none.emoji || '🙂');
-      if (window.MkLiquid) window.MkLiquid.sync(live.stage);
+      if (MK_LIQUID) MK_LIQUID.sync(live.stage);
     };
     var remaining = MOOD_BORED_DELAY - (Date.now() - moodBoredSince);
     if (remaining <= 0) showBored();
@@ -2798,11 +2793,14 @@
     requestAnimationFrame(function () { mxCenterFaces(card); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) mxCenterFaces(card); });
   }
-  /* Noskaņa B (RG's M3 card): a ring round the big bubble that fills with the fatigue, in its colour (paintMoodCoffee). */
+  /* RG's M3 card: the blob in the glass's place (mbBlob); the team's number stands in it (paintMoodCoffee). */
   function mbEnhance(card) {
     var wrap = card.querySelector('.rg-mood-blob-wrap');
-    if (wrap && !wrap.querySelector('.mb-ring')) {
-      wrap.insertAdjacentHTML('afterbegin', '<svg class="mb-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="mb-ring-on" cx="50" cy="50" r="47" pathLength="100"/></svg>');
+    if (wrap && !wrap.querySelector('.mb-blob')) wrap.insertAdjacentHTML('afterbegin', '<canvas class="mb-blob" aria-hidden="true"></canvas><canvas class="mb-num" aria-hidden="true"></canvas>');
+    // the number's digits have their own font: drawn again once it is in (a canvas does not redraw itself)
+    if (M3 && !card.__mbFontAsked && document.fonts && document.fonts.load) {
+      card.__mbFontAsked = 1;
+      document.fonts.load(MB_NUM_FONT, '0123456789').then(function () { card.__mbFont = 1; if (card.isConnected) paintMoodCoffee(); }, function () {});
     }
     m3Web(card);
   }
@@ -2832,17 +2830,46 @@
   }
   /* Noskaņa B: the card's accent and the bubble's ring from the fatigue. Another day: the ring stands at its
      value at once (the user: it slid while the day came in); within a day a change glides. No value: empty. */
-  function mbFatigue(refs, fatigue, shown) {   // shown: the arc's length when it is not the fatigue's (the energy view)
+  function mbFatigue(refs, fatigue) {
     var card = MB && refs.stage && refs.stage.closest('.rg-feedback-card');
-    if (!card) return;
-    var day = String(window.__activeDateStr || '');
-    if (card.__mbDay !== day) {
-      card.__mbDay = day;
-      card.classList.add('mb-jump');
-      requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.remove('mb-jump'); }); });
-    }
-    card.style.setProperty('--mb-acc', mbAccent(fatigue || 0));
-    card.style.setProperty('--mb-fat', String(fatigue == null ? 0 : Math.max(0, Math.min(100, shown == null ? fatigue : shown))));
+    if (card) card.style.setProperty('--mb-acc', mbAccent(fatigue || 0));
+  }
+  /* M3: where the glass stood, the blob (js/page/mk-blob.js) in the colour of the team's level (fatigue.js
+     FATIGUE_LEVELS, as the colleagues' arcs), and in its middle the team's number (mbNumber). */
+  function mbBlob(card, stats, num, energy) {
+    var cv = card && card.querySelector('.mb-blob'), F = window.__fatigue;
+    if (!cv || !F || !window.MkBlob) return;
+    var has = stats.fatigue !== null, color = has ? F.getPresentation(stats.fatigue).color : '#8a939c';
+    window.MkBlob.sync(cv, { color: color, energy: has ? 100 - stats.fatigue : 20, dpr: moodDpr() });
+    mbNumber(card, has ? num : null, energy, color);
+  }
+  /* The team's number, drawn once per change on its own still canvas over the blob (the blob's motion cannot
+     touch it). The digits alone stand on the blob's exact middle, by their drawn shapes: across by the ink of
+     this very number, up and down by the ink of all ten digits, so every value from 0 to 100 has one middle and
+     one size (the user: optical centring, by the glyphs' own bounds, not a centred box). The sign before them
+     (a bolt for energy, a crescent for fatigue), the percent after them and the switch under them are each
+     placed from the digits' box: none of them can push the digits. */
+  var MB_NUM_FONT = "700 56px 'M3 Digits', 'Geist Sans', system-ui, sans-serif", MB_SIGN = [['M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z', 11.5, 12], ['M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z', 12, 12]];
+  function mbNumber(card, num, energy, color) {
+    var cv = card.querySelector('.mb-num'), px = Math.round(184 * moodDpr()), key = [num, energy, color, px, card.__mbFont || 0].join('|');
+    if (!cv || cv.__key === key) return;
+    cv.__key = key;
+    if (cv.width !== px) cv.width = cv.height = px;
+    var c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+    if (num == null) return;
+    c.setTransform(px / 184, 0, 0, px / 184, px / 2, px / 2);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.font = MB_NUM_FONT; c.fontStretch = 'extra-condensed';
+    var all = c.measureText('0123456789'), m = c.measureText(String(num));
+    var base = (all.actualBoundingBoxAscent - all.actualBoundingBoxDescent) / 2, half = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2;
+    c.fillStyle = '#fff'; c.fillText(String(num), m.actualBoundingBoxLeft - half, base);
+    c.font = "600 22px 'Geist Sans', system-ui, sans-serif"; c.fontStretch = 'normal';
+    c.fillStyle = color; c.fillText('%', half + 4 + c.measureText('%').actualBoundingBoxLeft, base);   // on the digits' baseline, its ink 4 px after theirs
+    var sign = MB_SIGN[energy ? 0 : 1];   // 18 px, its own middle on the digits' middle line, 5 px before them
+    c.translate(-half - 5 - 9 - sign[1] * .75, -sign[2] * .75); c.scale(.75, .75); c.fill(new Path2D(sign[0]));
+    var sw = card.querySelector('.mb-en > button');
+    if (sw) sw.style.top = Math.round((all.actualBoundingBoxAscent + all.actualBoundingBoxDescent) / 2 + 7) + 'px';   // the switch: 7 px under the digits
   }
   // the accent of the whole card: green while rested, orange tired, red very tired (the fatigue pill's own bands)
   function mbAccent(score) { return score > 70 ? '#ff6b5f' : score > 20 ? '#f7a43a' : '#3ad07a'; }
