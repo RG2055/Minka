@@ -142,7 +142,7 @@
   /* .ps is the picture's own box (the kind's shape, standing at the bottom, centred): the creature in it (.pi), and
      over it the drink it holds (.pd, placed in % of the picture by mk-side-faces.js). What moves, moves .ps: both go. */
   &.mk-sf-b .ps { left: 50%; bottom: 0; translate: -50% 0; height: min(100%, calc(var(--pw) / var(--ar, 1.2))); aspect-ratio: var(--ar, 1.2); transform-origin: 50% 100%; }
-  &.mk-sf-b .pi { display: block; width: 100%; height: 100%; -webkit-user-drag: none; user-select: none; }
+  &.mk-sf-b .pi { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; max-width: none;   /* (a creature's picture is larger than this box, its body filling it: KIND_FIT, mk-side-faces.js) */ -webkit-user-drag: none; user-select: none; }
   /* (placed and sized by its height: its width is the drink's own, so a slim can and a wide mug keep their shapes) */
   &.mk-sf-b .pd { position: absolute; width: auto; max-width: 28%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
   /* it breathes only while the card is pointed at: standing still costs a weak computer nothing (the user's choice) */

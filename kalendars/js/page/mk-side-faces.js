@@ -50,8 +50,25 @@
   // cheeks, the inside of the ears and what each wears on its head are its own and stay.
   var LOT = ['pufs', 'astonis', 'lacis', 'zakis', 'antenas', 'cekuls'];
   var ALL_KINDS = LOT.concat(['mizi', 'lumo', 'koro', 'aksi', 'asns', 'pele', 'emoji']);
-  // each kind's picture's width to height (256 px wide, every state of a kind the same size): the button finds the picture's edge
-  var KIND_AR = { pufs: 1.05, astonis: 1.10, lacis: 1.05, zakis: 0.89, antenas: 0.89, cekuls: 0.92, mizi: 1.02, lumo: 1.17, koro: 1.01, aksi: 1.31, asns: 0.89, pele: 1.10, emoji: 1 };
+  // The "Gummy Bear" pictures (2026-12-10) are all 256x256 with air round the creature. The seated body is the same
+  // in every one: BODY px across and down to its feet; ears, wings and the melted puddle lie outside it. The card
+  // lays out the body, as it did when the pictures were cut to the fur: KIND_TOP is where each kind begins (the top
+  // of its ears), KIND_AR that box's width to height, KIND_FIT the whole picture placed so the body fills the box
+  // (KIND_MELT: the melted one's puddle is 242 px wide; drawn at the body's size it lay over the card's name, the
+  // user, so that one picture is drawn a little smaller, by PUDDLE, on the same floor: only its thin rim passes the box).
+  var KIND_TOP = { pufs: 61, astonis: 59, lacis: 53, zakis: 16, antenas: 40, cekuls: 31, mizi: 52, lumo: 58, koro: 42, aksi: 57, asns: 28, pele: 40 };
+  var BODY = { left: 39, width: 178, foot: 231, pic: 256 };
+  var PUDDLE = { left: 19, width: 218, foot: 233 };
+  // the drink at the raised paw (228 px across, 132..159 down, in every kind's hold picture): its left, top, height, px
+  var PAW_DRINK = [197, 98, 58];
+  var KIND_AR = { emoji: 1 }, KIND_FIT = {}, KIND_MELT = {}, KIND_DZ = {};
+  Object.keys(KIND_TOP).forEach(function (k) {
+    var top = KIND_TOP[k], h = BODY.foot - top, pc = function (v, of) { return +(v / of * 100).toFixed(1); };
+    KIND_AR[k] = +(BODY.width / h).toFixed(3);
+    var fit = function (b) { var ph = BODY.pic / b.width * BODY.width / h * 100; return 'left:' + pc(-b.left, b.width) + '%;top:' + (100 - b.foot / BODY.pic * ph).toFixed(1) + '%;width:' + pc(BODY.pic, b.width) + '%;height:' + ph.toFixed(1) + '%'; };
+    KIND_FIT[k] = fit(BODY); KIND_MELT[k] = fit(PUDDLE);
+    KIND_DZ[k] = [pc(PAW_DRINK[0] - BODY.left, BODY.width), pc(PAW_DRINK[1] - top, h), pc(PAW_DRINK[2], h)];   // left, top, height in % of the box; its width its own (a slim can and a wide mug keep their shape)
+  });
   var KINDS = ALL_KINDS.filter(function (k) { return KIND_AR[k]; });   // a kind is offered once its pictures are there
   var KIND_NAMES = { pufs: 'Pūka', astonis: 'Astoņkājis', lacis: 'Lācis', zakis: 'Zaķis', antenas: 'Antenas', cekuls: 'Cekuls', mizi: 'Kaķis', lumo: 'Garausis', koro: 'Radziņš', aksi: 'Aksolotls', asns: 'Lapiņas', pele: 'Pele', emoji: 'Seja' };
   function nameHash(s) { for (var h = 0, i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -70,13 +87,12 @@
   // (Since 2026-12-09 the creatures are the user's translucent "Jelly" ones; the fluffy ones before them had a
   // hold picture per step, drinks cut by the paw and a 38-frame film of the sip: 11 MB of pictures, gone.)
   var DRINKS = ['philips', 'lofbergs', 'narvesen', 'monster', 'monsterultra', 'redbull', 'brite', 'dynamit', 'kongstrong', 'cupcoffee', 'mycoffee'];
-  // where the drink lies on each kind's picture, at its raised paw: left, top, height, in % of the picture. By its
-  // height, its width its own: a slim can and a wide mug both keep their shape.
-  var KIND_DZ = { pufs: [63.4, 44.1, 34.2], astonis: [62.9, 44.1, 34.2], lacis: [63.4, 44.4, 34.1], zakis: [63.4, 53.1, 28.7], antenas: [63.4, 52.8, 29.0], cekuls: [63.4, 51.3, 29.9], mizi: [63.4, 45.8, 33.2], lumo: [61.9, 45.1, 33.6], koro: [63.4, 46.6, 32.8], aksi: [60.9, 44.1, 34.2], asns: [63.4, 53.1, 28.9], pele: [61.8, 48.8, 31.6] };
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
   // The pictures' addresses carry a version: the service worker keeps a picture for good under its address (sw.js),
   // and these stand under the names the fluffy ones had. Changed pictures need a new one.
-  var ART = '.webp?v=jl1';
+  var ART = '.webp?v=gb3';
+  function fitOf(kind, src) { return (/-exhausted\./.test(src) ? KIND_MELT : KIND_FIT)[kind] || ''; }
+  function show(pi, kind, src) { pi.src = src; pi.style.cssText = fitOf(kind, src); }   // a picture and its place go together
   function holdSrc(kind, d) { return 'assets/butnes/' + kind + '-hold-' + (d.level === 'low' || d.level === 'mid' ? 'low' : 'crit') + ART; }
   /* Seja (kind 'emoji'): the face of the energy the card shows, one of the user's twenty (mk-outline.js energyFace,
      the same pictures as the team's face in the mood card). One still picture per band of energy; no drink in
@@ -88,8 +104,8 @@
     return 'assets/butnes/' + kind + '-' + ({ low: 'happy', mid: 'normal', high: 'tired' }[d.level] || (d.score > 85 ? 'exhausted' : 'very-tired')) + ART;
   }
   function pet(d) {
-    var k = petKind(d), cf = held(d, k), at = KIND_DZ[k];
-    return '<div class="sf-pet" data-l="' + esc(d.level || 'mid') + '" style="--ar:' + KIND_AR[k] + '"><i class="gs" aria-hidden="true"></i><span class="ps"><img class="pi" src="' + petSrc(k, d) + '" alt="" draggable="false" decoding="async">'
+    var k = petKind(d), cf = held(d, k), at = KIND_DZ[k], src = petSrc(k, d);
+    return '<div class="sf-pet" data-l="' + esc(d.level || 'mid') + '" style="--ar:' + KIND_AR[k] + '"><i class="gs" aria-hidden="true"></i><span class="ps"><img class="pi" src="' + src + '" alt="" draggable="false" decoding="async" style="' + fitOf(k, src) + '">'
       + (cf && at ? '<img class="pd" src="assets/butnes/dz-' + cf.src + ART + '" alt="" draggable="false" decoding="async" style="left:' + at[0] + '%;top:' + at[1] + '%;height:' + at[2] + '%">' : '')
       + '</span></div>';   // the faces' button is the card's, in its corner (sketch)
   }
@@ -664,7 +680,7 @@
     var body = function (sx, sy, y, off) { var f = { transform: 'translateY(' + (y * u).toFixed(1) + 'px) scale(' + sx + ',' + sy + ')' }; if (off != null) f.offset = off; return f; };
     function end(played) {
       pd.style.opacity = '';
-      if (pi.isConnected) pi.src = after;
+      if (pi.isConnected) show(pi, k, after);
       var again = layer.__sip === 2;
       layer.__sip = 0;
       if (again && card.isConnected) paint(card);
@@ -672,16 +688,16 @@
     }
     layer.__sip = 1;
     pd.style.opacity = '0';   // not in its paw yet
-    pi.src = before;
+    show(pi, k, before);
     Promise.all([before, sipping].map(function (src) { var im = new Image(); im.src = src; return im.decode ? im.decode() : new Promise(function (ok, no) { im.onload = ok; im.onerror = no; }); })).then(function () {
       if (!fig.isConnected) return end(false);
       pd.style.opacity = '';
       ps.animate([body(1, 1, 0), body(1.06, .94, 0, .45), body(.98, 1.03, 0)], { duration: 420, easing: 'ease-out' });
       pd.animate([at(26, 28, .2, 18, 0), at(14, 4, 1.08, -6, 1, .65), at(10, 6, 1, 0, 1)], { duration: 420, easing: 'cubic-bezier(.22, 1.2, .36, 1)', fill: 'forwards' }).onfinish = function () {
         if (!fig.isConnected) return end(false);
-        pi.src = sipping;
+        show(pi, k, sipping);
         ps.animate([body(1, 1, 0), body(.95, 1.06, -4, .28), body(1.09, .91, 5, .58), body(.96, 1.05, -3, .8), body(1, 1, 0)], { duration: 1120, easing: 'ease-in-out' });
-        var lift = pd.animate([at(10, 6, 1, 0), at(-44, -14, 1.12, -26, null, .32), at(-46, -20, 1.14, -42, null, .62), at(-40, -12, 1.08, -20, null, .82), at(0, 0, 1, 0)], { duration: 1120, easing: 'cubic-bezier(.35, 0, .25, 1)' });
+        var lift = pd.animate([at(10, 6, 1, 0), at(-80, 18, 1.12, -26, null, .32), at(-84, 15, 1.14, -42, null, .62), at(-72, 16, 1.08, -20, null, .82), at(0, 0, 1, 0)], { duration: 1120, easing: 'cubic-bezier(.35, 0, .25, 1)' });   // (from the raised paw at the body's side across to the mouth: the paw is higher than the mouth now)
         lift.onfinish = lift.oncancel = function () { pd.getAnimations().forEach(function (a) { a.cancel(); }); end(true); };
       };
     }, function () { end(false); });

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-// The side cards' creatures (js/page/mk-side-faces.js): every picture the code can ask for is there, each kind's
-// pictures are one size (a change of state never moves the card), and that size is the shape the code lays out.
+// The side cards' creatures (js/page/mk-side-faces.js): every picture the code can ask for is there, and all are the
+// one size the code lays out (a body in the same place in a 256 px square: a change of state never moves the card).
 const src = fs.readFileSync(new URL('../js/page/mk-side-faces.js', import.meta.url), 'utf8');
 const table = (name) => JSON.parse(new RegExp('var ' + name + ' = (\\{[^;]+\\});').exec(src)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
 const list = (name) => JSON.parse(new RegExp('var ' + name + ' = (\\[[^\\]]+\\]);').exec(src)[1].replace(/'/g, '"'));
@@ -16,19 +16,15 @@ function size(file) {   // a WebP's width and height from its header
 }
 const STATES = ['happy', 'normal', 'tired', 'very-tired', 'exhausted', 'hold-low', 'hold-crit', 'sip-low'];
 
-test('every creature has its eight pictures, all one size, in the shape the card lays out', () => {
-  const ar = table('KIND_AR'), dz = table('KIND_DZ');
-  const kinds = Object.keys(ar).filter((k) => k !== 'emoji');
+test('every creature has its eight pictures, all the square the card lays out, the drink on the picture', () => {
+  const top = table('KIND_TOP'), body = table('BODY'), [left, y, height] = list('PAW_DRINK');
+  const kinds = Object.keys(top);
   assert.equal(kinds.length, 12);
-  assert.deepEqual(Object.keys(dz).sort(), [...kinds].sort(), 'each kind has a place for its drink');
   for (const k of kinds) {
-    const sizes = STATES.map((s) => size(k + '-' + s + '.webp').join('x'));
-    assert.equal(new Set(sizes).size, 1, k + ': ' + sizes.join(' '));
-    const [w, h] = sizes[0].split('x').map(Number);
-    assert.ok(Math.abs(w / h - ar[k]) < .011, k + ': ' + (w / h).toFixed(3) + ' against ' + ar[k]);
-    const [left, top, height] = dz[k];
-    assert.ok(left > 50 && left + 28 <= 100 && top + height <= 100, k + ': the drink stays on the picture');
+    for (const s of STATES) assert.equal(size(k + '-' + s + '.webp').join('x'), body.pic + 'x' + body.pic, k + '-' + s);
+    assert.ok(top[k] >= 0 && top[k] < y, k + ': it begins above its raised paw');
   }
+  assert.ok(left > body.pic / 2 && left + height <= body.pic && y + height < body.foot, 'the drink stays on the picture, at the body\'s right');
 });
 test('every drink the creature can hold has its picture; nothing of the old films is asked for', () => {
   for (const d of list('DRINKS')) assert.ok(fs.existsSync(new URL('dz-' + d + '.webp', art)), d);
