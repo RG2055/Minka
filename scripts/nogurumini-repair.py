@@ -3,7 +3,7 @@
 # then each written PNG: cwebp -q 88 -alpha_q 95 <png> -o kalendars/assets/butnes/<name>.webp (and a new ?v= for the pictures).
 # What it does: the rabbit's happy face (it had the bear's snout), the cat's and the horned one's green mouths (a red
 # line under the green one), the chick's beak (one orange beak in all seven pictures) and the cheeks of the yellow,
-# orange and red pictures (one grey, one pink: both wiped, the same soft blush on each).
+# orange and red pictures (the right one grey: mended on the picture's own shading, with the left one's blush).
 # A part is wiped with the body's colour round it, grown inward ring by ring. PIL only. Nothing but the out folder is written.
 import sys, os, colorsys
 from PIL import Image, ImageFilter, ImageChops
@@ -98,10 +98,32 @@ def relines(name):
         x, y = i % W, i // W
         if not zl[x, y]: continue
         r, g, b = px[x, y]; h, sat, v = colorsys.rgb_to_hsv(r / 255., g / 255., b / 255.)
-        if v < .8 and sat > .2 and hd(h * 360, bh) > 25:
+        if v < .85 and sat > .15 and hd(h * 360, bh) > 18:
             nr, ng, nb = colorsys.hsv_to_rgb(((bh + 8) % 360) / 360., .72, max(.44, min(.6, v))); px[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255)); n += 1
     save(name, put(im, Image.composite(blur(crop, .6), crop, blur(ZONE_M, 1)), ZONE_M)); return n   # (a touch soft: the line was one hard pixel wide)
-print('recoloured line pixels:', relines('mizi-happy'), relines('koro-happy'))
+def one_line(name, donor):   # two lines (a teal one over the old red-brown one): both are wiped, and the mouth's line is
+    # drawn once, in the green line's colour, where the donor picture of the same creature has its own. Its fang stays.
+    im = load(name); like, bh, bs = body_like(im); px = im.crop(C).convert('RGB').load(); zl = ZONE_M.load(); vals = []
+    for i in range(W * Hh):
+        x, y = i % W, i // W; r, g, b = px[x, y]; h, sat, v = colorsys.rgb_to_hsv(r / 255., g / 255., b / 255.)
+        line = sat > .3 and (v < .7 or hd(h * 360, bh) > 25)
+        vals.append(255 if zl[x, y] and line and C[1] + y > 134 else 0)
+    hole = blur(L(vals), 1.4).point(lambda v: 255 if v > 24 else 0)
+    clean = wipe(im, hole)
+    dn = load(donor); dp = dn.crop(C).convert('RGB').load(); m = []
+    for i in range(W * Hh):
+        x, y = i % W, i // W; r, g, b = dp[x, y]; h, sat, v = colorsys.rgb_to_hsv(r / 255., g / 255., b / 255.)
+        m.append(255 * max(0., min(1., (.74 - v) / .16)) if zl[x, y] and sat > .3 and C[1] + y > 134 else 0)
+    nr, ng, nb = colorsys.hsv_to_rgb(((bh + 8) % 360) / 360., .74, .40)
+    drawn = Image.composite(Image.new('RGB', (W, Hh), (int(nr * 255), int(ng * 255), int(nb * 255))), clean, blur(L(m), .6))
+    fang = []   # its white fang, as it was (the wipe's soft edge took some of it)
+    for i in range(W * Hh):
+        x, y = i % W, i // W; r, g, b = px[x, y]; h, sat, v = colorsys.rgb_to_hsv(r / 255., g / 255., b / 255.)
+        fang.append(255 if zl[x, y] and sat < .3 and v > .72 and C[1] + y > 140 else 0)
+    drawn = Image.composite(im.crop(C).convert('RGB'), drawn, blur(L(fang), .5))
+    save(name, put(im, drawn, blur(ImageChops.lighter(hole, L(m)), 2).point(lambda v: 255 if v > 6 else 0)))
+    return sum(1 for v in vals if v), sum(1 for v in m if v > 128)
+print('lines wiped / drawn px:', one_line('koro-happy', 'koro-normal'), '| recoloured line pixels:', relines('mizi-happy'))
 
 # The chick. Its beak is the same lips in the four colours, drawn in the body's colour; in the yellow picture they are
 # orange already. That beak, a touch deeper, goes on all seven pictures: where the yellow picture is more orange than
@@ -124,14 +146,52 @@ for name in ('cekuls-happy', 'cekuls-normal', 'cekuls-tired', 'cekuls-very-tired
 for name in ('cekuls-hold-low', 'cekuls-sip-low', 'cekuls-hold-crit'):
     t = load(name); save(name, put(t, Image.composite(rimmed, wipe(t, ZONE_M), cover), ZONE_M))
 
-# The cheeks of the yellow, orange and red pictures: the right one came out grey or brown, the left one pink. Both are
-# wiped to the body's colour and get the same soft blush (the green ones' cheeks are their own pink and stay).
-CHEEKS = [(79, 145), (175, 143)]
-CHEEK_M = L([255 if min(ell(x, y, cx, cy, 20, 15) for cx, cy in CHEEKS) < 1 and not in_eye(x, y, -2.5) else 0 for x, y in XY()])
-BLUSH = {'normal': ((255, 138, 128), .36), 'tired': ((255, 104, 84), .28), 'very-tired': ((255, 142, 150), .24), 'hold-crit': ((255, 142, 150), .24)}
+# The cheeks of the yellow, orange and red pictures: the left one is a soft blush, the right one came out grey or brown.
+# Only the right one is mended. The body under it is a plane fitted to the body round it (lighter above, darker below,
+# as the picture is), the picture's own fine light and shade stay on it, and it gets the left cheek's blush: what the
+# left cheek adds to its own body. A wipe to one flat colour with a drawn oval on it looked painted on (the user).
+LEFT, RIGHT = (79, 145), (175, 143)
+def plane(crop, like, cx, cy, rx, ry):   # least squares a + b x + c y per channel over the body in a ring round the ellipse
+    px = crop.load(); ll = like.load(); pts = []
+    for i in range(W * Hh):
+        x, y = i % W, i // W; e = ell(C[0] + x, C[1] + y, cx, cy, rx, ry)
+        if 1.25 < e < 2.6 and ll[x, y]: pts.append((x, y, px[x, y]))
+    n = len(pts); sx = sum(p[0] for p in pts); sy = sum(p[1] for p in pts); sxx = sum(p[0] ** 2 for p in pts); syy = sum(p[1] ** 2 for p in pts); sxy = sum(p[0] * p[1] for p in pts)
+    det = lambda m: m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    A = [[n, sx, sy], [sx, sxx, sxy], [sy, sxy, syy]]; d = det(A); out = []
+    for k in range(3):
+        bv = [sum(p[2][k] for p in pts), sum(p[0] * p[2][k] for p in pts), sum(p[1] * p[2][k] for p in pts)]
+        co = [det([[bv[r] if c == j else A[r][c] for c in range(3)] for r in range(3)]) / d for j in range(3)]; out.append(co)
+    return lambda x, y: tuple(out[k][0] + out[k][1] * x + out[k][2] * y for k in range(3))
+mended = 0
 for k in ['pufs', 'astonis', 'lacis', 'zakis', 'antenas', 'cekuls', 'mizi', 'lumo', 'koro', 'aksi', 'asns', 'pele']:
-    for st, (col, strength) in BLUSH.items():
-        t = load(k + '-' + st); clean = wipe(t, CHEEK_M)
-        glow = blur(L([255 * strength * max(0., 1 - min(ell(x, y, cx, cy, 13, 8.5) for cx, cy in CHEEKS)) for x, y in XY()]), 2.4)
-        save(k + '-' + st, put(t, Image.composite(Image.new('RGB', (W, Hh), col), clean, glow), blur(CHEEK_M, 3).point(lambda v: 255 if v > 6 else 0)))
+    for st in ('normal', 'tired', 'very-tired', 'hold-crit'):
+        t = load(k + '-' + st); like, bh, bs = body_like(t); crop = t.crop(C).convert('RGB'); px = crop.load()
+        fl = plane(crop, like, LEFT[0], LEFT[1], 17, 13); fr = plane(crop, like, RIGHT[0], RIGHT[1], 20, 15)
+        mean = lambda c: tuple(sum(px[x, y][j] for y in range(c[1] - C[1] - 3, c[1] - C[1] + 4) for x in range(c[0] - C[0] - 4, c[0] - C[0] + 5)) / 63. for j in range(3))
+        ml, mr = mean(LEFT), mean(RIGHT); bl_, br_ = fl(LEFT[0] - C[0], LEFT[1] - C[1]), fr(RIGHT[0] - C[0], RIGHT[1] - C[1])
+        delta = tuple(ml[j] - bl_[j] for j in range(3))                      # the left cheek's blush over its body
+        red = bh > 328 or bh < 22
+        if red:   # (a red one's left cheek has a grey spot in its middle: its blush is read from its pink part only)
+            pink = []
+            for yy in range(LEFT[1] - 9, LEFT[1] + 10):
+                for xx in range(LEFT[0] - 12, LEFT[0] + 13):
+                    if ell(xx, yy, LEFT[0], LEFT[1], 12, 9) < 1:
+                        q = px[xx - C[0], yy - C[1]]; f0 = fl(xx - C[0], yy - C[1]); hh, ss, vv = colorsys.rgb_to_hsv(q[0] / 255., q[1] / 255., q[2] / 255.)
+                        if q[1] - f0[1] > 18 and ss > .3 and (hh > .9 or hh < .06): pink.append(tuple(q[j] - f0[j] for j in range(3)))
+            delta = tuple(median([p_[j] for p_ in pink]) * .85 for j in range(3)) if len(pink) > 20 else (0, 0, 0)
+        if max(abs(mr[j] - (br_[j] + delta[j])) for j in range(3)) < 13: continue   # the right one is already its like
+        soft = blur(crop, 2.2).load(); out = []; hm = []
+        sides = ((LEFT, fl, 17, 13), (RIGHT, fr, 20, 15)) if red else ((RIGHT, fr, 20, 15),)
+        for i in range(W * Hh):
+            x, y = i % W, i // W; X, Y = C[0] + x, C[1] + y; val = px[x, y]; inside = 0
+            for (cx, cy), f_, rx, ry in sides:
+                e = ell(X, Y, cx, cy, rx, ry)
+                if e >= 1.5 or in_eye(X, Y, -2.5): continue
+                a = 2.718281828 ** (-((X - cx) ** 2 / 98. + (Y - cy) ** 2 / 50.)); f = f_(x, y)
+                val = tuple(max(0, min(255, int(f[j] + .45 * (px[x, y][j] - soft[x, y][j]) + a * delta[j] + .5))) for j in range(3)); inside = 255 if e < 1 else 0
+            out.append(val); hm.append(inside)
+        o = Image.new('RGB', (W, Hh)); o.putdata(out); hole = L(hm)
+        save(k + '-' + st, put(t, Image.composite(o, crop, blur(hole, 3.2)), blur(hole, 5).point(lambda v: 255 if v > 4 else 0))); mended += 1
+print('pictures with cheeks mended:', mended)
 print('written:', len(set(done)), 'pictures')
