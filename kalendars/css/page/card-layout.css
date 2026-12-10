@@ -93,9 +93,10 @@ html.mk-cl-live.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-vi
 
 /* The mood card as the layout asks: one scale in the corridor (the walls follow, corridor.js), or
    not there: still measured in the corridor, out of the grid. */
-/* (its transform moves it up and left by half its size, so its centre is the box's top left
-   corner: the scale is taken from there, or the smaller card drifts right and down) */
-html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.rg-feedback-card { scale: var(--mk-mood-s, 1); transform-origin: 0 0; }
+/* (zoom, not scale: a scaled card is laid out at 326 px and stretched, so on a 1x office monitor its lines and
+   canvases fell between pixels and the whole card read soft and faded beside the people's cards; zoom lays it
+   out at its real size) */
+html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.rg-feedback-card { zoom: var(--mk-mood-s, 1); }
 html.mk-cl-nomood.mk-corridor body #grafiks-app #grafiks-list .card.rg-feedback-card { visibility: hidden !important; pointer-events: none !important; }
 html.mk-cl-nomood:not(.mk-corridor) body #grafiks-app #grafiks-list .card.rg-feedback-card { display: none !important; }
 

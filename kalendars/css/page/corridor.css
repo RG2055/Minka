@@ -42,7 +42,8 @@ html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.mk-mid-card.mk-cor-fresh { transition: none !important; }
 @layer mk-mx {
   html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.rg-feedback-card {
-    position: absolute !important; top: var(--cor-mcy, 50%) !important; left: calc(50% + var(--cor-mx, 0px)) !important; margin: 0 !important;
+    /* (the card's own px lengths are multiplied by its zoom, card-layout.css: its place is divided by it, the 50 % is not a length) */
+    position: absolute !important; top: calc(var(--cor-mcy, 50%) / var(--mk-mood-s, 1)) !important; left: calc(50% + var(--cor-mx, 0px) / var(--mk-mood-s, 1)) !important; margin: 0 !important;
     width: 326px !important; grid-row: auto !important; grid-column: auto !important; z-index: 20 !important;
     transform: translate(-50%, -50%) !important;   /* no layer of its own: scaled as a layer it was drawn soft at 100-125 % screens (Windows) */
   }
