@@ -35,3 +35,13 @@ test('every drink the creature can hold has its picture; nothing of the old film
   assert.ok(!/-film-|dzf-|hold-(mid|high|exh)/.test(src));
   assert.equal(fs.readdirSync(art).filter((f) => /-film-|^dzf-|hold-(mid|high|exh)/.test(f)).length, 0);
 });
+
+// The sweets game has three creatures among its pieces (js/page/mood-gallery-pc.js NOG): its own fluffy pictures,
+// one wholly green, one orange, one red, so the three can be told apart at a piece's size.
+test('the sweets game asks for its own three creature pictures, and they are there', () => {
+  const game = fs.readFileSync(new URL('../js/page/mood-gallery-pc.js', import.meta.url), 'utf8');
+  const names = JSON.parse(/var NOG = (\[[^\]]+\]);/.exec(game)[1].replace(/'/g, '"'));
+  assert.equal(names.length, 3);
+  assert.ok(game.includes("'../../assets/candy/nog/' + name + '.webp"), 'not the side cards\' pictures');
+  for (const n of names) assert.ok(fs.existsSync(new URL('../assets/candy/nog/' + n + '.webp', import.meta.url)), n);
+});

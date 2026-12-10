@@ -287,11 +287,13 @@
         q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
         return c;
       }).concat(OLD.concat(SWEETS).map(function (paint) { var c = canvas(128, 128), q = c.getContext('2d'); paint(q); return c; }));
-      // The user's Nogurumiņi as sweets too (Konfektes in the calendar's middle): three of the side cards' own
-      // creatures, each in the colour of its fatigue: rested green, tired orange, very tired red (pieces 18 to
-      // 20). Their pictures are fetched here, with the game; without them the game plays with the old set.
+      // The user's Nogurumiņi as sweets too (Konfektes in the calendar's middle): three fluffy creatures, each
+      // wholly in the colour of its fatigue: rested green, tired orange, very tired red (pieces 18 to 20). The
+      // game's own pictures (assets/candy/nog), not the side cards': when those became the translucent Jelly
+      // ones, all three read as the same green at a piece's size and could not be told apart (the user).
+      // Fetched here, with the game; without them the game plays with the old set.
       return Promise.all(NOG.map(function (name) {
-        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = new URL('../../assets/butnes/' + name + '.webp?v=jl1', SELF || location.href).href; });   // (versioned: the service worker keeps a picture for good under its address)
+        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = new URL('../../assets/candy/nog/' + name + '.webp?v=1', SELF || location.href).href; });
       })).then(function (list) {
         list.forEach(function (im) {
           var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height) * 0.96;
