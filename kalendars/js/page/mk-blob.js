@@ -53,7 +53,7 @@
       if (far < .34 || (far < .47 && rnd() > Math.pow(far / .47, 5) * .5)) continue;   // the clean core: nothing in the middle, almost nothing round it
       var pick = rnd(), kind = pick < .06 ? 0 : pick < .11 ? 1 : 2 + (rnd() * 3 | 0), near = z > 0 ? 1 : -1;
       var size = kind === 0 ? 1.5 + rnd() * 1.3 : kind === 1 ? 1.05 + rnd() * .85 : .32 + rnd() * rnd() * .85;
-      var light = kind === 0 ? .2 + rnd() * .2 : kind === 1 ? .8 + rnd() * .2 : 1;
+      var light = kind === 0 ? .32 + rnd() * .22 : kind === 1 ? .85 + rnd() * .15 : 1;
       out.push([rnd() * Math.PI * 2, far, kind, size, light, near * (.008 + rnd() * .022) * (kind === 0 ? .6 : 1), .2 + rnd() * .45, rnd() * 6.28]);
     }
     return out;
@@ -94,7 +94,7 @@
         return g;
       });
       var line = ctx.createConicGradient(0, 0, 0);
-      [[0, .7], [.13, .36], [.3, .78], [.46, .32], [.63, .66], [.8, .4], [1, .7]].forEach(function (s) { line.addColorStop(s[0], 'rgba(' + p + ',' + s[1] + ')'); });
+      [[0, .85], [.13, .5], [.3, .9], [.46, .46], [.63, .8], [.8, .54], [1, .85]].forEach(function (s) { line.addColorStop(s[0], 'rgba(' + p + ',' + s[1] + ')'); });
       st.lights.push(line);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
@@ -102,7 +102,7 @@
     ctx.fillStyle = 'rgba(6,15,14,.92)'; ctx.fill(outline);   // the clean core
     ctx.fillStyle = st.lights[0]; ctx.fill(outline);
     ctx.fillStyle = st.lights[1]; ctx.fill(outline);
-    ctx.fillStyle = 'rgba(' + p + ',.09)'; ctx.fill(skin, 'evenodd');
+    ctx.fillStyle = 'rgba(' + p + ',.13)'; ctx.fill(skin, 'evenodd');
     ctx.strokeStyle = st.lights[2]; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke(outline);
   }
   // the particles as four still pictures, drawn once: dust and lights, each as the near ones and the far ones
@@ -126,7 +126,7 @@
           ctx.globalAlpha = q[4];
           ctx.drawImage(sp, (kind + 1) * D, 0, D, D, x - z, y - z, z * 2, z * 2);
         }
-        if (kind > 1) { ctx.globalAlpha = 1; ctx.fillStyle = kind === 4 ? 'rgba(' + p + ',.92)' : 'rgba(' + c + ',' + (kind === 2 ? .38 : .7) + ')'; ctx.fill(); }
+        if (kind > 1) { ctx.globalAlpha = 1; ctx.fillStyle = kind === 4 ? 'rgba(' + p + ',.95)' : kind === 3 ? 'rgba(' + p + ',.72)' : 'rgba(' + c + ',.6)'; ctx.fill(); }   // (stronger, and the middle strength in the pale tone: at .38 and .7 of an orange it read as brown and faint on the work PC's monitor, the user)
       }
       return [cv, n ? turn / n : 0];
     });

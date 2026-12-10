@@ -810,7 +810,7 @@
             +'<strong>'+currentPart+'</strong><span>DAĻA</span>'
           +'</div>'
           +'<div class="ns-stat-person">'
-            +'<div class="ns-stat-name" title="'+escHtml(nm)+'"><span>'+escHtml(short)+'</span>'+(roomEmoji(nm)?'<span class="ns-stat-emoji" aria-hidden="true">'+escHtml(roomEmoji(nm))+'</span>':'')+'</div>'   // the name as a pill, as in the statistics' Gultas
+            +'<div class="ns-stat-name" title="'+escHtml(nm)+'"><span>'+escHtml(short)+'</span>'+(roomEmoji(nm)?'<span class="ns-stat-emoji" aria-hidden="true">'+emojiMarkup(roomEmoji(nm))+'</span>':'')+'</div>'   // the name as a pill, as in the statistics' Gultas
             +'<div class="ns-stat-fav">'+favTxt+'</div>'
           +'</div>'
           +'<div class="ns-stat-bars">'+bars+'</div>'
@@ -2651,6 +2651,10 @@
     }catch(_e){ return ''; }
   }
 
+  // an emoji as markup: a 3D one is a picture (js/emoji3d.js; printed as text its value is invisible tag characters,
+  // an empty box on Windows: the user's "her emoji is not on her bed"), any other the text
+  function emojiMarkup(em){ return (window.MinkaEmoji3D && window.MinkaEmoji3D.html(em)) || escHtml(em); }
+
   function roomDevices(slot){
     if(!slot || typeof slot._idx !== 'number' || !st || !Array.isArray(st.sl) || !st.sl.length) return '';
     var activeIdx = -1;
@@ -2944,7 +2948,7 @@
       +'<span class="ns-room-bed-skin is-blanket" aria-hidden="true"></span>'
       +sleeperHTML(slot.w.name)
       +roomDevices(slot)
-      +(em?'<div class="ns-room-bed-head-emoji">'+escHtml(em)+'</div>':'')
+      +(em?'<div class="ns-room-bed-head-emoji">'+emojiMarkup(em)+'</div>':'')
       +'<span class="ns-bed-dream" aria-hidden="true"></span>'
       +'<div class="ns-room-bed-zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>'
       +'<div class="ns-room-bed-blanket"><span class="ns-room-bed-main" style="font-size:'+nm.size+';--ns-room-name-scale:'+nm.scale+'">'+nm.main+'</span></div>'
@@ -2958,7 +2962,7 @@
     var em=roomEmoji(slot.w.name);
     return '<div class="ns-room-pill" style="--pill:'+c.accent+'">'
       +'<span class="ns-room-pill-dot"></span>'
-      +'<span class="ns-room-pill-name">'+(em?'<span class="ns-room-pill-emoji">'+escHtml(em)+'</span> ':'')+escHtml(String(slot.w.name||''))+'</span>'
+      +'<span class="ns-room-pill-name">'+(em?'<span class="ns-room-pill-emoji">'+emojiMarkup(em)+'</span> ':'')+escHtml(String(slot.w.name||''))+'</span>'
       +'<span class="ns-room-pill-time">'+escHtml(slot.ss)+'–'+escHtml(slot.es)+'</span>'
       +'</div>';
   }
@@ -3897,7 +3901,7 @@
       var w=b.getAttribute('data-worker'), im=b.querySelector('.ns-room-bed-picture img'), em=roomEmoji(w);
       return '<button type="button" data-studio-person="'+escHtml(w)+'" aria-pressed="'+(w===name)+'" title="'+escHtml(titleName(w))+'" aria-label="'+escHtml(titleName(w))+'">'
         +'<span class="ns-studio-av"><img alt="" draggable="false" src="'+escHtml(im?(im.currentSrc||im.src):'assets/rooms/bed-neutral-256.webp')+'"></span>'
-        +(em?'<span class="ns-studio-em" aria-hidden="true">'+escHtml(em)+'</span>':'')+'<b>'+escHtml(titleName(w))+'</b></button>';
+        +(em?'<span class="ns-studio-em" aria-hidden="true">'+emojiMarkup(em)+'</span>':'')+'<b>'+escHtml(titleName(w))+'</b></button>';
     }).join('')+'</div>';
     box.innerHTML=people
       +'<div class="ns-studio-page"></div>'

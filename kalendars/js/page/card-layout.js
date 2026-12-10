@@ -133,13 +133,16 @@
   var preview = null, own = clampOwn({}), shownKey = '';
   function current() { return preview || accountSaved() || deviceSaved() || byId(DEFAULT); }
   function keyOf(l) { return l.id === 'savs' ? 'savs:' + JSON.stringify(l.own) : l.id; }
+  // On a wide window the cards grow with the room while the mood card, one fixed size, was left small among them
+  // (the user, on the work PC's 1920 px monitor, where he had set 130 % by hand). A layout that names no size for
+  // it takes one from the window's width: 100 % up to 1470 px, 130 % from about 1900. One's own layout keeps its own.
+  function moodScaleOf(l) { return l.mood === false ? 1 : l.moodScale || Math.max(1, Math.min(1.3, Math.round(window.innerWidth / 1470 * 20) / 20)); }
   function apply() {
-    var l = current(), key = keyOf(l);
+    var l = current(), s = moodScaleOf(l), key = keyOf(l) + '|' + s;
     if (key === shownKey) return;
     shownKey = key;
     // the mood card: hidden (still measured in the corridor), or sized with one scale
     root.classList.toggle('mk-cl-nomood', l.mood === false);
-    var s = l.mood === false ? 1 : (l.moodScale || 1);
     if (s === 1) list.style.removeProperty('--mk-mood-s'); else list.style.setProperty('--mk-mood-s', String(s));
     window.__mkMoodScale = s;   // the mood's canvases draw at this size (mood-trend.js / mood-feedback.js moodDpr)
     window.dispatchEvent(new Event('mk-card-layout'));
@@ -182,6 +185,7 @@
   }
   window.MkCardLayout = { list: LAYOUTS, current: function () {
     var l = current(), mood = gameOn() && list.querySelector('.rg-feedback-card'), mw = mood && mood.offsetWidth;
+    if (l.mood !== false && !l.moodScale) l = Object.assign({}, l, { moodScale: moodScaleOf(l) });   // (the size the window gives it: the walls make room for that)
     if (!mw) return l;
     var base = l.moodScale || 1, want = Math.max(base, Math.min(2.6, gameSpan().w / mw));
     return Object.assign({}, l, { moodScale: want, grow: base, min: 96 });
@@ -511,6 +515,7 @@
     schedulePlace();
   }).observe(root, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', schedulePlace);
+  window.addEventListener('resize', apply);   // (the mood card's size may follow the window's width: moodScaleOf)
   window.addEventListener('mk-card-layout', function () { schedulePlace(); setTimeout(schedulePlace, 600); });
   window.addEventListener('mk-corridor-placed', schedulePlace);   // the walls moved: the middle's box follows in the same frame's wake
   list.addEventListener('scroll', schedulePlace, { passive: true });

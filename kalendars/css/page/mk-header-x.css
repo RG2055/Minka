@@ -2379,13 +2379,17 @@
   :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row { padding-left: 1px !important; padding-right: 1px !important; }
   :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > :is(.main-panel, .side-panel) { padding-top: calc(var(--mk-header-h) + 8px) !important; }
   :root:not(.minka-rad, [data-page-tint])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { background: var(--hx-s) !important; border-radius: 22px; }
-  /* the field is painted from the bar's lower edge (y 1) down: it was also under the bar's see-through part there, a light line over today's day (the user); its windows still start at -2, so no edge of theirs lies on the joint */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -2px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; clip-path: inset(1px 0 0 round 0 0 24px 24px); pointer-events: none; contain: strict;
+  /* the field is painted from the bar's lower edge down (1 px over the strip's top: it was also under the bar's see-through part there, a light line over today's day, the user); its windows still start 2 px over the strip's top, so no edge of theirs lies on the joint.
+     The box itself ends there and cuts by its own edge (overflow). It was a 1 px taller box cut by a clip-path: a
+     clip-path over drops that are layers of their own makes the browser draw a mask layer, and on the work PC
+     (Windows, Intel graphics, 100 %) a line showed along the joint with the bar (the user, twice). The drops keep
+     their old coordinates: they start 1 px over this box (> i, below). */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -1px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
     --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
       radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),
       linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: 0; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: -1px 0 0; }
   /* today's drop: the hole in the cover */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover { left: -100%; right: auto; width: 200%; will-change: transform; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover > b { position: absolute; inset: 0 auto 0 50%; width: 50%; background: var(--hxf-field), var(--header-progress-track); }
@@ -2394,7 +2398,10 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-cover > b { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }   /* (the field slides back as the window slides: it stands still) */   /* (the hole changes only when the drop takes in the next day at midnight, or gives it up at 08:00: once) */
   /* the day looked at (two windows: one fades out where the day was while the other fades in where it is) and the
      day under the pointer (at once in the drop's form; it does not travel): the field, and the track's tone over it */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; }
+  /* (will-change: each is always a layer of its own, as today's drop is. Left to the browser, one could be a layer
+     and its neighbour not, and Chrome draws the masked tone a shade differently in the two cases: where two drops
+     lie over each other the upper one's edge then showed as an arc, on the work PC: the user) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; will-change: opacity; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel.is-on, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-over > .hx-flow-hov { opacity: 1; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-sel { transition: opacity .22s cubic-bezier(.3, 0, .2, 1); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
@@ -2425,7 +2432,7 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on #grafiks-scroller .pill:focus-visible { outline: 2px solid var(--header-primary) !important; outline-offset: 1px !important; }
   /* 00:00 to 08:00, two days in the drop: which is looked at is told by the luminous colour standing on it, not by
      the type; a very small arrow between them */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-two #grafiks-scroller .pill.hx-bridge-next::before { content: ''; position: absolute; left: 0; bottom: 6px; width: 8px; height: 8px; translate: calc(-50% - 2px) 0; background: #14241d; opacity: .5; pointer-events: none;
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.is-flow-two #grafiks-scroller .pill.hx-bridge-next::before { content: ''; position: absolute; left: 0; bottom: 6px; width: 8px; height: 8px; translate: calc(-50% - var(--hxf-half, 2px)) 0;   /* in the middle between the two days: half the gap before this one (mk-header-flow.js; it stood 2 px before it, off the middle on a wide screen where the days stand further apart: the user) */ background: #14241d; opacity: .5; pointer-events: none;
     /* drawn, not the glyph: Windows set '→' from another font and it stood off the digits' middle (the user) */
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 4h5.6M4.4 1.6 6.8 4 4.4 6.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 4h5.6M4.4 1.6 6.8 4 4.4 6.4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }

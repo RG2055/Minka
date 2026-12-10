@@ -94,6 +94,7 @@
       was.gapAt = W + '|' + (first && first.parentNode.children.length);
       var two = doc.querySelectorAll('#grafiks-scroller .pill'), p0 = two.length > 1 ? box(two[0]) : null, p1 = p0 ? box(two[1]) : null;
       half = p0 && p1 ? Math.max(0, (p1.l - p0.r) / 2) : 1;
+      put(row, '--hxf-half', n(half) + 'px');   // for the arrow between the night drop's two days (css)
     }
     var S = row.querySelector('.pill.active'), Q = S && S !== first && S !== last ? box(S) : null;
     sel = day ? [first, last] : [];

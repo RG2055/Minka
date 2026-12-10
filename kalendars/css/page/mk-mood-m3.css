@@ -92,7 +92,7 @@
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .cards-section-label { pointer-events: none !important; }
   /* the days' faces under their beans (mood-trend.js): a day nobody rated is a small quiet dot (a grey face on
      every such day was louder than the days that had one) */
-  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-scape-marks .rg-scape-own.is-none { width: 5px !important; height: 5px !important; border-radius: 50% !important; background: rgba(255, 255, 255, .22) !important; font-size: 0 !important; }
+  :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-scape-marks .rg-scape-own.is-none { width: 5px !important; height: 5px !important; border-radius: 50% !important; background: rgba(255, 255, 255, .42) !important; font-size: 0 !important; }
   /* the shift's coffee is no longer a line of its own beside the glass: it stands under the month's coffee bar as "+6" */
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-mood-side--right { display: none !important; }
   /* the radio's today stands under its bar the same way ("+2", in its own green), and the bolus's (GE and Philips

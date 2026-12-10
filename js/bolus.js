@@ -717,7 +717,10 @@
       '</div>'+
       '<div class="bwrap">'+
         workers.map(function(n){
-          var first = n.split(/\s+/)[0];
+          // two people with one first name on the shift (the user: two "Viktorija", which is which): each with
+          // the first letter of the surname
+          var parts = n.split(/\s+/), first = parts[0];
+          if (parts.length > 1 && workers.some(function (o) { return o !== n && o.split(/\s+/)[0].toLowerCase() === first.toLowerCase(); })) first += ' ' + parts[parts.length - 1].charAt(0).toUpperCase() + '.';
           var sel   = curName === n;
           var champ = _isChamp(n);
           var longName = first.length > 8;

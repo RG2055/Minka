@@ -832,7 +832,7 @@
       ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.quadraticCurveTo(-2.2, -7, -.6, -5.4); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-.4, 8.9); ctx.quadraticCurveTo(2.2, 7, .6, 5.4); ctx.stroke();
     } else {
-      ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.3;   // (.2 was hardly there on an office monitor at 100 %: the user)
       ctx.beginPath(); ctx.ellipse(0, 0, 7.6, 10.4, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(.4, -8.3); ctx.bezierCurveTo(-3.1, -3.1, 3.5, 2.6, -.4, 8.3); ctx.stroke();
     }
@@ -917,7 +917,7 @@
       if (n) { ctx.textBaseline = 'middle'; ctx.font = '800 ' + (n > 9 ? 10 : 11.5) + FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, p.y + .6); }
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
-      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.82)' : 'rgba(214,222,230,.62)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
+      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.9)' : 'rgba(214,222,230,.84)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
       if (day === selected && !RAD) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }   // (/rad: no tab, its rating row has no layout switch to grow one from: the day is written here as the others)
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);
