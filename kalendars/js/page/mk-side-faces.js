@@ -88,7 +88,7 @@
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
   // The pictures' addresses carry a version: the service worker keeps a picture for good under its address (sw.js),
   // and these stand under the names the fluffy ones had. Changed pictures need a new one.
-  var ART = '.webp?v=gb5';
+  var ART = '.webp?v=gb6';
   function holdSrc(kind, d) { return 'assets/butnes/' + kind + '-hold-' + (d.level === 'low' || d.level === 'mid' ? 'low' : 'crit') + ART; }
   /* Seja (kind 'emoji'): the face of the energy the card shows, one of the user's twenty (mk-outline.js energyFace,
      the same pictures as the team's face in the mood card). One still picture per band of energy; no drink in
