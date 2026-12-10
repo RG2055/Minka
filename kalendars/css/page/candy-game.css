@@ -1350,7 +1350,14 @@
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-lvava img { width: 100%; height: 100%; object-fit: contain; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-lvwho { display: block; position: absolute; left: calc(var(--pw) * .315); top: calc(var(--ph) * .222); width: calc(var(--pw) * .375); height: calc(var(--ph) * .146);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-style: normal; font-weight: 800; font-size: calc(var(--ph) * .105); line-height: calc(var(--ph) * .146); color: #9A6A1E; text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
-.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals { right: calc(var(--pr) + var(--pw) * .2863); top: calc(var(--pt) + var(--ph) * .6583); width: calc(var(--pw) * .42); height: calc(var(--ph) * .2403); box-sizing: border-box;
-  margin-left: 0 !important; padding: 0 !important; justify-content: center; gap: calc(var(--pw) * .03); --sw-t: calc(var(--ph) * .13); }
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals { right: calc(var(--pr) + var(--pw) * .307); top: calc(var(--pt) + var(--ph) * .65); width: calc(var(--pw) * .396); height: calc(var(--ph) * .245); box-sizing: border-box;
+  margin-left: 0 !important; padding: 0 !important; justify-content: center; gap: calc(var(--ph) * .04); --sw-t: calc(var(--ph) * .12); }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals > :not([hidden]) { background: none !important; box-shadow: none !important; padding: 0 !important; gap: 2px; }
+/* The goals stand centred in the dark oval as measured in the picture (29.7-69.3 % across): two goals with two-digit counts
+   fit between its round ends. A single goal has the oval to itself: its picture stands a little out of it, its count is larger. */
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals b { min-width: 0; }   /* (a one-digit count kept two digits' room: the pair stood off centre) */
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals :is(i, img) { width: calc(var(--ph) * .185); height: calc(var(--ph) * .185); filter: drop-shadow(0 1px 1px rgba(60, 0, 30, .45)); }
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals > :only-child:not(.sw-bossbar) { gap: calc(var(--ph) * .03); }
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals > :only-child:not(.sw-bossbar) :is(i, img) { width: calc(var(--ph) * .27); height: calc(var(--ph) * .27); }
+.pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals > :only-child:not(.sw-bossbar) b { font-size: calc(var(--ph) * .155); }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-goals .sw-btrack { width: calc(var(--pw) * .13); height: calc(var(--ph) * .07); }

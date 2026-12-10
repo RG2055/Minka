@@ -1943,7 +1943,7 @@
         var b = boosts(), sum = (b.hammer || 0) + (b.row || 0) + (b.hand || 0), tray = w.el.querySelector('.sw-boost');
         var badge = w.el.querySelector('[data-c="boost"] .sw-badge'); if (badge) badge.textContent = sum || '';
         tray.innerHTML = BOOSTS.map(function (k) { var n = b[k[0]] || 0; return '<button type="button" class="sw-bb' + (armed === k[0] ? ' is-armed' : '') + '" data-b="' + k[0] + '"' + (n ? '' : ' disabled') + ' title="' + k[1] + ': ' + k[3] + '" aria-pressed="' + (armed === k[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + k[2] + '"/></svg><em class="sw-badge">' + n + '</em></button>'; }).join('')
-          + '<span class="sw-bhint">' + (armed ? BOOSTS.filter(function (k) { return k[0] === armed; })[0][3] : 'Palīgi netērē gājienus') + '</span>'
+          + '<span class="sw-bhint">' + (armed ? BOOSTS.filter(function (k) { return k[0] === armed; })[0][3] : 'Palīgi neatņem gājienus') + '</span>'
           + '<button type="button" class="sw-bb is-x" data-b="x" title="Aizvērt" aria-label="Aizvērt palīgus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
       }
       function armBoost(k) { armed = k; sel = null; if (!SW) return; paintBoost(); kick(); }

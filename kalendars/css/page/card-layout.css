@@ -307,7 +307,9 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-wb.is-close { background-image: url("../../assets/candy/ui/win-close.webp?v=3"); } .mk-cl-wb.is-min { background-image: url("../../assets/candy/ui/win-min.webp?v=3"); } .mk-cl-wb.is-max { background-image: url("../../assets/candy/ui/win-max.webp?v=3"); }
 .mk-cl-wb:hover { filter: drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)) brightness(1.1); } .mk-cl-wb:active { scale: .9; }
 .mk-cl-wb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.mk-cl-game:not(.is-big) .mk-cl-wb.is-min, .mk-cl-game.is-big .mk-cl-wb.is-max { opacity: .45; }   /* the size it has now */
+/* the size it has now: a grey disc, as an idle window's button is (it was 45 % see-through: the picture behind it showed
+   through the disc and it looked washed out, worst on the work monitor) */
+.mk-cl-game:not(.is-big) .mk-cl-wb.is-min, .mk-cl-game.is-big .mk-cl-wb.is-max { filter: grayscale(1) brightness(1.12) drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)); cursor: default; }
 .mk-cl-center.is-settling .mk-cl-wctl { opacity: 0; transition: none; pointer-events: none; }
 .mk-cl-game .sw-gclose { display: none; }   /* Konfektes' own close: the window's red button is the one */
 /* large: the rating row (the user's bar) stays under the game, never on it; Konfektes' own HUD hangs under its picture at
