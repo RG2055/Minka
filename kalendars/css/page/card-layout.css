@@ -297,6 +297,11 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-wctl { --wb: 15px; position: absolute; right: 26px; top: 26px; z-index: 30; display: flex; gap: 3px; transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
 @container (min-width: 400px) { .mk-cl-wctl { --wb: 22px; right: 30px; top: 28px; gap: 6px; } }
 .mk-cl-wb.is-min { order: 1; } .mk-cl-wb.is-max { order: 2; } .mk-cl-wb.is-close { order: 3; }
+/* The picture can be narrower than its box (a tall box on a wide screen, 1920: 412 px in 541): the buttons hold on to the
+   picture, not the box. Without a pc98 window (Skrējiens) the fallback is the box's own 14 px. */
+.mk-cl-game:not(.is-big) .pc98-win { anchor-name: --mk-gamewin; }
+.mk-cl-game:not(.is-big) > .mk-cl-wctl { position-anchor: --mk-gamewin; right: calc(anchor(right, 14px) + 12px); top: calc(anchor(top, 14px) + 12px); }
+@container (min-width: 400px) { .mk-cl-game:not(.is-big) > .mk-cl-wctl { right: calc(anchor(right, 14px) + 16px); top: calc(anchor(top, 14px) + 14px); } }
 .mk-cl-wb { position: relative; width: var(--wb); height: var(--wb); padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: center / contain no-repeat; filter: drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)); }
 /* the user's own three buttons (his picture sheet, 2026-12-10) */
 .mk-cl-wb.is-close { background-image: url("../../assets/candy/ui/win-close.webp?v=3"); } .mk-cl-wb.is-min { background-image: url("../../assets/candy/ui/win-min.webp?v=3"); } .mk-cl-wb.is-max { background-image: url("../../assets/candy/ui/win-max.webp?v=3"); }
