@@ -322,5 +322,40 @@ save('pin.svg', 96, 120,
      + '<path d="M48 118C30 92 4 74 4 46A44 44 0 0 1 92 46C92 74 66 92 48 118Z" fill="#075664"/>'
      + '<path d="M48 110C32 88 9 72 9 46A39 39 0 0 1 87 46C87 72 64 88 48 110Z" fill="url(#g)"/>'
      + '<circle cx="48" cy="46" r="30" fill="#FFFAEA"/><path d="M20 30C26 16 40 9 54 10" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7" fill="none"/>')
+# ── rotating world theme skins (zero blur filters — crisp vector gradients for old PCs, rich Soda Saga palettes) ──
+def themed_world(name, sky, mtnL, mtnR, hill1, hill2, sea, lolly1, lolly2):
+    W, H = 800, 600
+    s = '<defs>'
+    s += '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset=".45" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % sky
+    s += '<radialGradient id="sun" cx=".5" cy=".16" r=".62"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".3"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>'
+    s += '<linearGradient id="ml" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % mtnL
+    s += '<linearGradient id="mr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % mtnR
+    s += '<linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % hill1
+    s += '<linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % hill2
+    s += '<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % sea
+    s += '</defs>'
+    s += '<rect width="800" height="600" fill="url(#sky)"/><rect width="800" height="600" fill="url(#sun)"/>'
+    for (x, y, k, op) in ((86, 60, 1.0, .92), (242, 42, .6, .78), (558, 44, .62, .78), (712, 72, .96, .92)):
+        s += '<g transform="translate(%g %g) scale(%g)" opacity="%g"><ellipse cx="0" cy="20" rx="64" ry="19" fill="#FFFFFF"/><circle cx="-25" cy="6" r="23" fill="#FFFFFF"/><circle cx="10" cy="-5" r="28" fill="#FFFFFF"/><circle cx="38" cy="10" r="19" fill="#FFFFFF"/></g>' % (x, y, k, op)
+    s += '<path d="M-40 440L88 215C108 184 148 184 170 215L290 440Z" fill="url(#ml)"/>'
+    s += '<path d="M74 240L88 215C108 184 148 184 170 215L188 248C172 260 156 240 140 256C124 270 108 246 92 256Z" fill="#FFF8FF" opacity=".92"/>'
+    s += '<path d="M530 450L668 206C690 174 736 174 758 206L860 450Z" fill="url(#mr)"/>'
+    s += '<path d="M648 242L668 206C690 174 736 174 758 206L778 246C762 258 746 238 728 254C712 268 696 244 676 254Z" fill="#FFF9FC" opacity=".92"/>'
+    s += '<path d="M12 290C54 290 76 320 76 410V560H-10V290Z" fill="url(#sea)" opacity=".82"/>'
+    s += '<path d="M-30 390C40 340 120 350 185 415C245 470 300 480 380 480C490 480 560 430 645 360C710 308 770 318 830 365V600H-30Z" fill="url(#h1)"/>'
+    s += '<path d="M-20 510C90 462 210 476 320 526C430 576 560 518 680 492C735 480 780 486 820 502V600H-20Z" fill="url(#h2)"/>'
+    for (x, y, r, c1, c2, h_stem) in ((46, 224, 28, lolly1[0], lolly1[1], 110), (752, 294, 30, lolly2[0], lolly2[1], 115), (766, 514, 24, lolly1[0], lolly1[1], 86), (36, 444, 22, lolly2[0], lolly2[1], 82)):
+        s += '<path d="M%g %gV%g" stroke="#FFF9EC" stroke-width="8" stroke-linecap="round"/>' % (x, y, y + h_stem)
+        s += '<circle cx="%g" cy="%g" r="%g" fill="%s"/>' % (x, y, r, c1)
+        s += '<path d="M%g %ga%g %g 0 0 1 %g 0a%g %g 0 0 1 %g 0a%g %g 0 0 1 %g 0" fill="none" stroke="%s" stroke-width="%g" stroke-linecap="round"/>' % (x, y, r * .2, r * .2, r * .4, r * .4, r * .4, -r * .8, r * .62, r * .62, r * 1.24, c2, r * .18)
+    for (x, y, r) in ((32, 134, 12), (768, 162, 11), (46, 310, 8), (758, 248, 13), (28, 558, 14), (748, 562, 15)):
+        s += '<circle cx="%g" cy="%g" r="%g" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".78" stroke-width="2"/>' % (x, y, r)
+    save(name, W, H, s, ' preserveAspectRatio="xMidYMid slice"')
+
+
 world()
+themed_world('world-soda.svg', ('#B45CF6', '#E490F8', '#FFD8F4'), ('#FF92CC', '#C844A4'), ('#B27CF8', '#7834C8'), ('#8EE458', '#3FA638'), ('#C470E8', '#7A28B4'), ('#FF7EE2', '#9C28D6'), ('#FF4C94', '#FFE4F0'), ('#FFB224', '#FFF6CC'))
+themed_world('world-mint.svg', ('#32B8F2', '#7CE2FF', '#D4F8FF'), ('#78CEFA', '#3896DC'), ('#9CE8D2', '#44BA9E'), ('#64D4A8', '#269682'), ('#56C8E8', '#1A84BC'), ('#84ECFF', '#2898DC'), ('#FF64A4', '#FFE4F2'), ('#FFB224', '#FFF6CC'))
+themed_world('world-ice.svg', ('#76C8FF', '#BCE6FF', '#EEFAFF'), ('#B8E4FF', '#76B8EC'), ('#D4ECFF', '#8CC4F0'), ('#D8F4FF', '#92CFF2'), ('#EFFAFF', '#B4E2FA'), ('#96DCFF', '#58AEE6'), ('#FF5C9C', '#FFE6F2'), ('#3CC8E8', '#E6FBFF'))
+themed_world('world-berry.svg', ('#FF9EC6', '#FFC8AE', '#FFF0D4'), ('#FF96B8', '#E05688'), ('#FFB88C', '#E47E52'), ('#FFBE98', '#E88462'), ('#FFD8B2', '#F2A476'), ('#FF80B8', '#D8387C'), ('#FF4C94', '#FFE4F0'), ('#FFB224', '#FFF6CC'))
 print('written to', os.path.normpath(OUT), len(os.listdir(OUT)), 'files')

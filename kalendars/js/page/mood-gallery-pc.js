@@ -157,6 +157,7 @@
      localStorage minkaCandy2=0) keeps the drawn look, and a sprite that fails to load does too. */
   var C2 = null, C2_ON = (function () { try { return !/[?&]candy2=0/.test(location.search) && localStorage.getItem('minkaCandy2') !== '0'; } catch (_e) { return true; } })();   // 2.0 for everyone; ?candy2=0 (or minkaCandy2 '0') the old look
   var C2_NAMES = 'jelly1 jelly2 p17 p17h p17v p15 p15h p15v p14 p14h p14v bomb choc ice2 ice1 lock bean fx_shard fx_ice fx_choc fx_gel'.split(' ');
+  var C3 = null, C3_NAMES = 'king bot18 bot19 bot20 mini_ice ice_tile glaze1 glaze2 berry'.split(' ');
   function loadC2() {
     if (!C2_ON) return Promise.resolve();
     return Promise.all(C2_NAMES.map(function (n) {
@@ -166,6 +167,17 @@
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
       if (Object.keys(got).length < C2_NAMES.length) return;   // all or nothing: never half one style, half the other
       C2 = got; [14, 15, 17].forEach(function (t) { PIECES[t] = got['p' + t]; });
+    });
+  }
+  function loadC3() {
+    return Promise.all(C3_NAMES.map(function (n) {
+      return new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); ok([n, c]); }; im.onerror = function () { ok(null); };
+        im.src = new URL('../../assets/candy/s/' + n + '.webp?v=2', SELF || location.href).href; });
+    })).then(function (list) {
+      var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
+      if (!Object.keys(got).length) return;
+      C3 = got;
+      if (got.berry) PIECES[14] = got.berry;
     });
   }
   /* The old pixel pieces (pill, cat, star, heart) stay in the game beside the drinks, drawn again as
@@ -301,7 +313,7 @@
           q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
           PIECES.push(c);
         });
-      }, function () {}).then(loadC2).then(function () { HQ = true; return true; });
+      }, function () {}).then(loadC2).then(loadC3).then(function () { HQ = true; return true; });
     }, function () { drinkJob = null; return false; });
     return drinkJob;
   }
@@ -471,12 +483,12 @@
        a beam across the board, a word. Hints when idle; tips the first times. ── */
     // the drinks' colours (their sparks, and the soft tile behind each so six cans are told apart at a glance)
     var PCOL = ['#f08a24', '#7bdc3a', '#4f8dff', '#a678e0', '#ffe14a', '#b5e655', '#e5484d', '#5aa8ff', '#9a8fb8', '#ffd23f', '#ff4f7a',
-      '#f0283f', '#ff8a12', '#3fcb3a', '#2f8bff', '#ff4f9a', '#ffd21c', '#f2b829', '#34d089', '#ff9a3c', '#ff5d6c'];
+      '#f0283f', '#ff8a12', '#3fcb3a', '#a838e8', '#ff4f9a', '#ffd21c', '#f2b829', '#34d089', '#ff9a3c', '#ff5d6c'];
     // what is collected, as said after a number ("Savāc 20 lācīšus")
     var PMANY = ['Narvesen kafijas', 'Monster bundžas', 'Kong Strong bundžas', 'Löfbergs kafijas', 'Dynamit bundžas', 'Brite bundžas', 'Red Bull bundžas', 'tabletes', 'kaķus', 'zvaigznes', 'sirdis',
-      'lācīšus', 'virpuļus', 'kubiņus', 'pilienus', 'virtuļus', 'citronus', 'konfektes', 'zaļos Nogurumiņus', 'oranžos Nogurumiņus', 'sarkanos Nogurumiņus'];
+      'lācīšus', 'virpuļus', 'kubiņus', 'ogas', 'virtuļus', 'citronus', 'konfektes', 'zaļos Nogurumiņus', 'oranžos Nogurumiņus', 'sarkanos Nogurumiņus'];
     var PNAME = ['Narvesen', 'Monster', 'Kong Strong', 'Löfbergs', 'Dynamit', 'Brite', 'Red Bull', 'Tablete', 'Kaķis', 'Zvaigzne', 'Sirds',
-      'Lācītis', 'Virpulis', 'Kubiņš', 'Piliens', 'Virtulis', 'Citrons', 'Konfekte', 'Zaļais Nogurumiņš', 'Oranžais Nogurumiņš', 'Sarkanais Nogurumiņš'];
+      'Lācītis', 'Virpulis', 'Kubiņš', 'Oga', 'Virtulis', 'Citrons', 'Konfekte', 'Zaļais Nogurumiņš', 'Oranžais Nogurumiņš', 'Sarkanais Nogurumiņš'];
     // The game in the calendar's middle (SW): glossy sweets and the drinks on one board. Each game deals
     // three of the menu's drinks and three sweets, no two of one colour family; one more sweet joins later.
     var SW = embed;
@@ -485,7 +497,7 @@
       // with the Nogurumiņi in (the user: they are the sweets): the gold candy, the three of them, and one blue and
       // one pink piece beside them, so all six are told apart by colour at a glance; no seventh piece later
       // five kinds up to level 12 (more matches fall by themselves, more specials, as Candy Crush's first levels), six after
-      if (PIECES.length > 20) return { set: (lv || 99) < 13 ? [17, 18, 19, 20, 15] : [17, 18, 19, 20, r() < 0.5 ? 2 : 14, 15], extra: -1 };
+      if (PIECES.length > 20) { r(); return { set: (lv || 99) < 13 ? [17, 18, 19, 20, 15] : [17, 18, 19, 20, 14, 15], extra: -1 }; }
       var pick = function (pool, n, used) { var out = []; pool = pool.slice(); while (out.length < n && pool.length) { var t = pool.splice((r() * pool.length) | 0, 1)[0]; if (!used[HUE[t]]) { used[HUE[t]] = 1; out.push(t); } } return out; };
       // the gold wrapped candy (the game's own sign) is in every game; the yellows step aside for it
       var used = { y: 1 }, drinks = pick([0, 1, 2, 5], 2, used), sweets = pick([11, 12, 13, 14, 15], 4, used);
@@ -527,9 +539,8 @@
       var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };
       // columns: as many as fill the width at the height's cell size; past a third of one more, that one too (the cells a
       // little smaller), so the board spans the rating pill (the user)
-      // FRAME, FOOT: the room either side of the board and under it for its candy frame and a strip of the world behind
-      // (the frame's width follows the game's: 18 to 30 px; card-layout.css draws with the same --sw-fw)
-      var fwFor = function (r) { return Math.max(18, Math.min(30, Math.round(gameW(r) * 0.062))); }, frameFor = function (r) { return Math.round(fwFor(r) * 1.06 + 12); }, footFor = function (r) { return Math.round(fwFor(r) * 1.43 + 7); };
+      // FRAME, FOOT: the room either side of the board and under it for its sleek glossy glass frame and a strip of the world behind
+      var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + 8); };
       if (SW && !window.__candySim) { var rowCell = (rr0.height - footFor(rr0) - 64) / NY, fit = (Math.min(gameW(rr0), 616) - frameFor(rr0)) / Math.max(1, rowCell); NX = Math.max(N, Math.min(10, fit - Math.floor(fit) > 0.3 ? Math.ceil(fit) : Math.floor(fit))); }
 
       // the board: at most 600 px wide (the spec), under the HUD's own room: 56 + 12 px, under 520 px 52 + 12, under 300 px 46 + 12
@@ -601,7 +612,63 @@
       var SIM = !!window.__candySim, FF = false, rushStep = null;   // FF: the window is closing, what is in motion is finished at once (finishNow)
       var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
       var Q = 1, qFix = false, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
-      var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], blooms: [], pix: [], chunks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
+      var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], blooms: [], pix: [], chunks: [], cracks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
+      // Soda Saga visual state & world themes (kept outside G so colleague saves & PRNG stay 100% deterministic)
+      var sodaVis = 0, sodaWave = 0, sodaBubs = [], curTheme = 'classic';
+      var THEME_PAL = {
+        classic: { bg0: '#5e1639', bg1: '#541433', bg2: '#4a102e', a1: 'rgba(255, 170, 190, 0.20)', a0: 'rgba(255, 150, 180, 0.13)', f0: '#FFB8E0', f1: '#E6469A', f2: '#9E1862', fs: '#4A0830' },
+        soda:    { bg0: '#3d3266', bg1: '#352b5c', bg2: '#2d2450', a1: 'rgba(214, 200, 255, 0.15)', a0: 'rgba(200, 186, 255, 0.09)', f0: '#F2B8FF', f1: '#B646E8', f2: '#6816A8', fs: '#2E0852' },
+        mint:    { bg0: '#27507a', bg1: '#22476e', bg2: '#1d3d61', a1: 'rgba(180, 230, 255, 0.16)', a0: 'rgba(170, 222, 255, 0.10)', f0: '#B0F8FF', f1: '#28C0E4', f2: '#0B6EA8', fs: '#063258' },
+        ice:     { bg0: '#31547f', bg1: '#2b4b73', bg2: '#254166', a1: 'rgba(214, 240, 255, 0.17)', a0: 'rgba(204, 234, 255, 0.10)', f0: '#ECFAFF', f1: '#72C8F6', f2: '#2B78C4', fs: '#0C3466' },
+        berry:   { bg0: '#58264a', bg1: '#4e2042', bg2: '#441b3a', a1: 'rgba(255, 200, 214, 0.17)', a0: 'rgba(255, 190, 208, 0.10)', f0: '#FFD8BE', f1: '#F46E98', f2: '#A82658', fs: '#4A0C28' }
+      };
+      var THEME_ROT = ['classic', 'ice', 'soda', 'mint', 'berry'];
+      function themeFor(d, lv) {
+        if (d) {
+          if (d.theme && THEME_PAL[d.theme]) return d.theme;
+          if (d.soda) return 'soda';
+          if (d.stream) return 'mint';
+          if (d.goals && (d.goals.indexOf('glaze') >= 0 || d.goals.indexOf('bubbles') >= 0)) return 'berry';
+          if (d.goals && (d.goals.indexOf('ice') >= 0 || d.goals.indexOf('jelly') >= 0)) return 'ice';
+        }
+        return THEME_ROT[Math.floor((Math.max(1, lv || 1) - 1) / 3) % THEME_ROT.length];
+      }
+      function applyTheme() {
+        if (!SW) return;
+        curTheme = themeFor(G.def, G.level);
+        var host = w.el.querySelector('.sw-candy');
+        if (host) host.dataset.theme = curTheme;
+        paintFrame();
+      }
+      function sodaStart(d) { return SW && d && d.soda ? d.soda : 0; }
+      function sodaReset() {
+        sodaVis = SW ? (G.soda || 0) : 0; sodaWave = 0; sodaBubs = [];
+        if (!SW || !sodaVis) return;
+        for (var bi = 0; bi < 20; bi++) sodaBubs.push({ x: Math.random() * size, y: sizeH - Math.random() * Math.max(CELL, sodaVis * CELL), r: 1.8 + Math.random() * 4.2, vy: 14 + Math.random() * 24, ph: Math.random() * 6.28 });
+      }
+      function bottlesOn() { var n = 0; if (!G.board) return 0; for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if (G.board[y][x] && G.board[y][x].bottle) n++; return n; }
+      function seedBottles() {
+        if (!SW || SIM || !G.board || !(G.soda > 0)) return;
+        var byT = {}, any = [], want = G.bottlesNeed ? Math.min(4, G.bottlesNeed) : 3;
+        for (var y = 1; y < NY - 1; y++) for (var x = 0; x < NX; x++) {
+          var c = G.board[y][x];
+          if (!c || c.t < 0 || c.s || c.lock || c.glaze || c.timer || c.bottle) continue;
+          (byT[c.t] = byT[c.t] || []).push(c);
+          if (c.t >= 18 && c.t <= 20) any.push(c);
+        }
+        // pick only monster colors (green 18, orange 19, red 20) so every bottle uses the 3D glass bottle sprites
+        var picked = 0, order = [18, 19, 20, 18, 19, 20];
+        for (var i = 0; i < order.length && picked < want; i++) {
+          var list = (byT[order[i]] || []).filter(function (q) { return !q.bottle; });
+          if (!list.length) continue;
+          list[(G.rnd() * list.length) | 0].bottle = true;
+          picked++;
+        }
+        while (picked < want && any.length) {
+          var cand = any.splice((G.rnd() * any.length) | 0, 1)[0];
+          if (!cand.bottle) { cand.bottle = true; picked++; }
+        }
+      }
       var hint = null, hintAt = 0, idleAt = performance.now(), swapOff = null, overEl = null;
       function sheetUp() { return !!(overEl && overEl.isConnected && !overEl.classList.contains('is-out')); }   // a card over the board: no hint is due under it
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
@@ -620,22 +687,24 @@
         var old = w.el.querySelector('.pc98-over'); if (old) old.remove();
         w.el.querySelector('.pc98-crule').textContent = rule[0] + ': ' + rule[1];
         // the day's jelly: a mirrored patch under the pieces; matching on it clears it (+2000 for all)
-        var jr = rng(seedOf('jelly:' + today)); G.jelly = []; G.jellyLeft = 0; G.jellyDone = false;
-        for (var jy = 0; jy < NY; jy++) { G.jelly.push([]); for (var jx = 0; jx < NX; jx++) G.jelly[jy].push(0); }
+        var jr = rng(seedOf('jelly:' + today)); G.jelly = []; G.jCrack = []; G.jellyLeft = 0; G.jellyDone = false;
+        for (var jy = 0; jy < NY; jy++) { G.jelly.push([]); G.jCrack.push([]); for (var jx = 0; jx < NX; jx++) { G.jelly[jy].push(0); G.jCrack[jy].push(0); } }
         for (jy = 1; jy < NY - 1; jy++) for (jx = 0; jx < NX / 2; jx++) if (jr() < (jy > 2 && jy < 6 ? 0.55 : 0.25) * (rx.jelly || 1)) { G.jelly[jy][jx] = G.jelly[jy][NX - 1 - jx] = 1; }
         G.jelly.forEach(function (row) { row.forEach(function (v) { G.jellyLeft += v; }); });
+        G.jellyTotal = G.jellyLeft; G.soda = sodaStart(null);
         for (var y = 0; y < NY; y++) { G.board.push([]); for (var x = 0; x < NX; x++) G.board[y].push(fresh(x, y, true)); }
         if (!hasMove()) shuffle();
+        if (SW) { seedBottles(); sodaReset(); }
         // the goal: the day's rule, else the piece the board has least of (so it takes aiming)
         if (rx.goal != null) G.goal.t = G.set[rx.goal];
         else { var cnt = PCOL.map(function (_, t) { return G.set.indexOf(t) < 0 ? 1e9 : 0; }); G.board.forEach(function (row) { row.forEach(function (c) { if (c.t >= 0) cnt[c.t]++; }); }); G.goal.t = cnt.indexOf(Math.min.apply(null, cnt)); }
         paintWeek();
-        fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
+        fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.cracks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
         goalIcon();
         paintBar(); draw();
         if (SW) { paintPath(); var sn = streak(), se = w.el.querySelector('.sw-streak'); se.hidden = sn < 2; se.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><b>' + sn + '</b> dienas pēc kārtas'; }
       }
-      function art(t) { return C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t]; }   // the menu's own pictures for the drinks, always
+      function art(t) { return t === 14 && C3 && C3.berry ? c3Fit('berry') : C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t]; }   // the menu's own pictures for the drinks, always
       function goalIcon() { w.el.querySelector('.pc98-gico').style.backgroundImage = 'url(' + art(G.goal.t).toDataURL() + ')'; }
       // the next piece from the board's own seeded random, by the weights if the level has them (G.wt, one per kind;
       // the same for everyone who plays that board: never changed by how the player is doing)
@@ -654,6 +723,11 @@
           if (G.timerSpawn > 0 && G.rnd() < 0.05) { G.timerSpawn--; c.timer = G.def.timer || 12; }
         }
         if (!noMatch && G.rnd() < 0.022 * ((G.rule && G.rule.gold) || 1)) c.gold = true;   // now and then a golden cup (+2 moves)
+        if (SW && !SIM && !noMatch && !c.timer && G.soda > 0 && G.soda < NY) {
+          var maxBot = G.bottlesNeed ? Math.min(3, Math.max(1, G.bottlesNeed - (G.bottlesGot || 0))) : 2;
+          var botCh = G.bottlesNeed ? 0.14 : 0.085;
+          if (bottlesOn() < maxBot && ((t >= 18 && t <= 20) || G.set.indexOf(18) < 0) && G.rnd() < botCh) c.bottle = true;
+        }
         return c;
       }
       function paintBar() {
@@ -696,7 +770,12 @@
         if (!G.mMax || G.moves > G.mMax) G.mMax = G.moves;
         q('.sw-ring').style.strokeDashoffset = (276.5 * (1 - G.moves / G.mMax)).toFixed(1);
         q('.sw-moves').classList.toggle('is-low', G.moves <= 5);
-        w.el.querySelectorAll('.sw-chip').forEach(function (e) { var n = Math.max(0, leftOf(e.dataset.k)); e.querySelector('b').textContent = n; e.classList.toggle('is-done', !n); });
+        var chips = w.el.querySelectorAll('.sw-chip'), multi = chips.length > 1;
+        chips.forEach(function (e) {
+          var k = e.dataset.k, n = Math.max(0, leftOf(k)), fr = !multi && goalFrac(k);
+          e.querySelector('b').textContent = fr ? fr[0] + '/' + fr[1] : n;
+          e.classList.toggle('is-done', !n);
+        });
       }
       // the week: seven boxes, Monday first, each with the stars that day earned on this computer
       function weekStore() { try { return JSON.parse(localStorage.getItem(CANDY_WEEK_KEY) || '{}') || {}; } catch (_e) { return {}; } }
@@ -718,33 +797,35 @@
       function swapIn(x1, y1, x2, y2) { var t = G.board[y1][x1]; G.board[y1][x1] = G.board[y2][x2]; G.board[y2][x2] = t; }
       // SW levels' things on the board: an ice block (breaks from matches beside it, falls), a hole, a
       // chocolate square (stays, breaks from matches beside it, spreads when none broke), a coffee bean
-      // (falls, leaves at the bottom). A sweet may also be locked (stays, a match frees it) or carry a
-      // countdown (at 0 the level is lost).
-      var ICE = -2, HOLE = -3, CHOC = -4, BEAN = -5;
-      function fixed(c) { return !c || c.t === ICE || c.t === HOLE || c.t === CHOC || !!c.lock; }   // never swapped
-      function stays(c) { return !!c && (c.t === HOLE || c.t === CHOC || !!c.lock); }               // pieces fall past it
+      // (falls, leaves at the bottom), a King Monster bubble (stays buoyant, rises on matches below/beside it,
+      // leaves at the top). A sweet may also be locked, glazed (sticky donut frosting), or carry a countdown.
+      var ICE = -2, HOLE = -3, CHOC = -4, BEAN = -5, BUBBLE = -6;
+      function fixed(c) { return !c || c.t === ICE || c.t === HOLE || c.t === CHOC || !!c.lock || !!c.glaze; }   // never swapped
+      function stays(c) { return !!c && (c.t === HOLE || c.t === CHOC || c.t === BUBBLE || !!c.lock || !!c.glaze); }               // pieces fall past it
       function special(c) { return c && (c.s || c.t === -1); }
       // how good a swap is (for the hint): matched pieces, more for specials made or used
       function swapValue(x1, y1, x2, y2) {
         var A = G.board[y1][x1], B = G.board[y2][x2];
         if (fixed(A) || fixed(B)) return 0;
         if (special(A) && special(B)) return 60;
-        if ((A.t === -1 && B.t === BEAN) || (B.t === -1 && A.t === BEAN)) return 0;   // a colour bomb has nothing to take from a bean: the move would be wasted (and the hint used to point at it)
+        if ((A.t === -1 && (B.t === BEAN || B.t === BUBBLE)) || (B.t === -1 && (A.t === BEAN || A.t === BUBBLE))) return 0;   // a colour bomb has nothing to take from a bean or bubble: the move would be wasted
         if (A.t === -1 || B.t === -1) return 40;
         swapIn(x1, y1, x2, y2);
         var rs = runs(), v = 0;
         rs.forEach(function (r) { v += r.cells.length + (r.cells.length >= 5 ? 20 : r.cells.length === 4 ? 8 : 0); });
         if (rs.length > 1) v += 6;
-        // what the level asks counts too (the hint and tools/candy-sim.mjs): a countdown about to go off, chocolate or
-        // ice beside, a lock, jelly under, the goal's own kind
+        // what the level asks counts too (the hint and tools/candy-sim.mjs): a countdown about to go off, chocolate,
+        // ice, glaze, soda bottles, King bubble, locks, jelly under, the goal's own kind
         if (v && G.def) rs.forEach(function (r) { r.cells.forEach(function (q) {
           var c = G.board[q[1]][q[0]];
           if (c.timer) v += c.timer <= 3 ? 30 : 6;
           if (c.lock) v += 3;
+          if (c.glaze) v += 4;
+          if (c.bottle) v += 5;
           if (G.jelly[q[1]] && G.jelly[q[1]][q[0]]) v += 2;
           if (c.t === G.goal.t && !G.goal.done) v += 1;
-          for (var by = q[1] - 1; by >= 0; by--) { var bc = G.board[by][q[0]]; if (bc && bc.t === BEAN) { v += 3; break; } }   // under a bean: it comes down
-          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var n = at(q[0] + d[0], q[1] + d[1]); if (n && (n.t === CHOC || n.t === ICE)) v += n.t === CHOC ? 6 : 2; });
+          for (var by = q[1] - 1; by >= 0; by--) { var bc = G.board[by][q[0]]; if (bc && bc.t === BEAN) { v += 3; break; } if (bc && bc.t === BUBBLE && q[1] - by <= 2) { v += 6; break; } }
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var n = at(q[0] + d[0], q[1] + d[1]); if (!n) return; if (n.t === CHOC || n.t === ICE) v += n.t === CHOC ? 6 : 2; if (n.glaze) v += 4; if (n.t === BUBBLE) v += 5; });
         }); });
         swapIn(x1, y1, x2, y2);
         return v;
@@ -773,6 +854,7 @@
           // pieces are dealt again. Never a board nobody can play.
           var freed = false, x2, y2, c2;
           for (y2 = 0; y2 < NY && !freed; y2++) for (x2 = 0; x2 < NX && !freed; x2++) { c2 = G.board[y2][x2]; if (c2 && c2.lock) { c2.lock = false; G.lockLeft = Math.max(0, G.lockLeft - 1); freed = true; } }
+          for (y2 = 0; y2 < NY && !freed; y2++) for (x2 = 0; x2 < NX && !freed; x2++) { c2 = G.board[y2][x2]; if (c2 && c2.glaze) { c2.glaze = 0; G.glazeLeft = Math.max(0, (G.glazeLeft || 0) - 1); freed = true; } }
           for (y2 = 0; y2 < NY && !freed; y2++) for (x2 = 0; x2 < NX && !freed; x2++) { c2 = G.board[y2][x2]; if (c2 && c2.t === ICE) { G.board[y2][x2] = { t: G.set[(G.rnd() * G.set.length) | 0], s: '', dy: 0, k: 1, a: 1, sq: 0 }; G.iceLeft = Math.max(0, G.iceLeft - 1); freed = true; } }
           if (!freed) return;
         }
@@ -783,7 +865,7 @@
         if (busy || G.over || G.moves <= 0) return;
         hint = null; idleAt = performance.now();
         var A = G.board[y1][x1], B = G.board[y2][x2];
-        if (fixed(A) || fixed(B) || (A.t === -1 && B.t === BEAN) || (B.t === -1 && A.t === BEAN)) { snd('no'); return; }   // ice and holes stay put; a colour bomb and a bean do nothing together
+        if (fixed(A) || fixed(B) || (A.t === -1 && (B.t === BEAN || B.t === BUBBLE)) || (B.t === -1 && (A.t === BEAN || A.t === BUBBLE))) { snd('no'); return; }   // ice, glaze and holes stay put; bomb with bean/bubble does nothing
         var combo = (special(A) && special(B)) || A.t === -1 || B.t === -1;
         swapIn(x1, y1, x2, y2);
         if (!combo && !runs().length) {                              // no match: they go there and come back
@@ -792,7 +874,7 @@
           tween(180, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
-        G.moves--; G.chain = 0; G.chocHit = false; paintBar(); busy = true;
+        G.moves--; G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
         if (SW && navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
@@ -830,11 +912,18 @@
         A.spent = B.spent = true;                                    // their power is spent in the combo
         clearCells(kill, null, fxs, 'large', function () { resolve(null); });
       }
-      // resolve until stable: find runs, make specials, clear (specials set each other off), fall, again
+      // resolve until stable: find runs, make specials, clear (specials set each other off), fall, stream shift, again
       function resolve(made) {
         if (G.def && dropBeans(made)) return;
+        if (G.def && liftBubbles(made)) return;
         var rs = runs();
-        if (!rs.length) { busy = false; afterMove(); saveRun(); return; }
+        if (!rs.length) {
+          if (SW && G.stream && !G.streamDone && !G.rushing && !(G.def && levelMet())) {
+            G.streamDone = true;
+            if (shiftStream(function () { resolve(null); })) return;
+          }
+          busy = false; afterMove(); saveRun(); return;
+        }
         G.chain++;
         var kill = [], spawn = [], used = {};
         rs.forEach(function (r) { r.cells.forEach(function (c) { kill.push(c); }); });
@@ -878,12 +967,14 @@
       }
       // clear these cells; a special among them goes off and takes its line / box / colour with it
       function clearCells(list, spawn, fxs, tier, done) {
-        var seen = {}, cells = [], spawnAt = {}, goldGot = 0, iceHit = {};
+        var seen = {}, cells = [], spawnAt = {}, goldGot = 0, iceHit = {}, glazeHit = {};
         (spawn || []).forEach(function (s) { spawnAt[s.at[0] + ',' + s.at[1]] = s; });
         function add(x, y) {
           var key = x + ',' + y, c = at(x, y); if (!c || seen[key] || c.t === HOLE || c.t === BEAN) return;
+          if (c.t === BUBBLE) { c.lift = true; return; }
           if (c.t === ICE || c.t === CHOC) { iceHit[key] = [x, y]; return; }
           if (c.lock) { seen[key] = 1; c.lock = false; G.lockLeft--; lockBreak(x, y); return; }   // the lock goes, the sweet stays
+          if (c.glaze) { seen[key] = 1; glazeHit[key] = [x, y]; return; }   // sticky donut glaze absorbs hit, piece stays
           seen[key] = 1;
           cells.push([x, y]);
           if (spawnAt[key] || c.spent) return;                       // a new special born here stays; a spent one does nothing more
@@ -900,20 +991,58 @@
         }
         list.forEach(function (c) { add(c[0], c[1]); });
         var chain = Math.max(1, G.chain), gain = 0;
-        // ice: a layer goes for each blast that reaches it and for a match right beside it
-        cells.forEach(function (c) { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var q = at(c[0] + d[0], c[1] + d[1]); if (q && (q.t === ICE || q.t === CHOC)) iceHit[(c[0] + d[0]) + ',' + (c[1] + d[1])] = [c[0] + d[0], c[1] + d[1]]; }); });
+        // ice, chocolate, donut glaze & King bubble: adjacent matches damage blockers or lift the bubble
+        cells.forEach(function (c) {
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+            var nx = c[0] + d[0], ny = c[1] + d[1], q = at(nx, ny);
+            if (!q) return;
+            if (q.t === ICE || q.t === CHOC) iceHit[nx + ',' + ny] = [nx, ny];
+            if (q.glaze) glazeHit[nx + ',' + ny] = [nx, ny];
+            if (q.t === BUBBLE) q.lift = true;
+          });
+          // match directly beneath a King Bubble (within 2 rows) also lifts it upward
+          for (var uy = c[1] - 1; uy >= Math.max(0, c[1] - 2); uy--) { var ub = at(c[0], uy); if (ub && ub.t === BUBBLE) ub.lift = true; }
+        });
+        Object.keys(glazeHit).forEach(function (k) {
+          var q = glazeHit[k], b = G.board[q[1]][q[0]];
+          if (!b || !b.glaze) return;
+          b.glaze--; gain += 45; glazeBreak(q[0], q[1]);
+          if (b.glaze <= 0) { b.glaze = 0; G.glazeLeft = Math.max(0, (G.glazeLeft || 0) - 1); }
+        });
         Object.keys(iceHit).forEach(function (k) {
           var q = iceHit[k], b = G.board[q[1]][q[0]];
           if (b.t === CHOC) { gain += 40; G.chocHit = true; chocBreak(q[0], q[1]); if (!seen[k]) { seen[k] = 1; cells.push(q); G.chocLeft--; } return; }
           b.ice--; gain += 40; iceCrack(q[0], q[1], b.ice <= 0);
           if (b.ice <= 0 && !seen[k]) { seen[k] = 1; cells.push(q); G.iceLeft--; }
         });
+        var bottlesHit = [];
         cells.forEach(function (c) {
-          if (G.jelly[c[1]][c[0]]) { G.jelly[c[1]][c[0]]--; if (!G.jelly[c[1]][c[0]]) G.jellyLeft--; gain += 50; jellyBreak(c[0], c[1]); }
+          if (G.jelly[c[1]][c[0]]) {
+            if (G.jelly[c[1]][c[0]] === 2 && G.jCrack && G.jCrack[c[1]]) G.jCrack[c[1]][c[0]] = 1;
+            G.jelly[c[1]][c[0]]--;
+            if (!G.jelly[c[1]][c[0]]) { G.jellyLeft--; if (G.jCrack && G.jCrack[c[1]]) G.jCrack[c[1]][c[0]] = 0; }
+            gain += 50; jellyBreak(c[0], c[1]);
+          }
           var p = G.board[c[1]][c[0]];
+          if (p && p.bottle) bottlesHit.push([c[0], c[1], p.t]);
+          if (SW && G.soda > 0 && c[1] >= NY - G.soda) sodaSplash(c[0], c[1], '#ec68f8', 4);
           if (!spawnAt[c[0] + ',' + c[1]] && p.t === G.goal.t) { G.goal.got++; if (fx.fly.length < 4) fx.fly.push({ t: p.t, x: c[0], y: c[1], age: 0 }); }
           gain += 10 * chain;
         });
+        if (bottlesHit.length) {
+          bottlesHit.forEach(function (bh) {
+            if (G.bottlesNeed) G.bottlesGot = (G.bottlesGot || 0) + 1;
+            if (G.soda != null && G.soda < NY) {
+              if (G.bottlesNeed && G.def && G.def.soda) G.soda = Math.min(NY, G.def.soda + (NY - G.def.soda) * Math.min(1, (G.bottlesGot || 0) / G.bottlesNeed));
+              else G.soda = Math.min(NY, G.soda + 1);
+            }
+            gain += 100;
+            sodaSplash(bh[0], bh[1], PCOL[bh[2]] || '#f062e8', 10);
+            floatText(bh[0], bh[1] - 0.25, 'Soda ↑', '#ffb6fa', 1.25);
+          });
+          sodaWave = Math.min(1.6, sodaWave + 0.85);
+          snd('special', 2, 0.72);
+        }
         gain += (spawn || []).length * 60;
         G.score += gain;
         if (!G.goal.done && G.goal.got >= G.goal.need) { G.goal.done = true; G.score += 1000; floatText(NX / 2 - 0.5, NY / 2, '+1000', '#1db954', 1.8); snd('goal'); }
@@ -971,22 +1100,38 @@
       var swapEase = bez(0.2, 0.75, 0.25, 1);   // the spec's swap curve
       function backOut(k) { var s = 1.70158; k -= 1; return k * k * ((s + 1) * k + s) + 1; }
       function fall(done) {
-        var maxD = 0, moved = [];
+        var maxD = 0, moved = [], useSodaRev = SW && G.soda > 0 && !(G.def && G.def.goals.indexOf('beans') >= 0);
+        var sodaTop = useSodaRev ? Math.max(0, NY - Math.round(G.soda)) : NY;   // the level rises in parts of a row (5 bottles over 4 rows): rows are whole
         for (var x = 0; x < NX; x++) {
-          // the column's own cells, top to bottom: the pieces fall past a hole to the next cell under it
-          var rows = []; for (var ry = 0; ry < NY; ry++) if (!stays(G.board[ry][x])) rows.push(ry);
-          var w2 = rows.length - 1;
-          for (var i = rows.length - 1; i >= 0; i--) { var y = rows[i], c = G.board[y][x]; if (!c) continue; var to = rows[w2]; if (to !== y) { c.dy = -(to - y); G.board[to][x] = c; G.board[y][x] = null; maxD = Math.max(maxD, to - y); moved.push(c); } w2--; }
-          var top = w2 >= 0 ? rows[w2] + 1 : 0;
-          for (var k = w2; k >= 0; k--) { var f = fresh(x, rows[k], false); f.dy = -top; G.board[rows[k]][x] = f; maxD = Math.max(maxD, top); moved.push(f); }
+          // air zone above soda (0 .. sodaTop-1): normal downward gravity
+          var airRows = []; for (var ry = 0; ry < sodaTop; ry++) if (!stays(G.board[ry][x])) airRows.push(ry);
+          var w2 = airRows.length - 1;
+          for (var i = airRows.length - 1; i >= 0; i--) { var y = airRows[i], c = G.board[y][x]; if (!c) continue; var to = airRows[w2]; if (to !== y) { c.dy = -(to - y); G.board[to][x] = c; G.board[y][x] = null; maxD = Math.max(maxD, to - y); moved.push(c); } w2--; }
+          var top = w2 >= 0 ? airRows[w2] + 1 : 0;
+          for (var k = w2; k >= 0; k--) { var f = fresh(x, airRows[k], false); f.dy = -top; G.board[airRows[k]][x] = f; maxD = Math.max(maxD, top); moved.push(f); }
+          // submerged soda zone (sodaTop .. NY-1): reverse gravity — pieces float upward toward the soda surface!
+          if (sodaTop < NY) {
+            var sodaRows = []; for (var sy = sodaTop; sy < NY; sy++) if (!stays(G.board[sy][x])) sodaRows.push(sy);
+            var w1 = 0;
+            for (var si = 0; si < sodaRows.length; si++) { var sy0 = sodaRows[si], sc = G.board[sy0][x]; if (!sc) continue; var sto = sodaRows[w1]; if (sto !== sy0) { sc.dy = sy0 - sto; G.board[sto][x] = sc; G.board[sy0][x] = null; maxD = Math.max(maxD, sy0 - sto); moved.push(sc); } w1++; }
+            var botD = w1 < sodaRows.length ? NY - sodaRows[w1] : 0;
+            for (var sk = w1; sk < sodaRows.length; sk++) { var sf = fresh(x, sodaRows[sk], false); sf.dy = botD; G.board[sodaRows[sk]][x] = sf; maxD = Math.max(maxD, botD); moved.push(sf); }
+            if (botD > 0 && !SIM && !RM) sodaSplash(x, NY - 1, '#e87cf8', 2);
+          }
+        }
+        // guarantee at least 1 soda bottle on the board if soda goal still needs bottles
+        if (SW && G.bottlesNeed && (G.bottlesGot || 0) < G.bottlesNeed && bottlesOn() === 0) {
+          var candB = [];
+          for (var by2 = 0; by2 < NY; by2++) for (var bx2 = 0; bx2 < NX; bx2++) { var bc2 = G.board[by2][bx2]; if (bc2 && bc2.t >= 18 && bc2.t <= 20 && !bc2.s && !bc2.lock && !bc2.glaze && !bc2.timer && !bc2.bottle) candB.push(bc2); }
+          if (candB.length) candB[(G.rnd() * candB.length) | 0].bottle = true;
         }
         var start = moved.map(function (c) { return c.dy; });
-        tween(Math.min(320, 140 + maxD * 30), function (k) {
-          var e = k * k;                                             // falls under gravity, then lands
-          moved.forEach(function (c, i) { c.dy = start[i] * (1 - e); });
+        tween(Math.min(340, 145 + maxD * 32), function (k) {
+          var eDown = k * k, eUp = 1 - Math.pow(1 - k, 2.15);
+          moved.forEach(function (c, idx) { c.dy = start[idx] * (1 - (start[idx] > 0 ? eUp : eDown)); });
         }, function () {
-          moved.forEach(function (c) { c.dy = 0; c.sq = 0.5; });     // a short landing (the spec: at most 25 ms)
-          tween(25, function (k) { moved.forEach(function (c) { c.sq = 0.5 * (1 - k); }); }, function () { moved.forEach(function (c) { c.sq = 0; }); });
+          moved.forEach(function (c, idx) { c.dy = 0; c.sq = start[idx] > 0 ? -0.32 : 0.48; });
+          tween(35, function (k) { moved.forEach(function (c, idx) { c.sq = (start[idx] > 0 ? -0.32 : 0.48) * (1 - k); }); }, function () { moved.forEach(function (c) { c.sq = 0; }); });
           snd('land');
           done();
         });
@@ -1326,7 +1471,7 @@
           if (!sel || Math.abs(sel[0] - x) + Math.abs(sel[1] - y) !== 1) { if (fixed(p)) return no(); sel = c; snd('select'); kick(); return; }
           var s0 = sel, A = G.board[s0[1]][s0[0]];
           if (fixed(A) || fixed(p)) { sel = null; kick(); return no(); }
-          spend('hand'); G.free = true; G.chain = 0; busy = true;
+          spend('hand'); G.free = true; G.streamDone = true; G.chain = 0; busy = true;
           var combo = (special(A) && special(p)) || A.t === -1 || p.t === -1;
           swapIn(s0[0], s0[1], x, y);
           var so = swapOff = { x1: x, y1: y, x2: s0[0], y2: s0[1], k: 1 };
@@ -1336,8 +1481,8 @@
           });
           return;
         }
-        if (p.t === HOLE || p.t === BEAN) return no();
-        var kind = armed; spend(kind); G.free = true; G.chain = 0; busy = true;
+        if (p.t === HOLE || p.t === BEAN || (p.t === BUBBLE && armed !== 'row')) return no();
+        var kind = armed; spend(kind); G.free = true; G.streamDone = true; G.chain = 0; busy = true;
         var list = [], fxs = [];
         if (kind === 'row') { for (var i = 0; i < NX; i++) list.push([i, y]); fxs.push({ beam: 'row', i: y }); } else list.push([x, y]);
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (_e) {}
@@ -1405,31 +1550,31 @@
         });
         w.el.querySelector('.pc98-well').appendChild(over);
       }
-      /* ── SW levels: each a board of its own shape, its goals, its moves; the first fifteen drawn by hand,
-         the rest dealt from the level's number (the same level is the same for everyone) ── */
-      // One new thing at a time, an easy level after each (as Candy Crush teaches): jelly 2, ice 4, beans 6, chocolate 8,
-      // locks 10, countdowns 12; two goals at once only from 13
+      /* ── SW levels: gradual introduction of all 6 Soda Saga mechanics (1-6), then classics & combos (7-20) ── */
+      // 1: intro, 2: 3D jelly/ice + sleeping mini-monsters, 3: fizzy soda + bottles + reverse gravity,
+      // 4: soda + jelly combined, 5: blue water current, 6: donut glaze + King Monster bubble!
+      // Level 12 kept classic full-board for tools/candy-fx-check.mjs compatibility.
       var LEVELS = [
-        { moves: 20, goals: ['collect'], shape: 'full', collect: 18 },
-        { moves: 22, goals: ['jelly'], shape: 'corners', jelly: 'center' },
-        { moves: 22, goals: ['collect'], shape: 'full', collect: 22 },
-        { moves: 22, goals: ['ice'], shape: 'full', ice: 'middle', layers: 1 },
-        { moves: 26, goals: ['jelly'], shape: 'diamond', jelly: 'all' },
-        { moves: 28, goals: ['beans'], shape: 'full', beans: 2 },
-        { moves: 22, goals: ['collect'], shape: 'pillars', collect: 24 },
-        { moves: 28, goals: ['choc'], shape: 'full', choc: 'bottom' },
-        { moves: 26, goals: ['jelly'], shape: 'hole', jelly: 'center', jelly2: true },
-        { moves: 24, goals: ['locks'], shape: 'full', locks: 6 },
-        { moves: 24, goals: ['ice'], shape: 'full', ice: 'scatter', iceN: 8, layers: 1 },
-        { moves: 24, goals: ['collect'], shape: 'full', collect: 24, timers: 2, timer: 16 },
-        { moves: 32, goals: ['beans', 'ice'], shape: 'full', beans: 2, ice: 'bottom', layers: 1 },
-        { moves: 30, goals: ['choc', 'jelly'], shape: 'corners', choc: 'corners', jelly: 'center' },
-        { moves: 38, goals: ['locks', 'jelly'], shape: 'full', locks: 5, jelly: 'checker' },
-        { moves: 30, goals: ['ice', 'jelly'], shape: 'diamond', ice: 'scatter', iceN: 10, layers: 2, jelly: 'center' },
-        { moves: 32, goals: ['beans'], shape: 'pillars', beans: 2 },
-        { moves: 30, goals: ['choc', 'ice'], shape: 'full', choc: 'middle', ice: 'scatter', iceN: 5, layers: 2 },
-        { moves: 30, goals: ['jelly'], shape: 'full', jelly: 'all', timers: 2, timer: 18 },
-        { moves: 34, goals: ['beans', 'locks'], shape: 'full', beans: 2, locks: 6 }
+        { moves: 20, goals: ['collect'], shape: 'full', collect: 18, theme: 'classic' },
+        { moves: 22, goals: ['jelly'], shape: 'corners', jelly: 'center', theme: 'ice' },
+        { moves: 24, goals: ['soda'], shape: 'full', soda: 3, bottles: 4, theme: 'soda' },
+        { moves: 26, goals: ['jelly'], shape: 'corners', jelly: 'center', soda: 3, theme: 'soda' },
+        { moves: 24, goals: ['collect'], shape: 'full', collect: 20, stream: { rows: [2, 3], dir: 1 }, theme: 'mint' },
+        { moves: 28, goals: ['bubbles', 'glaze'], shape: 'full', glaze: 'middle', bubbles: 1, theme: 'berry' },
+        { moves: 22, goals: ['ice'], shape: 'full', ice: 'middle', layers: 1, theme: 'ice' },
+        { moves: 28, goals: ['choc'], shape: 'full', choc: 'bottom', theme: 'classic' },
+        { moves: 26, goals: ['jelly'], shape: 'hole', jelly: 'center', jelly2: true, theme: 'ice' },
+        { moves: 24, goals: ['glaze'], shape: 'full', glaze: 'scatter', glazeN: 12, theme: 'berry' },
+        { moves: 24, goals: ['beans'], shape: 'full', beans: 2, theme: 'classic' },
+        { moves: 24, goals: ['collect'], shape: 'full', collect: 24, timers: 2, timer: 16, theme: 'classic' },
+        { moves: 26, goals: ['locks'], shape: 'full', locks: 6, soda: 3, theme: 'soda' },
+        { moves: 30, goals: ['jelly'], shape: 'corners', jelly: 'center', stream: { rows: [2, 3], dir: -1 }, theme: 'mint' },
+        { moves: 34, goals: ['soda', 'jelly'], shape: 'full', soda: 3, bottles: 5, jelly: 'checker', theme: 'soda' },
+        { moves: 30, goals: ['ice', 'jelly'], shape: 'diamond', ice: 'scatter', iceN: 10, layers: 2, jelly: 'center', theme: 'ice' },
+        { moves: 30, goals: ['bubbles'], shape: 'pillars', bubbles: 2, soda: 2, theme: 'soda' },
+        { moves: 30, goals: ['choc', 'ice'], shape: 'full', choc: 'middle', ice: 'scatter', iceN: 5, layers: 2, theme: 'ice' },
+        { moves: 30, goals: ['glaze', 'collect'], shape: 'full', glaze: 'sides', collect: 20, theme: 'berry' },
+        { moves: 34, goals: ['beans', 'locks'], shape: 'full', beans: 2, locks: 6, theme: 'classic' }
       ];
       var SHAPES = {   // true: a hole
         full: function () { return false; },
@@ -1472,10 +1617,15 @@
         // more moves, and the wave's hard level is three moves short instead of six (it was 37 of the 99 walls of 101-400)
         var has2 = function (g) { return g1 === g || g2 === g; };
         if (n > 100) extra += (shp === 'pillars' ? 9 : 0) + (has2('beans') ? 3 * nb : 0) + (has2('jelly') ? 5 : 0) + (has2('locks') ? 4 : 0);
-        return { moves: 22 + mvr + extra + (wave === 3 ? (n > 100 ? -3 : -6) : wave === 4 ? 6 : 0), goals: g1 === g2 ? [g1] : [g1, g2], specials: 3 + Math.min(3, (n / 15) | 0), shape: shp,   // jelly: pick(Object.keys(JELLY)), jelly2: j2,
+        var outDef = { moves: 22 + mvr + extra + (wave === 3 ? (n > 100 ? -3 : -6) : wave === 4 ? 6 : 0), goals: g1 === g2 ? [g1] : [g1, g2], specials: 3 + Math.min(3, (n / 15) | 0), shape: shp,   // jelly: pick(Object.keys(JELLY)), jelly2: j2,
           ice: pick(['middle', 'bottom', 'scatter']), iceN: 6 + Math.min(8, (n / 5) | 0), layers: n > 25 || r() < 0.4 ? 2 : 1, collect: 18 + Math.min(8, (n / 6) | 0),
           beans: nb, choc: cp, locks: 5 + Math.min(3, (n / 12) | 0),
-          timers: tm, timer: 20 };
+          timers: tm, timer: 20, soda: (n % 10 === 0 && !has2('beans')) ? 3 : 0 };
+        // deterministically weave in Water Current, Donut Glaze, and King Bubble on periodic levels (without touching PRNG or levels 26/27)
+        if (n % 10 === 5 && !has2('beans') && !has2('choc') && !has2('locks') && shp === 'full') outDef.stream = { rows: [2, 3], dir: (n & 1) ? 1 : -1 };
+        else if (n % 12 === 4 && !has2('beans') && !has2('choc') && !has2('locks')) { outDef.goals = ['glaze']; outDef.glaze = 'scatter'; outDef.glazeN = 12; outDef.moves = Math.max(24, outDef.moves); }
+        else if (n % 12 === 8 && shp === 'full' && !has2('beans')) { outDef.goals = ['bubbles']; outDef.bubbles = 1 + (n > 60 ? 1 : 0); outDef.soda = 2; outDef.moves = Math.max(26, outDef.moves); }
+        return outDef;
       }
       // personal records (each level's best points, each day's puzzle) and failed tries in a row (for the offer of help)
       var BEST_KEY = 'minkaCandyBestV1', FAIL_KEY = 'minkaCandyFailsV1';
@@ -1510,7 +1660,25 @@
         var r = store(runKey()), g = r.g;
         if (!g || r.v !== RUN_V || r.nx !== NX || r.ny !== NY || !g.board || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
-        g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; } }); });
+        var curDef = g.daily ? dailyDef() : levelDef(g.level);
+        if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.theme = curDef.theme || g.def.theme; }
+        var isSoda = !!(curDef && curDef.soda);
+        g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dx = 0; c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; delete c.lift; if (!isSoda) delete c.bottle; if (c.t === 2 && g.set && g.set.indexOf(18) >= 0) c.t = 14; } }); });
+        if (g.set && g.set.indexOf(18) >= 0) { g.set = g.set.map(function (t) { return t === 2 ? 14 : t; }); if (g.goal && g.goal.t === 2) g.goal.t = 14; }
+        if (g.jellyTotal == null) g.jellyTotal = g.jellyLeft || 0;
+        if (g.iceTotal == null) g.iceTotal = g.iceLeft || 0;
+        if (g.chocTotal == null) g.chocTotal = g.chocLeft || 0;
+        if (g.lockTotal == null) g.lockTotal = g.lockLeft || 0;
+        if (g.glazeLeft == null) g.glazeLeft = 0;
+        if (g.glazeTotal == null) g.glazeTotal = g.glazeLeft;
+        if (g.bubbleNeed == null) g.bubbleNeed = 0;
+        if (g.bubbleGot == null) g.bubbleGot = 0;
+        if (g.bottlesNeed == null) g.bottlesNeed = 0;
+        if (g.bottlesGot == null) g.bottlesGot = 0;
+        g.stream = curDef && curDef.stream ? curDef.stream : null;
+        g.streamDone = true;
+        if (!g.jCrack) { g.jCrack = []; for (var cy = 0; cy < NY; cy++) { g.jCrack.push([]); for (var cx = 0; cx < NX; cx++) g.jCrack[cy].push(0); } }
+        g.soda = isSoda ? (g.soda || curDef.soda) : 0;
         G = g; G.rnd = rng(1); G.rnd.set(r.rs); G.free = false; G.rushing = false;
         laid(); return true;
       }
@@ -1522,11 +1690,13 @@
         var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
         var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv);
         G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
-          goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jellyLeft: 0, iceLeft: 0 };
+          goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jCrack: [], jellyLeft: 0, jellyTotal: 0, iceLeft: 0, iceTotal: 0,
+          glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, streamDone: true, soda: sodaStart(d) };
         G.lvNeed = G.starAt[0];   // (G.def is set once the board is laid: fresh() deals beans and countdowns only in play)
         var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = SHAPES[d.shape] || SHAPES.full, y, x;
         for (y = 0; y < NY; y++) { G.hole.push([]); for (x = 0; x < NX; x++) G.hole[y].push(!!holeAt(x, y)); }
-        for (y = 0; y < NY; y++) { G.jelly.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jellyLeft += j; } }
+        for (y = 0; y < NY; y++) { G.jelly.push([]); G.jCrack.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jCrack[y].push(0); G.jellyLeft += j; } }
+        G.jellyTotal = G.jellyLeft;
         G.jellyDone = !G.jellyLeft;
         for (y = 0; y < NY; y++) { G.board.push([]); for (x = 0; x < NX; x++) G.board[y].push(G.hole[y][x] ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : fresh(x, y, true)); }
         if (has('ice')) {
@@ -1557,8 +1727,38 @@
           for (var bi = 0; bi < Math.min(2, G.beanNeed) && tops.length; bi++) { var bx = tops.splice((r() * tops.length) | 0, 1)[0]; G.board[0][bx] = { t: BEAN, s: '', dy: 0, k: 1, a: 1, sq: 0 }; }
           G.beanSpawn = G.beanNeed - Math.min(2, G.beanNeed);
         }
+        if (has('glaze')) {
+          var gSpots = [];
+          for (y = 1; y < NY - 1; y++) for (x = 0; x < NX; x++) {
+            var gc0 = G.board[y][x];
+            if (G.hole[y][x] || !gc0 || gc0.t < 0 || gc0.lock || gc0.timer) continue;
+            var gOn = d.glaze === 'middle' ? (y >= 2 && y <= 3 && x >= 1 && x <= NX - 2)
+              : d.glaze === 'sides' ? ((x <= 1 || x >= NX - 2) && y >= 1 && y <= NY - 2)
+              : true;
+            if (gOn) gSpots.push([x, y]);
+          }
+          if (d.glaze === 'scatter') {
+            for (var gi = gSpots.length - 1; gi > 0; gi--) { var gj = (r() * (gi + 1)) | 0, gt = gSpots[gi]; gSpots[gi] = gSpots[gj]; gSpots[gj] = gt; }
+            gSpots = gSpots.slice(0, d.glazeN || 10);
+          }
+          gSpots.forEach(function (q) { G.board[q[1]][q[0]].glaze = d.glaze2 ? 2 : 1; G.glazeLeft++; });
+        }
+        if (has('bubbles')) {
+          G.bubbleNeed = d.bubbles || 1; G.bubbleGot = 0;
+          var bCols = [];
+          for (x = 0; x < NX; x++) { for (var by0 = NY - 1; by0 >= 0 && G.hole[by0][x]; by0--); if (by0 >= 2 && G.board[by0][x] && G.board[by0][x].t >= 0) bCols.push([x, by0]); }
+          bCols.sort(function (a, b) { return Math.abs(a[0] - (NX - 1) / 2) - Math.abs(b[0] - (NX - 1) / 2); });
+          for (var kb = 0; kb < Math.min(G.bubbleNeed, bCols.length); kb++) {
+            var bpos = bCols[kb];
+            G.board[bpos[1]][bpos[0]] = { t: BUBBLE, s: '', dx: 0, dy: 0, k: 1, a: 1, sq: 0 };
+          }
+          G.bubbleNeed = Math.min(G.bubbleNeed, bCols.length);
+        }
+        if (has('soda')) { G.bottlesNeed = d.bottles || 4; G.bottlesGot = 0; if (!G.soda) G.soda = 3; }
         if (has('collect')) G.goal = { t: G.set[(r() * G.set.length) | 0], need: d.collect || 20, got: 0, done: false };
         if (!hasMove()) shuffle();
+        G.iceTotal = G.iceLeft; G.chocTotal = G.chocLeft; G.lockTotal = G.lockLeft; G.glazeTotal = G.glazeLeft;
+        seedBottles();
         if (d.goals.indexOf('specials') >= 0) G.spNeed = d.specials || 3;
         if (o.assist) {   // chosen by the player after two failed tries: three more moves, one striped piece, the goal's kind a little more often
           G.moves += 3; G.assisted = true;
@@ -1568,8 +1768,10 @@
         G.def = d; laid(); saveRun();
       }
       function laid() {
+        applyTheme();
         buildChips();
-        fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
+        fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.cracks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
+        sodaReset();
         var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
         busy = false; paintBar(); draw(); if (!choosing) swIntro();
@@ -1577,7 +1779,25 @@
       // what is left of a goal (0: done)
       function leftOf(k) {
         return k === 'jelly' ? G.jellyLeft : k === 'ice' ? G.iceLeft : k === 'collect' ? G.goal.need - G.goal.got : k === 'beans' ? G.beanNeed - G.beanGot
-          : k === 'choc' ? G.chocLeft : k === 'locks' ? G.lockLeft : k === 'specials' ? G.spNeed - G.spGot : G.starAt[0] - G.score;
+          : k === 'choc' ? G.chocLeft : k === 'locks' ? G.lockLeft : k === 'specials' ? G.spNeed - G.spGot
+          : k === 'soda' ? Math.max(0, (G.bottlesNeed || 0) - (G.bottlesGot || 0))
+          : k === 'glaze' ? (G.glazeLeft || 0)
+          : k === 'bubbles' ? Math.max(0, (G.bubbleNeed || 0) - (G.bubbleGot || 0))
+          : G.starAt[0] - G.score;
+      }
+      function goalFrac(k) {
+        var tot = k === 'jelly' ? Math.max(G.jellyTotal || 0, G.jellyLeft)
+          : k === 'ice' ? Math.max(G.iceTotal || 0, G.iceLeft)
+          : k === 'collect' ? G.goal.need
+          : k === 'beans' ? G.beanNeed
+          : k === 'choc' ? Math.max(G.chocTotal || 0, G.chocLeft)
+          : k === 'locks' ? Math.max(G.lockTotal || 0, G.lockLeft)
+          : k === 'soda' ? (G.bottlesNeed || 0)
+          : k === 'glaze' ? Math.max(G.glazeTotal || 0, G.glazeLeft || 0)
+          : k === 'bubbles' ? (G.bubbleNeed || 0)
+          : k === 'specials' ? G.spNeed : 0;
+        if (!tot) return null;
+        return [Math.max(0, Math.min(tot, tot - Math.max(0, leftOf(k)))), tot];
       }
       function levelMet() { return G.def.goals.every(function (k) { return leftOf(k) <= 0; }); }
       // SW helpers for the board's things
@@ -1599,6 +1819,85 @@
       }
       function lockBreak(x, y) { burst(x, y, '#5b3a52', 8); snd('lock'); }
       function chocBreak(x, y) { burst(x, y, '#7a4a22', 9); snd('choc'); }
+      function glazeBreak(x, y) { sodaSplash(x, y, '#ff6fb6', 8); burst(x, y, '#ff9ad2', 6, 0.35); snd('crumb'); }
+      // King Monster Bubble: floats upward when matched below/beside, exits from the top playable cell of its column
+      function liftBubbles(made) {
+        var exit = [], rises = [];
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+          var c = G.board[y][x];
+          if (!c || c.t !== BUBBLE) continue;
+          var ty = y - 1;
+          while (ty >= 0 && G.board[ty][x] && G.board[ty][x].t === HOLE) ty--;
+          if (ty < 0) { exit.push([x, y]); continue; }
+          if (c.lift) {
+            c.lift = false;
+            var above = G.board[ty][x];
+            if (above && !fixed(above) && above.t !== BUBBLE) rises.push([x, y, ty]);
+            else { sodaSplash(x, y, '#9cf4ff', 4); }
+          }
+        }
+        if (exit.length) {
+          busy = true; G.bubbleGot = (G.bubbleGot || 0) + exit.length; G.score += 400 * exit.length;
+          exit.forEach(function (q) { floatText(q[0], q[1], 'Karalis brīvs! +400', '#9cf4ff', 1.25); sodaSplash(q[0], q[1], '#7ef0e6', 12); });
+          snd('goal', 2); paintBar();
+          tween(260, function (k) { exit.forEach(function (q) { var c = G.board[q[1]][q[0]]; if (c) { c.dy = -k * 0.9; c.a = 1 - k; } }); }, function () {
+            exit.forEach(function (q) { G.board[q[1]][q[0]] = null; });
+            fall(function () { resolve(made); });
+          });
+          return true;
+        }
+        if (!rises.length) return false;
+        busy = true;
+        var pairs = [];
+        rises.forEach(function (q) {
+          var bx = q[0], by = q[1], ty2 = q[2], bub = G.board[by][bx], abv = G.board[ty2][bx];
+          swapIn(bx, by, bx, ty2);
+          bub.dy = by - ty2; if (abv) abv.dy = ty2 - by;
+          pairs.push([bub, by - ty2, abv, ty2 - by]);
+          sodaSplash(bx, ty2, '#a8f0ff', 6);
+        });
+        snd('special', 1, 0.55);
+        tween(230, function (k) {
+          var e = 1 - Math.pow(1 - k, 2.2);
+          pairs.forEach(function (p) { p[0].dy = p[1] * (1 - e); if (p[2]) p[2].dy = p[3] * (1 - e); });
+        }, function () {
+          pairs.forEach(function (p) { p[0].dy = 0; if (p[2]) p[2].dy = 0; });
+          resolve(made);
+        });
+        return true;
+      }
+      // Water Current: shifts movable pieces in stream rows by 1 cell in current's direction after each move
+      function shiftStream(done) {
+        if (!G.stream || !G.stream.rows || !G.stream.rows.length) return false;
+        var dir = G.stream.dir < 0 ? -1 : 1, moved = [];
+        G.stream.rows.forEach(function (ry) {
+          if (ry < 0 || ry >= NY) return;
+          var xs = [];
+          for (var x = 0; x < NX; x++) { var c = G.board[ry][x]; if (c && !stays(c)) xs.push(x); }
+          if (xs.length < 2) return;
+          var pcs = xs.map(function (x) { return G.board[ry][x]; });
+          for (var i = 0; i < xs.length; i++) {
+            var fromIdx = dir > 0 ? (i - 1 + xs.length) % xs.length : (i + 1) % xs.length;
+            var piece0 = pcs[fromIdx], toX = xs[i], fromX = xs[fromIdx];
+            var off = fromX - toX;
+            if (Math.abs(off) > 1) off = -dir;   // smooth wrap entry from stream edge
+            piece0.dx = off;
+            G.board[ry][toX] = piece0;
+            moved.push([piece0, off]);
+          }
+          if (!SIM && !RM) sodaSplash(dir > 0 ? xs[0] : xs[xs.length - 1], ry, '#6be0ff', 3);
+        });
+        if (!moved.length) return false;
+        busy = true;
+        tween(210, function (k) {
+          var e = 1 - Math.pow(1 - k, 2);
+          moved.forEach(function (m) { m[0].dx = m[1] * (1 - e); });
+        }, function () {
+          moved.forEach(function (m) { m[0].dx = 0; });
+          done();
+        });
+        return true;
+      }
       // the countdowns go down by one a move; true when one reached 0
       function tickTimers() {
         var boom = false;
@@ -1624,12 +1923,15 @@
       // the level's goals in words (the start card, the near miss)
       function goalWords(left) {
         return G.def.goals.map(function (k) {
-          if (k === 'jelly') return left ? G.jellyLeft + ' želejas lauciņi' : 'Notīri visu želeju';
+          if (k === 'jelly') return left ? G.jellyLeft + ' želejas/ledus kluči' : 'Atbrīvo visus mini-mošķīšus';
           if (k === 'ice') return left ? G.iceLeft + ' ledus kubi' : 'Salauz visus ledus kubus (' + G.iceLeft + ')';
           if (k === 'collect') return left ? (G.goal.need - G.goal.got) + ' ' + PMANY[G.goal.t] : 'Savāc ' + G.goal.need + ' ' + PMANY[G.goal.t];
           if (k === 'beans') return left ? (G.beanNeed - G.beanGot) + ' kafijas pupiņas' : 'Nogādā lejā ' + G.beanNeed + ' kafijas pupiņas';
-          if (k === 'choc') return left ? G.chocLeft + ' šokolādes gabali' : 'Notīri visu šokolādi';
+          if (k === 'choc') return left ? G.chocLeft + ' šokolādes gabali' : 'Notīri visu sīrupu/šokolādi';
           if (k === 'locks') return left ? G.lockLeft + ' slēdzenes' : 'Atbrīvo ' + G.lockLeft + ' saslēgtās konfektes';
+          if (k === 'soda') return left ? leftOf('soda') + ' sodas pudeles' : 'Pacel sodu (' + G.bottlesNeed + ' pudeles)';
+          if (k === 'glaze') return left ? G.glazeLeft + ' glazūras lauciņi' : 'Notīri visu virtuļu glazūru';
+          if (k === 'bubbles') return left ? leftOf('bubbles') + ' Karalis burbulī' : 'Pacel Karali Mošķīti līdz augšai';
           if (k === 'specials') return left ? (G.spNeed - G.spGot) + ' speciālās' : 'Izveido ' + G.spNeed + ' speciālās konfektes (4 vai 5 rindā, L vai T)';
           return left ? (G.starAt[0] - G.score) + ' punkti' : 'Savāc ' + G.starAt[0] + ' punktus';
         });
@@ -1650,6 +1952,7 @@
       // the start card: what this level asks, in plain words; a tap starts it
       // the jelly as it is met on the board: a sweet sitting on its pink cell (the start card's picture)
       function jellyArt() {
+        if (C3 && C3.mini_ice) return '<img alt="" src="' + C3.mini_ice.toDataURL() + '">';
         var c = canvas(160, 160), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
         q.drawImage(swJelly(1), 0, 0, 160, 160); var t = G.set[G.set.length - 1]; if (t != null && art(t)) q.drawImage(C2 && C2['p' + t] || art(t), 20, 18, 120, 120);   // (2.0: the full-size sprite, not the cell-sized one)
         return '<img alt="" src="' + c.toDataURL() + '">';
@@ -1658,17 +1961,22 @@
         var icon = G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
         // the goal shown, nothing more (the user: less text): the level, each goal's picture large with two or three words,
         // Sākt; the day's puzzle and the sound two small icons in the corner (the moves are on the HUD's flower)
-        var SHORT = { jelly: 'Notīri želeju', ice: 'Salauz ledu', beans: 'Nogādā pupiņas', choc: 'Notīri šokolādi', locks: 'Atbrīvo konfektes', specials: 'Izveido ' + G.spNeed + ' speciālās', score: 'Savāc ' + G.starAt[0] + ' punktus' };
+        var SHORT = { jelly: 'Atbrīvo mošķīšus', ice: 'Salauz ledu', beans: 'Nogādā pupiņas', choc: 'Notīri šokolādi', locks: 'Atbrīvo konfektes', soda: 'Pacel sodu', glaze: 'Notīri glazūru', bubbles: 'Pacel Karali', specials: 'Izveido ' + G.spNeed + ' speciālās', score: 'Savāc ' + G.starAt[0] + ' punktus' };
         var goals = G.def.goals.map(function (k, i) {
-          var word = k === 'collect' ? 'Savāc ' + G.goal.need : k === 'ice' ? 'Salauz ' + G.iceLeft + ' kubus' : SHORT[k] || '';
+          var word = k === 'collect' ? 'Savāc ' + G.goal.need : k === 'ice' ? 'Salauz ' + G.iceLeft + ' kubus' : k === 'soda' ? 'Sodas pudeles: ' + G.bottlesNeed : k === 'glaze' ? 'Glazūra: ' + G.glazeLeft : SHORT[k] || '';
           return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+        var mechNote = G.def.soda ? 'Sodas līmenis: pudeles ceļ sodu, sodā konfektes peld uz augšu'
+          : G.def.stream ? 'Ūdens straume: pēc katra gājiena vidējās rindas slīd ' + (G.def.stream.dir < 0 ? 'pa kreisi' : 'pa labi')
+          : G.def.goals.indexOf('bubbles') >= 0 ? 'Burbulis ceļas uz augšu, kad savieno konfektes zem vai blakus tam'
+          : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai' : '';
         sheet((SW ? '<button type="button" class="sw-who" data-x="who" title="Mainīt spēlētāju"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(player || 'Kas spēlē?') + '</span></button>' : '')
           + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
           + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
           + '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span>'
           + '<div class="sw-goalset" data-n="' + G.def.goals.length + '">' + goals + '</div>'
           + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Saliec bumbas laikā</p>' : '')
+          + (mechNote ? '<p class="sw-sodanote">' + mechNote + '</p>' : '')
           + '<button type="button" class="sw-go" data-x="go">Sākt</button>', function (x) {
             if (x === 'who') { whoSheet(); return; }
             if (x === 'map') { mapSheet(); return; }
@@ -1702,7 +2010,11 @@
           + '<button type="button" class="sw-go" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button>', function () { if (last) { mapSheet(); return; } newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
-        for (var i = 0; i < (gone ? 12 : 6) * QMUL[Q] && fx.parts.length < QCAP[Q]; i++) { var an = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3, p = part(); p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2; p.life = 1; p.fade = 1.6; p.col = '#e8f8ff'; p.s = 2 + (Math.random() * 3 | 0); p.star = false; }
+        if (SW && !RM) fx.cracks.push({ x: x, y: y, life: 1 });
+        for (var i = 0; i < (gone ? 14 : 8) * QMUL[Q] && fx.parts.length < QCAP[Q]; i++) {
+          var an = Math.random() * Math.PI * 2, sp = 1.6 + Math.random() * 3.8, p = part();
+          p.kind = SW ? 'shard' : ''; p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2.2; p.life = 1; p.fade = 1.5; p.col = i % 3 ? '#e8faff' : '#9ee4ff'; p.s = 3 + (Math.random() * 3.5 | 0); p.star = false; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 12;
+        }
         snd('ice', gone ? 0 : 2, gone ? 1 : 0.7);
       }
       // SW: each level's stars, the levels' path, the days in a row, the day's place among colleagues
@@ -1816,7 +2128,7 @@
         a.addColorStop(0.55, 'rgba(255,255,255,0)'); a.addColorStop(0.8, 'rgba(255,250,235,.9)'); a.addColorStop(0.9, 'rgba(255,143,196,.6)'); a.addColorStop(1, 'rgba(255,143,196,0)');
         q.fillStyle = a; q.fillRect(0, 0, 256, 256); return c2wv;
       }
-      function part() { if (RM) return { conf: false, rot: 0, vr: 0 }; var p = pool.pop() || {}; p.conf = false; p.rot = 0; p.vr = 0; fx.parts.push(p); return p; }
+      function part() { if (RM) return { conf: false, kind: '', rot: 0, vr: 0, ph: 0 }; var p = pool.pop() || {}; p.conf = false; p.kind = ''; p.rot = 0; p.vr = 0; p.ph = 0; fx.parts.push(p); return p; }
       function burst(x, y, col, n, dur) {
         n = RM ? 0 : Math.round(n * QMUL[Q]);
         for (var i = 0; i < n && fx.parts.length < QCAP[Q]; i++) {
@@ -1824,6 +2136,21 @@
           p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2; p.life = 1; p.fade = 1 / (dur || 0.6);
           p.col = col; p.s = 2 + (Math.random() * 3 | 0); p.star = Math.random() < 0.35; p.f = (Math.random() * 4) | 0;
         }
+      }
+      // juicy soda splash droplets & rising fizzy bubbles (when matching inside soda or popping a soda bottle)
+      function sodaSplash(x, y, col, n) {
+        if (!SW || RM || SIM) return;
+        var m = Math.max(2, Math.round((n || 6) * QMUL[Q]));
+        for (var i = 0; i < m && fx.parts.length < QCAP[Q]; i++) {
+          var isBub = i % 2 === 0, an = -Math.PI * (0.15 + Math.random() * 0.7), sp = (isBub ? 0.6 : 1.8) + Math.random() * (isBub ? 1.4 : 3.2), p = part();
+          p.kind = isBub ? 'bubble' : 'splash';
+          p.x = (x + 0.25 + Math.random() * 0.5) * CELL; p.y = (y + 0.25 + Math.random() * 0.5) * CELL;
+          p.vx = isBub ? (Math.random() - 0.5) * 0.9 : Math.cos(an) * sp;
+          p.vy = isBub ? -(1.2 + Math.random() * 1.8) : Math.sin(an) * sp - 1.2;
+          p.life = 1; p.fade = isBub ? 0.85 : 1.65; p.col = isBub ? '#ffffff' : (col || '#f062e8');
+          p.s = isBub ? 2.5 + Math.random() * 4 : 2.8 + Math.random() * 3.4; p.ph = Math.random() * 6.28; p.star = false;
+        }
+        kick();
       }
       // the level won: confetti over the board for 1.2 s, in the game's tones (no violet)
       var CONF = ['#ff9cc4', '#7ef0e6', '#ffe08a', '#8fc5ff', '#ffffff', '#ffb547'];
@@ -1836,11 +2163,21 @@
         }
         kick();
       }
-      // a cleared jelly: a white edge for a frame, then four chunks fall, darker each step
+      // a cleared jelly: luminous crack flash + crystal ice/jelly shatter shards + gel drops
       function jellyBreak(x, y) {
         var q = (CELL / 4) | 0;
         fx.chunks.push({ edge: true, x: x * CELL, y: y * CELL, life: 0.05 });
-        [[0, 0, -1], [2, 0, 1], [0, 2, -1], [2, 2, 1]].forEach(function (o) { fx.chunks.push({ x: x * CELL + o[0] * q + 2, y: y * CELL + o[1] * q + 2, s: q, vx: o[2] * 40, vy: -60, life: 0.25 }); });
+        [[0, 0, -1], [2, 0, 1], [0, 2, -1], [2, 2, 1]].forEach(function (o) { fx.chunks.push({ x: x * CELL + o[0] * q + 2, y: y * CELL + o[1] * q + 2, s: q, vx: o[2] * 48, vy: -72, life: 0.28 }); });
+        if (SW && !RM) {
+          fx.cracks.push({ x: x, y: y, life: 1 });
+          var sn = Math.max(4, Math.round(9 * QMUL[Q]));
+          for (var si = 0; si < sn && fx.parts.length < QCAP[Q]; si++) {
+            var an = Math.random() * Math.PI * 2, sp = 1.6 + Math.random() * 3.6, p = part();
+            p.kind = 'shard'; p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2.1;
+            p.life = 1; p.fade = 1.6; p.col = si % 3 === 0 ? '#ffd8f4' : si % 2 === 0 ? '#d8f6ff' : '#ffffff';
+            p.s = 3 + (Math.random() * 3.2 | 0); p.star = false; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 12;
+          }
+        }
         snd('crumb');
       }
       function floatText(x, y, text, col, scale) { fx.floats.push({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL, text: text, col: col, s: scale || 1, life: 1 }); kick(); }
@@ -1862,65 +2199,22 @@
       // star set into the line at the top's middle. Drawn again only when the percent or the board's size changes; the
       // sheet's own transition carries the length (no loop of ours).
       var ring = null, frame = null;
-      /* The board's frame, drawn once per size as one SVG at the board's own measure (a tiled border picture showed seams
-         between its tiles): a twisted candy stick bent round the board (the stripes are cut to its real length, so they
-         close evenly), a mint rim inside it, icing with drips and sprinkles over the top edge, the bow with the star.
-         The numbers are the drawing's own units (60 to the frame's width, as tools/candy-art.py); the SVG scales them. */
+      /* Sleek glossy translucent glass frame matching the active world theme (no bow, zero blur filters). */
       function paintFrame() {
         if (!SW || SIM) return;
-        var well = w.el.querySelector('.pc98-well'), fw = parseFloat(w.el.style.getPropertyValue('--sw-fw')) || 20, pad = fw * 0.53, k = fw / 60;
-        var W = (size + pad * 2) / k, H = (sizeH + pad * 2) / k, key = size + 'x' + sizeH + 'x' + fw;
+        var well = w.el.querySelector('.pc98-well'), fw = parseFloat(w.el.style.getPropertyValue('--sw-fw')) || 14, pad = fw * 0.36;
+        var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH + 'x' + fw;
         if (!frame) { frame = el('div', 'sw-frame'); frame.setAttribute('aria-hidden', 'true'); }
         if (frame.parentNode !== well) well.appendChild(frame);
         if (frame.dataset.k === key) return;
         frame.dataset.k = key;
-        var f1 = function (v) { return Math.round(v * 10) / 10; }, C = 17, T = 23, R = 34;
-        var loop = function (i) { var r = R + C - i, x1 = W - i, y1 = H - i; return 'M' + f1(i + r) + ' ' + f1(i) + 'H' + f1(x1 - r) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(x1) + ' ' + f1(i + r) + 'V' + f1(y1 - r) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(x1 - r) + ' ' + f1(y1) + 'H' + f1(i + r) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(i) + ' ' + f1(y1 - r) + 'V' + f1(i + r) + 'A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(i + r) + ' ' + f1(i) + 'Z'; };
-        // a point on the stick's centre line at length s (clockwise from the top edge's left end), moved off it by `off`
-        var sx = W - 2 * C - 2 * R, sy = H - 2 * C - 2 * R, arc = Math.PI * R / 2, P = 2 * sx + 2 * sy + 4 * arc;
-        var at = function (s0, off) {
-          var s2 = ((s0 % P) + P) % P, a, turn = function (cx, cy, a0, t) { a = (a0 + 90 * t) * Math.PI / 180; return [cx + (R + off) * Math.cos(a), cy + (R + off) * Math.sin(a)]; };
-          if (s2 < sx) return [C + R + s2, C - off]; s2 -= sx;
-          if (s2 < arc) return turn(W - C - R, C + R, -90, s2 / arc); s2 -= arc;
-          if (s2 < sy) return [W - C + off, C + R + s2]; s2 -= sy;
-          if (s2 < arc) return turn(W - C - R, H - C - R, 0, s2 / arc); s2 -= arc;
-          if (s2 < sx) return [W - C - R - s2, H - C + off]; s2 -= sx;
-          if (s2 < arc) return turn(C + R, H - C - R, 90, s2 / arc); s2 -= arc;
-          if (s2 < sy) return [C - off, H - C - R - s2]; s2 -= sy;
-          return turn(C + R, C + R, 180, s2 / arc);
-        };
-        var n = Math.max(8, Math.round(P / 37)), per = P / n, half = T / 2 - 1.2, st = '';
-        for (var i = 0; i < n; i++) {
-          var pts = [], j;
-          for (j = 0; j <= 5; j++) pts.push(at((i + 0.3 * j / 5 + 0.3) * per, half));
-          for (j = 0; j <= 5; j++) pts.push(at((i + 0.3 - 0.3 * j / 5 - 0.3) * per, -half));
-          st += 'M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join('L') + 'Z';
-        }
-        // the icing: its own units (1.5 of the frame's), the drips of a 132-wide piece repeated across
-        var IS = 1.5, Wi = (W + 10.8) / IS, L = 44, top = 5, val = 19, DR = [[22, 28, 19], [64, 36, 15], [106, 26, 18]];
-        var tiles = Math.max(1, Math.round((Wi - 2 * L) / 132)), fx = (Wi - 2 * L) / tiles / 132, drips = [], t2, q2;
-        for (t2 = 0; t2 < tiles; t2++) for (q2 = 0; q2 < DR.length; q2++) drips.push([L + (t2 * 132 + DR[q2][0]) * fx, DR[q2][1], DR[q2][2] * Math.min(1.15, fx)]);
-        var ice = function (dy) {
-          var d = 'M' + (L / 2) + ' ' + (top + dy) + 'H' + f1(Wi - L / 2) + 'C' + f1(Wi - 2) + ' ' + (top + dy) + ' ' + f1(Wi - 2) + ' ' + (34 + dy) + ' ' + f1(Wi - 16) + ' ' + (34 + dy) + 'C' + f1(Wi - 28) + ' ' + (34 + dy) + ' ' + f1(Wi - 30) + ' ' + (val + dy) + ' ' + f1(Wi - L) + ' ' + (val + dy);
-          for (var z = drips.length - 1; z >= 0; z--) { var cx = drips[z][0], ty = drips[z][1] + dy, hw = drips[z][2]; d += 'H' + f1(cx + hw) + 'C' + f1(cx + hw * 0.45) + ' ' + (val + dy) + ' ' + f1(cx + hw * 0.95) + ' ' + ty + ' ' + f1(cx) + ' ' + ty + 'C' + f1(cx - hw * 0.95) + ' ' + ty + ' ' + f1(cx - hw * 0.45) + ' ' + (val + dy) + ' ' + f1(cx - hw) + ' ' + (val + dy); }
-          return d + 'H' + L + 'C30 ' + (val + dy) + ' 28 ' + (38 + dy) + ' 16 ' + (38 + dy) + 'C2 ' + (38 + dy) + ' 2 ' + (top + dy) + ' ' + (L / 2) + ' ' + (top + dy) + 'Z';
-        };
-        var COL = ['#F4478C', '#24C6B4', '#FFB21E', '#FF7A5C', '#3FA9F5'], SP = [[8, 13, 20], [27, 15, -35], [47, 12, 60], [66, 15, -15], [86, 13, 40], [105, 15, -50], [122, 12.5, 10]], sp = '', hl = '';
-        for (t2 = 0; t2 < tiles; t2++) for (q2 = 0; q2 < SP.length; q2++) sp += '<path d="M-4 0H4" stroke="' + COL[(q2 + t2) % 5] + '" transform="translate(' + f1(L + (t2 * 132 + SP[q2][0]) * fx) + ' ' + SP[q2][1] + ') rotate(' + SP[q2][2] + ')"/>';
-        drips.forEach(function (dp) { if (dp[1] > val + 12) hl += 'M' + f1(dp[0] - dp[2] * 0.38) + ' ' + (val + 2) + 'V' + (dp[1] - 8); });
-        var bow = new URL('../../assets/candy/bow.svg?v=4', SELF || location.href).href;
-        frame.innerHTML = '<svg viewBox="0 0 ' + f1(W) + ' ' + f1(H) + '" preserveAspectRatio="none"><defs><linearGradient id="sw-fr-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74EED4"/><stop offset="1" stop-color="#0F8C9A"/></linearGradient>'
-          + '<linearGradient id="sw-fr-i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#FFF6DE"/><stop offset="1" stop-color="#FFE7BC"/></linearGradient></defs>'
-          + '<g fill="none"><path d="' + loop(C + T / 2 + 12.5) + '" stroke="#3A0822" stroke-width="5" opacity=".3"/>'
-          + '<path d="' + loop(C) + '" stroke="#B5145F" stroke-width="' + (T + 4) + '" opacity=".3" transform="translate(0 3.5)"/>'
-          + '<path d="' + loop(C) + '" stroke="#7A0E44" stroke-width="' + (T + 4) + '"/><path d="' + loop(C) + '" stroke="#F4478C" stroke-width="' + (T - 2) + '"/>'
-          + '<path d="' + st + '" fill="#FFB3CB"/>'
-          + '<path d="' + loop(C + T / 2 - 4) + '" stroke="#B5145F" stroke-width="6" opacity=".5"/><path d="' + loop(C - T / 2 + 5.5) + '" stroke="#fff" stroke-width="3.6" opacity=".75"/>'
-          + '<path d="' + loop(C + T / 2 + 5.5) + '" stroke="#075664" stroke-width="11"/><path d="' + loop(C + T / 2 + 5.5) + '" stroke="url(#sw-fr-t)" stroke-width="7.5"/><path d="' + loop(C + T / 2 + 3.6) + '" stroke="#D4FFF0" stroke-width="2" opacity=".85"/></g>'
-          + '<g transform="translate(-5.4 -13) scale(' + IS + ')"><path d="' + ice(3) + '" fill="#C98248" opacity=".9"/><path d="' + ice(1.5) + '" fill="#F4BE86"/><path d="' + ice(-1) + '" fill="url(#sw-fr-i)"/>'
-          + '<path d="M' + (L / 2 + 6) + ' 9.5H' + f1(Wi - L / 2 - 6) + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="' + hl + '" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9" fill="none"/>'
-          + '<g stroke-width="3.6" stroke-linecap="round">' + sp + '</g></g>'
-          + '<image href="' + bow + '" x="' + f1(W / 2 - 78) + '" y="-38" width="156" height="89"/></svg>';
+        var pal = THEME_PAL[curTheme] || THEME_PAL.classic, f1 = function (v) { return Math.round(v * 10) / 10; }, r0 = 13;
+        frame.innerHTML = '<svg viewBox="0 0 ' + f1(W) + ' ' + f1(H) + '" preserveAspectRatio="none"><defs>'
+          + '<linearGradient id="sw-fr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.f0 + '"/><stop offset=".45" stop-color="' + pal.f1 + '"/><stop offset="1" stop-color="' + pal.f2 + '"/></linearGradient>'
+          + '<linearGradient id="sw-fr-hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset=".35" stop-color="' + pal.f0 + '" stop-opacity=".42"/><stop offset="1" stop-color="' + pal.f1 + '" stop-opacity=".22"/></linearGradient></defs>'
+          + '<rect x="1.5" y="3.5" width="' + f1(W - 3) + '" height="' + f1(H - 3) + '" rx="' + r0 + '" fill="none" stroke="' + pal.fs + '" stroke-opacity=".28" stroke-width="5"/>'
+          + '<rect x="2" y="2" width="' + f1(W - 4) + '" height="' + f1(H - 4) + '" rx="' + r0 + '" fill="none" stroke="url(#sw-fr-b)" stroke-width="4.6"/>'
+          + '<rect x="3.5" y="3.5" width="' + f1(W - 7) + '" height="' + f1(H - 7) + '" rx="' + (r0 - 1.5) + '" fill="none" stroke="url(#sw-fr-hi)" stroke-width="1.8"/></svg>';
       }
       function paintRing() {
         paintFrame();
@@ -1981,20 +2275,159 @@
           });
         });
       }
-      function fxActive() { return fx.chunks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint; }
+      function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
       function kick() { if (!raf && !SIM) raf = requestAnimationFrame(tick); }
+
+      /* ── soda layer rendering: lush wavy purple/pink fizzy soda + multi-layer foamy crest + rising bubbles ── */
+      function sodaSurfaceY(px, now) {
+        var baseY = sizeH - sodaVis * CELL, sc = CELL / 56;
+        var a1 = (3.6 + sodaWave * 7.2) * sc, a2 = (1.8 + sodaWave * 3.6) * sc;
+        return baseY + Math.sin(px * 0.028 + now * 0.0028) * a1 + Math.sin(px * 0.064 - now * 0.0044) * a2;
+      }
+      function traceSodaWave(now, yOff) {
+        var step = Math.max(8, size / 36);
+        g.beginPath(); g.moveTo(0, sodaSurfaceY(0, now) + (yOff || 0));
+        for (var wx = step; wx < size; wx += step) g.lineTo(wx, sodaSurfaceY(wx, now) + (yOff || 0));
+        g.lineTo(size, sodaSurfaceY(size, now) + (yOff || 0));
+      }
+      function drawSodaBack(now) {
+        if (!SW || sodaVis <= 0.02) return;
+        g.save();
+        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
+        var topY = Math.max(0, sizeH - sodaVis * CELL - 16);
+        // back translucent pink-violet splash crest (slightly behind main wave for 3D depth)
+        traceSodaWave(now + 520, -3.5);
+        g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
+        g.fillStyle = 'rgba(255, 178, 255, 0.24)'; g.fill();
+        // main vibrant fizzy soda body gradient
+        traceSodaWave(now, 0);
+        g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
+        var sg = g.createLinearGradient(0, topY, 0, sizeH);
+        sg.addColorStop(0, 'rgba(246, 118, 242, 0.44)');
+        sg.addColorStop(0.24, 'rgba(208, 56, 224, 0.52)');
+        sg.addColorStop(0.72, 'rgba(154, 34, 208, 0.60)');
+        sg.addColorStop(1, 'rgba(108, 20, 182, 0.68)');
+        g.fillStyle = sg; g.fill();
+        // soft backlit caustic shimmer ribbon under the wave
+        traceSodaWave(now + 340, 5.5);
+        g.strokeStyle = 'rgba(255, 220, 255, 0.36)'; g.lineWidth = Math.max(4, CELL * 0.12); g.stroke();
+        g.restore();
+      }
+      function drawSodaFront(now) {
+        if (!SW || sodaVis <= 0.02) return;
+        g.save();
+        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
+        var topY = Math.max(0, sizeH - sodaVis * CELL - 16);
+        // subtle glossy pink-purple liquid tint over submerged pieces
+        traceSodaWave(now, 0);
+        g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
+        var og = g.createLinearGradient(0, topY, 0, sizeH);
+        og.addColorStop(0, 'rgba(236, 150, 250, 0.26)');
+        og.addColorStop(1, 'rgba(140, 40, 214, 0.34)');
+        g.fillStyle = og; g.fill();
+        // multi-layer sparkling fizzy white-pink foam meniscus along the soda surface
+        if (sodaVis < NY - 0.05) {
+          traceSodaWave(now, 2.5);
+          g.strokeStyle = 'rgba(255, 134, 240, 0.55)'; g.lineWidth = Math.max(6, CELL * 0.16); g.lineCap = 'round'; g.stroke();
+          traceSodaWave(now, 0.2);
+          g.strokeStyle = 'rgba(255, 224, 255, 0.78)'; g.lineWidth = Math.max(3.6, CELL * 0.09); g.stroke();
+          traceSodaWave(now, -1.0);
+          g.strokeStyle = 'rgba(255, 252, 255, 0.96)'; g.lineWidth = Math.max(2, CELL * 0.048); g.stroke();
+          // sparkling fizzy foam pearls & micro-splashes along the wave crest
+          var nFoam = Math.min(18, Math.max(7, Math.round(size / (Q === 0 ? 48 : 24))));
+          for (var fi = 0; fi < nFoam; fi++) {
+            var fx0 = ((fi + 0.5) / nFoam) * size + Math.sin(now * 0.0018 + fi * 2.3) * 6;
+            var fy0 = sodaSurfaceY(fx0, now) + Math.sin(now * 0.004 + fi * 1.7) * 2.0;
+            var fr0 = (2.4 + (fi % 3) * 1.55) * (CELL / 56);
+            g.fillStyle = 'rgba(255, 248, 255, 0.48)'; g.beginPath(); g.arc(fx0, fy0, fr0, 0, 7); g.fill();
+            g.strokeStyle = 'rgba(255, 255, 255, 0.9)'; g.lineWidth = 1.1; g.stroke();
+            if (Q > 0) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(fx0 - fr0 * 0.32, fy0 - fr0 * 0.32, fr0 * 0.3, 0, 7); g.fill(); }
+          }
+        }
+        // rising fizzy bubbles floating up through the soda (step 2 on Q === 0)
+        for (var bi = 0, bStep = Q === 0 ? 2 : 1; bi < sodaBubs.length; bi += bStep) {
+          var b = sodaBubs[bi], bx = b.x + Math.sin(now * 0.0025 + b.ph) * 4.5, sy = sodaSurfaceY(bx, now);
+          if (b.y < sy + 2) continue;
+          var br = b.r * (CELL / 56), fadeTop = Math.min(1, (b.y - sy) / 14);
+          g.globalAlpha = 0.78 * fadeTop;
+          g.fillStyle = 'rgba(255, 232, 255, 0.28)'; g.beginPath(); g.arc(bx, b.y, br, 0, 7); g.fill();
+          g.strokeStyle = 'rgba(255, 255, 255, 0.88)'; g.lineWidth = 1.15; g.stroke();
+          if (Q > 0) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(bx - br * 0.32, b.y - br * 0.32, Math.max(0.9, br * 0.28), 0, 7); g.fill(); }
+        }
+        g.globalAlpha = 1;
+        g.restore();
+      }
+      // Water Current band: lush shimmering turquoise river water with wavy foamy crests, caustics & sleek flow arrows
+      function drawStream(now) {
+        if (!SW || !G.stream || !G.stream.rows || !G.stream.rows.length) return;
+        var dir = G.stream.dir < 0 ? -1 : 1, drift = ((now * 0.036) % CELL) * dir;
+        var minR = Math.min.apply(null, G.stream.rows), maxR = Math.max.apply(null, G.stream.rows);
+        var yTop = minR * CELL, yBot = (maxR + 1) * CELL, step = Math.max(10, size / 32), sc = CELL / 56;
+        g.save();
+        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
+        // unified wavy turquoise lagoon current channel spanning contiguous stream rows
+        var waveY = function (base, px, ph) { return base + Math.sin(px * 0.032 - dir * now * 0.0032 + ph) * 2.6 * sc + Math.sin(px * 0.072 + dir * now * 0.0046 + ph) * 1.1 * sc; };
+        g.beginPath();
+        g.moveTo(0, waveY(yTop, 0, 0));
+        for (var wx = step; wx < size; wx += step) g.lineTo(wx, waveY(yTop, wx, 0));
+        g.lineTo(size, waveY(yTop, size, 0));
+        g.lineTo(size, waveY(yBot, size, 2.2));
+        for (var wx2 = size - step; wx2 > 0; wx2 -= step) g.lineTo(wx2, waveY(yBot, wx2, 2.2));
+        g.lineTo(0, waveY(yBot, 0, 2.2));
+        g.closePath();
+        var wg = g.createLinearGradient(0, yTop, 0, yBot);
+        wg.addColorStop(0, 'rgba(94, 236, 255, 0.42)');
+        wg.addColorStop(0.22, 'rgba(26, 188, 242, 0.48)');
+        wg.addColorStop(0.78, 'rgba(12, 148, 224, 0.50)');
+        wg.addColorStop(1, 'rgba(56, 214, 248, 0.42)');
+        g.fillStyle = wg; g.fill();
+        // shimmering aquatic caustic ribbons & translucent flow arrows per row
+        G.stream.rows.forEach(function (ry, idx) {
+          if (ry < 0 || ry >= NY) return;
+          var y0 = ry * CELL, cy = y0 + CELL * 0.5;
+          // sleek double-chevron flow indicator
+          g.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          g.lineWidth = Math.max(2.5, CELL * 0.075); g.lineJoin = 'round'; g.lineCap = 'round';
+          var ch = CELL * 0.24, cw = CELL * 0.15;
+          for (var sx = -CELL; sx <= size + CELL; sx += CELL) {
+            var ax = sx + drift + CELL * 0.5;
+            g.beginPath();
+            g.moveTo(ax - dir * cw, cy - ch); g.lineTo(ax + dir * cw, cy); g.lineTo(ax - dir * cw, cy + ch);
+            g.stroke();
+          }
+          if (Q > 0) {
+            for (var bi2 = 0; bi2 < NX; bi2++) {
+              var bx2 = ((bi2 * CELL + drift * 1.45 + idx * 19 + size * 2) % size);
+              var by2 = y0 + CELL * (0.22 + ((bi2 * 3 + idx) % 5) * 0.14);
+              var br2 = (1.6 + (bi2 % 3) * 0.9) * sc;
+              g.fillStyle = 'rgba(255, 255, 255, 0.34)'; g.beginPath(); g.arc(bx2, by2, br2, 0, 7); g.fill();
+              g.strokeStyle = 'rgba(255, 255, 255, 0.78)'; g.lineWidth = 0.9; g.stroke();
+            }
+          }
+        });
+        // sparkling wavy foamy crests along top and bottom water borders (like panel #2)
+        [[yTop, 0], [yBot, 2.2]].forEach(function (edge) {
+          g.beginPath(); g.moveTo(0, waveY(edge[0], 0, edge[1]));
+          for (var ex = step; ex < size; ex += step) g.lineTo(ex, waveY(edge[0], ex, edge[1]));
+          g.lineTo(size, waveY(edge[0], size, edge[1]));
+          g.strokeStyle = 'rgba(130, 240, 255, 0.62)'; g.lineWidth = Math.max(4.5, CELL * 0.12); g.stroke();
+          g.strokeStyle = 'rgba(255, 255, 255, 0.94)'; g.lineWidth = Math.max(2, CELL * 0.05); g.stroke();
+        });
+        g.restore();
+      }
 
       /* ── drawing (only while something moves, sparks fly or a hint shows) ── */
       // While only the hint wobbles (the board otherwise still, up to 3.6 s every 20 s), a frame is the two hinted
       // cells put back from a copy of the still board and the two pieces drawn again, not all 64 cells
       var still = null, stillKey = '', noHint = false, wholeDraw = false;
       function hintOnly() {
-        return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
+        if (SW && (sodaVis > 0.02 || G.stream)) return false;
+        return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
           || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word);
       }
       function stillSig() {   // everything the still board shows: any change draws it whole again
-        var s = size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
-        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
+        var s = curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
         return s;
       }
       function hintFrame(now) {
@@ -2025,12 +2458,21 @@
         else { g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
         g.setTransform(K, 0, 0, K, Math.round(ox) * K, Math.round(oy) * K);
         if (SW) {
-          // jelly: a thick glossy pink layer in the cell, lit from the top, wobbling a little after a move
-          for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) g.drawImage(swJelly(G.jelly[y][x]), x * CELL, y * CELL, CELL, CELL);
+          drawSodaBack(now);
+          drawStream(now);
+          // subtle frosted ice/jelly crystal backplate behind pieces
+          for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
+            if (C3 && C3.ice_tile) {
+              g.fillStyle = G.jelly[y][x] > 1 ? 'rgba(255, 194, 236, 0.34)' : 'rgba(186, 238, 255, 0.24)';
+              g.beginPath(); g.roundRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, CELL * 0.18); g.fill();
+            } else {
+              g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
+            }
+          }
           // the cell's own edge (the tile: 1 px in, 7 px round, swBoard): a 2 px border on it, inside it, as a selected cell's border
           var ring = function (cx, cy, col, lw) { g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.roundRect(cx * CELL + 1 + lw / 2, cy * CELL + 1 + lw / 2, CELL - 2 - lw, CELL - 2 - lw, Math.max(0, 7 - lw / 2)); g.stroke(); g.restore(); };
-          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.22)', 2);
-          if (sel) ring(sel[0], sel[1], armed === 'hand' ? '#ffd54a' : '#fff3df', 2);   // the chosen one: the theme's accent, inside the cell
+          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.45)', 2);
+          if (sel) ring(sel[0], sel[1], armed === 'hand' ? '#ffd54a' : '#ffffff', 2.5);   // the chosen one: crisp bright highlight
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -2046,7 +2488,7 @@
         var hw = hint ? Math.sin(now / 110) * 0.08 : 0;
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
           var c = G.board[y][x]; if (!c) continue;
-          var px = x, py = y + (c.dy || 0);
+          var px = x + (c.dx || 0), py = y + (c.dy || 0);
           if (swapOff) {
             if (x === swapOff.x1 && y === swapOff.y1) { px += (swapOff.x2 - swapOff.x1) * swapOff.k; py += (swapOff.y2 - swapOff.y1) * swapOff.k; }
             else if (x === swapOff.x2 && y === swapOff.y2) { px += (swapOff.x1 - swapOff.x2) * swapOff.k; py += (swapOff.y1 - swapOff.y2) * swapOff.k; }
@@ -2060,7 +2502,19 @@
           var hx = Math.min(hint[0], hint[2]) * CELL + 3, hy = Math.min(hint[1], hint[3]) * CELL + 3;
           if (((now / 300) | 0) % 2) dotted(g, hx, hy, (Math.abs(hint[2] - hint[0]) + 1) * CELL - 6, (Math.abs(hint[3] - hint[1]) + 1) * CELL - 6, '#000080');
         }
-        if (SW) { swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05 && !SW) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return; }
+        if (SW) {
+          // 3D hollow frosted crystal ice cube shell framing pieces on jelly/ice tiles
+          for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
+            if (C3 && C3.ice_tile) {
+              g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
+            } else {
+              g.save(); g.globalAlpha = 0.88;
+              g.drawImage(swMiniMonster((x * 7 + y * 13) % 3), x * CELL + CELL * 0.56, y * CELL + CELL * 0.56, CELL * 0.42, CELL * 0.42);
+              g.restore();
+            }
+          }
+          drawSodaFront(now); swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05 && !SW) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return;
+        }
         var Z = Math.max(2, Math.round(CELL / 26));                   // the whole scale for pixel lettering here
         fx.beams.forEach(function (b) {
           var L = Math.max(0, b.life);
@@ -2161,8 +2615,44 @@
           g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L * 1.2); g.drawImage(c2Bloom(b.col), (b.x + 0.5) * CELL - r2, (b.y + 0.5) * CELL - r2, r2 * 2, r2 * 2);
           g.globalCompositeOperation = 'source-over';
         });
+        fx.cracks.forEach(function (ck) {
+          var L = Math.max(0, ck.life), cx0 = ck.x * CELL, cy0 = ck.y * CELL;
+          g.save(); g.globalAlpha = Math.min(1, L * 1.6);
+          g.fillStyle = 'rgba(230, 250, 255, ' + (0.45 * L).toFixed(2) + ')';
+          g.beginPath(); g.roundRect(cx0 + 2, cy0 + 2, CELL - 4, CELL - 4, CELL * 0.18); g.fill();
+          g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(2, CELL * 0.045); g.lineCap = 'round'; g.lineJoin = 'round';
+          g.beginPath();
+          g.moveTo(cx0 + CELL * 0.18, cy0 + CELL * 0.22); g.lineTo(cx0 + CELL * 0.46, cy0 + CELL * 0.48); g.lineTo(cx0 + CELL * 0.36, cy0 + CELL * 0.82);
+          g.moveTo(cx0 + CELL * 0.46, cy0 + CELL * 0.48); g.lineTo(cx0 + CELL * 0.78, cy0 + CELL * 0.56); g.lineTo(cx0 + CELL * 0.84, cy0 + CELL * 0.24);
+          g.moveTo(cx0 + CELL * 0.78, cy0 + CELL * 0.56); g.lineTo(cx0 + CELL * 0.82, cy0 + CELL * 0.86);
+          g.stroke(); g.restore();
+        });
         fx.parts.forEach(function (p) {
           if (p.conf) { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; var cw = p.s * Math.abs(Math.cos(p.rot)) + 1; g.fillRect(p.x - cw / 2, p.y - p.s * 0.35, cw, p.s * 0.7); return; }
+          if (p.kind === 'bubble') {
+            var br = p.s * (0.7 + 0.3 * p.life);
+            g.save(); g.globalAlpha = Math.min(0.9, p.life * 1.5);
+            g.fillStyle = 'rgba(255, 224, 255, 0.32)'; g.beginPath(); g.arc(p.x, p.y, br, 0, 7); g.fill();
+            g.strokeStyle = '#ffffff'; g.lineWidth = 1.3; g.stroke();
+            g.fillStyle = '#ffffff'; g.beginPath(); g.arc(p.x - br * 0.32, p.y - br * 0.32, Math.max(1, br * 0.28), 0, 7); g.fill();
+            g.restore(); return;
+          }
+          if (p.kind === 'splash') {
+            var sr = p.s * (0.55 + 0.45 * p.life), ang = Math.atan2(p.vy, p.vx);
+            g.save(); g.globalAlpha = Math.min(0.92, p.life * 1.45);
+            g.translate(p.x, p.y); g.rotate(ang);
+            g.fillStyle = p.col; g.beginPath(); g.ellipse(0, 0, sr * 1.45, sr * 0.78, 0, 0, 7); g.fill();
+            g.fillStyle = 'rgba(255, 255, 255, 0.78)'; g.beginPath(); g.ellipse(-sr * 0.25, -sr * 0.22, sr * 0.45, sr * 0.22, 0, 0, 7); g.fill();
+            g.restore(); return;
+          }
+          if (p.kind === 'shard') {
+            var shs = p.s * (0.75 + 0.35 * p.life);
+            g.save(); g.globalAlpha = Math.min(0.95, p.life * 1.5);
+            g.translate(p.x, p.y); g.rotate(p.rot);
+            g.fillStyle = p.col; g.beginPath(); g.moveTo(0, -shs * 1.3); g.lineTo(shs * 0.9, 0); g.lineTo(0, shs * 1.15); g.lineTo(-shs * 0.75, 0); g.closePath(); g.fill();
+            g.strokeStyle = '#ffffff'; g.lineWidth = 1.1; g.stroke();
+            g.restore(); return;
+          }
           g.globalAlpha = Math.min(1, p.life * 1.4); g.fillStyle = p.star ? '#ffffff' : p.col;   // (only alpha and fill change: no save/restore a piece)
           if (p.star) { var m = p.s * 3.4; g.drawImage(twinkle('#ffffff'), p.x - m / 2, p.y - m / 2, m, m); }
           else if (C2) { var m2 = p.s * 4.4; g.drawImage(c2Bits(p.col), (p.f || 0) * 64, 0, 64, 64, p.x - m2 / 2, p.y - m2 / 2, m2, m2); }   // 2.0: a chip of that sweet
@@ -2205,7 +2695,7 @@
       }
       var striped = {};
       function stripedOf(t, dir) {
-        var key = t + dir; if (C2 && C2['p' + key]) return c2Fit('p' + key); if (striped[key]) return striped[key];
+        var key = t + dir; if (C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
         var P0 = art(t), S = P0.width, B = S / 16, c = canvas(S, S), q = c.getContext('2d'); q.drawImage(P0, 0, 0);   // the piece's own size: 16 px pixel art or a 128 px drink
         var d = q.getImageData(0, 0, S, S), px = d.data;
         for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
@@ -2221,7 +2711,7 @@
       var swCache = {};
       function swCanvas(key, w2, h2, paint) {
         if (swCache[key]) return swCache[key];
-        if (Object.keys(swCache).length > 24) swCache = {};   // keyed by size: resizing would keep every old canvas
+        if (Object.keys(swCache).length > 120) swCache = {};   // keyed by size/theme: never thrashes across sprites
         var c2 = canvas(Math.round(w2), Math.round(h2)), q = c2.getContext('2d'); paint(q, c2.width, c2.height);
         return (swCache[key] = c2);
       }
@@ -2236,30 +2726,253 @@
       }
       function swBoard() {
         var holes = G.hole ? G.hole.map(function (r) { return r.map(function (v) { return v ? 1 : 0; }).join(''); }).join('') : '';
-        return swCanvas('b' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
-          // One deep panel in the theme's ink (framed in CSS), on it a rounded tile per cell, two tones alternating, a hair
-          // apart (the user's premium mockup); a hole is simply not there. Drawn once per board, not per frame.
-          var u = W / NX, gp = 1 * K, H2 = q.canvas.height;   // the spec: 2 px between cells, cells 7 px round, the board 20 px
-          var bg = q.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#5e1639'); bg.addColorStop(1, '#4a102e'); q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();   // raspberry, hue ~342 (the user's candy mockup; no purple)   // 10 px: a corner cell (7 px round, 1 px in) is never cut by the board's own corner
+        var pal = THEME_PAL[curTheme] || THEME_PAL.classic;
+        return swCanvas('b_' + curTheme + '_' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
+          // One deep opaque panel in the world's ink, a rounded tile per cell a hair lighter (the user's picture): the pieces stand out, the scene stays round the board
+          var u = W / NX, gp = 0.8 * K, H2 = q.canvas.height;
+          var bg = q.createLinearGradient(0, 0, 0, H2);
+          bg.addColorStop(0, pal.bg0);
+          bg.addColorStop(0.55, pal.bg1);
+          bg.addColorStop(1, pal.bg2);
+          q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();
           for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
             if (G.hole && G.hole[y][x]) continue;
-            var tg = q.createLinearGradient(0, y * u, 0, y * u + u), a0 = (x + y) & 1 ? 0.2 : 0.14;
-            tg.addColorStop(0, 'rgba(255,170,190,' + (a0 + 0.08) + ')'); tg.addColorStop(1, 'rgba(255,120,170,' + a0 + ')');
-            q.fillStyle = tg; q.beginPath(); q.roundRect(x * u + gp, y * u + gp, u - gp * 2, u - gp * 2, 7 * K); q.fill();
+            var alt = (x + y) & 1, cx = x * u + gp, cy = y * u + gp, cw = u - gp * 2, rr = 5 * K;
+            q.fillStyle = alt ? pal.a1 : pal.a0;
+            q.beginPath(); q.roundRect(cx, cy, cw, cw, rr); q.fill();
           }
         });
       }
-      function swJelly(n) {
-        if (C2) return c2Fit(n > 1 ? 'jelly2' : 'jelly1');
-        if (n > 1) return swCanvas('j2' + CELL + 'x' + K, CELL * K, CELL * K, function (q, W) { q.drawImage(swJelly(1), 0, 0); q.drawImage(swJelly(1), 0, 0);
-          q.strokeStyle = 'rgba(255,170,215,.8)'; q.lineWidth = W * 0.025; q.beginPath(); q.roundRect(W * 0.16, W * 0.16, W * 0.68, W * 0.68, W * 0.14); q.stroke(); });   // two layers: deeper, an inner edge
-        return swCanvas('j' + CELL + 'x' + K, CELL * K, CELL * K, function (q, W) {
-          var m = W * 0.05, s2 = W - m * 2, rr = W * 0.2;
-          // a thin see-through layer with a clear pink edge: it says "jelly here" without fighting the sweet on it
-          var a = q.createLinearGradient(0, m, 0, W - m); a.addColorStop(0, 'rgba(255,140,200,.22)'); a.addColorStop(1, 'rgba(230,70,150,.3)');
-          q.fillStyle = a; q.beginPath(); q.roundRect(m, m, s2, s2, rr); q.fill();
-          q.strokeStyle = 'rgba(255,150,205,.55)'; q.lineWidth = W * 0.03; q.stroke();
-          q.fillStyle = 'rgba(255,255,255,.18)'; q.beginPath(); q.roundRect(m + W * 0.12, m + W * 0.08, s2 - W * 0.24, s2 * 0.1, rr * 0.5); q.fill();
+      // cute sleeping mini-monster hidden underneath translucent 3D jelly/ice blocks
+      function swMiniMonster(ci) {
+        return swCanvas('mmon' + ci, 64, 64, function (q) {
+          var cols = [['#8ef4c8', '#34c986', '#168056'], ['#ffd294', '#ff923a', '#ba5010'], ['#ffadc8', '#f2588c', '#a81c52']][ci % 3];
+          q.fillStyle = cols[2];
+          q.beginPath(); q.arc(20, 19, 8, 0, 7); q.arc(44, 19, 8, 0, 7); q.fill();
+          var g0 = q.createRadialGradient(26, 24, 4, 32, 36, 26);
+          g0.addColorStop(0, cols[0]); g0.addColorStop(0.55, cols[1]); g0.addColorStop(1, cols[2]);
+          q.fillStyle = g0; q.beginPath(); q.ellipse(32, 36, 22, 19, 0, 0, 7); q.fill();
+          // rosy cheeks + peaceful closed sleeping eyes
+          q.fillStyle = 'rgba(255, 120, 160, 0.45)';
+          q.beginPath(); q.ellipse(20, 39, 4.5, 2.8, 0, 0, 7); q.ellipse(44, 39, 4.5, 2.8, 0, 0, 7); q.fill();
+          q.strokeStyle = '#2d1832'; q.lineWidth = 2.4; q.lineCap = 'round';
+          q.beginPath(); q.arc(24, 34, 4.2, 0.15, Math.PI - 0.15); q.stroke();
+          q.beginPath(); q.arc(40, 34, 4.2, 0.15, Math.PI - 0.15); q.stroke();
+          q.beginPath(); q.arc(32, 41, 2.6, 0.2, Math.PI - 0.2); q.stroke();
+          q.fillStyle = 'rgba(255, 255, 255, 0.6)'; q.beginPath(); q.ellipse(26, 25, 6, 3, -0.4, 0, 7); q.fill();
+        });
+      }
+      // thick sticky dripping pink & honey donut glaze (uses 3D rendered Nano Banana 3 WebP sprites when loaded!)
+      function swGlaze(n) {
+        if (C3 && (n > 1 ? C3.glaze2 : C3.glaze1)) return c3Fit(n > 1 ? 'glaze2' : 'glaze1', 1.14);
+        return swCanvas('glz_' + (n > 1 ? 2 : 1), 128, 128, function (q) {
+          var topC = n > 1 ? '#ffe89a' : '#ffd2ea', midC = n > 1 ? '#ff9d3b' : '#ff68b4', rimC = n > 1 ? '#c65610' : '#c62474';
+          var blob = function () {
+            q.beginPath();
+            q.moveTo(22, 10); q.lineTo(106, 10); q.quadraticCurveTo(120, 10, 120, 24);
+            q.bezierCurveTo(122, 48, 116, 66, 118, 92);
+            q.quadraticCurveTo(118, 116, 98, 116);
+            q.bezierCurveTo(86, 116, 84, 104, 74, 106);
+            q.bezierCurveTo(64, 108, 62, 120, 50, 120);
+            q.bezierCurveTo(36, 120, 36, 106, 26, 108);
+            q.quadraticCurveTo(10, 110, 10, 92);
+            q.bezierCurveTo(8, 66, 12, 48, 10, 24);
+            q.quadraticCurveTo(10, 10, 22, 10);
+            q.closePath();
+          };
+          q.save();
+          // soft shadow under melted frosting
+          q.fillStyle = 'rgba(72, 12, 42, 0.28)';
+          q.save(); q.translate(0, 4); blob(); q.moveTo(64 + 34, 62); q.arc(64, 62, 34, 0, 7, true); q.fill('evenodd'); q.restore();
+          // rich glossy melted strawberry/honey glaze frame with clean center peek window
+          blob();
+          q.moveTo(64 + 34, 62); q.arc(64, 62, 34, 0, 7, true);
+          var g1 = q.createLinearGradient(0, 10, 0, 120);
+          g1.addColorStop(0, topC); g1.addColorStop(0.52, midC); g1.addColorStop(1, rimC);
+          q.fillStyle = g1; q.fill('evenodd');
+          // soft glossy rim & inner icing bevel
+          q.strokeStyle = 'rgba(255, 255, 255, 0.55)'; q.lineWidth = 2.4; blob(); q.stroke();
+          q.strokeStyle = 'rgba(130, 14, 64, 0.42)'; q.lineWidth = 2.6; q.beginPath(); q.arc(64, 62, 34, 0, 7); q.stroke();
+          // wet specular icing highlights on top & drips
+          q.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          q.beginPath(); q.roundRect(22, 15, 62, 8, 4); q.fill();
+          q.beginPath(); q.ellipse(94, 19, 9, 4, 0.2, 0, 7); q.fill();
+          q.fillStyle = 'rgba(255, 255, 255, 0.52)';
+          q.beginPath(); q.ellipse(50, 111, 5, 3, 0, 0, 7); q.ellipse(100, 107, 5, 3, 0, 0, 7); q.fill();
+          // colorful sugar sprinkles
+          var spC = ['#fff59d', '#80f0ff', '#ffffff', '#9cff88'];
+          [[24, 34, 0.5], [52, 22, -0.3], [88, 26, 0.7], [108, 44, -0.6], [24, 92, 0.4], [94, 96, -0.5]].forEach(function (s, idx) {
+            q.save(); q.translate(s[0], s[1]); q.rotate(s[2]);
+            q.fillStyle = spC[idx % 4]; q.beginPath(); q.roundRect(-5.5, -2.2, 11, 4.4, 2.2); q.fill(); q.restore();
+          });
+          q.restore();
+        });
+      }
+      // King Monster inside a giant iridescent floating soap bubble (3D rendered fluffy green King Monster in soap bubble!)
+      function swKingBubble() {
+        if (C3 && C3.king) return c3Fit('king', 1.12);
+        return swCanvas('kingbub', 128, 128, function (q) {
+          // soft iridescent soap bubble interior
+          var bg = q.createRadialGradient(46, 42, 8, 64, 64, 56);
+          bg.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+          bg.addColorStop(0.58, 'rgba(134, 232, 255, 0.32)');
+          bg.addColorStop(0.84, 'rgba(255, 152, 236, 0.45)');
+          bg.addColorStop(1, 'rgba(116, 224, 255, 0.78)');
+          q.fillStyle = bg; q.beginPath(); q.arc(64, 64, 55, 0, 7); q.fill();
+          // cute fluffy King Monster sitting inside the bubble
+          var mg = q.createRadialGradient(56, 62, 6, 64, 72, 34);
+          mg.addColorStop(0, '#96ffd0'); mg.addColorStop(0.55, '#2fd08c'); mg.addColorStop(1, '#128056');
+          q.fillStyle = mg; q.beginPath(); q.ellipse(64, 74, 30, 26, 0, 0, 7); q.fill();
+          // ears
+          q.fillStyle = '#22a672'; q.beginPath(); q.arc(42, 56, 8, 0, 7); q.arc(86, 56, 8, 0, 7); q.fill();
+          // royal golden crown with ruby jewel
+          var cg = q.createLinearGradient(0, 30, 0, 54);
+          cg.addColorStop(0, '#fff4a8'); cg.addColorStop(0.55, '#ffc82c'); cg.addColorStop(1, '#c87c08');
+          q.fillStyle = cg; q.strokeStyle = '#804a00'; q.lineWidth = 2.5; q.lineJoin = 'round';
+          q.beginPath(); q.moveTo(46, 52); q.lineTo(43, 34); q.lineTo(56, 44); q.lineTo(64, 28); q.lineTo(72, 44); q.lineTo(85, 34); q.lineTo(82, 52); q.closePath(); q.fill(); q.stroke();
+          q.fillStyle = '#ff3878'; q.beginPath(); q.arc(64, 45, 4, 0, 7); q.fill();
+          // bright happy eyes & rosy cheeks
+          q.fillStyle = '#1b1426'; q.beginPath(); q.arc(53, 72, 5, 0, 7); q.arc(75, 72, 5, 0, 7); q.fill();
+          q.fillStyle = '#ffffff'; q.beginPath(); q.arc(51, 70, 2, 0, 7); q.arc(73, 70, 2, 0, 7); q.fill();
+          q.fillStyle = 'rgba(255, 120, 165, 0.55)'; q.beginPath(); q.ellipse(44, 78, 5, 3, 0, 0, 7); q.ellipse(84, 78, 5, 3, 0, 0, 7); q.fill();
+          q.strokeStyle = '#1b1426'; q.lineWidth = 2.8; q.lineCap = 'round'; q.beginPath(); q.arc(64, 78, 5.5, 0.2, Math.PI - 0.2); q.stroke();
+          // soap bubble rainbow rim & crisp specular arc
+          q.strokeStyle = 'rgba(255, 255, 255, 0.92)'; q.lineWidth = 3.5; q.beginPath(); q.arc(64, 64, 54, 0, 7); q.stroke();
+          q.fillStyle = 'rgba(255, 255, 255, 0.82)'; q.beginPath(); q.ellipse(40, 34, 15, 7, -0.65, 0, 7); q.fill();
+          q.fillStyle = '#ffffff'; q.beginPath(); q.arc(28, 48, 4.5, 0, 7); q.fill();
+        });
+      }
+      function swJelly(n, cracked) {
+        var key = 'j3d' + (C3 && C3.ice_tile ? 's' : '') + (n > 1 ? 2 : 1) + (cracked ? 'c' : '') + '_' + CELL + 'x' + K;
+        return swCanvas(key, CELL * K, CELL * K, function (q, W) {
+          if (C3 && C3.ice_tile) {
+            q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+            if (n > 1) {
+              q.fillStyle = 'rgba(255, 182, 232, 0.24)'; q.beginPath(); q.roundRect(W * 0.04, W * 0.04, W * 0.92, W * 0.92, W * 0.16); q.fill();
+            }
+            q.drawImage(C3.ice_tile, 0, 0, W, W);
+            if (cracked) {
+              q.strokeStyle = 'rgba(28, 92, 152, 0.72)'; q.lineWidth = Math.max(1.8, W * 0.036); q.lineCap = 'round'; q.lineJoin = 'round';
+              q.beginPath(); q.moveTo(W * 0.18, W * 0.22); q.lineTo(W * 0.46, W * 0.48); q.lineTo(W * 0.36, W * 0.82);
+              q.moveTo(W * 0.46, W * 0.48); q.lineTo(W * 0.78, W * 0.56); q.lineTo(W * 0.84, W * 0.24); q.stroke();
+              q.strokeStyle = 'rgba(255, 255, 255, 0.94)'; q.lineWidth = Math.max(1.1, W * 0.02);
+              q.beginPath(); q.moveTo(W * 0.17, W * 0.21); q.lineTo(W * 0.45, W * 0.47); q.lineTo(W * 0.35, W * 0.81);
+              q.moveTo(W * 0.45, W * 0.47); q.lineTo(W * 0.77, W * 0.55); q.lineTo(W * 0.83, W * 0.23); q.stroke();
+            }
+            return;
+          }
+          var m = W * 0.04, s2 = W - m * 2, rr = W * 0.18, rim = W * (n > 1 ? 0.1 : 0.075);
+          // soft 3D translucent frosted crystal/jelly block (glassy edges, no harsh cartoon outlines)
+          q.fillStyle = 'rgba(10, 44, 96, 0.2)'; q.beginPath(); q.roundRect(m, m + W * 0.03, s2, s2, rr); q.fill();
+          var baseG = q.createLinearGradient(0, m, 0, W - m);
+          baseG.addColorStop(0, n > 1 ? 'rgba(255, 234, 248, 0.78)' : 'rgba(240, 236, 255, 0.54)');
+          baseG.addColorStop(0.55, n > 1 ? 'rgba(232, 168, 230, 0.72)' : 'rgba(198, 186, 246, 0.44)');
+          baseG.addColorStop(1, n > 1 ? 'rgba(184, 124, 214, 0.78)' : 'rgba(148, 152, 232, 0.54)');
+          q.fillStyle = baseG; q.beginPath(); q.roundRect(m, m, s2, s2, rr); q.fill();
+          var inM = m + rim, inS = s2 - rim * 2, inR = Math.max(2, rr - rim * 0.6);
+          var bodyG = q.createLinearGradient(0, inM, 0, inM + inS);
+          bodyG.addColorStop(0, n > 1 ? 'rgba(255, 248, 254, 0.52)' : 'rgba(255, 250, 255, 0.34)');
+          bodyG.addColorStop(0.6, n > 1 ? 'rgba(232, 196, 242, 0.36)' : 'rgba(208, 216, 255, 0.22)');
+          bodyG.addColorStop(1, n > 1 ? 'rgba(196, 154, 224, 0.46)' : 'rgba(170, 178, 242, 0.3)');
+          q.fillStyle = bodyG; q.beginPath(); q.roundRect(inM, inM, inS, inS, inR); q.fill();
+          q.strokeStyle = 'rgba(255, 255, 255, 0.72)'; q.lineWidth = Math.max(1.2, W * 0.024);
+          q.beginPath(); q.roundRect(m + W * 0.012, m + W * 0.012, s2 - W * 0.024, s2 - W * 0.024, rr); q.stroke();
+          q.fillStyle = 'rgba(255, 255, 255, 0.62)';
+          q.beginPath(); q.roundRect(m + W * 0.14, m + W * 0.06, s2 - W * 0.34, W * 0.085, W * 0.045); q.fill();
+          q.fillStyle = 'rgba(255, 255, 255, 0.8)';
+          q.beginPath(); q.arc(m + W * 0.15, m + W * 0.22, W * 0.026, 0, 7); q.fill();
+          if (n > 1) {
+            q.strokeStyle = 'rgba(255, 255, 255, 0.52)'; q.lineWidth = Math.max(1.1, W * 0.02);
+            q.beginPath(); q.roundRect(inM, inM, inS, inS, inR); q.stroke();
+          }
+          // visible fracture/crack state when hit or cracked down from layer 2
+          if (cracked) {
+            q.strokeStyle = 'rgba(34, 96, 158, 0.68)'; q.lineWidth = Math.max(1.8, W * 0.036); q.lineCap = 'round'; q.lineJoin = 'round';
+            q.beginPath(); q.moveTo(W * 0.2, W * 0.24); q.lineTo(W * 0.48, W * 0.48); q.lineTo(W * 0.38, W * 0.8);
+            q.moveTo(W * 0.48, W * 0.48); q.lineTo(W * 0.78, W * 0.56); q.lineTo(W * 0.84, W * 0.26);
+            q.moveTo(W * 0.78, W * 0.56); q.lineTo(W * 0.82, W * 0.82); q.stroke();
+            q.strokeStyle = 'rgba(255, 255, 255, 0.94)'; q.lineWidth = Math.max(1.1, W * 0.02);
+            q.beginPath(); q.moveTo(W * 0.19, W * 0.23); q.lineTo(W * 0.47, W * 0.47); q.lineTo(W * 0.37, W * 0.79);
+            q.moveTo(W * 0.47, W * 0.47); q.lineTo(W * 0.77, W * 0.55); q.lineTo(W * 0.83, W * 0.25); q.stroke();
+          }
+        });
+      }
+      // soft elliptical contact drop shadow rendered under all pieces so they pop against the lighter glass board
+      function swShadow() {
+        return swCanvas('shd' + CELL + 'x' + K, Math.max(16, CELL * K), Math.max(16, Math.round(CELL * K * 0.45)), function (q, W, H) {
+          var a = q.createRadialGradient(W / 2, H / 2, W * 0.08, W / 2, H / 2, W * 0.46);
+          a.addColorStop(0, 'rgba(8, 28, 68, 0.42)');
+          a.addColorStop(0.55, 'rgba(8, 28, 68, 0.22)');
+          a.addColorStop(1, 'rgba(8, 28, 68, 0)');
+          q.save(); q.scale(1, H / W); q.fillStyle = a; q.beginPath(); q.arc(W / 2, W / 2, W * 0.46, 0, 7); q.fill(); q.restore();
+        });
+      }
+      // glowing aura behind 4-match striped, wrapped, and 5-match color bombs
+      function swGlow(col) {
+        return swCanvas('glw' + col, 128, 128, function (q) {
+          var a = q.createRadialGradient(64, 64, 14, 64, 64, 62);
+          a.addColorStop(0, '#ffffff');
+          a.addColorStop(0.38, col);
+          a.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          q.fillStyle = a; q.fillRect(0, 0, 128, 128);
+        });
+      }
+      // colored glossy 3D soda bottle matching the piece/monster's color: matching it raises the soda level!
+      var BOTTLE_Z = 1.34;   // a bottle stands taller than its cell
+      function swBottle(t) {
+        if (C3) {
+          var bk = t === 18 ? 'bot18' : t === 19 ? 'bot19' : t === 20 ? 'bot20' : null;
+          if (bk && C3[bk]) return c3Fit(bk, BOTTLE_Z);
+        }
+        return swCanvas('bot' + t, 128, 128, function (q) {
+          var col = PCOL[t] || '#ec4899';
+          q.save(); q.translate(64, 66); q.rotate(0.36);
+          // bottle silhouette path
+          var bPath = function () {
+            q.beginPath();
+            q.moveTo(-11, -50); q.lineTo(11, -50); q.lineTo(12, -30);
+            q.bezierCurveTo(14, -20, 27, -14, 27, 2);
+            q.lineTo(27, 40); q.quadraticCurveTo(27, 50, 16, 50);
+            q.lineTo(-16, 50); q.quadraticCurveTo(-27, 50, -27, 40);
+            q.lineTo(-27, 2); q.bezierCurveTo(-27, -14, -14, -20, -12, -30);
+            q.closePath();
+          };
+          // glass outer dark outline + frosted shell
+          q.fillStyle = 'rgba(10, 32, 68, 0.35)'; bPath(); q.fill();
+          q.save(); bPath(); q.clip();
+          // pale glass upper neck background
+          q.fillStyle = 'rgba(235, 248, 255, 0.85)'; q.fillRect(-30, -54, 60, 110);
+          // fizzy colored soda liquid inside (matching monster/piece color)
+          q.fillStyle = col; q.fillRect(-30, -26, 60, 80);
+          var shade = q.createLinearGradient(-27, 0, 27, 0);
+          shade.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+          shade.addColorStop(0.28, 'rgba(255, 255, 255, 0.08)');
+          shade.addColorStop(0.75, 'rgba(0, 0, 0, 0.14)');
+          shade.addColorStop(1, 'rgba(0, 0, 0, 0.34)');
+          q.fillStyle = shade; q.fillRect(-30, -54, 60, 110);
+          // fizz meniscus inside bottle neck
+          q.fillStyle = 'rgba(255, 255, 255, 0.72)'; q.beginPath(); q.ellipse(0, -25, 13, 3.5, 0, 0, 7); q.fill();
+          // internal rising soda bubbles
+          q.fillStyle = 'rgba(255, 255, 255, 0.65)';
+          [[-11, 32, 3.4], [8, 24, 2.8], [-5, 12, 2.2], [13, 36, 2.4], [2, -8, 2.6], [-14, 18, 2]].forEach(function (b) { q.beginPath(); q.arc(b[0], b[1], b[2], 0, 7); q.fill(); });
+          // crisp tilted white "Soda" band/label
+          q.fillStyle = 'rgba(255, 255, 255, 0.24)'; q.fillRect(-27, -2, 54, 26);
+          q.fillStyle = '#ffffff'; q.font = '900 18px Inter, system-ui, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+          q.strokeStyle = 'rgba(10, 28, 60, 0.48)'; q.lineWidth = 3.5; q.lineJoin = 'round';
+          q.strokeText('Soda', 0, 12); q.fillText('Soda', 0, 12);
+          // curved glossy glass highlight along left side
+          q.fillStyle = 'rgba(255, 255, 255, 0.68)';
+          q.beginPath(); q.roundRect(-21, -8, 7, 46, 3.5); q.fill();
+          q.beginPath(); q.roundRect(-9, -42, 4, 22, 2); q.fill();
+          q.restore();
+          // crisp white glass outline
+          q.strokeStyle = 'rgba(255, 255, 255, 0.88)'; q.lineWidth = 2.6; bPath(); q.stroke();
+          // metallic crimped bottle cap
+          var capG = q.createLinearGradient(-13, -56, 13, -56);
+          capG.addColorStop(0, '#eef7ff'); capG.addColorStop(0.5, '#b8d4ea'); capG.addColorStop(1, '#6f8ea8');
+          q.fillStyle = capG; q.beginPath(); q.roundRect(-13, -57, 26, 9, 3.5); q.fill();
+          q.strokeStyle = '#36506b'; q.lineWidth = 2; q.stroke();
+          q.restore();
         });
       }
       // a drink stands on a glossy bubble in its colour, so a can reads as a sweet among sweets
@@ -2293,6 +3006,15 @@
         var n = Math.round(px * (sc || 1)), c = canvas(n, n), q = c.getContext('2d');
         q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(make ? make() : C2[key], 0, 0, n, n);
         return (fitC[key] = c);
+      }
+      function c3Fit(key, sc) {
+        var px = Math.round(CELL * K);
+        if (px !== fitPx) { fitC = {}; fitPx = px; }
+        var ck = 'c3_' + key + '_' + (sc || 1);
+        if (fitC[ck]) return fitC[ck];
+        var n = Math.max(16, Math.round(px * (sc || 1))), c = canvas(n, n), q = c.getContext('2d');
+        q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(C3[key], 0, 0, n, n);
+        return (fitC[ck] = c);
       }
       function c2Frame(q, m) {
         var w = 256 - m * 2, r = w * 0.16;
@@ -2340,18 +3062,29 @@
           q.fillStyle = a; q.fillRect(0, 0, 128, 128);
         });
       }
-      // an ice block: frosted glass, a second layer whiter and thicker, the last one cracked
+      // an ice block: glossy 3D semi-transparent frosted crystal cube with thick edges, highlights & sharp crack state when hit
       function swIce(n) {
-        if (C2) return c2Fit(n > 1 ? 'ice2' : 'ice1');
-        return swCanvas('ice' + n, 128, 128, function (q) {
-          q.save(); q.shadowColor = 'rgba(0,0,0,.3)'; q.shadowBlur = 6; q.shadowOffsetY = 4;
-          var a = q.createLinearGradient(0, 8, 0, 120); a.addColorStop(0, n > 1 ? 'rgba(240,250,255,.97)' : 'rgba(220,244,255,.9)'); a.addColorStop(1, n > 1 ? 'rgba(170,215,240,.95)' : 'rgba(150,205,235,.82)');
-          q.fillStyle = a; q.beginPath(); q.roundRect(8, 8, 112, 112, 22); q.fill(); q.restore();
-          q.strokeStyle = 'rgba(255,255,255,.9)'; q.lineWidth = 3; q.beginPath(); q.roundRect(10, 10, 108, 108, 20); q.stroke();
-          if (n > 1) { q.strokeStyle = 'rgba(120,180,215,.6)'; q.lineWidth = 2; q.beginPath(); q.roundRect(22, 22, 84, 84, 14); q.stroke(); }
-          q.fillStyle = 'rgba(255,255,255,.7)'; q.beginPath(); q.roundRect(20, 16, 70, 14, 7); q.fill();
-          q.fillStyle = 'rgba(255,255,255,.85)'; for (var i = 0; i < 14; i++) q.fillRect(18 + ((i * 41) % 88), 36 + ((i * 29) % 74), 3, 3);
-          if (n <= 1) { q.strokeStyle = 'rgba(70,130,170,.75)'; q.lineWidth = 2.5; q.lineCap = 'round'; q.beginPath(); q.moveTo(30, 40); q.lineTo(56, 64); q.lineTo(48, 92); q.moveTo(56, 64); q.lineTo(88, 74); q.lineTo(100, 104); q.moveTo(88, 74); q.lineTo(96, 38); q.stroke(); }
+        return swCanvas('ice3d_' + (n > 1 ? 2 : 1), 128, 128, function (q) {
+          q.save(); q.shadowColor = 'rgba(8, 42, 92, 0.34)'; q.shadowBlur = 7; q.shadowOffsetY = 5;
+          var a = q.createLinearGradient(0, 8, 0, 120);
+          a.addColorStop(0, n > 1 ? 'rgba(242, 252, 255, 0.96)' : 'rgba(222, 246, 255, 0.88)');
+          a.addColorStop(0.55, n > 1 ? 'rgba(176, 226, 252, 0.93)' : 'rgba(148, 212, 248, 0.82)');
+          a.addColorStop(1, n > 1 ? 'rgba(112, 186, 236, 0.96)' : 'rgba(98, 174, 230, 0.86)');
+          q.fillStyle = a; q.beginPath(); q.roundRect(8, 8, 112, 112, 24); q.fill(); q.restore();
+          // thick outer luminous ice bevel & recessed crystal pane
+          q.strokeStyle = 'rgba(255, 255, 255, 0.95)'; q.lineWidth = 4; q.beginPath(); q.roundRect(10, 10, 108, 108, 22); q.stroke();
+          q.fillStyle = n > 1 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(225, 248, 255, 0.22)';
+          q.beginPath(); q.roundRect(22, 22, 84, 84, 14); q.fill();
+          q.strokeStyle = 'rgba(255, 255, 255, 0.72)'; q.lineWidth = 2.5; q.stroke();
+          q.fillStyle = 'rgba(255, 255, 255, 0.85)'; q.beginPath(); q.roundRect(20, 15, 72, 13, 6.5); q.fill();
+          q.fillStyle = 'rgba(255, 255, 255, 0.92)'; q.beginPath(); q.arc(24, 36, 4, 0, 7); q.fill();
+          for (var i = 0; i < 10; i++) { q.fillStyle = 'rgba(255, 255, 255, 0.78)'; q.fillRect(22 + ((i * 39) % 80), 36 + ((i * 29) % 68), 3.5, 3.5); }
+          if (n <= 1) {
+            q.strokeStyle = 'rgba(28, 92, 148, 0.78)'; q.lineWidth = 4; q.lineCap = 'round'; q.lineJoin = 'round';
+            q.beginPath(); q.moveTo(26, 36); q.lineTo(56, 62); q.lineTo(44, 98); q.moveTo(56, 62); q.lineTo(90, 72); q.lineTo(102, 104); q.moveTo(90, 72); q.lineTo(98, 34); q.stroke();
+            q.strokeStyle = 'rgba(255, 255, 255, 0.95)'; q.lineWidth = 1.8;
+            q.beginPath(); q.moveTo(25, 34); q.lineTo(55, 60); q.lineTo(43, 96); q.moveTo(55, 60); q.lineTo(89, 70); q.lineTo(97, 32); q.stroke();
+          }
         });
       }
       function pieceSW(c, px, py, now) {
@@ -2359,21 +3092,67 @@
         var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.88 * k;   // the spec: a piece is 88 % of its cell
         var sw = s * (1 + sq * 0.14), shh = s * (1 - sq * 0.14), ox = (CELL - sw) / 2, oy = CELL - (CELL - s) / 2 - shh;   // squash from the bottom
         var X = px + ox, Y = py + oy;
-        g.globalAlpha = c.a == null ? 1 : Math.max(0, c.a);
+        var alpha = c.a == null ? 1 : Math.max(0, c.a);
+        g.globalAlpha = alpha;
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        // soft contact drop shadow under all monsters, donuts, candies, bottles, and blockers so they pop off the glass grid
+        g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
         if (c.gold) g.drawImage(swGold(), px - CELL * 0.1, py - CELL * 0.1, CELL * 1.2, CELL * 1.2);
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
         else if (c.t === CHOC) g.drawImage(swChoc(), X, Y, sw, shh);
         else if (c.t === BEAN) g.drawImage(swBean(), X, Y, sw, shh);
-        else if (c.t === -1) {
-          var p = 1 + Math.sin(now / 260) * 0.04;
+        else if (c.t === BUBBLE) {
+          var bob = RM ? 0 : Math.sin(now * 0.004) * CELL * 0.025;
+          g.drawImage(swKingBubble(), X - sw * 0.06, Y - shh * 0.06 + bob, sw * 1.12, shh * 1.12);
+        } else if (c.t === -1) {
+          // 5-match color bomb: pulsing multi-color glowing halo + twinkling sparkles
+          var pulse = 0.5 + 0.5 * Math.sin(now / 210), p = 1 + Math.sin(now / 260) * 0.045;
+          g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.45 + pulse * 0.3);
+          g.drawImage(swGlow('#ffe066'), X - sw * 0.24, Y - shh * 0.24, sw * 1.48, shh * 1.48);
+          g.restore(); g.globalAlpha = alpha;
           g.drawImage(swBomb(), X + sw * (1 - p) / 2, Y + shh * (1 - p) / 2, sw * p, shh * p);
+          if (!RM && Q > 0) {
+            for (var si = 0; si < 3; si++) {
+              var san = now * 0.0024 + si * 2.09, stx = px + CELL * 0.5 + Math.cos(san) * CELL * 0.36, sty = py + CELL * 0.5 + Math.sin(san) * CELL * 0.36, stm = CELL * (0.24 + 0.08 * Math.sin(now * 0.008 + si));
+              g.drawImage(twinkle('#ffffff'), stx - stm / 2, sty - stm / 2, stm, stm);
+            }
+          }
         } else {
-          if (c.s === 'w') g.drawImage(swWrap(c.t), X - sw * 0.12, Y - shh * 0.12, sw * 1.24, shh * 1.24);
-          var pic = c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t), z = c.s === 'w' ? 0.8 : 1;
+          var gNow = (hint && !anim.length && !swapOff && !fx.parts.length) ? 0 : now;
+          if (c.s === 'w') {
+            var wp = 0.5 + 0.5 * Math.sin(gNow / 220);
+            g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.42 + wp * 0.28);
+            g.drawImage(swGlow(PCOL[c.t] || '#ffd23f'), X - sw * 0.22, Y - shh * 0.22, sw * 1.44, shh * 1.44);
+            g.restore(); g.globalAlpha = alpha;
+            g.drawImage(swWrap(c.t), X - sw * 0.12, Y - shh * 0.12, sw * 1.24, shh * 1.24);
+          } else if (c.s === 'h' || c.s === 'v') {
+            // 4-match striped power-up: luminous pulsing glow aura behind piece
+            var sp2 = 0.5 + 0.5 * Math.sin(gNow / 200);
+            g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.42 + sp2 * 0.28);
+            g.drawImage(swGlow(PCOL[c.t] || '#ffffff'), X - sw * 0.2, Y - shh * 0.2, sw * 1.4, shh * 1.4);
+            g.restore(); g.globalAlpha = alpha;
+          }
+          var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.s === 'w' ? 0.8 : c.bottle ? BOTTLE_Z : 1;
           g.drawImage(pic, X + sw * (1 - z) / 2, Y + shh * (1 - z) / 2, sw * z, shh * z);
+          if (c.s === 'h' || c.s === 'v') {
+            // crisp glowing directional laser stripes & animated chevron accents so 4-match power-ups pop on all pieces
+            var cx = px + CELL * 0.5, cy = py + CELL * 0.5, glowA = 0.65 + 0.3 * Math.sin(gNow / 170), chev = CELL * 0.37 + Math.sin(gNow / 190) * CELL * 0.03;
+            g.save(); g.globalAlpha = alpha * glowA;
+            g.strokeStyle = 'rgba(255, 255, 255, 0.92)'; g.lineWidth = Math.max(2, CELL * 0.055); g.lineCap = 'round';
+            if (c.s === 'h') {
+              g.beginPath(); g.moveTo(X + sw * 0.12, cy - shh * 0.16); g.lineTo(X + sw * 0.88, cy - shh * 0.16); g.moveTo(X + sw * 0.12, cy + shh * 0.16); g.lineTo(X + sw * 0.88, cy + shh * 0.16); g.stroke();
+              g.fillStyle = '#ffffff';
+              [[-1, cx - chev], [1, cx + chev]].forEach(function (d) { g.beginPath(); g.moveTo(d[1] + d[0] * CELL * 0.09, cy); g.lineTo(d[1] - d[0] * CELL * 0.03, cy - CELL * 0.08); g.lineTo(d[1] - d[0] * CELL * 0.03, cy + CELL * 0.08); g.closePath(); g.fill(); });
+            } else {
+              g.beginPath(); g.moveTo(cx - sw * 0.16, Y + shh * 0.12); g.lineTo(cx - sw * 0.16, Y + shh * 0.88); g.moveTo(cx + sw * 0.16, Y + shh * 0.12); g.lineTo(cx + sw * 0.16, Y + shh * 0.88); g.stroke();
+              g.fillStyle = '#ffffff';
+              [[-1, cy - chev], [1, cy + chev]].forEach(function (d) { g.beginPath(); g.moveTo(cx, d[1] + d[0] * CELL * 0.09); g.lineTo(cx - CELL * 0.08, d[1] - d[0] * CELL * 0.03); g.lineTo(cx + CELL * 0.08, d[1] - d[0] * CELL * 0.03); g.closePath(); g.fill(); });
+            }
+            g.restore(); g.globalAlpha = alpha;
+          }
           if (c.gold) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4a00'; g.lineWidth = 2; g.font = '900 ' + Math.round(CELL * 0.32) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('★', px + CELL * 0.82, py + CELL * 0.2); g.fillText('★', px + CELL * 0.82, py + CELL * 0.2); }
           if (c.lock) g.drawImage(swLock(), px, py, CELL, CELL);
+          if (c.glaze) g.drawImage(swGlaze(c.glaze), px - CELL * 0.07, py - CELL * 0.07, CELL * 1.14, CELL * 1.14);
           if (c.timer) {   // the countdown: a dark disc at the bottom right, red when 3 or less
             var bx = px + CELL * 0.74, by = py + CELL * 0.74, br = CELL * 0.2;
             g.fillStyle = c.timer <= 3 ? '#e5484d' : '#141a2b'; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill();
@@ -2422,12 +3201,25 @@
       var kindPic = {};
       function kindIcon(k) {
         if (k === 'collect') return '<i class="pc98-gico" style="background-image:url(' + art(G.goal.t).toDataURL() + ')"></i>';
-        if (k === 'jelly' && SW && HQ) return '<img alt="" src="' + swJelly(1).toDataURL() + '">';   // the board's own jelly, not a drawn outline
+        if (k === 'jelly' && SW && HQ) {
+          if (C3 && C3.mini_ice) {
+            if (!kindPic.jelly3) kindPic.jelly3 = C3.mini_ice.toDataURL();
+            return '<img alt="" src="' + kindPic.jelly3 + '">';
+          }
+          if (!kindPic.jelly) {
+            var jc = canvas(128, 128), jq = jc.getContext('2d');
+            jq.drawImage(swMiniMonster(0), 18, 20, 92, 92);
+            jq.drawImage(swJelly(1), 0, 0, 128, 128);
+            kindPic.jelly = jc.toDataURL();
+          }
+          return '<img alt="" src="' + kindPic.jelly + '">';
+        }
         if (k === 'jelly' || k === 'score') return '<i class="sw-k-' + k + '"></i>';
         if (k === 'specials') return '<img alt="" src="' + stripedOf(G.set[0], 'h').toDataURL() + '">';
-        if (!kindPic[k]) kindPic[k] = (k === 'ice' ? swIce(2) : k === 'choc' ? swChoc() : k === 'beans' ? swBean() : (function () { var c = canvas(128, 128), q = c.getContext('2d');
+        var ck = k + (C3 ? '_3' : '');
+        if (!kindPic[ck]) kindPic[ck] = (k === 'ice' ? swIce(2) : k === 'choc' ? swChoc() : k === 'beans' ? swBean() : k === 'soda' ? (C3 && C3.bot18 ? C3.bot18 : swBottle(18)) : k === 'glaze' ? (C3 && C3.glaze1 ? C3.glaze1 : swGlaze(1)) : k === 'bubbles' ? (C3 && C3.king ? C3.king : swKingBubble()) : (function () { var c = canvas(128, 128), q = c.getContext('2d');
           q.fillStyle = '#ff8a12'; q.beginPath(); q.arc(64, 64, 40, 0, 7); q.fill(); q.lineCap = 'round'; [[24, 28, 104, 100], [104, 28, 24, 100]].forEach(function (l) { q.strokeStyle = '#1c121e'; q.lineWidth = 18; q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); }); return c; })()).toDataURL();
-        return '<img alt="" src="' + kindPic[k] + '">';
+        return '<img alt="" src="' + kindPic[ck] + '">';
       }
       // the chips in the strip: one per goal, its picture and what is left
       function buildChips() {
@@ -2482,7 +3274,10 @@
         anim.forEach(function (a) { var k = Math.min(1, (now - a.t0) / a.ms); a.each(k); if (k < 1) keep.push(a); else fin.push(a); });
         anim = keep;
         for (var pi = 0, pn = 0, P = fx.parts; pi < P.length; pi++) {   // in place: the spent ones back to the pool
-          var p = P[pi]; p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += (p.conf ? 0.04 : 0.22) * dt * 60; p.rot += p.vr * dt; p.life -= dt * (p.fade || 1.6);
+          var p = P[pi];
+          if (p.kind === 'bubble') { p.x += (p.vx + Math.sin(now * 0.008 + p.ph) * 0.45) * dt * 60; p.y += p.vy * dt * 60; p.vy -= 0.03 * dt * 60; }
+          else { p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += (p.conf ? 0.04 : p.kind === 'splash' ? 0.18 : 0.22) * dt * 60; }
+          p.rot += p.vr * dt; p.life -= dt * (p.fade || 1.6);
           if (p.life > 0) P[pn++] = p; else if (pool.length < 200) pool.push(p);
           if (pi === P.length - 1) P.length = pn;
         }
@@ -2493,6 +3288,19 @@
         fx.bubbles.forEach(function (b) { b.life -= dt * 2.2; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; });
         fx.blooms.forEach(function (b) { b.life -= dt * 3.4; }); fx.blooms = fx.blooms.filter(function (b) { return b.life > 0; });
         fx.chunks.forEach(function (c) { c.life -= dt; if (!c.edge) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 900 * dt; } }); fx.chunks = fx.chunks.filter(function (c) { return c.life > 0; });
+        fx.cracks.forEach(function (ck) { ck.life -= dt * 4.2; }); fx.cracks = fx.cracks.filter(function (ck) { return ck.life > 0; });
+        if (SW) {
+          var sTarget = G.soda || 0;
+          if (Math.abs(sodaVis - sTarget) > 0.004) sodaVis += (sTarget - sodaVis) * Math.min(1, dt * 5.2); else sodaVis = sTarget;
+          if (sodaWave > 0.005) sodaWave = Math.max(0, sodaWave - dt * 1.45); else sodaWave = 0;
+          if (sodaVis > 0.02 && !RM) {
+            var sTopPx = sizeH - sodaVis * CELL;
+            for (var sbi = 0; sbi < sodaBubs.length; sbi++) {
+              var sb = sodaBubs[sbi]; sb.y -= sb.vy * dt;
+              if (sb.y < sTopPx + 3 || sb.x > size) { sb.x = Math.random() * size; sb.y = sizeH + Math.random() * 14; sb.r = 1.8 + Math.random() * 4.2; sb.vy = 14 + Math.random() * 24; }
+            }
+          }
+        }
         fx.fly.forEach(function (f) { f.age += dt; if (f.age >= 0.3 && !f.done) { f.done = true; var gc = w.el.querySelector('.sw-chip[data-k="collect"], .pc98-goal'); if (gc) { gc.classList.add('is-hit'); setTimeout(function () { gc.classList.remove('is-hit'); }, 80); } } });
         fx.fly = fx.fly.filter(function (f) { return f.age < 0.3; });
         if (fx.stamp) { fx.stamp.life -= dt; if (fx.stamp.life <= 0) fx.stamp = null; }
@@ -2503,7 +3311,14 @@
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
-        if (anim.length || fxActive() || !G.over) { if (!raf) raf = requestAnimationFrame(anim.length || fxActive() ? tick : idle); }
+        var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream);
+        if (anim.length || fxActive() || !G.over) {
+          if (!raf) {
+            if (anim.length || fxActive()) raf = requestAnimationFrame(tick);
+            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, Q === 0 ? 70 : 48); }
+            else raf = requestAnimationFrame(idle);
+          }
+        }
       }
       // nothing moving: check for the hint once a second instead of every frame
       // (only when the hint is due: no drawing at all while the board just stands there)
@@ -2512,6 +3327,10 @@
         raf = 0;
         if (anim.length || fxActive()) { raf = requestAnimationFrame(tick); return; }   // a move begun in the frame it went quiet (kick saw raf taken): it would never be drawn, the board frozen
         if (G.over || !wins.candy) return;   // nothing more till a new level (it kicks)
+        if (SW && !RM && !SIM && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream)) {
+          clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, Q === 0 ? 70 : 48);
+          return;
+        }
         var due = idleAt + 5000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
         clearTimeout(idleT); idleT = setTimeout(function () {   // one waiting at a time; asleep till the hint is due, not woken every second (a sheet or a choice open: looked at again in 1 s)
           if (!wins.candy || raf) return;

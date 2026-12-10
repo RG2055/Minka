@@ -554,8 +554,12 @@
    a button gives under a press (120 ms), the way to the cards nudges three times and stops.
    One structure at every width: the moves' biscuit, the level card (its name over its goal), the points panel,
    three buttons; only the scale follows the window (--sw-hh). */
-.pc98-embed .sw-candy.sw-hud { --c-ink: #7A0E44; --c-soft: #B5497A; --c-cream: #FFF6E0; --b9: calc(var(--sw-hh) * .27); --fw: var(--sw-fw, 20px);
-  padding: calc(var(--sw-hh) + 9px + var(--fw) * .9) 0 calc(var(--fw) * .53 + 8px); border-radius: 22px; background: #FFC4D4 url("../../assets/candy/world.svg?v=5") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud { --c-ink: #7A0E44; --c-soft: #B5497A; --c-cream: #FFF6E0; --b9: calc(var(--sw-hh) * .27); --fw: var(--sw-fw, 14px);
+  padding: calc(var(--sw-hh) + 12px + var(--fw) * .45) 0 calc(var(--fw) * .42 + 8px); border-radius: 22px; background: #FFC4D4 url("../../assets/candy/world.svg?v=8") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="soda"] { background: #9C4EE0 url("../../assets/candy/world-soda.webp?v=10") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="mint"] { background: #38BFE6 url("../../assets/candy/world-mint.webp?v=10") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="ice"] { background: #8CCCF4 url("../../assets/candy/world-ice.webp?v=10") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="berry"] { background: #FFAEC4 url("../../assets/candy/world-berry.webp?v=10") center / cover no-repeat; }
 @container sw-hud (min-width: 524px) {
   .pc98-embed .sw-candy.sw-hud { --sw-hh: 56px; --sw-mv: 56px; --sw-num: 17px; --sw-t: 14px; }
   .pc98-embed .sw-candy.sw-hud .sw-side { grid-template-columns: var(--sw-mv) auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: 0; }
@@ -594,6 +598,18 @@
 .pc98-embed .sw-candy.sw-hud .sw-goals > :not([hidden]) { padding: 1px calc(var(--sw-t) * .7) 1px 2px !important; border-radius: 999px !important; background: linear-gradient(#9C1257, #C4226C) !important; box-shadow: 0 1.5px 0 rgba(255, 190, 210, .75) !important; }
 .pc98-embed .sw-candy.sw-hud .sw-goals b { color: #fff; --hl: transparent; text-shadow: none; }
 .pc98-embed .sw-candy.sw-hud .sw-goals :is(i, img) { width: calc(var(--sw-t) * 1.45); height: calc(var(--sw-t) * 1.45); }
+/* 2-goal levels at medium/narrow widths: compact chips & buttons so the score card NEVER gets crushed */
+@container sw-hud (max-width: 560px) {
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) { --sw-gap: 3px; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-lvpill { padding: calc(var(--sw-hh) * .15) 6px 0; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-goals { padding: 0 5px calc(var(--sw-hh) * .15); gap: 3px; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-goals > :not([hidden]) { padding: 1px 5px 1px 2px !important; gap: 3px; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-goals :is(i, img) { width: calc(var(--sw-t) * 1.22); height: calc(var(--sw-t) * 1.22); }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-goals b { min-width: 0; font-size: calc(var(--sw-t) * .92); }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-btns { --bt: clamp(28px, 7.6cqw, calc(var(--sw-hh) * .72)); gap: 3px; padding-right: 0; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-prog { min-width: 62px; padding-inline: 5px; }
+  .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2)) .sw-prog span b { font-size: calc(var(--sw-hh) * .25); }
+}
 /* the points: a marshmallow panel on a twisted candy stick; the number, three stars, the way to the next star */
 .pc98-embed .sw-candy.sw-hud .sw-prog { height: var(--sw-hh); padding: calc(var(--sw-hh) * .1) calc(var(--sw-hh) * .11) calc(var(--sw-hh) * .19); min-width: 0; justify-content: center; gap: calc(var(--sw-hh) * .035); border-radius: 0; background: none; box-shadow: none;
   box-sizing: border-box; border: 0 solid transparent; isolation: isolate; }
@@ -635,9 +651,10 @@
 .pc98-embed .sw-candy.sw-hud .pc98-well { position: relative; }
 .pc98-embed .sw-candy.sw-hud .pc98-board { position: relative; z-index: 0; }
 .pc98-embed .sw-candy.sw-hud .pc98-well::before, .pc98-embed .sw-candy.sw-hud .pc98-well::after { content: none; }
-.pc98-embed .sw-candy.sw-hud .sw-frame { position: absolute; inset: calc(var(--fw) * -.53); z-index: 1; pointer-events: none; }
+.pc98-embed .sw-candy.sw-hud .sw-frame { position: absolute; inset: calc(var(--fw) * -.36); z-index: 1; pointer-events: none; }
 .pc98-embed .sw-candy.sw-hud .sw-frame svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pc98-embed .sw-candy.sw-hud .sw-ring-wrap { display: none; }   /* the points' way is in the panel now: no second line round the board */
+.pc98-embed .sw-candy.sw-hud .sw-sodanote { margin: 2px 0 0; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .68); color: #7A0E44; font: 700 12.5px/1.25 'Allo', 'Google Sans', Inter, system-ui, sans-serif; }
 /* the dialogs: no card at all, the candy world itself with the words on a soft light; one yellow sweet to go on */
 .pc98-embed .sw-candy.sw-hud > .sw-over { inset: 0; border-radius: 22px; }
 .pc98-embed .sw-candy.sw-hud > .sw-over > .sw-card, .pc98-embed .sw-candy.sw-hud .sw-card { border-radius: 22px; background: radial-gradient(ellipse 75% 62% at 50% 50%, rgba(255, 250, 236, .9), rgba(255, 250, 236, .55) 62%, rgba(255, 250, 236, 0) 100%), #FFC4D4 url("../../assets/candy/world.svg?v=5") center / cover no-repeat; box-shadow: none; color: var(--c-ink); }
