@@ -157,7 +157,7 @@
      localStorage minkaCandy2=0) keeps the drawn look, and a sprite that fails to load does too. */
   var C2 = null, C2_ON = (function () { try { return !/[?&]candy2=0/.test(location.search) && localStorage.getItem('minkaCandy2') !== '0'; } catch (_e) { return true; } })();   // 2.0 for everyone; ?candy2=0 (or minkaCandy2 '0') the old look
   var C2_NAMES = 'jelly1 jelly2 p17 p17h p17v p15 p15h p15v p14 p14h p14v bomb choc ice2 ice1 lock bean fx_shard fx_ice fx_choc fx_gel'.split(' ');
-  var C3 = null, C3_NAMES = 'king bot18 bot19 bot20 mini_ice ice_tile glaze1 glaze2 berry'.split(' ');
+  var C3 = null, C3_NAMES = 'king bot18 bot19 bot20 bot_magma mini_ice ice_tile glaze1 glaze2 flame_glaze berry devil boss chili magma_tile devil_magma devil_bubble devil_cage obsidian_rock obsidian_crack cinnamon_roll cinnamon_crack'.split(' ');
   function loadC2() {
     if (!C2_ON) return Promise.resolve();
     return Promise.all(C2_NAMES.map(function (n) {
@@ -172,12 +172,14 @@
   function loadC3() {
     return Promise.all(C3_NAMES.map(function (n) {
       return new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); ok([n, c]); }; im.onerror = function () { ok(null); };
-        im.src = new URL('../../assets/candy/s/' + n + '.webp?v=2', SELF || location.href).href; });
+        im.src = new URL('../../assets/candy/s/' + n + '.webp?v=4', SELF || location.href).href; });
     })).then(function (list) {
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
       if (!Object.keys(got).length) return;
       C3 = got;
       if (got.berry) PIECES[14] = got.berry;
+      if (got.devil) PIECES[21] = got.devil;
+      if (got.chili) PIECES[22] = got.chili;
     });
   }
   /* The old pixel pieces (pill, cat, star, heart) stay in the game beside the drinks, drawn again as
@@ -313,6 +315,18 @@
           q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
           PIECES.push(c);
         });
+        // Devil World pieces (21 = glossy Red Devil, 22 = Spicy Flaming Chili Pepper): procedural fallbacks overwritten by loadC3() WebPs
+        [function (q) {
+          gloss(q, function () { q.beginPath(); q.arc(64, 68, 44, 0, 7); }, '#ff7a7a', '#e8262e', '#8c0c14');
+          q.fillStyle = '#fff5e6'; q.beginPath(); q.moveTo(32, 36); q.quadraticCurveTo(22, 12, 42, 16); q.quadraticCurveTo(46, 26, 44, 34); q.closePath(); q.fill();
+          q.beginPath(); q.moveTo(96, 36); q.quadraticCurveTo(106, 12, 86, 16); q.quadraticCurveTo(82, 26, 84, 34); q.closePath(); q.fill();
+          q.fillStyle = '#220a0e'; q.beginPath(); q.arc(48, 66, 7, 0, 7); q.arc(80, 66, 7, 0, 7); q.fill();
+          shine(q, 48, 44, 12, 6);
+        }, function (q) {
+          gloss(q, function () { q.beginPath(); q.moveTo(86, 26); q.bezierCurveTo(108, 48, 96, 98, 30, 110); q.bezierCurveTo(18, 112, 18, 100, 32, 92); q.bezierCurveTo(64, 76, 70, 44, 66, 30); q.closePath(); }, '#ffbe55', '#ff4414', '#a80c08');
+          gloss(q, function () { q.beginPath(); q.moveTo(70, 26); q.quadraticCurveTo(82, 10, 96, 18); q.quadraticCurveTo(86, 34, 72, 34); q.closePath(); }, '#90ff70', '#2eb836', '#10661a');
+          shine(q, 76, 56, 7, 16, 0.45);
+        }].forEach(function (paint) { var dc = canvas(128, 128); paint(dc.getContext('2d')); PIECES.push(dc); });
       }, function () {}).then(loadC2).then(loadC3).then(function () { HQ = true; return true; });
     }, function () { drinkJob = null; return false; });
     return drinkJob;
@@ -483,21 +497,29 @@
        a beam across the board, a word. Hints when idle; tips the first times. ── */
     // the drinks' colours (their sparks, and the soft tile behind each so six cans are told apart at a glance)
     var PCOL = ['#f08a24', '#7bdc3a', '#4f8dff', '#a678e0', '#ffe14a', '#b5e655', '#e5484d', '#5aa8ff', '#9a8fb8', '#ffd23f', '#ff4f7a',
-      '#f0283f', '#ff8a12', '#3fcb3a', '#a838e8', '#ff4f9a', '#ffd21c', '#f2b829', '#34d089', '#ff9a3c', '#ff5d6c'];
+      '#f0283f', '#ff8a12', '#3fcb3a', '#a838e8', '#ff4f9a', '#ffd21c', '#f2b829', '#34d089', '#ff9a3c', '#ff5d6c', '#e8262e', '#ff571a'];
     // what is collected, as said after a number ("Savāc 20 lācīšus")
     var PMANY = ['Narvesen kafijas', 'Monster bundžas', 'Kong Strong bundžas', 'Löfbergs kafijas', 'Dynamit bundžas', 'Brite bundžas', 'Red Bull bundžas', 'tabletes', 'kaķus', 'zvaigznes', 'sirdis',
-      'lācīšus', 'virpuļus', 'kubiņus', 'ogas', 'virtuļus', 'citronus', 'konfektes', 'zaļos Nogurumiņus', 'oranžos Nogurumiņus', 'sarkanos Nogurumiņus'];
+      'lācīšus', 'virpuļus', 'kubiņus', 'ogas', 'virtuļus', 'citronus', 'konfektes', 'zaļos mošķīšus', 'oranžos mošķīšus', 'sarkanos mošķīšus', 'dēmoniņus', 'pikantos čili'];
     var PNAME = ['Narvesen', 'Monster', 'Kong Strong', 'Löfbergs', 'Dynamit', 'Brite', 'Red Bull', 'Tablete', 'Kaķis', 'Zvaigzne', 'Sirds',
-      'Lācītis', 'Virpulis', 'Kubiņš', 'Oga', 'Virtulis', 'Citrons', 'Konfekte', 'Zaļais Nogurumiņš', 'Oranžais Nogurumiņš', 'Sarkanais Nogurumiņš'];
+      'Lācītis', 'Virpulis', 'Kubiņš', 'Oga', 'Virtulis', 'Citrons', 'Konfekte', 'Zaļais mošķītis', 'Oranžais mošķītis', 'Sarkanais mošķītis', 'Dēmoniņš', 'Pikantais čili'];
     // The game in the calendar's middle (SW): glossy sweets and the drinks on one board. Each game deals
     // three of the menu's drinks and three sweets, no two of one colour family; one more sweet joins later.
     var SW = embed;
-    var HUE = { 0: 'o', 1: 'g', 2: 'b', 3: 'p', 4: 'y', 5: 'g', 6: 'r', 11: 'r', 12: 'o', 13: 'g', 14: 'b', 15: 'p', 16: 'y', 17: 'y', 18: 'g', 19: 'o', 20: 'r' };
-    function sweetSet(r, lv) {
+    var HUE = { 0: 'o', 1: 'g', 2: 'b', 3: 'p', 4: 'y', 5: 'g', 6: 'r', 11: 'r', 12: 'o', 13: 'g', 14: 'b', 15: 'p', 16: 'y', 17: 'y', 18: 'g', 19: 'o', 20: 'r', 21: 'r', 22: 'o' };
+    function sweetSet(r, lv, def) {
       // with the Nogurumiņi in (the user: they are the sweets): the gold candy, the three of them, and one blue and
       // one pink piece beside them, so all six are told apart by colour at a glance; no seventh piece later
       // five kinds up to level 12 (more matches fall by themselves, more specials, as Candy Crush's first levels), six after
-      if (PIECES.length > 20) { r(); return { set: (lv || 99) < 13 ? [17, 18, 19, 20, 15] : [17, 18, 19, 20, 14, 15], extra: -1 }; }
+      if (PIECES.length > 20) {
+        r();
+        if (def && (def.devil || def.theme === 'devil') && PIECES.length > 22) {
+          // Devil World: NEVER spawn fuzzy red monster (20) alongside the glossy red Devil (21)!
+          // On Chili levels also swap out orange monster (19) for Spicy Chili (22) so all 6 silhouettes & hues pop cleanly.
+          return { set: def.chili ? [17, 18, 22, 21, 14, 15] : [17, 18, 19, 21, 14, 15], extra: -1 };
+        }
+        return { set: (lv || 99) < 13 ? [17, 18, 19, 20, 15] : [17, 18, 19, 20, 14, 15], extra: -1 };
+      }
       var pick = function (pool, n, used) { var out = []; pool = pool.slice(); while (out.length < n && pool.length) { var t = pool.splice((r() * pool.length) | 0, 1)[0]; if (!used[HUE[t]]) { used[HUE[t]] = 1; out.push(t); } } return out; };
       // the gold wrapped candy (the game's own sign) is in every game; the yellows step aside for it
       var used = { y: 1 }, drinks = pick([0, 1, 2, 5], 2, used), sweets = pick([11, 12, 13, 14, 15], 4, used);
@@ -536,22 +558,48 @@
       // (chosen once, when the game opens: a level's board is laid at that many columns. The headless simulation keeps 7, so
       // the levels' calibration, tools/candy-sim.mjs, stays the same.)
       // the game is as wide as the rating pill under it (the visible pill, not its row: the user), never wider than the box
-      var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };
+      var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && !g.classList.contains('is-big') && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };   // (enlarged over the whole middle, is-big: the box's own width; card-layout.js)
       // columns: as many as fill the width at the height's cell size; past a third of one more, that one too (the cells a
       // little smaller), so the board spans the rating pill (the user)
       // FRAME, FOOT: the room either side of the board and under it for its sleek glossy glass frame and a strip of the world behind
       var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + 8); };
-      if (SW && !window.__candySim) { var rowCell = (rr0.height - footFor(rr0) - 64) / NY, fit = (Math.min(gameW(rr0), 616) - frameFor(rr0)) / Math.max(1, rowCell); NX = Math.max(N, Math.min(10, fit - Math.floor(fit) > 0.3 ? Math.ceil(fit) : Math.floor(fit))); }
+      // Large, over the whole middle (the user: no empty room at the board's sides): the HUD hangs under the picture, at both
+      // sides of the page's own bar (card-layout.css, candy-game.css is-foothud); the board takes the picture's whole height
+      // under a low strip for the window's three buttons (TOP_PAD)
+      var TOP_PAD = 36, isBig = function () { return !!root.closest('.mk-cl-game.is-big'); };
+      // (the usual box counts the columns, 7 to 10 by its width, and that count is kept on this computer; the large box plays the
+      // same count, only larger: the user, more sweets in the large view would not be fair)
+      var NX_KEY = 'minkaCandyColsV1';
+      if (SW && !window.__candySim) {
+        if (isBig()) { var kept = 0; try { kept = +localStorage.getItem(NX_KEY) || 0; } catch (_e) {} NX = Math.max(N, Math.min(10, kept || 8)); }
+        else { var rowCell = (rr0.height - footFor(rr0) - 64) / NY, fit = (Math.min(gameW(rr0), 616) - frameFor(rr0)) / Math.max(1, rowCell); NX = Math.max(N, Math.min(10, fit - Math.floor(fit) > 0.3 ? Math.ceil(fit) : Math.floor(fit))); try { localStorage.setItem(NX_KEY, String(NX)); } catch (_e) {} }
+      }
 
       // the board: at most 600 px wide (the spec), under the HUD's own room: 56 + 12 px, under 520 px 52 + 12, under 300 px 46 + 12
       // the window (and so the HUD) is the box's whole width, as the rating row under it (the user); the board is as large
       // as the height leaves, centred, its gold edge 6 px round it
       var swWinW = function (bw, r) { return Math.max(bw + frameFor(r), gameW(r)); };
-      var swCell = function (r) {
+      var swCellTop = function (r) {
         var hud = function (bw) { var w2 = swWinW(bw, r) - 4; return w2 < 300 ? 58 : w2 < 520 ? 64 : 68; }, c = Math.min((gameW(r) - frameFor(r)) / NX, 600 / NX), k = 0;
         for (var h = 68; k < 3; k++) { var c2 = Math.min(c, (r.height - footFor(r) - h) / NY); if (hud(c2 * NX) === h) return c2; h = hud(c2 * NX); }   // (10: the window's 4 px and the gold edge's 6 under the board)
         return Math.min(c, (r.height - footFor(r) - 68) / NY);
       };
+      // Where the HUD stands in the large box: as the user laid it out himself (2026-12-10, with tools/candy-hud-editor.js, in a
+      // box of 942×342): the board the picture's whole height in the middle; at the left edge the moves, large, and the points
+      // under them; at the right edge, under the window's three buttons, the helper and sound buttons and the level's card with
+      // the player's name. All of it grows with the box's height (HUDK, 1 at 342 px). Without room at the sides for those two
+      // columns (176 px each at HUDK 1), the HUD goes under the picture, at both sides of the page's bar.
+      var FOOTHUD = false, SIDEHUD = false, HUDK = 1;
+      var swCell = function (r) {
+        FOOTHUD = SIDEHUD = false;
+        if (!isBig()) return swCellTop(r);
+        // (the two columns shrink before the board does: HUDK also by the room the full-height board leaves at its sides)
+        var ch = (r.height - 30) / NY; HUDK = Math.max(0.7, Math.min(1.7, r.height / 342, (gameW(r) - frameFor(r) - NX * Math.floor(ch)) / 2 / 176));
+        var cw = (gameW(r) - frameFor(r) - 2 * 176 * HUDK) / NX;
+        if (cw >= ch * 0.85) { SIDEHUD = true; return Math.min(ch, cw); }
+        FOOTHUD = true; return Math.min((gameW(r) - frameFor(r)) / NX, (r.height - footFor(r) - TOP_PAD) / NY);
+      };
+      var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.style.setProperty('--k', HUDK.toFixed(3)); };
       var cellFor = function (r) { return Math.max(24, Math.floor(VERT ? Math.min((r.width - 4) / NX, (r.height - 78) / NY) : swCell(r))); };
       CELL = SW ? cellFor(rr0)
         : embed ? Math.max(24, Math.floor(Math.min(rr0.width - 14, rr0.height - 52) / N))
@@ -562,7 +610,7 @@
       var ICON = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
       var w = SW ? win('candy', 'Konfektes', 'candy',
         '<div class="pc98-candy sw-candy"><aside class="sw-side">'
-        + '<div class="sw-lvpill" title="Līmenis"><small>Līmenis</small><b class="sw-lvn">1</b></div>'
+        + '<div class="sw-lvpill" title="Līmenis"><i class="sw-lvava" aria-hidden="true"></i><i class="sw-lvwho"></i><small>Līmenis</small><b class="sw-lvn">1</b></div>'
         + '<b class="pc98-lvl sw-title">Līmenis 1</b>'
         + '<div class="sw-path" aria-label="Līmeņi"></div>'
         + '<div class="sw-moves" title="Atlikušie gājieni"><svg class="sw-flower" viewBox="0 0 100 100" aria-hidden="true"><use href="#rg-flower"/></svg><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="sw-ring" cx="50" cy="50" r="44"/></svg>'
@@ -572,6 +620,7 @@
         + '<div class="sw-goals"><div class="pc98-goal" title="Mērķis: savāc šīs"><i class="pc98-gico"></i><b class="pc98-gnum">0/0</b></div>'
         + '<div class="pc98-jelly" title="Želeja: saliec konfektes virs tās"><i class="pc98-jico"></i><b class="pc98-jnum">0</b></div>'
         + '<div class="sw-icechip" title="Ledus kubi: saliec konfektes blakus tiem"><i class="sw-iico"></i><b class="sw-inum">0</b></div></div>'
+        + '<button type="button" class="sw-mapgo" title="Līmeņu karte"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><b>Karte</b></button>'   // (shown in the large view, under the level's card)
         + '<p class="sw-rank"></p><ol class="sw-top"></ol><p class="sw-streak" hidden></p>'
         + '<div class="sw-boost" hidden></div>'
         + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" hidden></button>'
@@ -591,13 +640,13 @@
         + '<div class="pc98-cfoot">' + BTNS + '</div><div class="pc98-cstat">' + STAT + '</div></div>',
         size + 34, Math.max(100, (rr0.width - size - 34) / 2), Math.max(6, (rr0.height - size - 216) / 2));
       if (SW && !document.getElementById('rg-arcade')) document.body.insertAdjacentHTML('afterbegin', '<svg id="rg-arcade" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs><linearGradient id=\'rg-aqua\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#B9FFF4\'/><stop offset=\'.31\' stop-color=\'#39E1E5\'/><stop offset=\'1\' stop-color=\'#068CB9\'/></linearGradient><linearGradient id=\'rg-pink\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFCCF0\'/><stop offset=\'.34\' stop-color=\'#FF69C3\'/><stop offset=\'1\' stop-color=\'#DA247C\'/></linearGradient><linearGradient id=\'rg-gold\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#FFF4AE\'/><stop offset=\'.42\' stop-color=\'#FFD55B\'/><stop offset=\'1\' stop-color=\'#EFA531\'/></linearGradient><linearGradient id=\'rg-plum\' x2=\'.2\' y2=\'1\' gradientUnits=\'objectBoundingBox\'><stop stop-color=\'#5835A1\'/><stop offset=\'1\' stop-color=\'#26134C\'/></linearGradient><pattern id=\'rg-dither\' width=\'4\' height=\'4\' patternUnits=\'userSpaceOnUse\'><path d=\'M0 0h1v1H0zM2 2h1v1H2z\' fill=\'currentColor\' opacity=\'.25\'/></pattern><symbol id=\'rg-flower\' viewBox=\'0 0 100 100\'><path d=\'M50 5C60 5 64 15 70 18C78 20 88 16 93 25C98 34 91 41 92 47C92 54 100 61 94 70C89 79 80 75 73 80C66 85 65 95 55 96C45 97 41 89 34 86C27 82 16 86 10 78C4 69 11 62 10 54C9 47 1 42 6 33C11 24 21 27 28 23C35 19 39 5 50 5Z\' fill=\'url(#rg-aqua)\' stroke=\'#AFFCF2\' stroke-width=\'2\'/><path d=\'M17 34C22 28 31 32 39 23C43 17 47 13 51 13\' fill=\'none\' stroke=\'#DAFFF9\' stroke-width=\'2.5\' stroke-linecap=\'round\' opacity=\'.85\'/></symbol><symbol id=\'rg-star\' viewBox=\'0 0 32 32\'><path d=\'M16 2 20.1 11.1 30 12.1 22.6 18.9 24.7 29 16 24 7.3 29 9.4 18.9 2 12.1 11.9 11.1Z\' fill=\'currentColor\' stroke=\'#8D5420\' stroke-width=\'1.5\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-restart\' viewBox=\'0 0 24 24\'><path d=\'M20 4v6h-6M20 10A8 8 0 1 0 20 15\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.7\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/></symbol><symbol id=\'rg-stats\' viewBox=\'0 0 24 24\'><path d=\'M3 20h18\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\'/><rect x=\'4\' y=\'11\' width=\'4\' height=\'7\' rx=\'1\' fill=\'currentColor\'/><rect x=\'10\' y=\'3\' width=\'4\' height=\'15\' rx=\'1\' fill=\'currentColor\'/><rect x=\'16\' y=\'8\' width=\'4\' height=\'10\' rx=\'1\' fill=\'currentColor\'/></symbol><symbol id=\'rg-lolly\' viewBox=\'0 0 24 24\'><path d=\'M12 15.5v7\' stroke=\'#2bbfae\' stroke-width=\'2.6\' stroke-linecap=\'round\'/><circle cx=\'12\' cy=\'9\' r=\'7.4\' fill=\'#ff4f93\' stroke=\'#c2306a\' stroke-width=\'1\'/><path d=\'M12 9.2a1.4 1.4 0 0 1-1.4-1.4 2.6 2.6 0 0 1 2.8-2.6 3.9 3.9 0 0 1 3.7 4.1 5.2 5.2 0 0 1-5.4 5 6.4 6.4 0 0 1-6.2-6.6\' fill=\'none\' stroke=\'#fff\' stroke-width=\'1.7\' stroke-linecap=\'round\'/></symbol><symbol id=\'rg-xray\' viewBox=\'0 0 24 24\'><rect x=\'3\' y=\'7\' width=\'18\' height=\'10\' rx=\'5\' fill=\'currentColor\'/><path d=\'M7 7l-2 10M11 7l-2 10M15 7l-2 10M19 7l-2 10\' stroke=\'#fff\' stroke-opacity=\'.6\' stroke-width=\'1.6\'/></symbol><symbol id=\'rg-hand\' viewBox=\'0 0 24 24\'><path d=\'M8 11V5a1.5 1.5 0 0 1 3 0v5V3.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6.5V8a1.5 1.5 0 0 1 3 0v6c0 4.4-3 8-7.5 8-3 0-4.6-1.4-6.2-3.6L3.6 14.2a1.6 1.6 0 0 1 2.6-1.9Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-spark\' viewBox=\'0 0 24 24\'><path d=\'M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-twinkle\' viewBox=\'0 0 40 40\'><path d=\'M20 0Q22 17 40 20Q22 23 20 40Q18 23 0 20Q18 17 20 0Z\' fill=\'currentColor\'/></symbol><symbol id=\'rg-combo\' viewBox=\'0 0 240 80\'><path d=\'M15 6H225V12H233V20H239V62H231V70H223V77H15V71H7V63H1V20H9V12H15Z\' fill=\'#35174F\'/><path d=\'M15 1H225V7H233V15H239V57H231V65H223V72H15V66H7V58H1V15H9V7H15Z\' fill=\'#74E9D4\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M19 7H219V13H227V20H231V53H223V61H15V54H9V20H15Z\' fill=\'#FFF0AA\' stroke=\'#251344\' stroke-width=\'2\'/><path d=\'M15 56H225V61H219V67H21V62H15Z\' fill=\'url(#rg-dither)\' color=\'#AD2277\'/></symbol><symbol id=\'rg-wave\' viewBox=\'0 0 320 80\'><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#F85AB7\' stroke-width=\'12\' stroke-linecap=\'round\' opacity=\'.8\'/><path d=\'M8 64Q82 1 153 40T312 12\' fill=\'none\' stroke=\'#FFF2AD\' stroke-width=\'4\' stroke-linecap=\'round\'/></symbol></defs></svg>');   // the RG Match-3 spec's own symbols (RG-Match3-SVG-preview.svg), once
-      if (SW) { w.el.classList.add('sw-win'); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.querySelector('.sw-candy').classList.add('sw-hud'); w.el.style.setProperty('--sw-cell', CELL + 'px'); w.el.style.setProperty('--sw-n', NX); w.el.style.setProperty('--sw-fw', fwFor(rr0) + 'px'); }
+      if (SW) { w.el.classList.add('sw-win'); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.querySelector('.sw-candy').classList.add('sw-hud'); hudClass(); w.el.style.setProperty('--sw-cell', CELL + 'px'); w.el.style.setProperty('--sw-n', NX); w.el.style.setProperty('--sw-fw', fwFor(rr0) + 'px'); }
       // SW: the box the game sits in grows with the walls making room: the board is laid out again for it
       // (the cells are counted in CELL, so nothing else moves)
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
         SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fwFor(rr) + 'px');
-        var c2 = cellFor(rr); if (c2 === CELL) { w.el.style.width = swWinW(size, rr) + 'px'; return; }   // the box may have settled wider: the window follows it
+        var c2 = cellFor(rr); hudClass(); if (c2 === CELL) { w.el.style.width = swWinW(size, rr) + 'px'; return; }   // the box may have settled wider: the window follows it
         CELL = c2; size = NX * CELL; sizeH = NY * CELL; cv.width = size * K; cv.height = sizeH * K; if (SW) { cv.style.width = size + 'px'; cv.style.height = sizeH + 'px'; cv.parentNode.style.width = size + 'px'; } w.el.style.width = (SW ? swWinW(size, rr) : size + 4) + 'px'; w.el.style.setProperty('--sw-cell', CELL + 'px'); draw(); if (SW) paintRing();
       };
       // drawn at two or three times the cell's size and scaled down by the page: sharp pieces on any screen
@@ -620,12 +669,31 @@
         soda:    { bg0: '#3d3266', bg1: '#352b5c', bg2: '#2d2450', a1: 'rgba(214, 200, 255, 0.15)', a0: 'rgba(200, 186, 255, 0.09)', f0: '#F2B8FF', f1: '#B646E8', f2: '#6816A8', fs: '#2E0852' },
         mint:    { bg0: '#27507a', bg1: '#22476e', bg2: '#1d3d61', a1: 'rgba(180, 230, 255, 0.16)', a0: 'rgba(170, 222, 255, 0.10)', f0: '#B0F8FF', f1: '#28C0E4', f2: '#0B6EA8', fs: '#063258' },
         ice:     { bg0: '#31547f', bg1: '#2b4b73', bg2: '#254166', a1: 'rgba(214, 240, 255, 0.17)', a0: 'rgba(204, 234, 255, 0.10)', f0: '#ECFAFF', f1: '#72C8F6', f2: '#2B78C4', fs: '#0C3466' },
-        berry:   { bg0: '#58264a', bg1: '#4e2042', bg2: '#441b3a', a1: 'rgba(255, 200, 214, 0.17)', a0: 'rgba(255, 190, 208, 0.10)', f0: '#FFD8BE', f1: '#F46E98', f2: '#A82658', fs: '#4A0C28' }
+        berry:   { bg0: '#58264a', bg1: '#4e2042', bg2: '#441b3a', a1: 'rgba(255, 200, 214, 0.17)', a0: 'rgba(255, 190, 208, 0.10)', f0: '#FFD8BE', f1: '#F46E98', f2: '#A82658', fs: '#4A0C28' },
+        devil:   { bg0: '#4a1219', bg1: '#3d0e15', bg2: '#300a10', a1: 'rgba(255, 166, 92, 0.18)', a0: 'rgba(255, 118, 62, 0.10)', f0: '#FFD278', f1: '#FF6B22', f2: '#B21C14', fs: '#3A0608' }
       };
       var THEME_ROT = ['classic', 'ice', 'soda', 'mint', 'berry'];
+      function isBossLevel(n) { return n >= 20 && n % 10 === 0; }
+      function isDevilLevel(n) { return isBossLevel(n) || (n <= LEVELS.length ? !!(LEVELS[n - 1] && LEVELS[n - 1].devil) : n % 5 === 3); }
+      function isDevil() { return !!(G.def && (G.def.devil || G.def.boss || G.def.theme === 'devil')); }
+      function isMagma() { return !!(G.def && G.def.magma); }
+      function isCinnamon() { return !!(G.def && G.def.cinnamon); }
+      function buildLavaPath(nx, ny) {
+        // Winding S-curve volcanic conveyor path from bottom-right up to top summit exit (1, 0)
+        var p = [], r0 = ny - 2, r1 = Math.max(1, ny - 4), r2 = 1, x;
+        for (x = nx - 2; x >= 1; x--) p.push([x, r0]);
+        for (var y = r0 - 1; y > r1; y--) p.push([1, y]);
+        for (x = 1; x <= nx - 2; x++) p.push([x, r1]);
+        for (y = r1 - 1; y > r2; y--) p.push([nx - 2, y]);
+        for (x = nx - 2; x >= 1; x--) p.push([x, r2]);
+        p.push([1, 0]);
+        return p;
+      }
+      function lvNum(n, sg, pl) { n = Math.abs(n | 0); return (n % 10 === 1 && n % 100 !== 11) ? sg : pl; }
       function themeFor(d, lv) {
         if (d) {
           if (d.theme && THEME_PAL[d.theme]) return d.theme;
+          if (d.devil || d.magma) return 'devil';
           if (d.soda) return 'soda';
           if (d.stream) return 'mint';
           if (d.goals && (d.goals.indexOf('glaze') >= 0 || d.goals.indexOf('bubbles') >= 0)) return 'berry';
@@ -647,24 +715,35 @@
         for (var bi = 0; bi < 20; bi++) sodaBubs.push({ x: Math.random() * size, y: sizeH - Math.random() * Math.max(CELL, sodaVis * CELL), r: 1.8 + Math.random() * 4.2, vy: 14 + Math.random() * 24, ph: Math.random() * 6.28 });
       }
       function bottlesOn() { var n = 0; if (!G.board) return 0; for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if (G.board[y][x] && G.board[y][x].bottle) n++; return n; }
-      function seedBottles() {
+      function magmaBotT() { return G.set && G.set.indexOf(22) >= 0 ? 22 : 21; }
+      function seedBottles(defOpt) {
         if (!SW || SIM || !G.board || !(G.soda > 0)) return;
+        var def = defOpt || G.def, mag = !!(def && def.magma);
         var byT = {}, any = [], want = G.bottlesNeed ? Math.min(4, G.bottlesNeed) : 3;
         for (var y = 1; y < NY - 1; y++) for (var x = 0; x < NX; x++) {
           var c = G.board[y][x];
           if (!c || c.t < 0 || c.s || c.lock || c.glaze || c.timer || c.bottle) continue;
           (byT[c.t] = byT[c.t] || []).push(c);
-          if (c.t >= 18 && c.t <= 20) any.push(c);
+          if (c.t >= 18 && c.t <= 22) any.push(c);
         }
-        // pick only monster colors (green 18, orange 19, red 20) so every bottle uses the 3D glass bottle sprites
-        var picked = 0, order = [18, 19, 20, 18, 19, 20];
+        // On magma levels, ALL bottles are fiery magma bottles matching Chili (22) so they match the HUD goal 1:1;
+        // on regular soda levels, bottles match the 3 monster colors (18 green, 19 orange, 20 red).
+        var picked = 0, mt = magmaBotT(), order = mag ? [mt, mt, mt, mt] : [18, 19, 20, 18, 19, 20];
         for (var i = 0; i < order.length && picked < want; i++) {
           var list = (byT[order[i]] || []).filter(function (q) { return !q.bottle; });
           if (!list.length) continue;
           list[(G.rnd() * list.length) | 0].bottle = true;
           picked++;
         }
-        while (picked < want && any.length) {
+        if (mag && picked < want) {
+          // If fewer chilis happened to be in the middle rows, convert a non-goal piece to a chili magma bottle
+          for (var y2 = 1; y2 < NY - 1 && picked < want; y2++) for (var x2 = 0; x2 < NX && picked < want; x2++) {
+            var c2 = G.board[y2][x2];
+            if (!c2 || c2.t < 0 || c2.s || c2.lock || c2.glaze || c2.timer || c2.bottle || c2.t === 21) continue;
+            c2.t = mt; c2.bottle = true; picked++;
+          }
+        }
+        while (!mag && picked < want && any.length) {
           var cand = any.splice((G.rnd() * any.length) | 0, 1)[0];
           if (!cand.bottle) { cand.bottle = true; picked++; }
         }
@@ -704,7 +783,14 @@
         paintBar(); draw();
         if (SW) { paintPath(); var sn = streak(), se = w.el.querySelector('.sw-streak'); se.hidden = sn < 2; se.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><b>' + sn + '</b> dienas pēc kārtas'; }
       }
-      function art(t) { return t === 14 && C3 && C3.berry ? c3Fit('berry') : C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t]; }   // the menu's own pictures for the drinks, always
+      function art(t) {
+        if (C3) {
+          if (t === 14 && C3.berry) return c3Fit('berry');
+          if (t === 21 && C3.devil) return c3Fit('devil', 1.05);
+          if (t === 22 && C3.chili) return c3Fit('chili', 1.05);
+        }
+        return C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t];
+      }   // the menu's own pictures for the drinks, always
       function goalIcon() { w.el.querySelector('.pc98-gico').style.backgroundImage = 'url(' + art(G.goal.t).toDataURL() + ')'; }
       // the next piece from the board's own seeded random, by the weights if the level has them (G.wt, one per kind;
       // the same for everyone who plays that board: never changed by how the player is doing)
@@ -725,8 +811,9 @@
         if (!noMatch && G.rnd() < 0.022 * ((G.rule && G.rule.gold) || 1)) c.gold = true;   // now and then a golden cup (+2 moves)
         if (SW && !SIM && !noMatch && !c.timer && G.soda > 0 && G.soda < NY) {
           var maxBot = G.bottlesNeed ? Math.min(3, Math.max(1, G.bottlesNeed - (G.bottlesGot || 0))) : 2;
-          var botCh = G.bottlesNeed ? 0.14 : 0.085;
-          if (bottlesOn() < maxBot && ((t >= 18 && t <= 20) || G.set.indexOf(18) < 0) && G.rnd() < botCh) c.bottle = true;
+          var botCh = G.bottlesNeed ? (isMagma() ? 0.24 : 0.14) : 0.085;
+          var botOk = isMagma() ? (t === magmaBotT()) : ((t >= 18 && t <= 20) || G.set.indexOf(18) < 0);
+          if (bottlesOn() < maxBot && botOk && G.rnd() < botCh) c.bottle = true;
         }
         return c;
       }
@@ -773,7 +860,13 @@
         var chips = w.el.querySelectorAll('.sw-chip'), multi = chips.length > 1;
         chips.forEach(function (e) {
           var k = e.dataset.k, n = Math.max(0, leftOf(k)), fr = !multi && goalFrac(k);
-          e.querySelector('b').textContent = fr ? fr[0] + '/' + fr[1] : n;
+          if (k === 'boss') {
+            var bm = G.bossMax || 110, pct = Math.max(0, Math.min(100, Math.round(n / bm * 100)));
+            var bf = e.querySelector('.sw-bfill'); if (bf) bf.style.width = pct + '%';
+            e.querySelector('b').textContent = n;
+          } else {
+            e.querySelector('b').textContent = fr ? fr[0] + '/' + fr[1] : n;
+          }
           e.classList.toggle('is-done', !n);
         });
       }
@@ -843,8 +936,8 @@
         for (var round = 0; round < 40; round++) {
           var guard = 0;
           do {
-            // only what can move: ice and holes keep their places
-            var all = [], pos = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (!fixed(c)) { all.push(c); pos.push([x, y]); } }); });
+            // only regular/special candies shuffle: ice, holes, locks, glaze, Coffee Beans (BEAN) and Bubbles (BUBBLE) NEVER lose their progress!
+            var all = [], pos = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (!fixed(c) && c.t !== BEAN && c.t !== BUBBLE) { all.push(c); pos.push([x, y]); } }); });
             for (var i = all.length - 1; i > 0; i--) { var j = (G.rnd() * (i + 1)) | 0, tmp = all[i]; all[i] = all[j]; all[j] = tmp; }
             pos.forEach(function (q, k) { G.board[q[1]][q[0]] = all[k]; });
           } while ((runs().length || !hasMove()) && ++guard < 80);
@@ -871,16 +964,16 @@
         if (!combo && !runs().length) {                              // no match: they go there and come back
           swapIn(x1, y1, x2, y2); snd('no');
           var bo = { x1: x1, y1: y1, x2: x2, y2: y2, k: 0 }; busy = true;   // input locked while it bounces back
-          tween(180, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
+          tween(125, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
         G.moves--; G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
         if (SW && navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
-        tween(SW ? 150 : 130, function (k) { so.k = SW ? 1 - swapEase(k) : 1 - k; swapOff = so; }, function () {
+        tween(SW ? 105 : 100, function (k) { so.k = SW ? 1 - swapEase(k) : 1 - k; swapOff = so; }, function () {
           if (swapOff === so) swapOff = null;
-          if (SW) { var pa = G.board[y1][x1], pb = G.board[y2][x2]; [pa, pb].forEach(function (q) { if (q) q.sq = 0.7; }); tween(140, function (k) { [pa, pb].forEach(function (q) { if (q) q.sq = 0.7 * (1 - k); }); }, null); }
+          if (SW) { var pa = G.board[y1][x1], pb = G.board[y2][x2]; [pa, pb].forEach(function (q) { if (q) q.sq = 0.6; }); tween(90, function (k) { [pa, pb].forEach(function (q) { if (q) q.sq = 0.6 * (1 - k); }); }, null); }
           if (combo) comboBlast(x2, y2, x1, y1); else resolve([x2, y2]);
         });
       }
@@ -918,7 +1011,7 @@
         if (G.def && liftBubbles(made)) return;
         var rs = runs();
         if (!rs.length) {
-          if (SW && G.stream && !G.streamDone && !G.rushing && !(G.def && levelMet())) {
+          if (SW && (G.stream || G.lavaPath) && !G.streamDone && !G.rushing && !(G.def && levelMet())) {
             G.streamDone = true;
             if (shiftStream(function () { resolve(null); })) return;
           }
@@ -941,7 +1034,13 @@
           var p = r.cells.find(function (c) { return made && c[0] === made[0] && c[1] === made[1]; }) || r.cells[(r.cells.length / 2) | 0];
           spawn.push({ at: p, t: r.cells.length >= 5 ? -1 : r.t, s: r.cells.length >= 5 ? 'b' : r.dir });
         });
-        if (G.def && G.spNeed) G.spGot += spawn.length;
+        if (G.def && G.spNeed && spawn.length) {
+          G.spGot += spawn.length;
+          spawn.forEach(function (sp3) {
+            floatText(sp3.at[0], sp3.at[1] - 0.3, '+1 speciālā!', '#ffe066', 1.25);
+            if (SW && fx.fly.length < 4) fx.fly.push({ t: sp3.t >= 0 ? sp3.t : G.set[0], s: sp3.s === 'b' ? 'h' : sp3.s, x: sp3.at[0], y: sp3.at[1], age: 0, target: 'specials' });
+          });
+        }
         if (SW) spawn.forEach(function (sp2) {
           if (sp2.s === 'h' || sp2.s === 'v') fx.beams.push({ kind: sp2.s === 'h' ? 'row' : 'col', i: sp2.s === 'h' ? sp2.at[1] : sp2.at[0], life: 1, soft: 1 });
           else if (sp2.s === 'b') { G.set.forEach(function (t) { burst(sp2.at[0], sp2.at[1], PCOL[t], 4, 0.45); }); waveAt(sp2.at[0], sp2.at[1]); }
@@ -991,17 +1090,26 @@
         }
         list.forEach(function (c) { add(c[0], c[1]); });
         var chain = Math.max(1, G.chain), gain = 0;
-        // ice, chocolate, donut glaze & King bubble: adjacent matches damage blockers or lift the bubble
+        // ice/obsidian/cinnamon, chocolate, donut/flame glaze, Devil iron cages, flames & King/Devil bubble: adjacent matches hit blockers or lift the bubble
+        var cageHit = {};
         cells.forEach(function (c) {
+          if (G.flames && G.flames[c[1]] && G.flames[c[1]][c[0]]) { G.flames[c[1]][c[0]] = 0; burst(c[0], c[1], '#ff8822', 8, 0.38); gain += 30; }
           [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
             var nx = c[0] + d[0], ny = c[1] + d[1], q = at(nx, ny);
             if (!q) return;
             if (q.t === ICE || q.t === CHOC) iceHit[nx + ',' + ny] = [nx, ny];
             if (q.glaze) glazeHit[nx + ',' + ny] = [nx, ny];
+            if (isDevil() && q.lock) cageHit[nx + ',' + ny] = [nx, ny];
+            if (G.flames && G.flames[ny] && G.flames[ny][nx]) { G.flames[ny][nx] = 0; burst(nx, ny, '#ff9830', 6, 0.35); gain += 20; }
             if (q.t === BUBBLE) q.lift = true;
           });
-          // match directly beneath a King Bubble (within 2 rows) also lifts it upward
+          // match directly beneath a King/Devil Bubble (within 2 rows) also lifts it upward
           for (var uy = c[1] - 1; uy >= Math.max(0, c[1] - 2); uy--) { var ub = at(c[0], uy); if (ub && ub.t === BUBBLE) ub.lift = true; }
+        });
+        Object.keys(cageHit).forEach(function (k) {
+          var q = cageHit[k], b = G.board[q[1]][q[0]];
+          if (!b || !b.lock) return;
+          b.lock = false; G.lockLeft = Math.max(0, G.lockLeft - 1); gain += 50; lockBreak(q[0], q[1]);
         });
         Object.keys(glazeHit).forEach(function (k) {
           var q = glazeHit[k], b = G.board[q[1]][q[0]];
@@ -1015,7 +1123,7 @@
           b.ice--; gain += 40; iceCrack(q[0], q[1], b.ice <= 0);
           if (b.ice <= 0 && !seen[k]) { seen[k] = 1; cells.push(q); G.iceLeft--; }
         });
-        var bottlesHit = [];
+        var bottlesHit = [], inLiq = 0, aboveLiq = 0, liqTop = SW && G.soda > 0 ? NY - G.soda : NY;
         cells.forEach(function (c) {
           if (G.jelly[c[1]][c[0]]) {
             if (G.jelly[c[1]][c[0]] === 2 && G.jCrack && G.jCrack[c[1]]) G.jCrack[c[1]][c[0]] = 1;
@@ -1025,23 +1133,52 @@
           }
           var p = G.board[c[1]][c[0]];
           if (p && p.bottle) bottlesHit.push([c[0], c[1], p.t]);
-          if (SW && G.soda > 0 && c[1] >= NY - G.soda) sodaSplash(c[0], c[1], '#ec68f8', 4);
+          if (SW && !SIM && p) {
+            if (p.t === 15) metaTrack('donuts', 1);   // (15 is the pink donut; 17, counted here before, is the yellow sweet)
+            if (p.t === 21) metaTrack('devils', 1);
+          }
+          if (SW && G.soda > 0) {
+            if (c[1] + 0.5 >= liqTop) { inLiq++; sodaSplash(c[0], c[1], isMagma() ? '#ff8828' : '#ec68f8', 4); }
+            else aboveLiq++;
+          }
           if (!spawnAt[c[0] + ',' + c[1]] && p.t === G.goal.t) { G.goal.got++; if (fx.fly.length < 4) fx.fly.push({ t: p.t, x: c[0], y: c[1], age: 0 }); }
           gain += 10 * chain;
         });
+        // Boss Fight HP damage (Level 40, 80, 120...): every match strikes the Red Devil Boss!
+        if (SW && G.bossMax > 0 && G.bossHp > 0 && cells.length) {
+          var fireHits = 0;
+          cells.forEach(function (c) { var bp = G.board[c[1]][c[0]]; if (bp && (bp.t === 21 || bp.t === 22)) fireHits++; });
+          var bDmg = cells.length * 2 + fireHits * 2 + (spawn || []).length * 10 + (tier === 'big' ? 10 : tier === 'medium' ? 4 : 0);
+          G.bossHp = Math.max(0, G.bossHp - bDmg);
+          if (!SIM) {
+            var bossOn = BOSS_HOLE(NX >> 1, 0) && G.hole[0][NX >> 1], bcx = (NX >> 1) * CELL, bcy = CELL;   // his slot's middle
+            if (bossOn) { fx.bossHit = 1; floatText((NX >> 1) - 0.5, 1.3, '-' + bDmg, '#ffcf48', 1.35); cells.slice(0, 3).forEach(function (c) { var bp2 = G.board[c[1]][c[0]]; if (bp2 && bp2.t >= 0 && fx.fly.length < 6) fx.fly.push({ t: bp2.t, x: c[0], y: c[1], age: 0, tx: bcx, ty: bcy, boss: true }); }); }
+            else floatText(cells[0][0], Math.max(0.4, cells[0][1] - 0.35), '-' + bDmg, '#ffcf48', 1.35);
+            var bEl = w.el.querySelector('.sw-chip.sw-bossbar');
+            if (bEl) { bEl.classList.remove('is-hit'); void bEl.offsetWidth; bEl.classList.add('is-hit'); }
+            if (G.bossHp === 0) { fx.word = { text: 'Dēmoniņš uzveikts!', life: 1.2 }; snd('goal', 1); }
+          }
+        }
+        if (SW && !SIM && (spawn || []).length) metaTrack('specials', spawn.length);
         if (bottlesHit.length) {
           bottlesHit.forEach(function (bh) {
             if (G.bottlesNeed) G.bottlesGot = (G.bottlesGot || 0) + 1;
-            if (G.soda != null && G.soda < NY) {
-              if (G.bottlesNeed && G.def && G.def.soda) G.soda = Math.min(NY, G.def.soda + (NY - G.def.soda) * Math.min(1, (G.bottlesGot || 0) / G.bottlesNeed));
-              else G.soda = Math.min(NY, G.soda + 1);
-            }
+            if (G.soda != null && G.soda < NY) G.soda = Math.min(NY, G.soda + 1.05);
             gain += 100;
-            sodaSplash(bh[0], bh[1], PCOL[bh[2]] || '#f062e8', 10);
-            floatText(bh[0], bh[1] - 0.25, 'Soda ↑', '#ffb6fa', 1.25);
+            sodaSplash(bh[0], bh[1], isMagma() ? '#ff8828' : (PCOL[bh[2]] || '#f062e8'), 10);
+            floatText(bh[0], bh[1] - 0.25, isMagma() ? 'Magma ↑' : 'Soda ↑', isMagma() ? '#ffd066' : '#ffb6fa', 1.25);
           });
           sodaWave = Math.min(1.6, sodaWave + 0.85);
           snd('special', 2, 0.72);
+        } else if (SW && G.soda > 0 && cells.length) {
+          // Dynamic liquid tide: matches inside the liquid raise it, matches above lower it (min 1 row so liquid stays alive)
+          if (inLiq > aboveLiq && G.soda < NY - 0.6) {
+            G.soda = Math.min(NY - 0.6, G.soda + 0.4);
+            sodaWave = Math.min(1.3, sodaWave + 0.45);
+          } else if (aboveLiq > inLiq && G.soda > 1) {
+            G.soda = Math.max(1, G.soda - 0.35);
+            sodaWave = Math.min(1.1, sodaWave + 0.32);
+          }
         }
         gain += (spawn || []).length * 60;
         G.score += gain;
@@ -1061,16 +1198,16 @@
           var p = G.board[c[1]][c[0]];
           burst(c[0], c[1], p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], tier === 'small' ? 5 : tier === 'medium' ? 7 : 9, tier === 'small' ? 0.25 : tier === 'medium' ? 0.35 : 0.45);
           if (!SW) fx.bubbles.push({ x: c[0], y: c[1], n: 10 * chain, life: 1 });       // a white glow with the piece's points in it
-          else if (C2 && !RM) fx.blooms.push({ x: c[0], y: c[1], col: p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], life: 1 });   // 2.0: a soft sugar bloom where it was
+          else if (C2 && !RM && Q >= 2) fx.blooms.push({ x: c[0], y: c[1], col: p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], life: 1 });   // 2.0: crisp subtle sugar pop at Q2
         });
         if (SW && cells.length) fx.bubbles.push({ x: cx, y: cy, n: gain, life: 1 });
         fxs.forEach(function (f) { if (f.beam) fx.beams.push({ kind: f.beam, i: f.i, life: 1 }); if (f.ring) fx.rings.push({ x: f.ring[0], y: f.ring[1], r: f.ring[2], life: 1 }); if (f.zap) fx.beams.push({ kind: 'zap', p: f.zap, life: 1 }); });
-        if (tier === 'medium') fx.shake = Math.max(fx.shake, SW ? 0.12 : 0.35);
-        if (tier === 'large') { fx.shake = Math.max(fx.shake, SW ? 0.3 : 0.8); fx.flash = SW ? 0.22 : 0.5; fx.stopUntil = performance.now() + 70; }
+        if (tier === 'medium') fx.shake = Math.max(fx.shake, SW ? 0.1 : 0.35);
+        if (tier === 'large') { fx.shake = Math.max(fx.shake, SW ? 0.24 : 0.8); fx.flash = SW ? 0.08 : 0.5; fx.stopUntil = performance.now() + 28; }
         snd('match', Math.min(5, chain - 1));   // a chain climbs the key a note a step
         if (tier === 'large') snd('special');
-        // the pieces swell and fade, the specials born pop in with an overshoot
-        tween(tier === 'small' ? 150 : 190, function (k) {
+        // the pieces swell and fade, the specials born pop in with an overshoot (fast, snappy feel)
+        tween(tier === 'small' ? 95 : 125, function (k) {
           cells.forEach(function (c) { var p = G.board[c[1]][c[0]]; if (spawnAt[c[0] + ',' + c[1]]) return;
             if (SW) { var u2 = (k - 0.35) / 0.65; p.k = k < 0.35 ? 1 + 0.12 * k / 0.35 : 1.12 - 0.9 * u2 * u2; p.a = k < 0.35 ? 1 : 1 - u2; }
             else { p.k = 1 + k * 0.4; p.a = 1 - k; } });
@@ -1082,7 +1219,7 @@
           });
           var born = [];
           G.board.forEach(function (r) { r.forEach(function (p) { if (p && p.born) { born.push(p); p.born = false; } }); });
-          if (born.length) tween(260, function (k) { born.forEach(function (p) { p.k = backOut(k); }); }, null);
+          if (born.length) tween(165, function (k) { born.forEach(function (p) { p.k = backOut(k); }); }, null);
           fall(done);
         });
       }
@@ -1119,19 +1256,27 @@
             if (botD > 0 && !SIM && !RM) sodaSplash(x, NY - 1, '#e87cf8', 2);
           }
         }
-        // guarantee at least 1 soda bottle on the board if soda goal still needs bottles
-        if (SW && G.bottlesNeed && (G.bottlesGot || 0) < G.bottlesNeed && bottlesOn() === 0) {
-          var candB = [];
-          for (var by2 = 0; by2 < NY; by2++) for (var bx2 = 0; bx2 < NX; bx2++) { var bc2 = G.board[by2][bx2]; if (bc2 && bc2.t >= 18 && bc2.t <= 20 && !bc2.s && !bc2.lock && !bc2.glaze && !bc2.timer && !bc2.bottle) candB.push(bc2); }
-          if (candB.length) candB[(G.rnd() * candB.length) | 0].bottle = true;
+        // guarantee enough bottles on the board while soda/magma goal still needs bottles
+        var needBotNow = SW && G.bottlesNeed ? Math.min(2, Math.max(0, G.bottlesNeed - (G.bottlesGot || 0))) : 0;
+        if (needBotNow > 0 && bottlesOn() < needBotNow) {
+          var candB = [], magOnly = isMagma(), mt2 = magmaBotT();
+          for (var by2 = 0; by2 < NY; by2++) for (var bx2 = 0; bx2 < NX; bx2++) {
+            var bc2 = G.board[by2][bx2];
+            if (!bc2 || bc2.s || bc2.lock || bc2.glaze || bc2.timer || bc2.bottle) continue;
+            if (magOnly ? bc2.t === mt2 : (bc2.t >= 18 && bc2.t <= 20)) candB.push(bc2);
+          }
+          while (bottlesOn() < needBotNow && candB.length) {
+            var pickB = candB.splice((G.rnd() * candB.length) | 0, 1)[0];
+            if (!pickB.bottle) pickB.bottle = true;
+          }
         }
         var start = moved.map(function (c) { return c.dy; });
-        tween(Math.min(340, 145 + maxD * 32), function (k) {
+        tween(Math.min(220, 92 + maxD * 22), function (k) {
           var eDown = k * k, eUp = 1 - Math.pow(1 - k, 2.15);
           moved.forEach(function (c, idx) { c.dy = start[idx] * (1 - (start[idx] > 0 ? eUp : eDown)); });
         }, function () {
-          moved.forEach(function (c, idx) { c.dy = 0; c.sq = start[idx] > 0 ? -0.32 : 0.48; });
-          tween(35, function (k) { moved.forEach(function (c, idx) { c.sq = (start[idx] > 0 ? -0.32 : 0.48) * (1 - k); }); }, function () { moved.forEach(function (c) { c.sq = 0; }); });
+          moved.forEach(function (c, idx) { c.dy = 0; c.sq = start[idx] > 0 ? -0.28 : 0.42; });
+          tween(28, function (k) { moved.forEach(function (c, idx) { c.sq = (start[idx] > 0 ? -0.28 : 0.42) * (1 - k); }); }, function () { moved.forEach(function (c) { c.sq = 0; }); });
           snd('land');
           done();
         });
@@ -1204,9 +1349,9 @@
           var q = plain[(G.rnd() * plain.length) | 0];
           if (q) { var c = G.board[q[1]][q[0]]; c.s = G.rnd() < 0.5 ? 'h' : 'v'; c.k = 1.5; tween(220, function (k) { c.k = 1 + 0.5 * (1 - backOut(k)); }, null); burst(q[0], q[1], PCOL[c.t], 6); }
           G.moves = Math.max(0, G.moves - 1); G.score += 60; paintBar(); snd('rush', i);
-          i++; if (!G.moves) i = n; if (FF) step(); else setTimeout(step, 110);
+          i++; if (!G.moves) i = n; if (FF) step(); else setTimeout(step, 70);
         };
-        setTimeout(step, 450);
+        setTimeout(step, 240);
       }
       function levelsBest() { try { return JSON.parse(localStorage.getItem(lvKey()) || 'null') || { level: 0, score: 0 }; } catch (_e) { return { level: 0, score: 0 }; } }
       function saveLevels() {
@@ -1216,8 +1361,75 @@
          The PC at work is shared: the player is chosen at the door ("Kas spēlē?"), and each player keeps their own level,
          stars and boosters on this computer; the level and the points also go to minka-api (/api/candy/players), so the
          records are everyone's. The levels are a known number (MAX_LV), in ten worlds of a hundred, drawn as a map. */
-      var MAX_LV = 999, PLAYER_KEY = 'minkaCandyPlayerV1', BOARD_KEY = 'minkaCandyBoardV1', BOOST_KEY = 'minkaCandyBoostV1';
-      var WORLDS = ['Uzņemšana', 'Rentgens', 'Datortomogrāfija', 'Magnētiskā rezonanse', 'Ultrasonogrāfija', 'Mamogrāfija', 'Angiogrāfija', 'Kodolmedicīna', 'Operāciju zāle', 'Nakts dežūra'];
+      var MAX_LV = 999, PLAYER_KEY = 'minkaCandyPlayerV1', BOARD_KEY = 'minkaCandyBoardV1', BOOST_KEY = 'minkaCandyBoostV1', META_KEY = 'minkaCandyMetaV1';
+      var BIOMES = [
+        { name: 'Limonādes upe', cls: 'b-soda', w: 3, mascot: 'assets/butnes/pufs-happy.webp', ribbon: '#9E3AD6' },
+        { name: 'Ledus želejas kalni', cls: 'b-ice', w: 2, mascot: 'assets/butnes/zakis-very-tired.webp', ribbon: '#2E98E6' },
+        { name: 'Virtuļu glazūras ieleja', cls: 'b-berry', w: 0, mascot: 'assets/butnes/koro-tired.webp', ribbon: '#E84892' },
+        { name: 'Dēmonu vulkāns', cls: 'b-devil', w: 4, mascot: 'assets/candy/s/devil.webp?v=3', ribbon: '#D92B2B' },
+        { name: 'Piparmētru lagūna', cls: 'b-mint', w: 1, mascot: 'assets/butnes/pufs-happy.webp', ribbon: '#18A88C' },
+        { name: 'Sarmas virsotnes', cls: 'b-ice', w: 2, mascot: 'assets/butnes/zakis-very-tired.webp', ribbon: '#2E98E6' },
+        { name: 'Medus un vafeļu ieleja', cls: 'b-berry', w: 0, mascot: 'assets/butnes/koro-tired.webp', ribbon: '#E84892' },
+        { name: 'Magmas cietoksnis', cls: 'b-devil', w: 4, mascot: 'assets/candy/s/devil.webp?v=3', ribbon: '#D92B2B' },
+        { name: 'Burbuļu līcis', cls: 'b-soda', w: 3, mascot: 'assets/butnes/pufs-happy.webp', ribbon: '#9E3AD6' },
+        { name: 'Kristāla ledāji', cls: 'b-ice', w: 2, mascot: 'assets/butnes/zakis-very-tired.webp', ribbon: '#2E98E6' },
+        { name: 'Pankūku pļavas', cls: 'b-berry', w: 0, mascot: 'assets/butnes/koro-tired.webp', ribbon: '#E84892' },
+        { name: 'Vulkāna tronis', cls: 'b-devil', w: 4, mascot: 'assets/candy/s/devil.webp?v=3', ribbon: '#D92B2B' }
+      ];
+      function biomeFor(lv) {
+        return BIOMES[Math.floor((Math.max(1, lv) - 1) / 10) % BIOMES.length];
+      }
+      function chestAt(lv) { return lv === 10 || (lv >= 15 && lv % 10 === 5); }
+      var QUESTS_DEF = [
+        { id: 'q_lv', title: 'Izej 2 līmeņus', key: 'levels', need: 2, coins: 80, boost: false },
+        { id: 'q_dn', title: 'Savāc 25 rozā virtuļus', key: 'donuts', need: 25, coins: 60, boost: false },
+        { id: 'q_sp', title: 'Izveido 4 speciālās konfektes', key: 'specials', need: 4, coins: 90, boost: true },
+        { id: 'q_dv', title: 'Savāc 15 dēmoniņus', key: 'devils', need: 15, coins: 100, boost: false }
+      ];
+      var VILLAGE_PETS = [
+        { id: 'green', name: 'Zaļais Pūkainītis', unlock: 1, img: 'assets/butnes/pufs-happy.webp', role: 'Limonādes upes sargs' },
+        { id: 'red', name: 'Sārtais Mīļumiņš', unlock: 6, img: 'assets/butnes/zakis-very-tired.webp', role: 'Ledus kalnu pētnieks' },
+        { id: 'orange', name: 'Ragainītis', unlock: 11, img: 'assets/butnes/koro-tired.webp', role: 'Virtuļu meistars' },
+        { id: 'devil', name: 'Uguns Dēmoniņš', unlock: 13, img: 'assets/candy/s/devil.webp?v=3', role: 'Vulkāna drosminieks' }
+      ];
+      var COIN_ICO = '<img class="sw-mcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt="">';
+      var DONUT_ICO = '<img class="sw-mdonut" src="assets/candy/d/p15.webp?v=1" alt="">';
+      function metaKey() { return META_KEY + '|' + (player || '?'); }
+      function metaLoad() {
+        var m = store(metaKey());
+        if (!m || typeof m !== 'object' || m.coins == null) {
+          m = { coins: 350, spinDay: '', chests: {}, donuts: 12, fed: {}, villageDay: '', qDay: today, qProg: { levels: 0, donuts: 0, specials: 0, devils: 0 }, qClaim: {} };
+        }
+        if (!m.chests) m.chests = {};
+        if (!m.fed) m.fed = {};
+        if (m.donuts == null) m.donuts = 12;
+        if (m.qDay !== today) { m.qDay = today; m.qProg = { levels: 0, donuts: 0, specials: 0, devils: 0 }; m.qClaim = {}; }
+        if (!m.qProg) m.qProg = { levels: 0, donuts: 0, specials: 0, devils: 0 };
+        if (!m.qClaim) m.qClaim = {};
+        return m;
+      }
+      function metaSave(m) { keep(metaKey(), m); }
+      var metaFlushT = 0, metaPending = null;
+      function metaTrack(k, n) {
+        if (!SW || SIM) return;
+        metaPending = metaPending || {};
+        metaPending[k] = (metaPending[k] || 0) + (n || 1);
+        if (!metaFlushT) metaFlushT = setTimeout(function () {
+          metaFlushT = 0;
+          var mp = metaPending; metaPending = null; if (!mp) return;
+          var m = metaLoad();
+          Object.keys(mp).forEach(function (kk) {
+            if (kk === 'donuts') m.donuts = (m.donuts || 0) + mp[kk];
+            m.qProg[kk] = (m.qProg[kk] || 0) + mp[kk];
+          });
+          metaSave(m);
+        }, 350);
+      }
+      function totalStarsEarned() {
+        var st = starsOf(), sum = 0;
+        Object.keys(st).forEach(function (k) { sum += Math.min(3, +st[k] || 0); });
+        return sum;
+      }
       var player = nice(store(PLAYER_KEY).name), choosing = false, boardCache = null, armed = null;
       // the roster's names come in capitals: shown (and kept) as a name is written, "Alfa Tests"
       function nice(n) { n = String(n || '').trim(); return n === n.toLocaleUpperCase('lv') ? n.toLocaleLowerCase('lv').replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('lv'); }) : n; }
@@ -1230,10 +1442,22 @@
         var a = animals().filter(function (x) { return x.name === name; })[0]; if (a) return a.emoji;
         var p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase();
       }
+      // a player's own picture, as the door shows it: their emoji from the app's store (a 3D one as its picture), an animal's
+      // emoji for the anonymous, else the initials
+      function faceHtml(name) {
+        if (!name) return '';
+        var raw = name, e = '';
+        try { var aw = window.__minkaGetAllWorkers(), all = (aw.rg || []).concat(aw.rd || []); for (var i = 0; i < all.length; i++) if (nice(all[i]) === name) { raw = all[i]; break; } } catch (_e) {}
+        try { e = (window.MinkaEmoji && window.MinkaEmoji.get(raw)) || ''; } catch (_e) {}
+        var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
+        return id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(name));
+      }
       function paintWho() {
         var b = w.el.querySelector('[data-c="who"]'); if (!b) return;
         b.querySelector('.sw-ava').textContent = player ? ava(player) : '?';
         b.title = b.ariaLabel = player ? 'Spēlē ' + player + '. Mainīt spēlētāju' : 'Kas spēlē?';
+        var lw = w.el.querySelector('.sw-lvwho'); if (lw) lw.textContent = player ? String(player).trim().split(/\s+/)[0] : '';   // (the large view shows who plays, beside the level)
+        var la = w.el.querySelector('.sw-lvava'); if (la) la.innerHTML = faceHtml(player);
       }
       // the records: the server's list with this computer's own entries over it (higher wins), best level first
       function loadBoard() {
@@ -1338,7 +1562,7 @@
         var row = function (n) { var b = boardOf(n); return '<button type="button" class="sw-prow" data-x="p:' + esc(n) + '" data-n="' + esc(n.toLocaleLowerCase('lv')) + '"><i class="sw-ava">' + esc(ava(n)) + '</i><span>' + esc(n) + '</span><small>' + (b ? 'Līmenis ' + b.level : '') + '</small></button>'; };
         var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '', an = animals();
         an.sort(function (x, y) { return (y.name === day) - (x.name === day); });
-        var o = sheet('<div class="sw-cardtools"><button type="button" class="sw-ib" data-x="back" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div><b class="sw-head">Kas spēlē?</b>'
+        var o = sheet('<div class="sw-cardtools"><button type="button" class="sw-ib" data-x="back" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><b class="sw-head">Kas spēlē?</b>'
           + (player ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i>Turpināt: ' + esc(player) + '</button>' : '')
           + '<input class="sw-find" type="search" placeholder="Meklēt vārdu" aria-label="Meklēt vārdu" autocomplete="off">'
           + '<div class="sw-plist">'
@@ -1363,24 +1587,7 @@
       // Rekordi: everyone's level and points
       // the records: all time (levels and points) or this week's cup (/api/candy/week: each name's three best day's puzzles)
       function boardSheet(week) {
-        armBoost(null);
-        var o = sheet('<div class="sw-doortools" role="group" aria-label="Rekordi"><button type="button" class="sw-chipb' + (week ? '' : ' is-on') + '" data-x="all" aria-pressed="' + !week + '">Visu laiku</button>'
-          + '<button type="button" class="sw-chipb' + (week ? ' is-on' : '') + '" data-x="week" aria-pressed="' + !!week + '">Šonedēļ</button></div>'
-          + '<b class="sw-head">' + (week ? 'Nedēļas kauss' : 'Rekordi') + '</b><ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol>'
-          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="ok">Labi</button></div>', function (x) {
-            if (x === 'all' || x === 'week') boardSheet(x === 'week'); else if (x === 'map') mapSheet(); else if (choosing) whoSheet(); });
-        o.querySelector('.sw-card').classList.add('sw-wide');
-        if (week) { weekCup(o); return; }
-        loadBoard().then(function (list) {
-          // looked at: what the records show now is "seen" on this computer, so the sweet's button stops saying "new"
-          var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
-          try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
-          var ol = o.querySelector('.sw-board'); if (!ol) return;
-          ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
-            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
-          }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
-          var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
-        });
+        mapSheet('records', !!week);
       }
       function weekCup(o) {
         var a = api(), ol = o.querySelector('.sw-board');
@@ -1394,56 +1601,335 @@
         if (!a) { paint(null); return; }
         a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
       }
-      /* The map: one winding candy road from level 1 at the bottom to MAX_LV at the top, through ten worlds of a
-         hundred levels (each its own sky, its name pinned to the top while one scrolls through it). A stop made is a
-         pink sweet with its stars, the one to play a yellow one with the player's pin over it, the rest pale;
-         colleagues' faces stand at the level they are on. Twenty levels are one piece, drawn when it comes near
-         the view (a thousand stops at once would be four thousand elements for nothing). */
-      function mapSheet() {
-        armBoost(null);
-        var now = Math.min(MAX_LV, Math.max(1, levelsBest().level || 1)), st = starsOf(), STEP = 58, PER = 20, SECS = Math.ceil(MAX_LV / PER), pals = {};
-        var xOf = function (n) { return 50 + Math.sin(n * 0.62) * 29; };
-        var piece = function (i) {   // levels i*20+1 .. i*20+20, the highest at the top
-          var n0 = i * PER + 1, top = n0 + PER - 0.5, pts = [], nodes = '';
-          for (var t = n0 - 0.5; t <= Math.min(MAX_LV + 0.01, top); t += 0.25) pts.push(xOf(t).toFixed(1) + ' ' + ((top - t) * STEP).toFixed(0));
-          for (var n = Math.min(MAX_LV, n0 + PER - 1); n >= n0; n--) {
-            var k = n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock', s2 = st[n] || 0, who = pals[n];
-            nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + xOf(n).toFixed(1) + '%;top:' + ((top - n) * STEP).toFixed(0) + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="Līmenis ' + n + (n < now ? ', ' + (s2 || 1) + ' no 3 zvaigznēm' : n === now ? ', tagad' : '') + '"><b>' + n + '</b>'
-              + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
-              + (n === now ? '<i class="sw-pin">' + esc(player ? ava(player) : '') + '</i>' : '')
-              + (who ? '<span class="sw-pals" title="' + esc(who.join(', ')) + '">' + who.slice(0, 2).map(function (nm) { return '<i class="sw-ava">' + esc(ava(nm)) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '') + '</span>' : '') + '</button>';
+      /* ── MOŠĶĪŠU PASAULE: World Saga Map, Laimes Rats, Ciemats, Izaicinājumi, Rekordi ── */
+      function sagaTopHtml(m, now) {
+        var earned = totalStarsEarned(), cap = Math.min(MAX_LV * 3, Math.max(120, Math.ceil(now / 40) * 120)), pct = Math.min(100, Math.round(earned / cap * 100));
+        return '<div class="sw-saga-top">'
+          + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+          + '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai griezieniem)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>'
+          + '<span class="sw-sstat is-star" title="Savāktās zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span class="sw-sbar"><i style="width:' + pct + '%"></i><b>' + earned + ' / ' + cap + '</b></span></span>'
+          + '</div>';
+      }
+      function sagaNavHtml(tab, m) {
+        var hasQuest = m.spinDay !== today || QUESTS_DEF.some(function (q) { return !m.qClaim[q.id] && (m.qProg[q.key] || 0) >= q.need; });
+        var hasVil = m.villageDay !== today;
+        var tabs = [
+          ['map', 'Karte', 'assets/candy/ui/ico-map.webp?v=4', false],
+          ['village', 'Ciemats', 'assets/candy/ui/ico-house.webp?v=4', hasVil],
+          ['events', 'Izaicinājumi', 'assets/candy/ui/ico-star.webp?v=4', hasQuest],
+          ['records', 'Rekordi', 'assets/candy/ui/btn-records.webp?v=1', false]
+        ];
+        return '<nav class="sw-saga-nav" aria-label="Spēles sadaļas">' + tabs.map(function (t) {
+          return '<button type="button" class="sw-stab' + (tab === t[0] ? ' is-on' : '') + '" data-x="tab:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">'
+            + '<span class="sw-stico"><img src="' + t[2] + '" alt="">' + (t[3] ? '<i class="sw-dot"></i>' : '') + '</span>'
+            + '<b>' + t[1] + '</b></button>';
+        }).join('') + '</nav>';
+      }
+      function sagaToast(host, msg) {
+        var old = host.querySelector('.sw-stoast'); if (old) old.remove();
+        var t = el('div', 'sw-stoast', msg);
+        host.appendChild(t);
+        setTimeout(function () { if (t.isConnected) t.remove(); }, 2200);
+      }
+      // Interactive Daily Spin Wheel ("LAIMES RATS")
+      var SPIN_PRIZES = [
+        { label: '+100', sub: 'Monētas', col: '#FF5E96', kind: 'coins', val: 100 },
+        { label: 'Āmurs', sub: '+1 palīgs', col: '#8BD63C', kind: 'boost', val: 'hammer' },
+        { label: '+50', sub: 'Monētas', col: '#FFD23F', kind: 'coins', val: 50 },
+        { label: '+150', sub: 'Monētas', col: '#2FA7E0', kind: 'coins', val: 150 },
+        { label: '+200', sub: 'Monētas', col: '#FF8A38', kind: 'coins', val: 200 },
+        { label: 'Rentgens', sub: '+1 palīgs', col: '#54D67A', kind: 'boost', val: 'row' },
+        { label: '+75', sub: 'Monētas', col: '#FF6B6B', kind: 'coins', val: 75 },
+        { label: 'Roka', sub: '+1 palīgs', col: '#3CC8B8', kind: 'boost', val: 'hand' }
+      ];
+      function openSpinModal(card, onUpdate) {
+        var oldT = card.querySelector('.sw-stoast'); if (oldT) oldT.remove();
+        var oldM = card.querySelector('.sw-spin-back'); if (oldM) oldM.remove();
+        var m = metaLoad(), free = m.spinDay !== today, spinning = false, curDeg = 0;
+        // the wedges, each with its name along the spoke (read from the hub on the right half, towards it on the left: none upside down)
+        var wedges = SPIN_PRIZES.map(function (pr, i) {
+          var a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
+          var x0 = 100 + 92 * Math.cos(a0), y0 = 100 + 92 * Math.sin(a0);
+          var x1 = 100 + 92 * Math.cos(a1), y1 = 100 + 92 * Math.sin(a1);
+          var mid = i * 45 + 22.5;
+          var px = 100 + 89 * Math.cos(a0), py = 100 + 89 * Math.sin(a0);
+          return '<path d="M100 100 L' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A92 92 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Z" fill="' + pr.col + '" stroke="#FFF6D6" stroke-width="1.6"/>'
+            + '<text transform="rotate(' + mid + ' 100 100) translate(100 43) rotate(' + (mid < 180 ? -90 : 90) + ')" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" stroke="rgba(68,10,36,0.55)" stroke-width="2.6" paint-order="stroke" font-size="15" font-weight="900"' + (pr.label.length > 6 ? ' textLength="54" lengthAdjust="spacingAndGlyphs"' : '') + '>' + pr.label + '</text>'
+            + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.2" fill="#FFFDF5" stroke="#D88818" stroke-width="1.2"/>';
+        }).join('');
+        var wheelSvg = '<svg class="sw-wsvg" viewBox="0 0 200 200" aria-hidden="true">' + wedges + '<circle cx="100" cy="100" r="93" fill="none" stroke="#FFC93C" stroke-width="7"/><circle cx="100" cy="100" r="96.5" fill="none" stroke="#D67C10" stroke-width="1.5"/></svg>';
+        var modal = el('div', 'sw-spin-back',
+          '<div class="sw-spin-box">'
+          + '<button type="button" class="sw-ib sw-spin-x" data-sp="close" title="Aizvērt" aria-label="Aizvērt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+          + '<b class="sw-head">Laimes rats</b>'
+          + '<div class="sw-wheel-wrap"><i class="sw-wptr" aria-hidden="true"></i><div class="sw-wheel">' + wheelSvg + '<em class="sw-whub">★</em></div></div>'
+          + '<p class="sw-spin-res" aria-live="polite">' + (free ? 'Dienas grieziens gatavs' : 'Vēl viens grieziens: 100 monētas') + '</p>'
+          + '<button type="button" class="sw-go sw-spin-go" data-sp="go">' + (free ? 'Griezt!' : 'Griezt (100 ' + COIN_ICO + ')') + '</button>'
+          + '</div>');
+        card.appendChild(modal);
+        var wheel = modal.querySelector('.sw-wheel'), resEl = modal.querySelector('.sw-spin-res'), goB = modal.querySelector('.sw-spin-go');
+        modal.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) { if (e.target === modal && !spinning) modal.remove(); return; }
+          if (b.dataset.sp === 'close') { if (!spinning) modal.remove(); return; }
+          if (b.dataset.sp === 'go' && !spinning) {
+            var mm = metaLoad(), isFree = mm.spinDay !== today;
+            if (!isFree && (mm.coins || 0) < 100) { resEl.textContent = 'Nepietiek monētu (vajag 100)'; snd('no'); return; }
+            if (isFree) mm.spinDay = today; else mm.coins -= 100;
+            metaSave(mm); onUpdate();
+            spinning = true; goB.disabled = true; resEl.textContent = 'Griežas…';
+            var idx = (Math.random() * SPIN_PRIZES.length) | 0;
+            var targetSegCenter = idx * 45 + 22.5;
+            var extra = 360 * 5 + (360 - targetSegCenter) + ((Math.random() - 0.5) * 14);
+            curDeg = Math.floor(curDeg / 360) * 360 + extra;
+            wheel.style.transform = 'rotate(' + curDeg + 'deg)';
+            var ticks = 0, tickIv = setInterval(function () { ticks++; snd('select', 0, 0.35); if (ticks >= 12) clearInterval(tickIv); }, 180);
+            setTimeout(function () {
+              clearInterval(tickIv);
+              var pr = SPIN_PRIZES[idx], mm2 = metaLoad();
+              if (pr.kind === 'coins') { mm2.coins = (mm2.coins || 0) + pr.val; }
+              else if (pr.kind === 'boost') { var bb = boosts(); bb[pr.val] = Math.min(5, (bb[pr.val] || 0) + 1); saveBoosts(bb); }
+              metaSave(mm2); onUpdate();
+              snd('win');
+              resEl.innerHTML = 'Tu laimēji: <b>' + pr.label + ' ' + pr.sub + '</b>';
+              goB.innerHTML = 'Griezt vēlreiz (100 ' + COIN_ICO + ')';
+              goB.disabled = false; spinning = false;
+            }, 3100);
           }
-          var d = 'M' + pts.join('L');
-          return '<svg class="sw-way" viewBox="0 0 100 ' + (PER * STEP) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/><path d="' + d + '"/><path d="' + d + '"/></svg>' + nodes;
-        };
-        var html = '';
-        for (var wd = Math.ceil(MAX_LV / 100) - 1; wd >= 0; wd--) {
-          html += '<div class="sw-world" data-w="' + (wd % 4) + '"><div class="sw-wname"><span><b>' + esc(WORLDS[wd % WORLDS.length]) + '</b><small>' + (wd * 100 + 1) + '–' + Math.min(MAX_LV, wd * 100 + 100) + '</small></span></div>';
-          for (var i2 = Math.min(SECS, wd * 5 + 5) - 1; i2 >= wd * 5; i2--) html += '<div class="sw-sec" data-s="' + i2 + '" style="height:' + (PER * STEP) + 'px"></div>';
-          html += '</div>';
-        }
-        var o = sheet('<div class="sw-maphead"><span><b class="sw-head">' + esc(WORLDS[((now - 1) / 100 | 0) % WORLDS.length]) + '</b><small>Līmenis ' + now + ' no ' + MAX_LV + '</small></span>'
-          + '<button type="button" class="sw-ib" data-x="board" title="Rekordi" aria-label="Rekordi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg></button>'
-          + '<button type="button" class="sw-ib" data-x="close" title="Aizvērt" aria-label="Aizvērt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>'
-          + '<div class="sw-map">' + html + '</div>', function (x) {
-            if (io) io.disconnect();   // any button leaves the map: its sections need no more filling
-            if (x === 'board') boardSheet();
-            else if (choosing && (x === 'close' || !player)) whoSheet();   // from the door: back to it (a level needs its player first)
-            else if (x.indexOf('lv:') === 0) { choosing = false; newLevel({ level: +x.slice(3) }); if (w.refit) w.refit(); kick(); }
-          });
-        o.querySelector('.sw-card').classList.add('sw-mapcard');
-        var map = o.querySelector('.sw-map'), fill = function (sec) { if (!sec.firstChild) sec.innerHTML = piece(+sec.dataset.s); };
-        var mine = map.querySelector('.sw-sec[data-s="' + ((now - 1) / PER | 0) + '"]'); fill(mine);
-        var cur = mine.querySelector('.sw-node.is-now');
-        map.scrollTop = cur.offsetTop + mine.offsetTop + mine.parentNode.offsetTop - map.clientHeight * 0.55;   // by offsets (the map is their offset parent): the card is still scaling in, so rectangles are off by a few levels
-        setTimeout(function () { try { cur.focus({ preventScroll: true }); } catch (_e) {} }, 0);
-        var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { fill(e.target); io.unobserve(e.target); } }); }, { root: map, rootMargin: '700px 0px' });
-        map.querySelectorAll('.sw-sec').forEach(function (sec) { if (sec !== mine) io.observe(sec); });
-        loadBoard().then(function (list) {   // colleagues' faces: two at a stop, then "+n"; the pieces already drawn are drawn again with them
-          list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(MAX_LV, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
-          if (!map.isConnected) return;
-          Object.keys(pals).forEach(function (lv) { var sec = map.querySelector('.sw-sec[data-s="' + ((lv - 1) / PER | 0) + '"]'); if (sec && sec.firstChild) { var keep = map.scrollTop; sec.innerHTML = piece(+sec.dataset.s); map.scrollTop = keep; } });
         });
+      }
+      function mapSheet(activeTab, recWeek) {
+        armBoost(null);
+        var tab = activeTab || 'map', week = !!recWeek;
+        var host = SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well');
+        var old = host.querySelector('.sw-over'); if (old) old.remove();
+        var now = Math.min(MAX_LV, Math.max(1, levelsBest().level || 1)), st = starsOf(), m0 = metaLoad();
+        var o = el('div', 'sw-over sw-saga-over' + (old ? ' is-swap' : ''), '<div class="sw-card sw-mapcard sw-saga">' + sagaTopHtml(m0, now) + '<div class="sw-saga-body"></div>' + sagaNavHtml(tab, m0) + '</div>');
+        host.appendChild(o);
+        overEl = o; hint = null;
+        var card = o.querySelector('.sw-card'), body = o.querySelector('.sw-saga-body'), io = null, pals = {};
+
+        var refreshChrome = function () {
+          if (!o.isConnected) return;
+          var mm = metaLoad();
+          var topEl = card.querySelector('.sw-saga-top'), navEl = card.querySelector('.sw-saga-nav');
+          if (topEl) topEl.outerHTML = sagaTopHtml(mm, now);
+          if (navEl) navEl.outerHTML = sagaNavHtml(tab, mm);
+          var spDot = card.querySelector('.sw-float-btn[data-x="spin"] .sw-dot');
+          if (spDot) spDot.hidden = mm.spinDay === today;
+          var vlDot = card.querySelector('.sw-float-btn[data-x="tab:village"] .sw-dot');
+          if (vlDot) vlDot.hidden = mm.villageDay === today;
+        };
+        var leave = function (fn) {
+          if (io) io.disconnect();
+          o.classList.add('is-out');
+          setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
+          if (fn) fn();
+        };
+
+        var renderMap = function () {
+          if (io) io.disconnect();
+          var mm = metaLoad(), STEP = 62, PER = 10, SECS = Math.ceil(MAX_LV / PER);
+          var xOf = function (n) { return 50 + Math.sin(n * 0.68) * 28; };
+          var piece = function (i) {
+            var n0 = i * PER + 1, n1 = Math.min(MAX_LV, n0 + PER - 1), top = n0 + PER - 0.5, pts = [], nodes = '';
+            var bm = biomeFor(n0);
+            for (var t = n0 - 0.5; t <= Math.min(MAX_LV + 0.01, top); t += 0.25) pts.push(xOf(t).toFixed(1) + ' ' + ((top - t) * STEP).toFixed(0));
+            // Cute biome mascot standing beside the path!
+            var mLv = n0 + 1, mX = xOf(mLv) > 50 ? 18 : 82, mY = ((top - mLv) * STEP).toFixed(0);
+            nodes += '<img class="sw-biome-mascot" src="' + bm.mascot + '" alt="" style="left:' + mX + '%;top:' + mY + 'px" loading="lazy">';
+            for (var n = n1; n >= n0; n--) {
+              var boss = isBossLevel(n), dev = isDevilLevel(n), s2 = st[n] || 0, who = pals[n];
+              var k = (n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock') + (boss ? ' is-boss' : dev ? ' is-devil' : '') + ' ' + bm.cls;
+              var py = ((top - n) * STEP).toFixed(0), px = xOf(n).toFixed(1);
+              if (boss) {
+                nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="Līmenis ' + n + ': Lielais Dēmoniņš">'
+                  + '<img class="sw-bossimg" src="assets/candy/s/boss.webp?v=2" alt="">'
+                  + '<span class="sw-bosslbl"><b>' + n + '</b> Lielais Dēmoniņš</span>'
+                  + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                  + (n === now ? '<i class="sw-pin">' + esc(player ? ava(player) : '') + '</i>' : '')
+                  + '</button>';
+              } else {
+                nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + (dev ? 'Dēmona līmenis ' : 'Līmenis ') + n + '"><b>' + n + '</b>'
+                  + (n === 1 && now === 1 ? '<span class="sw-starttag">START</span>' : '')   // (once the first level has its stars, they are in that place)
+                  + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                  + (n === now ? '<i class="sw-pin">' + esc(player ? ava(player) : '') + '</i>' : '')
+                  + (who ? '<span class="sw-pals' + (xOf(n) > 50 ? ' is-left' : '') + (n - 1 === now ? ' is-up' : '') + '" title="' + esc(who.join(', ')) + '">' + who.slice(0, 2).map(function (nm) { return '<i class="sw-ava">' + esc(ava(nm)) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '') + '</span>' : '')
+                  + '</button>';
+              }
+              if (chestAt(n)) {
+                var cUnlocked = now > n, cClaimed = !!(mm.chests && mm.chests[n]);
+                var cx = xOf(n) > 50 ? Math.max(15, xOf(n) - 26) : Math.min(85, xOf(n) + 26);
+                nodes += '<button type="button" class="sw-chest' + (cClaimed ? ' is-open' : cUnlocked ? ' is-ready' : ' is-lock') + '" data-x="chest:' + n + '" style="left:' + cx.toFixed(1) + '%;top:' + py + 'px" title="' + (cClaimed ? 'Lāde atvērta' : cUnlocked ? 'Atvērt dārgumu lādi!' : 'Atslēdzas pēc ' + n + '. līmeņa') + '"><img src="assets/candy/ui/ico-chest.webp?v=4" alt="">' + (cUnlocked && !cClaimed ? '<em>Atvērt!</em>' : '') + '</button>';
+              }
+            }
+            var d = 'M' + pts.join('L');
+            return '<svg class="sw-way" viewBox="0 0 100 ' + (PER * STEP) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/><path d="' + d + '"/><path d="' + d + '"/></svg>' + nodes;
+          };
+          var html = '';
+          for (var i2 = SECS - 1; i2 >= 0; i2--) {
+            var lvStart = i2 * PER + 1, lvEnd = Math.min(MAX_LV, lvStart + PER - 1), bm2 = biomeFor(lvStart);
+            html += '<div class="sw-world ' + bm2.cls + '" data-w="' + bm2.w + '"><div class="sw-wbg" aria-hidden="true"></div>'
+              + '<div class="sw-wname"><span style="--rb:' + bm2.ribbon + '"><b>' + esc(bm2.name.toUpperCase()) + '</b><small>' + lvStart + '–' + lvEnd + '</small></span></div>'
+              + '<div class="sw-sec" data-s="' + i2 + '" style="height:' + (PER * STEP) + 'px"></div></div>';
+          }
+          body.innerHTML = '<div class="sw-map-shell">'
+            + '<div class="sw-float-acts">'
+            + '<button type="button" class="sw-float-btn" data-x="spin" title="Laimes rats" aria-label="Laimes rats"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><b>Laimes rats</b><i class="sw-dot"' + (mm.spinDay === today ? ' hidden' : '') + '></i></button>'
+            + '<button type="button" class="sw-float-btn is-vil" data-x="tab:village" title="Ciemats" aria-label="Ciemats"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><b>Ciemats</b><i class="sw-dot"' + (mm.villageDay === today ? ' hidden' : '') + '></i></button>'
+            + '</div>'
+            + '<div class="sw-map">' + html + '</div></div>';
+          var map = body.querySelector('.sw-map'), fill = function (sec) { if (!sec.firstChild) sec.innerHTML = piece(+sec.dataset.s); };
+          var curIdx = Math.floor((now - 1) / PER);
+          var mine = map.querySelector('.sw-sec[data-s="' + curIdx + '"]');
+          if (mine) fill(mine);
+          // Also prefill immediate neighbor sections so the viewport looks rich immediately!
+          [curIdx - 1, curIdx + 1].forEach(function (ni) { var ns = map.querySelector('.sw-sec[data-s="' + ni + '"]'); if (ns) fill(ns); });
+          var cur = mine && mine.querySelector('.sw-node.is-now');
+          if (cur) map.scrollTop = cur.offsetTop + mine.offsetTop + mine.parentNode.offsetTop - map.clientHeight * 0.56;
+          io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { fill(e.target); io.unobserve(e.target); } }); }, { root: map, rootMargin: '700px 0px' });
+          map.querySelectorAll('.sw-sec').forEach(function (sec) { if (!sec.firstChild) io.observe(sec); });
+          loadBoard().then(function (list) {
+            list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(MAX_LV, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
+            if (!map.isConnected) return;
+            Object.keys(pals).forEach(function (lv) { var sec = map.querySelector('.sw-sec[data-s="' + Math.floor((+lv - 1) / PER) + '"]'); if (sec && sec.firstChild) { var keepS = map.scrollTop; sec.innerHTML = piece(+sec.dataset.s); map.scrollTop = keepS; } });
+          });
+        };
+
+        var renderVillage = function () {
+          if (io) io.disconnect();
+          var mm = metaLoad(), giftReady = mm.villageDay !== today, totalLv = 0;
+          VILLAGE_PETS.forEach(function (vp) { totalLv += (mm.fed[vp.id] || 0); });
+          var giftCoins = 60 + totalLv * 15;
+          var cards = VILLAGE_PETS.map(function (vp) {
+            var unlocked = now >= vp.unlock, flv = (mm.fed[vp.id] || 0) + 1, maxed = flv >= 5, canFeed = unlocked && !maxed && (mm.donuts || 0) >= 5;
+            return '<div class="sw-vtile' + (unlocked ? '' : ' is-lock') + '">'
+              + '<div class="sw-vstage"><img src="' + vp.img + '" alt="">'
+              + (unlocked ? '<span class="sw-vlv">Līm. ' + flv + '</span>' : '')
+              + '</div>'
+              + '<b>' + vp.name + '</b>'
+              + (unlocked ? '<div class="sw-vhearts">' + '♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span></div>'
+                + '<button type="button" class="sw-vbtn" data-x="feed:' + vp.id + '"' + (canFeed ? '' : ' disabled') + '>' + (maxed ? 'Laimīgs ★' : 'Barot 5 ' + DONUT_ICO) + '</button>'
+                : '<small>Atslēdzas ' + vp.unlock + '. līmenī</small>')
+              + '</div>';
+          }).join('');
+          body.innerHTML = '<div class="sw-subpane sw-village">'
+            + '<div class="sw-vhero"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><div><b>Mošķīšu ciemats</b><small>' + DONUT_ICO + ' <b>' + (mm.donuts || 0) + '</b> virtuļi grozā</small></div>'
+            + '<button type="button" class="sw-go sw-vgift" data-x="vgift"' + (giftReady ? '' : ' disabled') + '>' + (giftReady ? 'Dāvana +' + giftCoins + ' ' + COIN_ICO : 'Saņemta ✓') + '</button></div>'
+            + '<div class="sw-vgrid">' + cards + '</div></div>';
+        };
+
+        // the day's tasks (the user's picture, 2026-12-10): each with its own picture, a bar that turns green with a tick when the
+        // task is made, the prize beside it and a green "Saņemt" while it waits to be taken; under the list, when the day's
+        // tasks start over (the Riga day's end; worked out when the list is drawn, no timer)
+        var QUEST_ICO = { levels: 'assets/candy/ui/ico-map.webp?v=4', donuts: 'assets/candy/d/p15.webp?v=1', specials: 'assets/candy/d/p17h.webp?v=1', devils: 'assets/candy/s/devil.webp?v=3' };
+        var renderEvents = function () {
+          if (io) io.disconnect();
+          var mm = metaLoad();
+          var qHtml = QUESTS_DEF.map(function (q) {
+            var prog = Math.min(q.need, mm.qProg[q.key] || 0), done = prog >= q.need, claimed = !!mm.qClaim[q.id];
+            var pct = Math.round(prog / q.need * 100), prize = '+' + q.coins + ' ' + COIN_ICO + (q.boost ? ' +1' : '');
+            return '<div class="sw-qrow' + (done ? ' is-ready' : '') + (claimed ? ' is-done' : '') + '">'
+              + '<img class="sw-qico" src="' + QUEST_ICO[q.key] + '" alt="">'
+              + '<div class="sw-qinfo"><b>' + q.title + '</b><span class="sw-qbar"><i style="width:' + pct + '%"></i><em>' + prog + ' / ' + q.need + (done ? ' ✓' : '') + '</em></span></div>'
+              + (claimed ? '<span class="sw-qprize is-got">Saņemts</span>'
+                : '<span class="sw-qprize">' + prize + '</span>' + (done ? '<button type="button" class="sw-vbtn sw-qclaim" data-x="qclaim:' + q.id + '">Saņemt</button>' : ''))
+              + '</div>';
+          }).join('');
+          var left = '';
+          try { var hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.now()).split(':'), mins = 1440 - (+hm[0] * 60 + +hm[1]);
+            left = 'Atjaunojas pēc ' + Math.floor(mins / 60) + ' h ' + String(mins % 60).padStart(2, '0') + ' min'; } catch (_e) {}
+          body.innerHTML = '<div class="sw-subpane sw-events">'
+            + '<div class="sw-vhero is-ev"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Dienas izaicinājumi</b><small>Balvas par spēlēšanu</small></div>'
+            + '<button type="button" class="sw-go sw-vgift" data-x="daily">Dienas mīkla</button></div>'
+            + '<div class="sw-evspin"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><div><b>Laimes rats</b><small>' + (mm.spinDay !== today ? 'Šodienas grieziens gaida' : 'Vēl viens grieziens: 100 monētas') + '</small></div>'
+            + '<button type="button" class="sw-vbtn" data-x="spin">Atvērt</button></div>'
+            + '<div class="sw-qlist">' + qHtml + '</div>'
+            + (left ? '<p class="sw-qnext">' + left + '</p>' : '') + '</div>';
+        };
+
+        var renderRecords = function () {
+          if (io) io.disconnect();
+          body.innerHTML = '<div class="sw-subpane sw-recs">'
+            + '<div class="sw-doortools" role="group" aria-label="Rekordi">'
+            + '<button type="button" class="sw-chipb' + (week ? '' : ' is-on') + '" data-x="rec:all" aria-pressed="' + !week + '">Visu laiku</button>'
+            + '<button type="button" class="sw-chipb' + (week ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + !!week + '">Šonedēļ</button></div>'
+            + '<ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol></div>';
+          if (week) { weekCup(body); return; }
+          loadBoard().then(function (list) {
+            var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
+            try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
+            var ol = body.querySelector('.sw-board'); if (!ol) return;
+            ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
+              return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
+            }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
+            var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
+          });
+        };
+
+        var renderTab = function () {
+          refreshChrome();
+          if (tab === 'map') renderMap();
+          else if (tab === 'village') renderVillage();
+          else if (tab === 'events') renderEvents();
+          else renderRecords();
+        };
+
+        o.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
+          var x = b.dataset.x || '';
+          if (!x) return;
+          if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); }); return; }
+          if (x === 'daily') { leave(function () { choosing = false; newLevel({ daily: true }); if (w.refit) w.refit(); kick(); }); return; }
+          if (x === 'spin') { openSpinModal(card, refreshChrome); return; }
+          if (x.indexOf('tab:') === 0) { var oldT2 = card.querySelector('.sw-stoast'); if (oldT2) oldT2.remove(); tab = x.slice(4); renderTab(); return; }
+          if (x === 'rec:all' || x === 'rec:week') { week = x === 'rec:week'; renderRecords(); return; }
+          if (x.indexOf('chest:') === 0) {
+            var clv = +x.slice(6), mm = metaLoad();
+            if (now <= clv) { sagaToast(card, 'Atslēdzas pēc ' + clv + '. līmeņa!'); snd('no'); return; }
+            if (mm.chests[clv]) { sagaToast(card, 'Šī lāde jau atvērta!'); return; }
+            mm.chests[clv] = 1; mm.coins = (mm.coins || 0) + 100; metaSave(mm);
+            var bp = giveBoost();
+            snd('win');
+            b.classList.remove('is-ready'); b.classList.add('is-open');
+            var em = b.querySelector('em'); if (em) em.remove();
+            refreshChrome();
+            sagaToast(card, 'Lāde atvērta: +100 ' + COIN_ICO + ' un ' + bp + ' +1!');
+            return;
+          }
+          if (x.indexOf('feed:') === 0) {
+            var pid = x.slice(5), mm2 = metaLoad();
+            if ((mm2.donuts || 0) < 5 || (mm2.fed[pid] || 0) >= 4) return;
+            mm2.donuts -= 5; mm2.fed[pid] = (mm2.fed[pid] || 0) + 1; mm2.coins = (mm2.coins || 0) + 30;
+            metaSave(mm2); snd('goal');
+            renderVillage(); refreshChrome();
+            sagaToast(card, DONUT_ICO + ' Pabarots! +30 ' + COIN_ICO + ' un lielāka dienas dāvana!');
+            return;
+          }
+          if (x === 'vgift') {
+            var mm3 = metaLoad(); if (mm3.villageDay === today) return;
+            var tlv = 0; VILLAGE_PETS.forEach(function (vp) { tlv += (mm3.fed[vp.id] || 0); });
+            var gc = 60 + tlv * 15;
+            mm3.villageDay = today; mm3.coins = (mm3.coins || 0) + gc;
+            metaSave(mm3); var gb = giveBoost(); snd('win');
+            renderVillage(); refreshChrome();
+            sagaToast(card, 'Dienas dāvana: +' + gc + ' ' + COIN_ICO + ' un ' + gb + ' +1');
+            return;
+          }
+          if (x.indexOf('qclaim:') === 0) {
+            var qid = x.slice(7), qd = QUESTS_DEF.filter(function (q) { return q.id === qid; })[0], mm4 = metaLoad();
+            if (!qd || mm4.qClaim[qid] || (mm4.qProg[qd.key] || 0) < qd.need) return;
+            mm4.qClaim[qid] = 1; mm4.coins = (mm4.coins || 0) + qd.coins; metaSave(mm4);
+            var qb = qd.boost ? giveBoost() : '';
+            snd('win'); renderEvents(); refreshChrome();
+            sagaToast(card, 'Balva: +' + qd.coins + ' ' + COIN_ICO + (qb ? ' un ' + qb + ' +1' : '') + '!');
+            return;
+          }
+          if (x.indexOf('lv:') === 0) {
+            var lvNum2 = +x.slice(3);
+            leave(function () { choosing = false; newLevel({ level: lvNum2 }); if (w.refit) w.refit(); kick(); });
+          }
+        });
+        renderTab();
       }
       // Boosters (as Candy Crush's lollipop hammer, striped brush and free switch): none costs a move. Each player starts
       // with one of each; a level's first three stars, or the day's puzzle made (once a day), gives one more (at most five of a
@@ -1475,7 +1961,7 @@
           var combo = (special(A) && special(p)) || A.t === -1 || p.t === -1;
           swapIn(s0[0], s0[1], x, y);
           var so = swapOff = { x1: x, y1: y, x2: s0[0], y2: s0[1], k: 1 };
-          tween(150, function (k) { so.k = 1 - swapEase(k); swapOff = so; }, function () {
+          tween(105, function (k) { so.k = 1 - swapEase(k); swapOff = so; }, function () {
             if (swapOff === so) swapOff = null;
             if (combo) comboBlast(x, y, s0[0], s0[1]); else if (runs().length) resolve([x, y]); else { busy = false; G.free = false; }
           });
@@ -1529,12 +2015,20 @@
           return;
         }
         if (G.def) {   // a level: how much of its goals is left
+          var mm2 = metaLoad(), canBuyMoves = !G.extraUsed && (mm2.coins || 0) >= 100;
           var left = G.def.goals.filter(function (k) { return leftOf(k) > 0; }).map(function (k) { return goalWords(true)[G.def.goals.indexOf(k)]; }), d = G.def;
-          var close = !G.extraUsed && d.goals.every(function (k) { var n = leftOf(k); return n <= 0 || (k === 'jelly' ? n <= 4 : k === 'collect' ? n <= 5 : k === 'score' ? G.score >= G.starAt[0] * 0.8 : n <= 2); });
+          var close = !G.extraUsed && d.goals.every(function (k) { var n = leftOf(k); return n <= 0 || (k === 'jelly' ? n <= 4 : k === 'collect' ? n <= 5 : k === 'boss' ? n <= 28 : k === 'score' ? G.score >= G.starAt[0] * 0.8 : n <= 2); });
           snd(close ? 'close' : 'lose');
+          var coinBtn = !close && canBuyMoves ? '<button type="button" class="sw-go sw-coinbtn" data-x="buymore">+5 gājieni (100 <img src="assets/candy/ui/ico-coin.webp?v=1" alt="">)</button>' : '';
           sheet(close ? '<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Tik tuvu!</b><span class="sw-note">Trūka tikai: ' + left.join(', ') + '</span><button type="button" class="sw-go" data-x="more">+5 gājieni</button><button type="button" class="sw-ghost" data-x="again">Sākt līmeni no jauna</button>'
-            : '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Gājieni beigušies</b><span class="sw-note">Vēl trūka: ' + left.join(', ') + '</span>' + helpBtn + '<button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button>',
-            function (x) { if (x === 'more') { keep(FAIL_KEY, { k: recKey(), n: tries - 1 }); G.extraUsed = true; G.over = false; G.moves += 5; paintBar(); fx.word = { text: '+5 gājieni', life: 1 }; kick(); } else again(x); });
+            : '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Gājieni beigušies</b><span class="sw-note">Vēl trūka: ' + left.join(', ') + '</span>' + helpBtn + coinBtn + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button></div>',
+            function (x) {
+              if (x === 'map') { mapSheet(); return; }
+              if (x === 'more' || x === 'buymore') {
+                if (x === 'buymore') { var m3 = metaLoad(); if ((m3.coins || 0) < 100) { again('again'); return; } m3.coins -= 100; metaSave(m3); }
+                keep(FAIL_KEY, { k: recKey(), n: tries - 1 }); G.extraUsed = true; G.over = false; G.moves += 5; paintBar(); fx.word = { text: '+5 gājieni', life: 1 }; kick();
+              } else again(x);
+            });
           return;
         }
         var got = G.score - G.lvFrom, need = G.lvNeed, near = got / need >= 0.7 && !G.extraUsed;
@@ -1567,14 +2061,14 @@
         { moves: 24, goals: ['glaze'], shape: 'full', glaze: 'scatter', glazeN: 12, theme: 'berry' },
         { moves: 24, goals: ['beans'], shape: 'full', beans: 2, theme: 'classic' },
         { moves: 24, goals: ['collect'], shape: 'full', collect: 24, timers: 2, timer: 16, theme: 'classic' },
-        { moves: 26, goals: ['locks'], shape: 'full', locks: 6, soda: 3, theme: 'soda' },
+        { moves: 26, goals: ['soda', 'collect'], shape: 'full', soda: 3, bottles: 4, collect: 12, collectT: 21, magma: true, devil: true, chili: true, theme: 'devil' },
         { moves: 30, goals: ['jelly'], shape: 'corners', jelly: 'center', stream: { rows: [2, 3], dir: -1 }, theme: 'mint' },
-        { moves: 34, goals: ['soda', 'jelly'], shape: 'full', soda: 3, bottles: 5, jelly: 'checker', theme: 'soda' },
+        { moves: 28, goals: ['bubbles'], shape: 'full', bubbles: 1, lavaPath: true, magma: true, devil: true, chili: true, theme: 'devil' },
         { moves: 30, goals: ['ice', 'jelly'], shape: 'diamond', ice: 'scatter', iceN: 10, layers: 2, jelly: 'center', theme: 'ice' },
         { moves: 30, goals: ['bubbles'], shape: 'pillars', bubbles: 2, soda: 2, theme: 'soda' },
-        { moves: 30, goals: ['choc', 'ice'], shape: 'full', choc: 'middle', ice: 'scatter', iceN: 5, layers: 2, theme: 'ice' },
-        { moves: 30, goals: ['glaze', 'collect'], shape: 'full', glaze: 'sides', collect: 20, theme: 'berry' },
-        { moves: 34, goals: ['beans', 'locks'], shape: 'full', beans: 2, locks: 6, theme: 'classic' }
+        { moves: 28, goals: ['locks', 'ice'], shape: 'full', locks: 12, lockDevils: true, ice: 'scatter', iceN: 6, layers: 2, flames: 'center', devil: true, magma: true, theme: 'devil' },
+        { moves: 30, goals: ['collect', 'ice'], shape: 'full', collect: 24, collectT: 22, ice: 'sides', layers: 2, cinnamon: true, glaze: 'middle', glazeN: 6, devil: true, chili: true, magma: true, theme: 'devil' },
+        { moves: 28, goals: ['boss'], bossHp: 420, shape: 'full', devil: true, chili: true, magma: true, boss: true, theme: 'devil' }
       ];
       var SHAPES = {   // true: a hole
         full: function () { return false; },
@@ -1583,6 +2077,9 @@
         hole: function (x, y) { return Math.abs(x - (NX - 1) / 2) < 1 && Math.abs(y - (NY - 1) / 2) < 1; },
         pillars: function (x, y) { return (x === 2 || x === NX - 3) && (y === 2 || y === NY - 3); }
       };
+      // the big devil of every tenth level sits in a slot of his own at the top of the board (two by two), so the player sees whom the
+      // matches hit; kept out of SHAPES, which the drawn-by-seed levels pick from (their boards stay the ones that were measured)
+      var BOSS_HOLE = function (x, y) { return y < 2 && (x === (NX >> 1) - 1 || x === (NX >> 1)); };
       var JELLY = {
         all: function () { return true; },
         center: function (x, y) { return Math.abs(x - (NX - 1) / 2) <= 1.5 && Math.abs(y - (NY - 1) / 2) <= 1.5; },
@@ -1594,7 +2091,7 @@
       // 2026-12-03, tools/candy-balance.mjs (200 runs a level, moves chosen on one set of seeds and checked on another):
       // 33 of the first hundred were walls (the bot under 35 %); these bring them to about 40 %. 11 was won 98 % of the time.
       var TUNE = { 11: -9, 13: 6, 19: 12, 20: 15, 22: 9, 37: 9, 38: 15, 45: 12, 46: 12, 47: 6, 48: 18, 50: 15, 53: 15, 55: 9, 57: 6, 62: 3, 63: 12, 66: 12, 69: 6, 70: 12, 71: 6, 72: 9, 73: 3, 77: 12, 81: 3, 83: 6, 86: 12, 87: 12, 88: 9, 90: 12, 93: 6, 94: 12, 95: 12, 97: 9, 98: 12 };
-      function levelDef(n) { var d = levelBase(n); return TUNE[n] ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }
+      function levelDef(n) { var d = levelBase(n); return TUNE[n] && !d.devil ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }   // (the devil's levels took the places of measured ones: those fittings are not theirs)
       function levelBase(n) {
         if (n <= LEVELS.length) return LEVELS[n - 1];
         // past the drawn ones: one or two goals of any kind, the things to clear growing slowly, now and
@@ -1621,8 +2118,28 @@
           ice: pick(['middle', 'bottom', 'scatter']), iceN: 6 + Math.min(8, (n / 5) | 0), layers: n > 25 || r() < 0.4 ? 2 : 1, collect: 18 + Math.min(8, (n / 6) | 0),
           beans: nb, choc: cp, locks: 5 + Math.min(3, (n / 12) | 0),
           timers: tm, timer: 20, soda: (n % 10 === 0 && !has2('beans')) ? 3 : 0 };
-        // deterministically weave in Water Current, Donut Glaze, and King Bubble on periodic levels (without touching PRNG or levels 26/27)
-        if (n % 10 === 5 && !has2('beans') && !has2('choc') && !has2('locks') && shp === 'full') outDef.stream = { rows: [2, 3], dir: (n & 1) ? 1 : -1 };
+        // Candy Crush pacing across levels 21–999: every 5th-wave boss slot (n % 5 === 3: L23, L28, L33, L38, ...) is a
+        // full Devil Boss level rotating through all 4 Devil World mechanics so colleagues on high levels hit them regularly!
+        // Protected calibration/test levels (L26, L27, L35) remain untouched.
+        // Every 10th level from L20 (L20, L30, L40, L50... right after each chapter's Devil levels): Epic Red Devil BOSS FIGHT with HP bar!
+        if (isBossLevel(n)) {
+          outDef.theme = 'devil'; outDef.devil = true; outDef.magma = true; outDef.chili = true; outDef.boss = true;
+          outDef.shape = 'full'; outDef.goals = ['boss']; outDef.soda = 0; outDef.stream = null; outDef.lavaPath = false;
+          // his strength by what the simple player takes off him in a level's moves (2026-12-10, 60 runs a level: about 19 a
+          // move, a quarter of the runs under 17): 15 a move at first (won nine times in ten), 18.5 from level 90 (about half)
+          outDef.moves = 28 + (n >= 60 ? 2 : 0);
+          outDef.bossHp = Math.round(outDef.moves * (15 + Math.min(3.5, Math.floor((n - 20) / 10) * 0.5)));
+        }
+        else if (n % 5 === 3) {
+          outDef.theme = 'devil'; outDef.devil = true; outDef.magma = true; outDef.chili = true;
+          var dvMode = Math.floor((n - 23) / 5) % 4;
+          var sc = Math.min(6, Math.floor((n - 20) / 40));
+          if (dvMode === 0) { outDef.shape = 'full'; outDef.goals = ['soda', 'collect']; outDef.soda = 3; outDef.bottles = 4 + (n > 80 ? 1 : 0); outDef.collect = 12 + sc; outDef.collectT = 21; outDef.moves = Math.max(26, outDef.moves); }
+          else if (dvMode === 1) { outDef.shape = 'full'; outDef.goals = ['bubbles']; outDef.bubbles = 1; outDef.lavaPath = true; outDef.moves = Math.max(28, outDef.moves); }
+          else if (dvMode === 2) { outDef.shape = 'full'; outDef.goals = ['locks', 'ice']; outDef.locks = 10 + Math.min(4, sc); outDef.lockDevils = true; outDef.ice = 'scatter'; outDef.iceN = 6 + Math.min(3, sc); outDef.layers = 2; outDef.flames = 'center'; outDef.chili = false; outDef.moves = Math.max(28, outDef.moves); }
+          else { outDef.shape = 'full'; outDef.goals = ['collect', 'ice']; outDef.collect = 22 + sc; outDef.collectT = 22; outDef.ice = 'sides'; outDef.layers = 2; outDef.cinnamon = true; outDef.glaze = 'middle'; outDef.glazeN = 6; outDef.moves = Math.max(30, outDef.moves); }
+        }
+        else if (n !== 35 && n % 10 === 5 && !has2('beans') && !has2('choc') && !has2('locks') && shp === 'full') outDef.stream = { rows: [2, 3], dir: (n & 1) ? 1 : -1 };
         else if (n % 12 === 4 && !has2('beans') && !has2('choc') && !has2('locks')) { outDef.goals = ['glaze']; outDef.glaze = 'scatter'; outDef.glazeN = 12; outDef.moves = Math.max(24, outDef.moves); }
         else if (n % 12 === 8 && shp === 'full' && !has2('beans')) { outDef.goals = ['bubbles']; outDef.bubbles = 1 + (n > 60 ? 1 : 0); outDef.soda = 2; outDef.moves = Math.max(26, outDef.moves); }
         return outDef;
@@ -1661,10 +2178,11 @@
         if (!g || r.v !== RUN_V || r.nx !== NX || r.ny !== NY || !g.board || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
         var curDef = g.daily ? dailyDef() : levelDef(g.level);
-        if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.theme = curDef.theme || g.def.theme; }
-        var isSoda = !!(curDef && curDef.soda);
-        g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dx = 0; c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; delete c.lift; if (!isSoda) delete c.bottle; if (c.t === 2 && g.set && g.set.indexOf(18) >= 0) c.t = 14; } }); });
-        if (g.set && g.set.indexOf(18) >= 0) { g.set = g.set.map(function (t) { return t === 2 ? 14 : t; }); if (g.goal && g.goal.t === 2) g.goal.t = 14; }
+        if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.lavaPath = !!curDef.lavaPath; g.def.cinnamon = !!curDef.cinnamon; g.def.chili = !!curDef.chili; g.def.theme = curDef.theme || g.def.theme; g.def.devil = !!curDef.devil; g.def.magma = !!curDef.magma; g.def.boss = !!curDef.boss; }
+        var isSoda = !!(curDef && curDef.soda), isDev = !!(curDef && (curDef.devil || curDef.theme === 'devil')), isMag = !!(curDef && curDef.magma);
+        var magT = g.set && g.set.indexOf(22) >= 0 ? 22 : 21;
+        g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dx = 0; c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; delete c.lift; if (!isSoda) delete c.bottle; if (c.t === 2 && g.set && g.set.indexOf(18) >= 0) c.t = 14; if (isDev && c.t === 20) c.t = 21; if (isMag && c.bottle && c.t !== magT) c.t = magT; } }); });
+        if (g.set && g.set.indexOf(18) >= 0) { g.set = g.set.map(function (t) { return t === 2 ? 14 : (isDev && t === 20) ? 21 : t; }); if (g.goal && g.goal.t === 2) g.goal.t = 14; if (isDev && g.goal && g.goal.t === 20) g.goal.t = 21; }
         if (g.jellyTotal == null) g.jellyTotal = g.jellyLeft || 0;
         if (g.iceTotal == null) g.iceTotal = g.iceLeft || 0;
         if (g.chocTotal == null) g.chocTotal = g.chocLeft || 0;
@@ -1676,6 +2194,7 @@
         if (g.bottlesNeed == null) g.bottlesNeed = 0;
         if (g.bottlesGot == null) g.bottlesGot = 0;
         g.stream = curDef && curDef.stream ? curDef.stream : null;
+        g.lavaPath = curDef && curDef.lavaPath ? buildLavaPath(NX, NY) : null;
         g.streamDone = true;
         if (!g.jCrack) { g.jCrack = []; for (var cy = 0; cy < NY; cy++) { g.jCrack.push([]); for (var cx = 0; cx < NX; cx++) g.jCrack[cy].push(0); } }
         g.soda = isSoda ? (g.soda || curDef.soda) : 0;
@@ -1688,12 +2207,12 @@
         if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
         var daily = !!o.daily, lv = daily ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
-        var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv);
+        var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv, d);
         G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
-          goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jCrack: [], jellyLeft: 0, jellyTotal: 0, iceLeft: 0, iceTotal: 0,
-          glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, streamDone: true, soda: sodaStart(d) };
+          goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jCrack: [], flames: null, jellyLeft: 0, jellyTotal: 0, iceLeft: 0, iceTotal: 0,
+          glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, lavaPath: d.lavaPath ? buildLavaPath(NX, NY) : null, streamDone: true, soda: sodaStart(d) };
         G.lvNeed = G.starAt[0];   // (G.def is set once the board is laid: fresh() deals beans and countdowns only in play)
-        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = SHAPES[d.shape] || SHAPES.full, y, x;
+        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full, y, x;
         for (y = 0; y < NY; y++) { G.hole.push([]); for (x = 0; x < NX; x++) G.hole[y].push(!!holeAt(x, y)); }
         for (y = 0; y < NY; y++) { G.jelly.push([]); G.jCrack.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jCrack[y].push(0); G.jellyLeft += j; } }
         G.jellyTotal = G.jellyLeft;
@@ -1701,7 +2220,7 @@
         for (y = 0; y < NY; y++) { G.board.push([]); for (x = 0; x < NX; x++) G.board[y].push(G.hole[y][x] ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : fresh(x, y, true)); }
         if (has('ice')) {
           var spots = [];
-          for (y = 1; y < NY; y++) for (x = 0; x < NX; x++) if (!G.hole[y][x] && (d.ice === 'middle' ? y === (NY >> 1) : d.ice === 'bottom' ? y === NY - 1 : true)) spots.push([x, y]);
+          for (y = 1; y < NY; y++) for (x = 0; x < NX; x++) if (!G.hole[y][x] && (d.ice === 'middle' ? y === (NY >> 1) : d.ice === 'bottom' ? y === NY - 1 : d.ice === 'sides' ? ((x === 0 || x === NX - 1) && y >= 1 && y <= NY - 2) : true)) spots.push([x, y]);
           if (d.ice === 'scatter') { for (var i = spots.length - 1; i > 0; i--) { var jj = (r() * (i + 1)) | 0, t0 = spots[i]; spots[i] = spots[jj]; spots[jj] = t0; } spots = spots.slice(0, d.iceN || 8); }
           spots.forEach(function (q) { G.board[q[1]][q[0]] = { t: ICE, ice: d.layers || 1, s: '', dy: 0, k: 1, a: 1, sq: 0 }; G.iceLeft++; });
         }
@@ -1719,7 +2238,21 @@
           // pieces of the lower rows are chocolate, so the goal is never met before the first move
           if (!G.chocLeft) { var alt = plain(NY - 2); if (!alt.length) alt = plain(0); alt.slice(0, 4).forEach(function (q) { G.board[q[1]][q[0]] = { t: CHOC, s: '', dy: 0, k: 1, a: 1, sq: 0 }; G.chocLeft++; }); }
         }
-        if (has('locks')) plain(1).slice(0, d.locks || 6).forEach(function (q) { G.board[q[1]][q[0]].lock = true; G.lockLeft++; });
+        if (has('locks')) {
+          plain(1).slice(0, d.locks || 6).forEach(function (q) {
+            var lc = G.board[q[1]][q[0]];
+            if (d.lockDevils && G.set.indexOf(21) >= 0) lc.t = 21;
+            lc.lock = true; G.lockLeft++;
+          });
+        }
+        if (d.flames) {
+          G.flames = [];
+          for (y = 0; y < NY; y++) { G.flames.push([]); for (x = 0; x < NX; x++) G.flames[y].push(0); }
+          for (y = 1; y < NY - 1; y++) for (x = 1; x < NX - 1; x++) {
+            var fc = G.board[y][x];
+            if (!G.hole[y][x] && fc && fc.t >= 0 && !fc.lock && ((x + y) % 3 === 0)) G.flames[y][x] = 1;
+          }
+        }
         if (d.timers) { plain(0).filter(function (q) { return q[1] < NY / 2; }).slice(0, d.timers).forEach(function (q) { G.board[q[1]][q[0]].timer = d.timer || 12; }); G.timerSpawn = d.timers; }
         if (has('beans')) {
           G.beanNeed = d.beans || 2;
@@ -1727,7 +2260,7 @@
           for (var bi = 0; bi < Math.min(2, G.beanNeed) && tops.length; bi++) { var bx = tops.splice((r() * tops.length) | 0, 1)[0]; G.board[0][bx] = { t: BEAN, s: '', dy: 0, k: 1, a: 1, sq: 0 }; }
           G.beanSpawn = G.beanNeed - Math.min(2, G.beanNeed);
         }
-        if (has('glaze')) {
+        if (has('glaze') || d.glaze) {
           var gSpots = [];
           for (y = 1; y < NY - 1; y++) for (x = 0; x < NX; x++) {
             var gc0 = G.board[y][x];
@@ -1737,7 +2270,7 @@
               : true;
             if (gOn) gSpots.push([x, y]);
           }
-          if (d.glaze === 'scatter') {
+          if (d.glaze === 'scatter' || d.glazeN) {
             for (var gi = gSpots.length - 1; gi > 0; gi--) { var gj = (r() * (gi + 1)) | 0, gt = gSpots[gi]; gSpots[gi] = gSpots[gj]; gSpots[gj] = gt; }
             gSpots = gSpots.slice(0, d.glazeN || 10);
           }
@@ -1745,20 +2278,34 @@
         }
         if (has('bubbles')) {
           G.bubbleNeed = d.bubbles || 1; G.bubbleGot = 0;
-          var bCols = [];
-          for (x = 0; x < NX; x++) { for (var by0 = NY - 1; by0 >= 0 && G.hole[by0][x]; by0--); if (by0 >= 2 && G.board[by0][x] && G.board[by0][x].t >= 0) bCols.push([x, by0]); }
-          bCols.sort(function (a, b) { return Math.abs(a[0] - (NX - 1) / 2) - Math.abs(b[0] - (NX - 1) / 2); });
-          for (var kb = 0; kb < Math.min(G.bubbleNeed, bCols.length); kb++) {
-            var bpos = bCols[kb];
-            G.board[bpos[1]][bpos[0]] = { t: BUBBLE, s: '', dx: 0, dy: 0, k: 1, a: 1, sq: 0 };
+          if (G.lavaPath && G.lavaPath.length >= 6) {
+            var lp0 = G.lavaPath[0];
+            G.board[lp0[1]][lp0[0]] = { t: BUBBLE, s: '', dx: 0, dy: 0, k: 1, a: 1, sq: 0 };
+            // place 2 cracked volcanic obsidian rocks along the winding lava conveyor turns to smash open the path!
+            [4, Math.min(G.lavaPath.length - 3, 10)].forEach(function (idx) {
+              var rp = G.lavaPath[idx];
+              if (rp && G.board[rp[1]][rp[0]] && G.board[rp[1]][rp[0]].t >= 0) {
+                G.board[rp[1]][rp[0]] = { t: ICE, ice: 1, s: '', dy: 0, k: 1, a: 1, sq: 0 };
+              }
+            });
+            G.bubbleNeed = 1;
+          } else {
+            var bCols = [];
+            for (x = 0; x < NX; x++) { for (var by0 = NY - 1; by0 >= 0 && G.hole[by0][x]; by0--); if (by0 >= 2 && G.board[by0][x] && G.board[by0][x].t >= 0) bCols.push([x, by0]); }
+            bCols.sort(function (a, b) { return Math.abs(a[0] - (NX - 1) / 2) - Math.abs(b[0] - (NX - 1) / 2); });
+            for (var kb = 0; kb < Math.min(G.bubbleNeed, bCols.length); kb++) {
+              var bpos = bCols[kb];
+              G.board[bpos[1]][bpos[0]] = { t: BUBBLE, s: '', dx: 0, dy: 0, k: 1, a: 1, sq: 0 };
+            }
+            G.bubbleNeed = Math.min(G.bubbleNeed, bCols.length);
           }
-          G.bubbleNeed = Math.min(G.bubbleNeed, bCols.length);
         }
         if (has('soda')) { G.bottlesNeed = d.bottles || 4; G.bottlesGot = 0; if (!G.soda) G.soda = 3; }
-        if (has('collect')) G.goal = { t: G.set[(r() * G.set.length) | 0], need: d.collect || 20, got: 0, done: false };
+        if (has('boss')) { G.bossMax = d.bossHp || 110; G.bossHp = G.bossMax; } else { G.bossMax = 0; G.bossHp = 0; }
+        if (has('collect')) G.goal = { t: d.collectT != null && G.set.indexOf(d.collectT) >= 0 ? d.collectT : G.set[(r() * G.set.length) | 0], need: d.collect || 20, got: 0, done: false };
         if (!hasMove()) shuffle();
         G.iceTotal = G.iceLeft; G.chocTotal = G.chocLeft; G.lockTotal = G.lockLeft; G.glazeTotal = G.glazeLeft;
-        seedBottles();
+        seedBottles(d);
         if (d.goals.indexOf('specials') >= 0) G.spNeed = d.specials || 3;
         if (o.assist) {   // chosen by the player after two failed tries: three more moves, one striped piece, the goal's kind a little more often
           G.moves += 3; G.assisted = true;
@@ -1783,6 +2330,7 @@
           : k === 'soda' ? Math.max(0, (G.bottlesNeed || 0) - (G.bottlesGot || 0))
           : k === 'glaze' ? (G.glazeLeft || 0)
           : k === 'bubbles' ? Math.max(0, (G.bubbleNeed || 0) - (G.bubbleGot || 0))
+          : k === 'boss' ? Math.max(0, G.bossHp || 0)
           : G.starAt[0] - G.score;
       }
       function goalFrac(k) {
@@ -1795,6 +2343,7 @@
           : k === 'soda' ? (G.bottlesNeed || 0)
           : k === 'glaze' ? Math.max(G.glazeTotal || 0, G.glazeLeft || 0)
           : k === 'bubbles' ? (G.bubbleNeed || 0)
+          : k === 'boss' ? (G.bossMax || 0)
           : k === 'specials' ? G.spNeed : 0;
         if (!tot) return null;
         return [Math.max(0, Math.min(tot, tot - Math.max(0, leftOf(k)))), tot];
@@ -1811,15 +2360,15 @@
         out.forEach(function (q) { floatText(q[0], q[1], '+300', '#ffd75e', 1.3); burst(q[0], q[1], '#8a5a2c', 10); });
         snd('goal');
         paintBar();
-        tween(220, function (k) { out.forEach(function (q) { var c = G.board[q[1]][q[0]]; c.dy = k * 0.6; c.a = 1 - k; }); }, function () {
+        tween(150, function (k) { out.forEach(function (q) { var c = G.board[q[1]][q[0]]; c.dy = k * 0.6; c.a = 1 - k; }); }, function () {
           out.forEach(function (q) { G.board[q[1]][q[0]] = null; });
           fall(function () { resolve(made); });
         });
         return true;
       }
-      function lockBreak(x, y) { burst(x, y, '#5b3a52', 8); snd('lock'); }
+      function lockBreak(x, y) { burst(x, y, isDevil() ? '#ff7a22' : '#5b3a52', isDevil() ? 12 : 8); if (isDevil()) sodaSplash(x, y, '#ffd066', 5); snd('lock'); }
       function chocBreak(x, y) { burst(x, y, '#7a4a22', 9); snd('choc'); }
-      function glazeBreak(x, y) { sodaSplash(x, y, '#ff6fb6', 8); burst(x, y, '#ff9ad2', 6, 0.35); snd('crumb'); }
+      function glazeBreak(x, y) { sodaSplash(x, y, isDevil() ? '#ff7822' : '#ff6fb6', 8); burst(x, y, isDevil() ? '#ffd066' : '#ff9ad2', 6, 0.35); snd('crumb'); }
       // King Monster Bubble: floats upward when matched below/beside, exits from the top playable cell of its column
       function liftBubbles(made) {
         var exit = [], rises = [];
@@ -1838,9 +2387,9 @@
         }
         if (exit.length) {
           busy = true; G.bubbleGot = (G.bubbleGot || 0) + exit.length; G.score += 400 * exit.length;
-          exit.forEach(function (q) { floatText(q[0], q[1], 'Karalis brīvs! +400', '#9cf4ff', 1.25); sodaSplash(q[0], q[1], '#7ef0e6', 12); });
+          exit.forEach(function (q) { floatText(q[0], q[1], isDevil() ? 'Dēmoniņš brīvs! +400' : 'Karalis brīvs! +400', isDevil() ? '#ffd066' : '#9cf4ff', 1.25); sodaSplash(q[0], q[1], isDevil() ? '#ff7a28' : '#7ef0e6', 12); });
           snd('goal', 2); paintBar();
-          tween(260, function (k) { exit.forEach(function (q) { var c = G.board[q[1]][q[0]]; if (c) { c.dy = -k * 0.9; c.a = 1 - k; } }); }, function () {
+          tween(175, function (k) { exit.forEach(function (q) { var c = G.board[q[1]][q[0]]; if (c) { c.dy = -k * 0.9; c.a = 1 - k; } }); }, function () {
             exit.forEach(function (q) { G.board[q[1]][q[0]] = null; });
             fall(function () { resolve(made); });
           });
@@ -1857,7 +2406,7 @@
           sodaSplash(bx, ty2, '#a8f0ff', 6);
         });
         snd('special', 1, 0.55);
-        tween(230, function (k) {
+        tween(155, function (k) {
           var e = 1 - Math.pow(1 - k, 2.2);
           pairs.forEach(function (p) { p[0].dy = p[1] * (1 - e); if (p[2]) p[2].dy = p[3] * (1 - e); });
         }, function () {
@@ -1866,8 +2415,36 @@
         });
         return true;
       }
-      // Water Current: shifts movable pieces in stream rows by 1 cell in current's direction after each move
+      // Water Current & Winding Lava Conveyor: shifts pieces 1 step forward along rows or along the S-curve lava path after each move
       function shiftStream(done) {
+        if (G.lavaPath && G.lavaPath.length >= 2) {
+          var path = G.lavaPath, movedL = [], canMove = function (q) { return q && (q.t === BUBBLE || !stays(q)); };
+          // collect contiguous/movable slots along the winding lava path and shift forward by 1 cell toward the summit
+          var slots = [];
+          for (var pi = 0; pi < path.length; pi++) {
+            var px = path[pi][0], py = path[pi][1], pc = G.board[py] && G.board[py][px];
+            if (canMove(pc)) slots.push([pi, px, py, pc]);
+          }
+          if (slots.length < 2) return false;
+          for (var si = 0; si < slots.length; si++) {
+            var src = slots[(si - 1 + slots.length) % slots.length], dst = slots[si];
+            var p0 = src[3], ox = src[1] - dst[1], oy = src[2] - dst[2];
+            if (Math.abs(ox) + Math.abs(oy) > 2) { ox = 0; oy = 0.7; }
+            p0.dx = ox; p0.dy = oy;
+            G.board[dst[2]][dst[1]] = p0;
+            movedL.push([p0, ox, oy]);
+          }
+          if (!SIM && !RM) sodaSplash(path[0][0], path[0][1], '#ff8a24', 4);
+          busy = true;
+          tween(155, function (k) {
+            var e = 1 - Math.pow(1 - k, 2);
+            movedL.forEach(function (m) { m[0].dx = m[1] * (1 - e); m[0].dy = m[2] * (1 - e); });
+          }, function () {
+            movedL.forEach(function (m) { m[0].dx = 0; m[0].dy = 0; });
+            done();
+          });
+          return true;
+        }
         if (!G.stream || !G.stream.rows || !G.stream.rows.length) return false;
         var dir = G.stream.dir < 0 ? -1 : 1, moved = [];
         G.stream.rows.forEach(function (ry) {
@@ -1885,11 +2462,11 @@
             G.board[ry][toX] = piece0;
             moved.push([piece0, off]);
           }
-          if (!SIM && !RM) sodaSplash(dir > 0 ? xs[0] : xs[xs.length - 1], ry, '#6be0ff', 3);
+          if (!SIM && !RM) sodaSplash(dir > 0 ? xs[0] : xs[xs.length - 1], ry, isMagma() ? '#ff8a24' : '#6be0ff', 3);
         });
         if (!moved.length) return false;
         busy = true;
-        tween(210, function (k) {
+        tween(145, function (k) {
           var e = 1 - Math.pow(1 - k, 2);
           moved.forEach(function (m) { m[0].dx = m[1] * (1 - e); });
         }, function () {
@@ -1920,20 +2497,36 @@
         snd('choc', 0, 0.7); paintBar(); kick();
         if (!hasMove()) { shuffle(); kick(); }
       }
-      // the level's goals in words (the start card, the near miss)
+      // the level's goals in words (the start card, the near miss) — proper Latvian singular/plural grammar
       function goalWords(left) {
         return G.def.goals.map(function (k) {
-          if (k === 'jelly') return left ? G.jellyLeft + ' želejas/ledus kluči' : 'Atbrīvo visus mini-mošķīšus';
-          if (k === 'ice') return left ? G.iceLeft + ' ledus kubi' : 'Salauz visus ledus kubus (' + G.iceLeft + ')';
-          if (k === 'collect') return left ? (G.goal.need - G.goal.got) + ' ' + PMANY[G.goal.t] : 'Savāc ' + G.goal.need + ' ' + PMANY[G.goal.t];
-          if (k === 'beans') return left ? (G.beanNeed - G.beanGot) + ' kafijas pupiņas' : 'Nogādā lejā ' + G.beanNeed + ' kafijas pupiņas';
-          if (k === 'choc') return left ? G.chocLeft + ' šokolādes gabali' : 'Notīri visu sīrupu/šokolādi';
-          if (k === 'locks') return left ? G.lockLeft + ' slēdzenes' : 'Atbrīvo ' + G.lockLeft + ' saslēgtās konfektes';
-          if (k === 'soda') return left ? leftOf('soda') + ' sodas pudeles' : 'Pacel sodu (' + G.bottlesNeed + ' pudeles)';
-          if (k === 'glaze') return left ? G.glazeLeft + ' glazūras lauciņi' : 'Notīri visu virtuļu glazūru';
-          if (k === 'bubbles') return left ? leftOf('bubbles') + ' Karalis burbulī' : 'Pacel Karali Mošķīti līdz augšai';
-          if (k === 'specials') return left ? (G.spNeed - G.spGot) + ' speciālās' : 'Izveido ' + G.spNeed + ' speciālās konfektes (4 vai 5 rindā, L vai T)';
-          return left ? (G.starAt[0] - G.score) + ' punkti' : 'Savāc ' + G.starAt[0] + ' punktus';
+          var n;
+          if (k === 'jelly') {
+            n = G.jellyLeft;
+            if (isDevil()) return left ? n + ' ' + lvNum(n, 'magmas klucis', 'magmas kluči') : 'Izglāb visus dēmoniņus (' + n + ')';
+            return left ? n + ' ' + lvNum(n, 'ledus klucis', 'ledus kluči') : 'Atbrīvo visus mošķīšus (' + n + ')';
+          }
+          if (k === 'ice') {
+            n = G.iceLeft;
+            if (isCinnamon()) return left ? n + ' ' + lvNum(n, 'kanēļa rullītis', 'kanēļa rullīši') : 'Salauz ' + n + ' ' + lvNum(n, 'kanēļa rullīti', 'kanēļa rullīšus');
+            if (isDevil()) return left ? n + ' ' + lvNum(n, 'obsidiāna klucis', 'obsidiāna kluči') : 'Salauz ' + n + ' ' + lvNum(n, 'obsidiāna kluci', 'obsidiāna klučus');
+            return left ? n + ' ' + lvNum(n, 'ledus kubs', 'ledus kubi') : 'Salauz ' + n + ' ' + lvNum(n, 'ledus kubu', 'ledus kubus');
+          }
+          if (k === 'collect') { n = G.goal.need - G.goal.got; return left ? n + ' ' + PMANY[G.goal.t] : (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + G.goal.need + ' ' + PMANY[G.goal.t]; }
+          if (k === 'beans') { n = G.beanNeed - G.beanGot; return left ? n + ' ' + lvNum(n, 'kafijas pupiņa', 'kafijas pupiņas') : 'Nogādā lejā ' + G.beanNeed + ' ' + lvNum(G.beanNeed, 'kafijas pupiņu', 'kafijas pupiņas'); }
+          if (k === 'choc') { n = G.chocLeft; return left ? n + ' ' + lvNum(n, 'šokolādes gabals', 'šokolādes gabali') : 'Notīri visu šokolādi'; }
+          if (k === 'locks') {
+            n = G.lockLeft;
+            if (isDevil()) return left ? n + ' ' + lvNum(n, 'dēmoniņš būrī', 'dēmoniņi būros') : 'Izglāb ' + n + ' ' + lvNum(n, 'dēmoniņu', 'dēmoniņus');
+            return left ? n + ' ' + lvNum(n, 'slēdzene', 'slēdzenes') : 'Atbrīvo ' + n + ' ' + lvNum(n, 'saslēgto konfekti', 'saslēgtās konfektes');
+          }
+          if (k === 'soda') { n = leftOf('soda'); return left ? n + ' ' + lvNum(n, isMagma() ? 'magmas pudele' : 'sodas pudele', isMagma() ? 'magmas pudeles' : 'sodas pudeles') : (isMagma() ? 'Pacel magmu (' : 'Pacel sodu (') + G.bottlesNeed + ' ' + lvNum(G.bottlesNeed, 'pudele', 'pudeles') + ')'; }
+          if (k === 'glaze') { n = G.glazeLeft; return left ? n + ' ' + lvNum(n, isDevil() ? 'liesmu lauciņš' : 'glazūras lauciņš', isDevil() ? 'liesmu lauciņi' : 'glazūras lauciņi') : (isDevil() ? 'Notīri lavas garozu' : 'Notīri visu glazūru'); }
+          if (k === 'bubbles') { n = leftOf('bubbles'); return left ? (isDevil() ? n + ' ' + lvNum(n, 'dēmoniņš', 'dēmoniņi') : n + ' ' + lvNum(n, 'Karalis burbulī', 'Karaļi burbuļos')) : (G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu līdz augšai' : 'Pacel Karali līdz augšai'); }
+          if (k === 'boss') { n = leftOf('boss'); return left ? 'Lielajam Dēmoniņam vēl ' + n : 'Uzveic Lielo Dēmoniņu'; }
+          if (k === 'specials') { n = G.spNeed - G.spGot; return left ? n + ' ' + lvNum(n, 'speciālā konfekte', 'speciālās konfektes') : 'Izveido ' + G.spNeed + ' ' + lvNum(G.spNeed, 'speciālo konfekti', 'speciālās konfektes'); }
+          n = G.starAt[0] - G.score;
+          return left ? n + ' ' + lvNum(n, 'punkts', 'punkti') : 'Savāc ' + G.starAt[0] + ' punktus';
         });
       }
       function sheet(html, onClick) {
@@ -1952,6 +2545,7 @@
       // the start card: what this level asks, in plain words; a tap starts it
       // the jelly as it is met on the board: a sweet sitting on its pink cell (the start card's picture)
       function jellyArt() {
+        if (isDevil() && C3 && C3.devil_magma) return '<img alt="" src="' + C3.devil_magma.toDataURL() + '">';
         if (C3 && C3.mini_ice) return '<img alt="" src="' + C3.mini_ice.toDataURL() + '">';
         var c = canvas(160, 160), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
         q.drawImage(swJelly(1), 0, 0, 160, 160); var t = G.set[G.set.length - 1]; if (t != null && art(t)) q.drawImage(C2 && C2['p' + t] || art(t), 20, 18, 120, 120);   // (2.0: the full-size sprite, not the cell-sized one)
@@ -1959,23 +2553,41 @@
       }
       function swIntro() {
         var icon = G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
-        // the goal shown, nothing more (the user: less text): the level, each goal's picture large with two or three words,
-        // Sākt; the day's puzzle and the sound two small icons in the corner (the moves are on the HUD's flower)
-        var SHORT = { jelly: 'Atbrīvo mošķīšus', ice: 'Salauz ledu', beans: 'Nogādā pupiņas', choc: 'Notīri šokolādi', locks: 'Atbrīvo konfektes', soda: 'Pacel sodu', glaze: 'Notīri glazūru', bubbles: 'Pacel Karali', specials: 'Izveido ' + G.spNeed + ' speciālās', score: 'Savāc ' + G.starAt[0] + ' punktus' };
+        var SHORT = {
+          jelly: isDevil() ? 'Izglāb ' + G.jellyLeft + ' ' + lvNum(G.jellyLeft, 'dēmoniņu', 'dēmoniņus') : 'Atbrīvo ' + G.jellyLeft + ' ' + lvNum(G.jellyLeft, 'mošķīti', 'mošķīšus'),
+          ice: isCinnamon() ? 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'kanēļa rullīti', 'kanēļa rullīšus')
+            : isDevil() ? 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'obsidiāna kluci', 'obsidiāna klučus')
+            : 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'ledus kubu', 'ledus kubus'),
+          beans: 'Nogādā ' + G.beanNeed + ' ' + lvNum(G.beanNeed, 'pupiņu', 'pupiņas'),
+          choc: 'Notīri visu šokolādi',
+          locks: isDevil() ? 'Izglāb ' + G.lockLeft + ' ' + lvNum(G.lockLeft, 'dēmoniņu', 'dēmoniņus') : 'Atbrīvo ' + G.lockLeft + ' ' + lvNum(G.lockLeft, 'konfekti', 'konfektes'),
+          soda: (isMagma() ? 'Magmas pudeles: ' : 'Sodas pudeles: ') + G.bottlesNeed,
+          glaze: (isDevil() ? 'Lavas garoza (' : 'Notīri glazūru (') + G.glazeLeft + ')',
+          bubbles: G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu augšā' : 'Pacel Karali augšā',
+          boss: 'Uzveic Lielo Dēmoniņu',
+          specials: G.spNeed + ' ' + lvNum(G.spNeed, 'speciālā konfekte', 'speciālās konfektes'),
+          score: 'Savāc ' + G.starAt[0] + ' punktus'
+        };
         var goals = G.def.goals.map(function (k, i) {
-          var word = k === 'collect' ? 'Savāc ' + G.goal.need : k === 'ice' ? 'Salauz ' + G.iceLeft + ' kubus' : k === 'soda' ? 'Sodas pudeles: ' + G.bottlesNeed : k === 'glaze' ? 'Glazūra: ' + G.glazeLeft : SHORT[k] || '';
+          var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + G.goal.need + ' ' + PMANY[G.goal.t] : SHORT[k] || '';
           return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
-        var mechNote = G.def.soda ? 'Sodas līmenis: pudeles ceļ sodu, sodā konfektes peld uz augšu'
-          : G.def.stream ? 'Ūdens straume: pēc katra gājiena vidējās rindas slīd ' + (G.def.stream.dir < 0 ? 'pa kreisi' : 'pa labi')
-          : G.def.goals.indexOf('bubbles') >= 0 ? 'Burbulis ceļas uz augšu, kad savieno konfektes zem vai blakus tam'
-          : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai' : '';
+        var mechNote = G.def.boss ? 'Katra kombinācija trāpa Lielajam Dēmoniņam. Dēmoniņi, čili un speciālās konfektes trāpa stiprāk.'
+          : G.def.goals.indexOf('specials') >= 0 ? 'Savieno 4 vai 5 vienādas konfektes!'
+          : G.lavaPath ? 'Lavas straume: pēc katra gājiena figūras slīd pa kvēlojošo trasi uz virsotni!'
+          : G.def.soda ? (isMagma() ? 'Magma: savieno uguns pudeles ar čili pipariem — magmā līmenis ceļas, virs tās krītas!' : 'Soda: savieno krāsainās pudeles ar tās pašas krāsas mošķīšiem!')
+          : G.def.stream ? ((isMagma() ? 'Lavas straume: ' : 'Ūdens straume: ') + 'pēc katra gājiena vidējās rindas slīd ' + (G.def.stream.dir < 0 ? 'pa kreisi!' : 'pa labi!'))
+          : (isDevil() && G.def.goals.indexOf('locks') >= 0) ? 'Piķis un liesmas: sasit dzelzs būrus un obsidiāna klučus ar blakus kombinācijām!'
+          : isCinnamon() ? 'Pikantais čili: vāc ugunīgos čili piparus un sasit kanēļa rullīšus!'
+          : G.def.goals.indexOf('bubbles') >= 0 ? ((isDevil() ? 'Dēmoniņš burbulī ' : 'Karalis burbulī ') + 'ceļas uz augšu, kad savieno konfektes zem vai blakus tam!')
+          : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai!'
+          : (isDevil() && G.def.goals.indexOf('jelly') >= 0) ? 'Sasit visus magmas klučus, lai atbrīvotu dēmoniņus!' : '';
         sheet((SW ? '<button type="button" class="sw-who" data-x="who" title="Mainīt spēlētāju"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(player || 'Kas spēlē?') + '</span></button>' : '')
           + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
           + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
           + '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span>'
           + '<div class="sw-goalset" data-n="' + G.def.goals.length + '">' + goals + '</div>'
-          + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Saliec bumbas laikā</p>' : '')
+          + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Notīri bumbas, pirms laiks beidzas!</p>' : '')
           + (mechNote ? '<p class="sw-sodanote">' + mechNote + '</p>' : '')
           + '<button type="button" class="sw-go" data-x="go">Sākt</button>', function (x) {
             if (x === 'who') { whoSheet(); return; }
@@ -1999,21 +2611,31 @@
         }
         social.post(total);
         var prize = earned ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
+        var winCoins = SW ? (G.bossMax > 0 ? 150 : n === 3 ? 60 : n === 2 ? 40 : 25) : 0;
+        if (SW && !SIM) {
+          var mm = metaLoad();
+          mm.coins = (mm.coins || 0) + winCoins;
+          mm.qProg.levels = (mm.qProg.levels || 0) + 1;
+          metaSave(mm);
+        }
         if (SW) recordPlay(G.score, n);
         snd('win');
         if (SW) confetti();
         if (rec && was) sticker('JAUNS REKORDS!', 'rose', true, true);
-        setTimeout(function () { if (wins.candy) sheet('<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Izdevās!</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
+        setTimeout(function () { if (wins.candy) sheet('<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">' + (G.bossMax > 0 ? 'Dēmoniņš uzveikts!' : 'Izdevās!') + '</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
           + '<span class="sw-note">' + G.score + ' punkti' + (rec && was ? ': jauns rekords!' : !rec ? ' (rekords ' + was + ')' : '') + '</span>'
+          + (winCoins ? '<span class="sw-prize sw-coinprize"><img src="assets/candy/ui/ico-coin.webp?v=1" alt="">+' + winCoins + ' monētas</span>' : '')
           + (prize ? '<span class="sw-prize"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + BOOSTS.filter(function (k) { return k[1] === prize; })[0][2] + '"/></svg>Balva: ' + prize + ' +1</span>' : '')
           + (last ? '<span class="sw-note">Visi ' + MAX_LV + ' līmeņi izieti! Zvaigznes var uzlabot kartē.</span>' : '')
-          + '<button type="button" class="sw-go" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button>', function () { if (last) { mapSheet(); return; } newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
+          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button></div>', function (x) { if (last || x === 'map') { mapSheet(); return; } newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
         if (SW && !RM) fx.cracks.push({ x: x, y: y, life: 1 });
+        var c0 = isCinnamon() ? '#f2b866' : isDevil() ? '#ff8224' : '#e8faff';
+        var c1 = isCinnamon() ? '#9a521c' : isDevil() ? '#4a2428' : '#9ee4ff';
         for (var i = 0; i < (gone ? 14 : 8) * QMUL[Q] && fx.parts.length < QCAP[Q]; i++) {
           var an = Math.random() * Math.PI * 2, sp = 1.6 + Math.random() * 3.8, p = part();
-          p.kind = SW ? 'shard' : ''; p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2.2; p.life = 1; p.fade = 1.5; p.col = i % 3 ? '#e8faff' : '#9ee4ff'; p.s = 3 + (Math.random() * 3.5 | 0); p.star = false; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 12;
+          p.kind = SW ? 'shard' : ''; p.x = (x + 0.5) * CELL; p.y = (y + 0.5) * CELL; p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp - 2.2; p.life = 1; p.fade = 1.5; p.col = i % 3 ? c0 : c1; p.s = 3 + (Math.random() * 3.5 | 0); p.star = false; p.rot = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 12;
         }
         snd('ice', gone ? 0 : 2, gone ? 1 : 0.7);
       }
@@ -2199,22 +2821,22 @@
       // star set into the line at the top's middle. Drawn again only when the percent or the board's size changes; the
       // sheet's own transition carries the length (no loop of ours).
       var ring = null, frame = null;
-      /* Sleek glossy translucent glass frame matching the active world theme (no bow, zero blur filters). */
+      /* Sleek glossy frame flush against the board edge (zero 1px background gap, zero blur filters). */
       function paintFrame() {
         if (!SW || SIM) return;
-        var well = w.el.querySelector('.pc98-well'), fw = parseFloat(w.el.style.getPropertyValue('--sw-fw')) || 14, pad = fw * 0.36;
-        var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH + 'x' + fw;
+        var well = w.el.querySelector('.pc98-well'), pad = 5;
+        var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH;
         if (!frame) { frame = el('div', 'sw-frame'); frame.setAttribute('aria-hidden', 'true'); }
         if (frame.parentNode !== well) well.appendChild(frame);
         if (frame.dataset.k === key) return;
         frame.dataset.k = key;
-        var pal = THEME_PAL[curTheme] || THEME_PAL.classic, f1 = function (v) { return Math.round(v * 10) / 10; }, r0 = 13;
+        var pal = THEME_PAL[curTheme] || THEME_PAL.classic, f1 = function (v) { return Math.round(v * 10) / 10; }, r0 = 12.5;
         frame.innerHTML = '<svg viewBox="0 0 ' + f1(W) + ' ' + f1(H) + '" preserveAspectRatio="none"><defs>'
           + '<linearGradient id="sw-fr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.f0 + '"/><stop offset=".45" stop-color="' + pal.f1 + '"/><stop offset="1" stop-color="' + pal.f2 + '"/></linearGradient>'
-          + '<linearGradient id="sw-fr-hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".9"/><stop offset=".35" stop-color="' + pal.f0 + '" stop-opacity=".42"/><stop offset="1" stop-color="' + pal.f1 + '" stop-opacity=".22"/></linearGradient></defs>'
-          + '<rect x="1.5" y="3.5" width="' + f1(W - 3) + '" height="' + f1(H - 3) + '" rx="' + r0 + '" fill="none" stroke="' + pal.fs + '" stroke-opacity=".28" stroke-width="5"/>'
-          + '<rect x="2" y="2" width="' + f1(W - 4) + '" height="' + f1(H - 4) + '" rx="' + r0 + '" fill="none" stroke="url(#sw-fr-b)" stroke-width="4.6"/>'
-          + '<rect x="3.5" y="3.5" width="' + f1(W - 7) + '" height="' + f1(H - 7) + '" rx="' + (r0 - 1.5) + '" fill="none" stroke="url(#sw-fr-hi)" stroke-width="1.8"/></svg>';
+          + '<linearGradient id="sw-fr-hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset=".35" stop-color="' + pal.f0 + '" stop-opacity=".35"/><stop offset="1" stop-color="' + pal.f1 + '" stop-opacity=".18"/></linearGradient></defs>'
+          + '<rect x="5" y="5" width="' + f1(W - 10) + '" height="' + f1(H - 10) + '" rx="10" fill="none" stroke="' + pal.bg1 + '" stroke-width="3.5"/>'
+          + '<rect x="3" y="3" width="' + f1(W - 6) + '" height="' + f1(H - 6) + '" rx="' + r0 + '" fill="none" stroke="url(#sw-fr-b)" stroke-width="6.2"/>'
+          + '<rect x="3.5" y="3.5" width="' + f1(W - 7) + '" height="' + f1(H - 7) + '" rx="' + (r0 - 0.8) + '" fill="none" stroke="url(#sw-fr-hi)" stroke-width="1.5"/></svg>';
       }
       function paintRing() {
         paintFrame();
@@ -2278,142 +2900,223 @@
       function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
       function kick() { if (!raf && !SIM) raf = requestAnimationFrame(tick); }
 
-      /* ── soda layer rendering: lush wavy purple/pink fizzy soda + multi-layer foamy crest + rising bubbles ── */
+      /* ── soda/magma layer rendering: ultra-fast for old PCs (1 cached wave array, cached gradients & bubble sprite, zero clip masks) ── */
+      var sodaPts = [], sodaPtsNow = -1, sodaGradC = {};
+      function swBubbleSprite(mag) {
+        return swCanvas(mag ? 'bub_m' : 'bub_s', 24, 24, function (q) {
+          q.fillStyle = mag ? 'rgba(255, 224, 112, 0.44)' : 'rgba(255, 238, 255, 0.36)';
+          q.beginPath(); q.arc(12, 12, 9.5, 0, 7); q.fill();
+          q.strokeStyle = mag ? 'rgba(255, 246, 196, 0.92)' : 'rgba(255, 255, 255, 0.9)'; q.lineWidth = 1.8; q.stroke();
+          q.fillStyle = '#ffffff'; q.beginPath(); q.arc(9, 8.8, 2.8, 0, 7); q.fill();
+        });
+      }
       function sodaSurfaceY(px, now) {
         var baseY = sizeH - sodaVis * CELL, sc = CELL / 56;
-        var a1 = (3.6 + sodaWave * 7.2) * sc, a2 = (1.8 + sodaWave * 3.6) * sc;
+        var a1 = (3.4 + sodaWave * 6.8) * sc, a2 = (1.6 + sodaWave * 3.2) * sc;
         return baseY + Math.sin(px * 0.028 + now * 0.0028) * a1 + Math.sin(px * 0.064 - now * 0.0044) * a2;
       }
-      function traceSodaWave(now, yOff) {
-        var step = Math.max(8, size / 36);
-        g.beginPath(); g.moveTo(0, sodaSurfaceY(0, now) + (yOff || 0));
-        for (var wx = step; wx < size; wx += step) g.lineTo(wx, sodaSurfaceY(wx, now) + (yOff || 0));
-        g.lineTo(size, sodaSurfaceY(size, now) + (yOff || 0));
+      function buildSodaPts(now) {
+        if (sodaPtsNow === now && sodaPts.length) return sodaPts;
+        sodaPtsNow = now; sodaPts.length = 0;
+        var segs = Q === 0 ? 12 : 18, step = size / segs;
+        for (var i = 0; i <= segs; i++) { var wx = i * step; sodaPts.push(wx, sodaSurfaceY(wx, now)); }
+        return sodaPts;
+      }
+      function traceSodaPts(yOff) {
+        var o = yOff || 0;
+        g.beginPath(); g.moveTo(sodaPts[0], sodaPts[1] + o);
+        for (var i = 2; i < sodaPts.length; i += 2) g.lineTo(sodaPts[i], sodaPts[i + 1] + o);
+      }
+      function sodaGrad(kind, mag, topY) {
+        var qy = Math.round(topY / 8) * 8, key = kind + (mag ? 'm' : 's') + '_' + qy + '_' + sizeH;
+        if (sodaGradC[key]) return sodaGradC[key];
+        if (Object.keys(sodaGradC).length > 32) sodaGradC = {};
+        var gr = g.createLinearGradient(0, qy, 0, sizeH);
+        if (kind === 'b') {
+          if (mag) { gr.addColorStop(0, 'rgba(255, 174, 48, 0.56)'); gr.addColorStop(0.35, 'rgba(232, 74, 18, 0.64)'); gr.addColorStop(1, 'rgba(128, 16, 12, 0.76)'); }
+          else { gr.addColorStop(0, 'rgba(244, 118, 240, 0.46)'); gr.addColorStop(0.35, 'rgba(198, 52, 220, 0.55)'); gr.addColorStop(1, 'rgba(110, 22, 184, 0.68)'); }
+        } else {
+          gr.addColorStop(0, mag ? 'rgba(255, 168, 54, 0.24)' : 'rgba(236, 150, 250, 0.22)');
+          gr.addColorStop(1, mag ? 'rgba(196, 44, 14, 0.34)' : 'rgba(140, 40, 214, 0.32)');
+        }
+        return (sodaGradC[key] = gr);
       }
       function drawSodaBack(now) {
         if (!SW || sodaVis <= 0.02) return;
-        g.save();
-        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
-        var topY = Math.max(0, sizeH - sodaVis * CELL - 16);
-        // back translucent pink-violet splash crest (slightly behind main wave for 3D depth)
-        traceSodaWave(now + 520, -3.5);
+        var mag = isMagma(), topY = Math.max(0, sizeH - sodaVis * CELL - 16);
+        buildSodaPts(now);
+        traceSodaPts(0);
         g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
-        g.fillStyle = 'rgba(255, 178, 255, 0.24)'; g.fill();
-        // main vibrant fizzy soda body gradient
-        traceSodaWave(now, 0);
-        g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
-        var sg = g.createLinearGradient(0, topY, 0, sizeH);
-        sg.addColorStop(0, 'rgba(246, 118, 242, 0.44)');
-        sg.addColorStop(0.24, 'rgba(208, 56, 224, 0.52)');
-        sg.addColorStop(0.72, 'rgba(154, 34, 208, 0.60)');
-        sg.addColorStop(1, 'rgba(108, 20, 182, 0.68)');
-        g.fillStyle = sg; g.fill();
-        // soft backlit caustic shimmer ribbon under the wave
-        traceSodaWave(now + 340, 5.5);
-        g.strokeStyle = 'rgba(255, 220, 255, 0.36)'; g.lineWidth = Math.max(4, CELL * 0.12); g.stroke();
-        g.restore();
+        g.fillStyle = sodaGrad('b', mag, topY); g.fill();
       }
       function drawSodaFront(now) {
         if (!SW || sodaVis <= 0.02) return;
-        g.save();
-        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
-        var topY = Math.max(0, sizeH - sodaVis * CELL - 16);
-        // subtle glossy pink-purple liquid tint over submerged pieces
-        traceSodaWave(now, 0);
+        var mag = isMagma(), topY = Math.max(0, sizeH - sodaVis * CELL - 16), bubSpr = swBubbleSprite(mag), sc = CELL / 56;
+        buildSodaPts(now);
+        traceSodaPts(0);
         g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
-        var og = g.createLinearGradient(0, topY, 0, sizeH);
-        og.addColorStop(0, 'rgba(236, 150, 250, 0.26)');
-        og.addColorStop(1, 'rgba(140, 40, 214, 0.34)');
-        g.fillStyle = og; g.fill();
-        // multi-layer sparkling fizzy white-pink foam meniscus along the soda surface
+        g.fillStyle = sodaGrad('f', mag, topY); g.fill();
         if (sodaVis < NY - 0.05) {
-          traceSodaWave(now, 2.5);
-          g.strokeStyle = 'rgba(255, 134, 240, 0.55)'; g.lineWidth = Math.max(6, CELL * 0.16); g.lineCap = 'round'; g.stroke();
-          traceSodaWave(now, 0.2);
-          g.strokeStyle = 'rgba(255, 224, 255, 0.78)'; g.lineWidth = Math.max(3.6, CELL * 0.09); g.stroke();
-          traceSodaWave(now, -1.0);
-          g.strokeStyle = 'rgba(255, 252, 255, 0.96)'; g.lineWidth = Math.max(2, CELL * 0.048); g.stroke();
-          // sparkling fizzy foam pearls & micro-splashes along the wave crest
-          var nFoam = Math.min(18, Math.max(7, Math.round(size / (Q === 0 ? 48 : 24))));
+          g.lineCap = 'round';
+          traceSodaPts(1.5);
+          g.strokeStyle = mag ? 'rgba(255, 170, 56, 0.78)' : 'rgba(255, 178, 248, 0.72)'; g.lineWidth = Math.max(4.5, CELL * 0.11); g.stroke();
+          traceSodaPts(-0.6);
+          g.strokeStyle = mag ? 'rgba(255, 250, 214, 0.95)' : 'rgba(255, 252, 255, 0.95)'; g.lineWidth = Math.max(1.8, CELL * 0.044); g.stroke();
+          var nFoam = Q === 0 ? 6 : 11;
           for (var fi = 0; fi < nFoam; fi++) {
-            var fx0 = ((fi + 0.5) / nFoam) * size + Math.sin(now * 0.0018 + fi * 2.3) * 6;
-            var fy0 = sodaSurfaceY(fx0, now) + Math.sin(now * 0.004 + fi * 1.7) * 2.0;
-            var fr0 = (2.4 + (fi % 3) * 1.55) * (CELL / 56);
-            g.fillStyle = 'rgba(255, 248, 255, 0.48)'; g.beginPath(); g.arc(fx0, fy0, fr0, 0, 7); g.fill();
-            g.strokeStyle = 'rgba(255, 255, 255, 0.9)'; g.lineWidth = 1.1; g.stroke();
-            if (Q > 0) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(fx0 - fr0 * 0.32, fy0 - fr0 * 0.32, fr0 * 0.3, 0, 7); g.fill(); }
+            var fx0 = ((fi + 0.5) / nFoam) * size + Math.sin(now * 0.0018 + fi * 2.3) * 5;
+            var fy0 = sodaSurfaceY(fx0, now) + Math.sin(now * 0.004 + fi * 1.7) * 1.6;
+            var fd = (5.4 + (fi % 3) * 2.8) * sc;
+            g.drawImage(bubSpr, fx0 - fd * 0.5, fy0 - fd * 0.5, fd, fd);
           }
         }
-        // rising fizzy bubbles floating up through the soda (step 2 on Q === 0)
-        for (var bi = 0, bStep = Q === 0 ? 2 : 1; bi < sodaBubs.length; bi += bStep) {
-          var b = sodaBubs[bi], bx = b.x + Math.sin(now * 0.0025 + b.ph) * 4.5, sy = sodaSurfaceY(bx, now);
-          if (b.y < sy + 2) continue;
-          var br = b.r * (CELL / 56), fadeTop = Math.min(1, (b.y - sy) / 14);
-          g.globalAlpha = 0.78 * fadeTop;
-          g.fillStyle = 'rgba(255, 232, 255, 0.28)'; g.beginPath(); g.arc(bx, b.y, br, 0, 7); g.fill();
-          g.strokeStyle = 'rgba(255, 255, 255, 0.88)'; g.lineWidth = 1.15; g.stroke();
-          if (Q > 0) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(bx - br * 0.32, b.y - br * 0.32, Math.max(0.9, br * 0.28), 0, 7); g.fill(); }
+        var baseTop = sizeH - sodaVis * CELL;
+        for (var bi = 0, bStep = Q === 0 ? 3 : Q === 1 ? 2 : 1; bi < sodaBubs.length; bi += bStep) {
+          var b = sodaBubs[bi];
+          if (b.y < baseTop + 4) continue;
+          var bx = b.x + Math.sin(now * 0.0025 + b.ph) * 4, bd = b.r * 2.2 * sc;
+          g.globalAlpha = Math.min(0.84, (b.y - baseTop) / 14);
+          g.drawImage(bubSpr, bx - bd * 0.5, b.y - bd * 0.5, bd, bd);
         }
         g.globalAlpha = 1;
-        g.restore();
       }
-      // Water Current band: lush shimmering turquoise river water with wavy foamy crests, caustics & sleek flow arrows
+      // Water / Lava Current band: fast cached-gradient turquoise/lava river + single batched chevron stroke + cached bubble blits
       function drawStream(now) {
         if (!SW || !G.stream || !G.stream.rows || !G.stream.rows.length) return;
-        var dir = G.stream.dir < 0 ? -1 : 1, drift = ((now * 0.036) % CELL) * dir;
+        var mag = isMagma(), dir = G.stream.dir < 0 ? -1 : 1, drift = ((now * 0.036) % CELL) * dir;
         var minR = Math.min.apply(null, G.stream.rows), maxR = Math.max.apply(null, G.stream.rows);
-        var yTop = minR * CELL, yBot = (maxR + 1) * CELL, step = Math.max(10, size / 32), sc = CELL / 56;
-        g.save();
-        g.beginPath(); g.roundRect(0, 0, size, sizeH, 10); g.clip();
-        // unified wavy turquoise lagoon current channel spanning contiguous stream rows
-        var waveY = function (base, px, ph) { return base + Math.sin(px * 0.032 - dir * now * 0.0032 + ph) * 2.6 * sc + Math.sin(px * 0.072 + dir * now * 0.0046 + ph) * 1.1 * sc; };
+        var yTop = minR * CELL, yBot = (maxR + 1) * CELL, segs = Q === 0 ? 10 : 16, step = size / segs, sc = CELL / 56;
+        var waveY = function (base, px, ph) { return base + Math.sin(px * 0.032 - dir * now * 0.0032 + ph) * 2.4 * sc; };
         g.beginPath();
         g.moveTo(0, waveY(yTop, 0, 0));
-        for (var wx = step; wx < size; wx += step) g.lineTo(wx, waveY(yTop, wx, 0));
-        g.lineTo(size, waveY(yTop, size, 0));
-        g.lineTo(size, waveY(yBot, size, 2.2));
-        for (var wx2 = size - step; wx2 > 0; wx2 -= step) g.lineTo(wx2, waveY(yBot, wx2, 2.2));
-        g.lineTo(0, waveY(yBot, 0, 2.2));
+        for (var i = 1; i <= segs; i++) g.lineTo(i * step, waveY(yTop, i * step, 0));
+        for (var j = segs; j >= 0; j--) g.lineTo(j * step, waveY(yBot, j * step, 2.2));
         g.closePath();
-        var wg = g.createLinearGradient(0, yTop, 0, yBot);
-        wg.addColorStop(0, 'rgba(94, 236, 255, 0.42)');
-        wg.addColorStop(0.22, 'rgba(26, 188, 242, 0.48)');
-        wg.addColorStop(0.78, 'rgba(12, 148, 224, 0.50)');
-        wg.addColorStop(1, 'rgba(56, 214, 248, 0.42)');
-        g.fillStyle = wg; g.fill();
-        // shimmering aquatic caustic ribbons & translucent flow arrows per row
-        G.stream.rows.forEach(function (ry, idx) {
+        var sKey = 'st_' + (mag ? 'm' : 'w') + '_' + yTop + '_' + yBot;
+        if (!sodaGradC[sKey]) {
+          var wg = g.createLinearGradient(0, yTop, 0, yBot);
+          if (mag) { wg.addColorStop(0, 'rgba(255, 198, 62, 0.50)'); wg.addColorStop(0.5, 'rgba(232, 76, 18, 0.56)'); wg.addColorStop(1, 'rgba(255, 168, 48, 0.48)'); }
+          else { wg.addColorStop(0, 'rgba(94, 236, 255, 0.42)'); wg.addColorStop(0.5, 'rgba(20, 170, 236, 0.50)'); wg.addColorStop(1, 'rgba(56, 214, 248, 0.42)'); }
+          sodaGradC[sKey] = wg;
+        }
+        g.fillStyle = sodaGradC[sKey]; g.fill();
+        // batch ALL directional flow chevrons into ONE single stroke call!
+        g.strokeStyle = mag ? 'rgba(255, 242, 164, 0.85)' : 'rgba(255, 255, 255, 0.8)';
+        g.lineWidth = Math.max(2.4, CELL * 0.07); g.lineJoin = 'round'; g.lineCap = 'round';
+        var ch = CELL * 0.22, cw = CELL * 0.14;
+        g.beginPath();
+        G.stream.rows.forEach(function (ry) {
           if (ry < 0 || ry >= NY) return;
-          var y0 = ry * CELL, cy = y0 + CELL * 0.5;
-          // sleek double-chevron flow indicator
-          g.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-          g.lineWidth = Math.max(2.5, CELL * 0.075); g.lineJoin = 'round'; g.lineCap = 'round';
-          var ch = CELL * 0.24, cw = CELL * 0.15;
+          var cy = (ry + 0.5) * CELL;
           for (var sx = -CELL; sx <= size + CELL; sx += CELL) {
             var ax = sx + drift + CELL * 0.5;
-            g.beginPath();
             g.moveTo(ax - dir * cw, cy - ch); g.lineTo(ax + dir * cw, cy); g.lineTo(ax - dir * cw, cy + ch);
-            g.stroke();
           }
-          if (Q > 0) {
-            for (var bi2 = 0; bi2 < NX; bi2++) {
+        });
+        g.stroke();
+        if (Q > 0) {
+          var bubSpr2 = swBubbleSprite(mag);
+          g.globalAlpha = 0.72;
+          G.stream.rows.forEach(function (ry, idx) {
+            if (ry < 0 || ry >= NY) return;
+            for (var bi2 = 0; bi2 < NX; bi2 += 2) {
               var bx2 = ((bi2 * CELL + drift * 1.45 + idx * 19 + size * 2) % size);
-              var by2 = y0 + CELL * (0.22 + ((bi2 * 3 + idx) % 5) * 0.14);
-              var br2 = (1.6 + (bi2 % 3) * 0.9) * sc;
-              g.fillStyle = 'rgba(255, 255, 255, 0.34)'; g.beginPath(); g.arc(bx2, by2, br2, 0, 7); g.fill();
-              g.strokeStyle = 'rgba(255, 255, 255, 0.78)'; g.lineWidth = 0.9; g.stroke();
+              var by2 = ry * CELL + CELL * (0.24 + ((bi2 * 3 + idx) % 5) * 0.13);
+              var bd2 = (4.2 + (bi2 % 3) * 1.8) * sc;
+              g.drawImage(bubSpr2, bx2 - bd2 * 0.5, by2 - bd2 * 0.5, bd2, bd2);
             }
-          }
+          });
+          g.globalAlpha = 1;
+        }
+        // crisp wavy top & bottom edges in 2 strokes
+        g.strokeStyle = mag ? 'rgba(255, 244, 190, 0.92)' : 'rgba(255, 255, 255, 0.92)'; g.lineWidth = Math.max(2, CELL * 0.05);
+        g.beginPath();
+        g.moveTo(0, waveY(yTop, 0, 0)); for (var e1 = 1; e1 <= segs; e1++) g.lineTo(e1 * step, waveY(yTop, e1 * step, 0));
+        g.moveTo(0, waveY(yBot, 0, 2.2)); for (var e2 = 1; e2 <= segs; e2++) g.lineTo(e2 * step, waveY(yBot, e2 * step, 2.2));
+        g.stroke();
+      }
+
+      // Cached static S-curve volcanic channel (drawn once per board size, zero per-frame path stroking!)
+      function swLavaTrack() {
+        var path = G.lavaPath;
+        return swCanvas('lvtrk_' + size + 'x' + sizeH + 'x' + K + '_' + path.length, size * K, sizeH * K, function (q, W) {
+          var H2 = q.canvas.height, u = W / NX;
+          q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.clip();
+          q.lineCap = 'round'; q.lineJoin = 'round';
+          var trace = function () {
+            q.beginPath();
+            for (var i = 0; i < path.length; i++) {
+              var cx = (path[i][0] + 0.5) * u, cy = (path[i][1] + 0.5) * u;
+              if (i === 0) q.moveTo(cx, cy); else q.lineTo(cx, cy);
+            }
+          };
+          trace(); q.strokeStyle = 'rgba(84, 14, 10, 0.85)'; q.lineWidth = u * 0.84; q.stroke();
+          trace(); q.strokeStyle = 'rgba(220, 62, 16, 0.72)'; q.lineWidth = u * 0.72; q.stroke();
+          trace(); q.strokeStyle = 'rgba(255, 152, 32, 0.55)'; q.lineWidth = u * 0.44; q.stroke();
         });
-        // sparkling wavy foamy crests along top and bottom water borders (like panel #2)
-        [[yTop, 0], [yBot, 2.2]].forEach(function (edge) {
-          g.beginPath(); g.moveTo(0, waveY(edge[0], 0, edge[1]));
-          for (var ex = step; ex < size; ex += step) g.lineTo(ex, waveY(edge[0], ex, edge[1]));
-          g.lineTo(size, waveY(edge[0], size, edge[1]));
-          g.strokeStyle = 'rgba(130, 240, 255, 0.62)'; g.lineWidth = Math.max(4.5, CELL * 0.12); g.stroke();
-          g.strokeStyle = 'rgba(255, 255, 255, 0.94)'; g.lineWidth = Math.max(2, CELL * 0.05); g.stroke();
-        });
+      }
+      // Winding S-curve Lava Conveyor Path (Level 15): blits cached channel + animates directional chevrons & summit portal
+      function drawLavaPath(now) {
+        if (!SW || !G.lavaPath || G.lavaPath.length < 2) return;
+        var path = G.lavaPath, sc = CELL / 56;
+        g.drawImage(swLavaTrack(), 0, 0, size, sizeH);
+        var phase = (now * 0.0014) % 1, ch = CELL * 0.16, cw = CELL * 0.11;
+        g.save();
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(255, 244, 178, 0.85)'; g.lineWidth = Math.max(2.2, CELL * 0.06);
+        for (var j = 0; j < path.length - 1; j++) {
+          var x0 = (path[j][0] + 0.5) * CELL, y0 = (path[j][1] + 0.5) * CELL;
+          var x1 = (path[j + 1][0] + 0.5) * CELL, y1 = (path[j + 1][1] + 0.5) * CELL;
+          var ax = x0 + (x1 - x0) * phase, ay = y0 + (y1 - y0) * phase, dx = x1 - x0, dy = y1 - y0;
+          var d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, px = -uy, py = ux;
+          g.beginPath();
+          g.moveTo(ax - ux * cw - px * ch, ay - uy * cw - py * ch);
+          g.lineTo(ax + ux * cw, ay + uy * cw);
+          g.lineTo(ax - ux * cw + px * ch, ay - uy * cw + py * ch);
+          g.stroke();
+        }
+        var top = path[path.length - 1], tx = (top[0] + 0.5) * CELL, ty = (top[1] + 0.5) * CELL;
+        g.strokeStyle = 'rgba(255, 232, 118, 0.88)'; g.lineWidth = Math.max(2.5, 3 * sc);
+        g.beginPath(); g.arc(tx, ty, CELL * 0.43, 0, 7); g.stroke();
         g.restore();
+      }
+      // Cached crisp flame ember tile (zero per-frame radial gradients, minimal glow!)
+      function swFlameTile() {
+        return swCanvas('flmt_' + CELL + 'x' + K, Math.max(16, CELL * K), Math.max(16, CELL * K), function (q, W) {
+          q.fillStyle = 'rgba(235, 78, 16, 0.24)'; q.beginPath(); q.roundRect(W * 0.06, W * 0.06, W * 0.88, W * 0.88, W * 0.16); q.fill();
+          q.strokeStyle = 'rgba(255, 148, 34, 0.52)'; q.lineWidth = Math.max(1.5, W * 0.035); q.stroke();
+          q.fillStyle = 'rgba(255, 198, 62, 0.78)';
+          [-0.22, 0, 0.22].forEach(function (off, idx) {
+            var lx = W * (0.5 + off), lh = W * (idx === 1 ? 0.28 : 0.2);
+            q.beginPath(); q.moveTo(lx - W * 0.09, W * 0.92); q.quadraticCurveTo(lx, W * 0.92 - lh, lx + W * 0.09, W * 0.92); q.closePath(); q.fill();
+          });
+        });
+      }
+      // the big devil in his slot at the top of the board: two cells wide, what is left of him as a bar under his feet; he
+      // flinches when hit (fx.bossHit, run down by the effects' own frames: nothing moves while the board is still)
+      function drawBoss() {
+        var bx = (NX >> 1) - 1;
+        if (!G.bossMax || !C3 || !C3.devil || !G.hole || !G.hole[0][bx] || !G.hole[1][bx + 1]) return;
+        var hit = RM ? 0 : (fx.bossHit || 0), z = 1 - 0.1 * Math.sin(hit * Math.PI), left = Math.max(0, G.bossHp / G.bossMax);
+        var s = CELL * 1.78 * z, cx = (bx + 1) * CELL, cy = CELL * 0.92 + hit * CELL * 0.05;
+        g.save(); if (!left) g.globalAlpha = 0.35;
+        g.drawImage(c3Fit(C3.boss ? 'boss' : 'devil', 1.78), cx - s / 2, cy - s / 2, s, s);   // (the user's picture of him, crowned)
+        g.restore();
+        var bw = CELL * 1.5, bh = Math.max(5, CELL * 0.17), x0 = cx - bw / 2, y0 = CELL * 2 - bh - CELL * 0.07;
+        g.fillStyle = 'rgba(30, 4, 8, 0.82)'; g.beginPath(); g.roundRect(x0, y0, bw, bh, bh / 2); g.fill();
+        if (left) { var bg2 = g.createLinearGradient(x0, 0, x0 + bw, 0); bg2.addColorStop(0, '#ff3b1f'); bg2.addColorStop(0.65, '#ff9e22'); bg2.addColorStop(1, '#ffe266');
+          g.fillStyle = bg2; g.beginPath(); g.roundRect(x0 + 1.5, y0 + 1.5, Math.max(bh - 3, (bw - 3) * left), bh - 3, (bh - 3) / 2); g.fill(); }
+        g.strokeStyle = '#ffd278'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(x0, y0, bw, bh, bh / 2); g.stroke();
+      }
+      function drawFlames(now) {
+        if (!SW || !G.flames) return;
+        var tile = swFlameTile();
+        for (var fy = 0; fy < NY; fy++) for (var fx0 = 0; fx0 < NX; fx0++) {
+          if (!G.flames[fy] || !G.flames[fy][fx0]) continue;
+          g.globalAlpha = 0.72 + 0.22 * Math.sin(now * 0.008 + fx0 * 2.1 + fy * 3.7);
+          g.drawImage(tile, fx0 * CELL, fy * CELL, CELL, CELL);
+        }
+        g.globalAlpha = 1;
       }
 
       /* ── drawing (only while something moves, sparks fly or a hint shows) ── */
@@ -2421,7 +3124,7 @@
       // cells put back from a copy of the still board and the two pieces drawn again, not all 64 cells
       var still = null, stillKey = '', noHint = false, wholeDraw = false;
       function hintOnly() {
-        if (SW && (sodaVis > 0.02 || G.stream)) return false;
+        if (SW && (sel || sodaVis > 0.02 || G.stream || G.lavaPath || G.flames)) return false;
         return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
           || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word);
       }
@@ -2429,6 +3132,19 @@
         var s = curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
         return s;
+      }
+      // Candy Crush style dummy-proof hint motion: crisp rhythmic scale-pulse + lunge toward each other (no blurry glow, no box!)
+      function hintMotion(now) {
+        var ph = (now % 860) / 860;
+        var beat = Math.sin(ph * Math.PI);
+        return { lunge: Math.pow(beat, 1.5) * 0.16, scale: 1 + beat * beat * 0.14 };
+      }
+      function drawHintPiece(c, gx, gy, dx, dy, now) {
+        var hm = hintMotion(now);
+        var px = (gx + dx * hm.lunge) * CELL, py = (gy + (c.dy || 0) + dy * hm.lunge) * CELL;
+        var prevK = c.k; c.k = (prevK || 1) * hm.scale;
+        piece(c, px, py, now, true);
+        c.k = prevK;
       }
       function hintFrame(now) {
         var sig = stillSig();
@@ -2438,15 +3154,13 @@
           if (still.width !== cv.width || still.height !== cv.height) { still.width = cv.width; still.height = cv.height; }
           var sq = still.getContext('2d'); sq.clearRect(0, 0, still.width, still.height); sq.drawImage(cv, 0, 0); stillKey = sig;
         }
-        var m = CELL * 0.3, x0 = Math.max(0, Math.min(hint[0], hint[2]) * CELL - m), y0 = Math.max(0, Math.min(hint[1], hint[3]) * CELL - m);   // (a wrapped or golden frame reaches past its cell)
+        var m = CELL * 0.36, x0 = Math.max(0, Math.min(hint[0], hint[2]) * CELL - m), y0 = Math.max(0, Math.min(hint[1], hint[3]) * CELL - m);
         var X = Math.floor(x0 * K), Y = Math.floor(y0 * K), W2 = Math.ceil(Math.min(size, (Math.max(hint[0], hint[2]) + 1) * CELL + m) * K) - X, H2 = Math.ceil(Math.min(sizeH, (Math.max(hint[1], hint[3]) + 1) * CELL + m) * K) - Y;
         g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(X, Y, W2, H2); g.drawImage(still, X, Y, W2, H2, X, Y, W2, H2);
         g.setTransform(K, 0, 0, K, 0, 0); g.save(); g.beginPath(); g.rect(X / K, Y / K, W2 / K, H2 / K); g.clip();
-        var hw = Math.sin(now / 110) * 0.08;
         [[hint[0], hint[1], hint[2] - hint[0], hint[3] - hint[1]], [hint[2], hint[3], hint[0] - hint[2], hint[1] - hint[3]]].forEach(function (h) {
-          var c = G.board[h[1]][h[0]]; if (c) piece(c, (h[0] + h[2] * hw) * CELL, (h[1] + (c.dy || 0) + h[3] * hw) * CELL, now, true);
+          var c = G.board[h[1]][h[0]]; if (c) drawHintPiece(c, h[0], h[1], h[2], h[3], now);
         });
-        hintRing(now);
         g.restore();
       }
       function draw(now) {
@@ -2454,25 +3168,33 @@
         if (SW && hint && hintOnly()) { hintFrame(now); return; }
         var sh = RM ? 0 : fx.shake * fx.shake * 7, ox = sh ? Math.sin(now * 0.09) * sh : 0, oy = sh ? Math.cos(now * 0.11) * sh : 0;
         g.setTransform(K, 0, 0, K, 0, 0);
-        if (SW) { g.clearRect(0, 0, size, sizeH); g.drawImage(swBoard(), 0, 0, size, sizeH); }
-        else { g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
+        if (SW) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.clearRect(0, 0, size, sizeH); g.drawImage(swBoard(), 0, 0, size, sizeH); }
+        else { g.imageSmoothingEnabled = false; g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
         g.setTransform(K, 0, 0, K, Math.round(ox) * K, Math.round(oy) * K);
         if (SW) {
           drawSodaBack(now);
           drawStream(now);
-          // subtle frosted ice/jelly crystal backplate behind pieces
+          drawLavaPath(now);
+          drawFlames(now);
+          drawBoss();
+          // subtle frosted ice or glowing magma backplate behind pieces
           for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
-            if (C3 && C3.ice_tile) {
-              g.fillStyle = G.jelly[y][x] > 1 ? 'rgba(255, 194, 236, 0.34)' : 'rgba(186, 238, 255, 0.24)';
+            if (C3 && (isDevil() ? C3.magma_tile : C3.ice_tile)) {
+              g.fillStyle = isDevil() ? (G.jelly[y][x] > 1 ? 'rgba(255, 118, 32, 0.36)' : 'rgba(218, 64, 24, 0.24)') : (G.jelly[y][x] > 1 ? 'rgba(255, 194, 236, 0.34)' : 'rgba(186, 238, 255, 0.24)');
               g.beginPath(); g.roundRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, CELL * 0.18); g.fill();
             } else {
               g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
             }
           }
-          // the cell's own edge (the tile: 1 px in, 7 px round, swBoard): a 2 px border on it, inside it, as a selected cell's border
-          var ring = function (cx, cy, col, lw) { g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.roundRect(cx * CELL + 1 + lw / 2, cy * CELL + 1 + lw / 2, CELL - 2 - lw, CELL - 2 - lw, Math.max(0, 7 - lw / 2)); g.stroke(); g.restore(); };
-          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) ring(hov[0], hov[1], 'rgba(255,255,255,.45)', 2);
-          if (sel) ring(sel[0], sel[1], armed === 'hand' ? '#ffd54a' : '#ffffff', 2.5);   // the chosen one: crisp bright highlight
+          // Authentic Candy Crush Soda Saga tile highlight (NO boxy border!): soft subtle fill on hover/selected cell
+          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) {
+            g.fillStyle = 'rgba(255, 255, 255, 0.09)';
+            g.beginPath(); g.roundRect(hov[0] * CELL + 2, hov[1] * CELL + 2, CELL - 4, CELL - 4, CELL * 0.22); g.fill();
+          }
+          if (sel) {
+            g.fillStyle = armed === 'hand' ? 'rgba(255, 214, 74, 0.26)' : 'rgba(255, 255, 255, 0.16)';
+            g.beginPath(); g.roundRect(sel[0] * CELL + 2, sel[1] * CELL + 2, CELL - 4, CELL - 4, CELL * 0.22); g.fill();
+          }
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -2485,7 +3207,7 @@
         if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) dotted(g, hov[0] * CELL + 2, hov[1] * CELL + 2, CELL - 4, CELL - 4, '#808080');
         if (sel) { dotted(g, sel[0] * CELL + 1, sel[1] * CELL + 1, CELL - 2, CELL - 2, '#000000'); dotted(g, sel[0] * CELL + 2, sel[1] * CELL + 2, CELL - 4, CELL - 4, '#000000', 1); }
         }
-        var hw = hint ? Math.sin(now / 110) * 0.08 : 0;
+        var selDraw = null;
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
           var c = G.board[y][x]; if (!c) continue;
           var px = x + (c.dx || 0), py = y + (c.dy || 0);
@@ -2495,17 +3217,47 @@
           }
           var hinted = hint && ((x === hint[0] && y === hint[1]) || (x === hint[2] && y === hint[3]));
           if (hinted && noHint) continue;                            // the still board: the two are drawn over it (hintFrame)
-          if (hinted) { px += (x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2]) * hw; py += (x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3]) * hw; }
+          if (hinted && SW) {
+            drawHintPiece(c, x, y, x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2], x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3], now);
+            continue;
+          }
+          if (hinted) { var hw0 = Math.sin(now / 110) * 0.08; px += (x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2]) * hw0; py += (x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3]) * hw0; }
+          // Selected piece in Candy Crush style: draw on top of neighbors with bouncy jelly pulse!
+          if (SW && sel && !swapOff && x === sel[0] && y === sel[1]) { selDraw = [c, px * CELL, py * CELL]; continue; }
+          if (SW && hov && !busy && !swapOff && x === hov[0] && y === hov[1] && !fixed(c)) {
+            g.save(); g.translate((px + 0.5) * CELL, (py + 0.5) * CELL - 1); g.scale(1.045, 1.045);
+            piece(c, -CELL * 0.5, -CELL * 0.5, now, hinted); g.restore();
+            continue;
+          }
           piece(c, px * CELL, py * CELL, now, hinted);
+        }
+        if (selDraw) {
+          var sc0 = selDraw[0], spx = selDraw[1], spy = selDraw[2];
+          var pulse = RM ? 0 : Math.sin(now * 0.0095) * 0.055;
+          var sx = 1.11 + pulse, sy = 1.11 - pulse;
+          g.save();
+          g.translate(spx + CELL * 0.5, spy + CELL * 0.5 - 2);
+          g.scale(sx, sy);
+          piece(sc0, -CELL * 0.5, -CELL * 0.5, now, false);
+          g.restore();
+          if (!RM) {
+            var tw0 = twinkle(armed === 'hand' ? '#ffe066' : '#ffffff');
+            var a1 = 0.55 + 0.45 * Math.sin(now * 0.011), a2 = 0.55 + 0.45 * Math.cos(now * 0.011 + 1.2);
+            var s1 = CELL * (0.20 + a1 * 0.12), s2 = CELL * (0.16 + a2 * 0.10);
+            g.save();
+            g.globalAlpha = a1; g.drawImage(tw0, spx + CELL * 0.78 - s1 / 2, spy + CELL * 0.18 - s1 / 2, s1, s1);
+            g.globalAlpha = a2; g.drawImage(tw0, spx + CELL * 0.20 - s2 / 2, spy + CELL * 0.78 - s2 / 2, s2, s2);
+            g.restore();
+          }
         }
         if (hint && !SW) {                                            // the hinted move: the focus rectangle round both, blinking in steps
           var hx = Math.min(hint[0], hint[2]) * CELL + 3, hy = Math.min(hint[1], hint[3]) * CELL + 3;
           if (((now / 300) | 0) % 2) dotted(g, hx, hy, (Math.abs(hint[2] - hint[0]) + 1) * CELL - 6, (Math.abs(hint[3] - hint[1]) + 1) * CELL - 6, '#000080');
         }
         if (SW) {
-          // 3D hollow frosted crystal ice cube shell framing pieces on jelly/ice tiles
+          // 3D hollow frosted crystal ice cube (or glowing obsidian-magma tile on Devil levels) framing pieces
           for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
-            if (C3 && C3.ice_tile) {
+            if (C3 && (isDevil() ? C3.magma_tile : C3.ice_tile)) {
               g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
             } else {
               g.save(); g.globalAlpha = 0.88;
@@ -2583,7 +3335,8 @@
             var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * (b.soft ? 0.2 : 0.42) * L + 2;
             if (b.soft) g.globalAlpha *= 0.7;   // a match of four: an energy wave along its line, lighter than the blast
             var gr = horiz ? g.createLinearGradient(0, mid - half, 0, mid + half) : g.createLinearGradient(mid - half, 0, mid + half, 0);
-            if (C2) { gr.addColorStop(0, 'rgba(255,170,210,0)'); gr.addColorStop(0.28, 'rgba(255,150,200,.75)'); gr.addColorStop(0.42, 'rgba(255,236,214,.95)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,236,214,.95)'); gr.addColorStop(0.72, 'rgba(255,150,200,.75)'); gr.addColorStop(1, 'rgba(255,170,210,0)'); }   // 2.0: a cream-and-pink ribbon of light
+            if (isDevil()) { gr.addColorStop(0, 'rgba(255,92,20,0)'); gr.addColorStop(0.26, 'rgba(255,108,24,.88)'); gr.addColorStop(0.42, 'rgba(255,224,96,.98)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,224,96,.98)'); gr.addColorStop(0.74, 'rgba(255,108,24,.88)'); gr.addColorStop(1, 'rgba(255,92,20,0)'); }
+            else if (C2) { gr.addColorStop(0, 'rgba(255,170,210,0)'); gr.addColorStop(0.28, 'rgba(255,150,200,.75)'); gr.addColorStop(0.42, 'rgba(255,236,214,.95)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,236,214,.95)'); gr.addColorStop(0.72, 'rgba(255,150,200,.75)'); gr.addColorStop(1, 'rgba(255,170,210,0)'); }   // 2.0: a cream-and-pink ribbon of light
             else { gr.addColorStop(0, 'rgba(126,240,230,0)'); gr.addColorStop(0.3, 'rgba(255,156,196,.85)'); gr.addColorStop(0.5, '#fff6c8'); gr.addColorStop(0.7, 'rgba(255,214,92,.85)'); gr.addColorStop(1, 'rgba(126,240,230,0)'); }
             g.fillStyle = gr; if (horiz) g.fillRect(0, mid - half, size, half * 2); else g.fillRect(mid - half, 0, half * 2, sizeH);
           } else {
@@ -2610,11 +3363,13 @@
           t.crosses.forEach(function (c) { var r = CELL * (0.3 + f * 1.1) * c.d; g.fillStyle = c.c % 2 ? '#ffffff' : 'rgb(' + ink() + ')'; g.beginPath(); g.arc(t.x + Math.cos(c.a) * r, t.y + Math.sin(c.a) * r, CELL * 0.06 * (1 - f) + 1, 0, 7); g.fill(); });
           g.restore();
         });
-        fx.blooms.forEach(function (b) {                              // 2.0: grows a little and fades, under the chips
-          var L = b.life, r2 = CELL * (0.3 + 0.4 * (1 - L * L));
-          g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, L * 1.2); g.drawImage(c2Bloom(b.col), (b.x + 0.5) * CELL - r2, (b.y + 0.5) * CELL - r2, r2 * 2, r2 * 2);
-          g.globalCompositeOperation = 'source-over';
-        });
+        if (fx.blooms.length) {
+          fx.blooms.forEach(function (b) {                              // 2.0: subtle crisp pop without heavy glow wash
+            var L = b.life, r2 = CELL * (0.28 + 0.34 * (1 - L * L));
+            g.globalAlpha = Math.min(0.42, L * 0.5); g.drawImage(c2Bloom(b.col), (b.x + 0.5) * CELL - r2, (b.y + 0.5) * CELL - r2, r2 * 2, r2 * 2);
+          });
+          g.globalAlpha = 1;
+        }
         fx.cracks.forEach(function (ck) {
           var L = Math.max(0, ck.life), cx0 = ck.x * CELL, cy0 = ck.y * CELL;
           g.save(); g.globalAlpha = Math.min(1, L * 1.6);
@@ -2668,21 +3423,24 @@
         });
         fx.bubbles.forEach(function (b) { if (b.life < 0.15) return; swText('+' + b.n, '#ffffff', (b.x + 0.5) * CELL, (b.y + 0.5) * CELL - (1 - b.life) * CELL * 0.5, CELL * 0.28); });
         fx.floats.forEach(function (f) { swText(f.text, f.col === '#000080' ? '#bfe0ff' : f.col, f.x, f.y, CELL * 0.3 * f.s); });
-        fx.fly.forEach(function (f) {
-          if (f.tx == null) { var gc = w.el.querySelector('.pc98-gico'), cr = cv.getBoundingClientRect(), gr = gc.getBoundingClientRect(), sc = size / cr.width; f.tx = (gr.left + gr.width / 2 - cr.left) * sc; f.ty = (gr.top + gr.height / 2 - cr.top) * sc; }
-          var tx = f.tx, ty = f.ty, k = Math.min(1, f.age / 0.3), e = k * k;
-          var sx0 = (f.x + 0.5) * CELL, sy0 = (f.y + 0.5) * CELL, s2 = CELL * (0.8 - 0.4 * k);
-          g.drawImage(art(f.t), sx0 + (tx - sx0) * e - s2 / 2, sy0 + (ty - sy0) * e - Math.sin(k * Math.PI) * CELL - s2 / 2, s2, s2);
-        });
+        if (fx.fly.length) {
+          var crFly = cv.getBoundingClientRect(), scFly = size / crFly.width;
+          fx.fly.forEach(function (f) {
+            if (f.tx == null) {
+              var gc = w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] img, .sw-chip[data-k="specials"]' : '.pc98-gico');
+              if (gc) { var gr = gc.getBoundingClientRect(); f.tx = (gr.left + gr.width / 2 - crFly.left) * scFly; f.ty = (gr.top + gr.height / 2 - crFly.top) * scFly; }
+              else { f.tx = size * 0.35; f.ty = -CELL * 0.6; }
+            }
+            var tx = f.tx, ty = f.ty, k = Math.min(1, f.age / 0.22), e = k * k;
+            var sx0 = (f.x + 0.5) * CELL, sy0 = (f.y + 0.5) * CELL, s2 = CELL * (0.8 - 0.4 * k);
+            var fPic = f.s ? stripedOf(f.t, f.s === 'w' ? 'h' : f.s) : art(f.t);
+            g.drawImage(fPic, sx0 + (tx - sx0) * e - s2 / 2, sy0 + (ty - sy0) * e - Math.sin(k * Math.PI) * CELL - s2 / 2, s2, s2);
+          });
+        }
         if (fx.stamp) swText(fx.stamp.t, '#ffd23f', fx.stamp.x, fx.stamp.y, CELL * 0.5);
         if (fx.word) { var wl = fx.word.life, pop = wl > 0.85 ? 1 + (wl - 0.85) * 2 : 1; swText(fx.word.text, '#ffe066', size / 2, sizeH * 0.42, CELL * 0.62 * pop); }
-        if (!noHint) hintRing(now);
       }
-      function hintRing(now) {   // the hinted pair's outline, blinking
-        if (!hint || !(((now / 300) | 0) % 2)) return;
-        var hx = Math.min(hint[0], hint[2]) * CELL + 2, hy = Math.min(hint[1], hint[3]) * CELL + 2;
-        g.save(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.roundRect(hx, hy, (Math.abs(hint[2] - hint[0]) + 1) * CELL - 4, (Math.abs(hint[3] - hint[1]) + 1) * CELL - 4, CELL * 0.24); g.stroke(); g.restore();
-      }
+      function hintRing() {}   // Candy Crush style: pieces pulse & lunge toward each other instead of a blinking box!
       // the MR bomb as pixel art: a dark disc, the six colours stepping round it, "MR" in 3×5 letters
       var bombFrames = [];
       function bombFrame(i) {
@@ -2696,13 +3454,46 @@
       var striped = {};
       function stripedOf(t, dir) {
         var key = t + dir; if (C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
-        var P0 = art(t), S = P0.width, B = S / 16, c = canvas(S, S), q = c.getContext('2d'); q.drawImage(P0, 0, 0);   // the piece's own size: 16 px pixel art or a 128 px drink
-        var d = q.getImageData(0, 0, S, S), px = d.data;
+        var P0 = art(t), S = P0.width, c = canvas(S, S), q = c.getContext('2d');
+        if (SW && S >= 32) {
+          // Authentic Candy Crush Soda Saga 3D striped candy: smooth spherically-curved glossy white candy stripes wrapping
+          // the piece's 3D form (matching Blender p15h/p17h) — zero flat barcodes, zero cartoon arrows!
+          q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+          q.drawImage(P0, 0, 0, S, S);
+          var imgD = q.getImageData(0, 0, S, S), px = imgD.data;
+          var cx = S * 0.5, cy = S * 0.5, R = S * 0.44, isFace = (t >= 18 && t <= 21);
+          for (var sy = 0; sy < S; sy++) for (var sx = 0; sx < S; sx++) {
+            var ii = (sy * S + sx) * 4, a = px[ii + 3];
+            if (a < 20) continue;
+            var u = (sx - cx) / R, v = (sy - cy) / R, r2 = u * u + v * v;
+            var z = Math.sqrt(Math.max(0.08, 1 - Math.min(0.92, r2 * 0.85)));
+            // spherical wrap coordinate so stripes bend naturally around the 3D sphere contour
+            var coord = dir === 'h' ? Math.asin(Math.max(-0.98, Math.min(0.98, v * 0.92))) : Math.asin(Math.max(-0.98, Math.min(0.98, u * 0.92)));
+            var wave = Math.cos(coord * 3.4 * Math.PI);
+            var band = wave <= 0.16 ? 0 : wave >= 0.52 ? 1 : (wave - 0.16) / 0.36;
+            band = band * band * (3 - 2 * band);   // smooth anti-aliased candy stripe edge
+            if (band <= 0.001) continue;
+            var lum = 0.299 * px[ii] + 0.587 * px[ii + 1] + 0.114 * px[ii + 2];
+            // keep cute monster/devil eyes & dark mouth crisp and expressive while stripes wrap cleanly over the fur/body
+            var faceKeep = isFace && lum < 78 ? 0.12 : isFace && lum < 115 ? 0.55 : 1;
+            // 3D top-left studio light shading on the glossy ivory-white candy stripes
+            var lit = Math.min(1.06, 0.72 + 0.36 * Math.max(0, -0.35 * u - 0.55 * v + 0.76 * z));
+            var mix = band * 0.86 * faceKeep;
+            var wr = Math.min(255, 255 * lit), wg = Math.min(255, 252 * lit), wb = Math.min(255, 244 * lit);
+            px[ii]     = Math.round(px[ii]     * (1 - mix) + wr * mix);
+            px[ii + 1] = Math.round(px[ii + 1] * (1 - mix) + wg * mix);
+            px[ii + 2] = Math.round(px[ii + 2] * (1 - mix) + wb * mix);
+          }
+          q.putImageData(imgD, 0, 0);
+          return (striped[key] = c);
+        }
+        var B = S / 16; q.drawImage(P0, 0, 0);
+        var d = q.getImageData(0, 0, S, S), px2 = d.data;
         for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
-          var i = (y * S + x) * 4, band = ((((dir === 'h' ? y : x) / B) | 0) + 1) % 4;
-          if (!px[i + 3]) continue;
-          if (band < 2) { px[i] = px[i] + (255 - px[i]) * 0.72; px[i + 1] = px[i + 1] + (255 - px[i + 1]) * 0.72; px[i + 2] = px[i + 2] + (255 - px[i + 2]) * 0.72; }
-          else { px[i] *= 0.82; px[i + 1] *= 0.82; px[i + 2] *= 0.82; }
+          var i = (y * S + x) * 4, band2 = ((((dir === 'h' ? y : x) / B) | 0) + 1) % 4;
+          if (!px2[i + 3]) continue;
+          if (band2 < 2) { px2[i] = px2[i] + (255 - px2[i]) * 0.72; px2[i + 1] = px2[i + 1] + (255 - px2[i + 1]) * 0.72; px2[i + 2] = px2[i + 2] + (255 - px2[i + 2]) * 0.72; }
+          else { px2[i] *= 0.82; px2[i + 1] *= 0.82; px2[i + 2] *= 0.82; }
         }
         q.putImageData(d, 0, 0);
         return (striped[key] = c);
@@ -2762,8 +3553,9 @@
           q.fillStyle = 'rgba(255, 255, 255, 0.6)'; q.beginPath(); q.ellipse(26, 25, 6, 3, -0.4, 0, 7); q.fill();
         });
       }
-      // thick sticky dripping pink & honey donut glaze (uses 3D rendered Nano Banana 3 WebP sprites when loaded!)
+      // thick sticky dripping pink & honey donut glaze (or glowing molten lava/flame crust on Devil levels!)
       function swGlaze(n) {
+        if (isDevil() && C3 && C3.flame_glaze) return c3Fit('flame_glaze', 1.14);
         if (C3 && (n > 1 ? C3.glaze2 : C3.glaze1)) return c3Fit(n > 1 ? 'glaze2' : 'glaze1', 1.14);
         return swCanvas('glz_' + (n > 1 ? 2 : 1), 128, 128, function (q) {
           var topC = n > 1 ? '#ffe89a' : '#ffd2ea', midC = n > 1 ? '#ff9d3b' : '#ff68b4', rimC = n > 1 ? '#c65610' : '#c62474';
@@ -2808,9 +3600,10 @@
           q.restore();
         });
       }
-      // King Monster inside a giant iridescent floating soap bubble (3D rendered fluffy green King Monster in soap bubble!)
+      // King Monster (or BIG glossy red Devil Boss on Devil levels!) inside an iridescent floating soap bubble
       function swKingBubble() {
-        if (C3 && C3.king) return c3Fit('king', 1.12);
+        if (isDevil() && C3 && C3.devil_bubble) return c3Fit('devil_bubble', 1.22);
+        if (C3 && C3.king) return c3Fit('king', 1.22);
         return swCanvas('kingbub', 128, 128, function (q) {
           // soft iridescent soap bubble interior
           var bg = q.createRadialGradient(46, 42, 8, 64, 64, 56);
@@ -2843,14 +3636,15 @@
         });
       }
       function swJelly(n, cracked) {
-        var key = 'j3d' + (C3 && C3.ice_tile ? 's' : '') + (n > 1 ? 2 : 1) + (cracked ? 'c' : '') + '_' + CELL + 'x' + K;
+        var dev = isDevil(), tileIm = C3 && (dev ? C3.magma_tile : C3.ice_tile);
+        var key = 'j3d' + (dev ? 'd' : '') + (tileIm ? 's' : '') + (n > 1 ? 2 : 1) + (cracked ? 'c' : '') + '_' + CELL + 'x' + K;
         return swCanvas(key, CELL * K, CELL * K, function (q, W) {
-          if (C3 && C3.ice_tile) {
+          if (tileIm) {
             q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
             if (n > 1) {
-              q.fillStyle = 'rgba(255, 182, 232, 0.24)'; q.beginPath(); q.roundRect(W * 0.04, W * 0.04, W * 0.92, W * 0.92, W * 0.16); q.fill();
+              q.fillStyle = dev ? 'rgba(255, 130, 34, 0.28)' : 'rgba(255, 182, 232, 0.24)'; q.beginPath(); q.roundRect(W * 0.04, W * 0.04, W * 0.92, W * 0.92, W * 0.16); q.fill();
             }
-            q.drawImage(C3.ice_tile, 0, 0, W, W);
+            q.drawImage(tileIm, 0, 0, W, W);
             if (cracked) {
               q.strokeStyle = 'rgba(28, 92, 152, 0.72)'; q.lineWidth = Math.max(1.8, W * 0.036); q.lineCap = 'round'; q.lineJoin = 'round';
               q.beginPath(); q.moveTo(W * 0.18, W * 0.22); q.lineTo(W * 0.46, W * 0.48); q.lineTo(W * 0.36, W * 0.82);
@@ -2907,7 +3701,7 @@
           q.save(); q.scale(1, H / W); q.fillStyle = a; q.beginPath(); q.arc(W / 2, W / 2, W * 0.46, 0, 7); q.fill(); q.restore();
         });
       }
-      // glowing aura behind 4-match striped, wrapped, and 5-match color bombs
+      // subtle warm white glow behind striped, wrapped, and 5-match color bombs (Candy Crush Soda Saga style — no arrows!)
       function swGlow(col) {
         return swCanvas('glw' + col, 128, 128, function (q) {
           var a = q.createRadialGradient(64, 64, 14, 64, 64, 62);
@@ -2921,7 +3715,7 @@
       var BOTTLE_Z = 1.34;   // a bottle stands taller than its cell
       function swBottle(t) {
         if (C3) {
-          var bk = t === 18 ? 'bot18' : t === 19 ? 'bot19' : t === 20 ? 'bot20' : null;
+          var bk = (isMagma() || t === 22) && C3.bot_magma ? 'bot_magma' : t === 21 ? (C3.bot_magma || C3.bot20 ? (C3.bot_magma ? 'bot_magma' : 'bot20') : null) : t === 18 ? 'bot18' : t === 19 ? 'bot19' : t === 20 ? 'bot20' : null;
           if (bk && C3[bk]) return c3Fit(bk, BOTTLE_Z);
         }
         return swCanvas('bot' + t, 128, 128, function (q) {
@@ -3062,8 +3856,14 @@
           q.fillStyle = a; q.fillRect(0, 0, 128, 128);
         });
       }
-      // an ice block: glossy 3D semi-transparent frosted crystal cube with thick edges, highlights & sharp crack state when hit
+      // an ice block — OR 3D Volcanic Obsidian Rock on Devil levels — OR 3D Cinnamon Swirl Wafer Roll on Spicy Chili levels!
       function swIce(n) {
+        if (isCinnamon() && C3 && (n <= 1 && C3.cinnamon_crack ? C3.cinnamon_crack : C3.cinnamon_roll)) {
+          return c3Fit(n <= 1 && C3.cinnamon_crack ? 'cinnamon_crack' : 'cinnamon_roll', 1.04);
+        }
+        if (isDevil() && C3 && (n <= 1 && C3.obsidian_crack ? C3.obsidian_crack : C3.obsidian_rock)) {
+          return c3Fit(n <= 1 && C3.obsidian_crack ? 'obsidian_crack' : 'obsidian_rock', 1.04);
+        }
         return swCanvas('ice3d_' + (n > 1 ? 2 : 1), 128, 128, function (q) {
           q.save(); q.shadowColor = 'rgba(8, 42, 92, 0.34)'; q.shadowBlur = 7; q.shadowOffsetY = 5;
           var a = q.createLinearGradient(0, 8, 0, 120);
@@ -3093,9 +3893,8 @@
         var sw = s * (1 + sq * 0.14), shh = s * (1 - sq * 0.14), ox = (CELL - sw) / 2, oy = CELL - (CELL - s) / 2 - shh;   // squash from the bottom
         var X = px + ox, Y = py + oy;
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
-        g.globalAlpha = alpha;
-        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-        // soft contact drop shadow under all monsters, donuts, candies, bottles, and blockers so they pop off the glass grid
+        if (alpha !== 1) g.globalAlpha = alpha;
+        // soft contact drop shadow under all monsters, donuts, candies, bottles, and blockers
         g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
         if (c.gold) g.drawImage(swGold(), px - CELL * 0.1, py - CELL * 0.1, CELL * 1.2, CELL * 1.2);
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
@@ -3103,55 +3902,26 @@
         else if (c.t === BEAN) g.drawImage(swBean(), X, Y, sw, shh);
         else if (c.t === BUBBLE) {
           var bob = RM ? 0 : Math.sin(now * 0.004) * CELL * 0.025;
-          g.drawImage(swKingBubble(), X - sw * 0.06, Y - shh * 0.06 + bob, sw * 1.12, shh * 1.12);
+          g.drawImage(swKingBubble(), X - sw * 0.11, Y - shh * 0.11 + bob, sw * 1.22, shh * 1.22);
         } else if (c.t === -1) {
-          // 5-match color bomb: pulsing multi-color glowing halo + twinkling sparkles
-          var pulse = 0.5 + 0.5 * Math.sin(now / 210), p = 1 + Math.sin(now / 260) * 0.045;
-          g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.45 + pulse * 0.3);
-          g.drawImage(swGlow('#ffe066'), X - sw * 0.24, Y - shh * 0.24, sw * 1.48, shh * 1.48);
-          g.restore(); g.globalAlpha = alpha;
+          // 5-match color bomb: crisp subtle breathe (zero blurry glow cloud, zero lighter blend overhead)
+          var p = RM ? 1 : 1 + Math.sin(now / 260) * 0.035;
           g.drawImage(swBomb(), X + sw * (1 - p) / 2, Y + shh * (1 - p) / 2, sw * p, shh * p);
-          if (!RM && Q > 0) {
-            for (var si = 0; si < 3; si++) {
-              var san = now * 0.0024 + si * 2.09, stx = px + CELL * 0.5 + Math.cos(san) * CELL * 0.36, sty = py + CELL * 0.5 + Math.sin(san) * CELL * 0.36, stm = CELL * (0.24 + 0.08 * Math.sin(now * 0.008 + si));
+          if (!RM && Q >= 2) {
+            for (var si = 0; si < 2; si++) {
+              var san = now * 0.0024 + si * 3.14, stx = px + CELL * 0.5 + Math.cos(san) * CELL * 0.34, sty = py + CELL * 0.5 + Math.sin(san) * CELL * 0.34, stm = CELL * 0.2;
               g.drawImage(twinkle('#ffffff'), stx - stm / 2, sty - stm / 2, stm, stm);
             }
           }
         } else {
-          var gNow = (hint && !anim.length && !swapOff && !fx.parts.length) ? 0 : now;
-          if (c.s === 'w') {
-            var wp = 0.5 + 0.5 * Math.sin(gNow / 220);
-            g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.42 + wp * 0.28);
-            g.drawImage(swGlow(PCOL[c.t] || '#ffd23f'), X - sw * 0.22, Y - shh * 0.22, sw * 1.44, shh * 1.44);
-            g.restore(); g.globalAlpha = alpha;
-            g.drawImage(swWrap(c.t), X - sw * 0.12, Y - shh * 0.12, sw * 1.24, shh * 1.24);
-          } else if (c.s === 'h' || c.s === 'v') {
-            // 4-match striped power-up: luminous pulsing glow aura behind piece
-            var sp2 = 0.5 + 0.5 * Math.sin(gNow / 200);
-            g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * (0.42 + sp2 * 0.28);
-            g.drawImage(swGlow(PCOL[c.t] || '#ffffff'), X - sw * 0.2, Y - shh * 0.2, sw * 1.4, shh * 1.4);
-            g.restore(); g.globalAlpha = alpha;
-          }
+          if (c.s === 'w') g.drawImage(swWrap(c.t), X - sw * 0.12, Y - shh * 0.12, sw * 1.24, shh * 1.24);
           var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.s === 'w' ? 0.8 : c.bottle ? BOTTLE_Z : 1;
           g.drawImage(pic, X + sw * (1 - z) / 2, Y + shh * (1 - z) / 2, sw * z, shh * z);
-          if (c.s === 'h' || c.s === 'v') {
-            // crisp glowing directional laser stripes & animated chevron accents so 4-match power-ups pop on all pieces
-            var cx = px + CELL * 0.5, cy = py + CELL * 0.5, glowA = 0.65 + 0.3 * Math.sin(gNow / 170), chev = CELL * 0.37 + Math.sin(gNow / 190) * CELL * 0.03;
-            g.save(); g.globalAlpha = alpha * glowA;
-            g.strokeStyle = 'rgba(255, 255, 255, 0.92)'; g.lineWidth = Math.max(2, CELL * 0.055); g.lineCap = 'round';
-            if (c.s === 'h') {
-              g.beginPath(); g.moveTo(X + sw * 0.12, cy - shh * 0.16); g.lineTo(X + sw * 0.88, cy - shh * 0.16); g.moveTo(X + sw * 0.12, cy + shh * 0.16); g.lineTo(X + sw * 0.88, cy + shh * 0.16); g.stroke();
-              g.fillStyle = '#ffffff';
-              [[-1, cx - chev], [1, cx + chev]].forEach(function (d) { g.beginPath(); g.moveTo(d[1] + d[0] * CELL * 0.09, cy); g.lineTo(d[1] - d[0] * CELL * 0.03, cy - CELL * 0.08); g.lineTo(d[1] - d[0] * CELL * 0.03, cy + CELL * 0.08); g.closePath(); g.fill(); });
-            } else {
-              g.beginPath(); g.moveTo(cx - sw * 0.16, Y + shh * 0.12); g.lineTo(cx - sw * 0.16, Y + shh * 0.88); g.moveTo(cx + sw * 0.16, Y + shh * 0.12); g.lineTo(cx + sw * 0.16, Y + shh * 0.88); g.stroke();
-              g.fillStyle = '#ffffff';
-              [[-1, cy - chev], [1, cy + chev]].forEach(function (d) { g.beginPath(); g.moveTo(cx, d[1] + d[0] * CELL * 0.09); g.lineTo(cx - CELL * 0.08, d[1] - d[0] * CELL * 0.03); g.lineTo(cx + CELL * 0.08, d[1] - d[0] * CELL * 0.03); g.closePath(); g.fill(); });
-            }
-            g.restore(); g.globalAlpha = alpha;
-          }
           if (c.gold) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4a00'; g.lineWidth = 2; g.font = '900 ' + Math.round(CELL * 0.32) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('★', px + CELL * 0.82, py + CELL * 0.2); g.fillText('★', px + CELL * 0.82, py + CELL * 0.2); }
-          if (c.lock) g.drawImage(swLock(), px, py, CELL, CELL);
+          if (c.lock) {
+            var lpad = isDevil() && C3 && C3.devil_cage ? CELL * 0.04 : 0;
+            g.drawImage(swLock(), px - lpad, py - lpad, CELL + lpad * 2, CELL + lpad * 2);
+          }
           if (c.glaze) g.drawImage(swGlaze(c.glaze), px - CELL * 0.07, py - CELL * 0.07, CELL * 1.14, CELL * 1.14);
           if (c.timer) {   // the countdown: a dark disc at the bottom right, red when 3 or less
             var bx = px + CELL * 0.74, by = py + CELL * 0.74, br = CELL * 0.2;
@@ -3160,7 +3930,7 @@
             g.fillStyle = '#ffffff'; g.font = '800 ' + Math.round(br * 1.15) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c.timer), bx, by + 0.5);
           }
         }
-        g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+        if (alpha !== 1) g.globalAlpha = 1;
       }
       // chocolate: a square of dark chocolate in four pieces, lit from the top left
       function swChoc() {
@@ -3186,8 +3956,9 @@
           q.fillStyle = 'rgba(255,230,200,.45)'; q.beginPath(); q.ellipse(-16, -22, 8, 14, 0.3, 0, 7); q.fill(); q.restore();
         });
       }
-      // a lock: two dark liquorice straps across the sweet
+      // a lock: two dark liquorice straps across the sweet (or 3D Iron Devil Cage on Devil levels!)
       function swLock() {
+        if (isDevil() && C3 && C3.devil_cage) return c3Fit('devil_cage', 1.08);
         if (C2) return c2Fit('lock');
         return swCanvas('lock' + CELL + 'x' + K, CELL * K, CELL * K, function (q, W) {
           q.lineCap = 'round';
@@ -3202,6 +3973,10 @@
       function kindIcon(k) {
         if (k === 'collect') return '<i class="pc98-gico" style="background-image:url(' + art(G.goal.t).toDataURL() + ')"></i>';
         if (k === 'jelly' && SW && HQ) {
+          if (isDevil() && C3 && C3.devil_magma) {
+            if (!kindPic.jellyD) kindPic.jellyD = C3.devil_magma.toDataURL();
+            return '<img alt="" src="' + kindPic.jellyD + '">';
+          }
           if (C3 && C3.mini_ice) {
             if (!kindPic.jelly3) kindPic.jelly3 = C3.mini_ice.toDataURL();
             return '<img alt="" src="' + kindPic.jelly3 + '">';
@@ -3216,15 +3991,24 @@
         }
         if (k === 'jelly' || k === 'score') return '<i class="sw-k-' + k + '"></i>';
         if (k === 'specials') return '<img alt="" src="' + stripedOf(G.set[0], 'h').toDataURL() + '">';
-        var ck = k + (C3 ? '_3' : '');
-        if (!kindPic[ck]) kindPic[ck] = (k === 'ice' ? swIce(2) : k === 'choc' ? swChoc() : k === 'beans' ? swBean() : k === 'soda' ? (C3 && C3.bot18 ? C3.bot18 : swBottle(18)) : k === 'glaze' ? (C3 && C3.glaze1 ? C3.glaze1 : swGlaze(1)) : k === 'bubbles' ? (C3 && C3.king ? C3.king : swKingBubble()) : (function () { var c = canvas(128, 128), q = c.getContext('2d');
-          q.fillStyle = '#ff8a12'; q.beginPath(); q.arc(64, 64, 40, 0, 7); q.fill(); q.lineCap = 'round'; [[24, 28, 104, 100], [104, 28, 24, 100]].forEach(function (l) { q.strokeStyle = '#1c121e'; q.lineWidth = 18; q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); }); return c; })()).toDataURL();
+        if (k === 'boss') return '<img alt="" src="assets/candy/s/boss.webp?v=2">';
+        var ck = k + (C3 ? '_3' : '') + (isDevil() ? '_d' : '') + (isCinnamon() ? '_c' : '');
+        if (!kindPic[ck]) kindPic[ck] = (k === 'ice' ? (isCinnamon() && C3 && C3.cinnamon_roll ? C3.cinnamon_roll : isDevil() && C3 && C3.obsidian_rock ? C3.obsidian_rock : swIce(2))
+          : k === 'choc' ? swChoc() : k === 'beans' ? swBean()
+          : k === 'soda' ? (isMagma() && C3 && C3.bot_magma ? C3.bot_magma : isMagma() && C3 && C3.bot20 ? C3.bot20 : C3 && C3.bot18 ? C3.bot18 : swBottle(18))
+          : k === 'glaze' ? (isDevil() && C3 && C3.flame_glaze ? C3.flame_glaze : C3 && C3.glaze1 ? C3.glaze1 : swGlaze(1))
+          : k === 'bubbles' ? (isDevil() && C3 && C3.devil_bubble ? C3.devil_bubble : C3 && C3.king ? C3.king : swKingBubble())
+          : (isDevil() && C3 && C3.devil_cage && C3.devil ? (function () { var dc = canvas(128, 128), dq = dc.getContext('2d'); dq.drawImage(C3.devil, 14, 14, 100, 100); dq.drawImage(C3.devil_cage, 0, 0, 128, 128); return dc; })() : (function () { var c = canvas(128, 128), q = c.getContext('2d');
+          q.fillStyle = '#ff8a12'; q.beginPath(); q.arc(64, 64, 40, 0, 7); q.fill(); q.lineCap = 'round'; [[24, 28, 104, 100], [104, 28, 24, 100]].forEach(function (l) { q.strokeStyle = '#1c121e'; q.lineWidth = 18; q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); }); return c; })())).toDataURL();
         return '<img alt="" src="' + kindPic[ck] + '">';
       }
       // the chips in the strip: one per goal, its picture and what is left
       function buildChips() {
         var host = w.el.querySelector('.sw-goals');
-        host.innerHTML = G.def.goals.filter(function (k) { return k !== 'score'; }).map(function (k) { return '<div class="sw-chip" data-k="' + k + '">' + kindIcon(k) + '<b>0</b></div>'; }).join('');
+        host.innerHTML = G.def.goals.filter(function (k) { return k !== 'score'; }).map(function (k) {
+          if (k === 'boss') return '<div class="sw-chip sw-bossbar" data-k="boss">' + kindIcon('boss') + '<span class="sw-btrack"><i class="sw-bfill" style="width:100%"></i></span><b>' + (G.bossHp || G.bossMax || 110) + '</b></div>';
+          return '<div class="sw-chip" data-k="' + k + '">' + kindIcon(k) + '<b>0</b></div>';
+        }).join('');
       }
       function piece(c, px, py, now, hinted) {
         if (SW && HQ) { pieceSW(c, px, py, now); return; }
@@ -3281,18 +4065,18 @@
           if (p.life > 0) P[pn++] = p; else if (pool.length < 200) pool.push(p);
           if (pi === P.length - 1) P.length = pn;
         }
-        fx.floats.forEach(function (f) { f.y -= dt * 40; f.life -= dt * 1.1; }); fx.floats = fx.floats.filter(function (f) { return f.life > 0; });
-        fx.beams.forEach(function (b) { b.life -= dt * (b.kind === 'zap' ? 2.2 : b.soft ? 3.4 : 2.6); }); fx.beams = fx.beams.filter(function (b) { return b.life > 0; });
-        fx.pix = fx.pix.filter(function (t) { return now - t.t0 < PIX_STEP * PIX_FRAMES; });
-        fx.rings.forEach(function (r) { r.life -= dt * 2.4; }); fx.rings = fx.rings.filter(function (r) { return r.life > 0; });
-        fx.bubbles.forEach(function (b) { b.life -= dt * 2.2; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; });
-        fx.blooms.forEach(function (b) { b.life -= dt * 3.4; }); fx.blooms = fx.blooms.filter(function (b) { return b.life > 0; });
-        fx.chunks.forEach(function (c) { c.life -= dt; if (!c.edge) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 900 * dt; } }); fx.chunks = fx.chunks.filter(function (c) { return c.life > 0; });
-        fx.cracks.forEach(function (ck) { ck.life -= dt * 4.2; }); fx.cracks = fx.cracks.filter(function (ck) { return ck.life > 0; });
+        if (fx.floats.length) { fx.floats.forEach(function (f) { f.y -= dt * 48; f.life -= dt * 1.4; }); fx.floats = fx.floats.filter(function (f) { return f.life > 0; }); }
+        if (fx.beams.length) { fx.beams.forEach(function (b) { b.life -= dt * (b.kind === 'zap' ? 2.8 : b.soft ? 4.2 : 3.4); }); fx.beams = fx.beams.filter(function (b) { return b.life > 0; }); }
+        if (fx.pix.length) fx.pix = fx.pix.filter(function (t) { return now - t.t0 < PIX_STEP * PIX_FRAMES; });
+        if (fx.rings.length) { fx.rings.forEach(function (r) { r.life -= dt * 3.1; }); fx.rings = fx.rings.filter(function (r) { return r.life > 0; }); }
+        if (fx.bubbles.length) { fx.bubbles.forEach(function (b) { b.life -= dt * 2.8; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; }); }
+        if (fx.blooms.length) { fx.blooms.forEach(function (b) { b.life -= dt * 4.4; }); fx.blooms = fx.blooms.filter(function (b) { return b.life > 0; }); }
+        if (fx.chunks.length) { fx.chunks.forEach(function (c) { c.life -= dt * 1.3; if (!c.edge) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 900 * dt; } }); fx.chunks = fx.chunks.filter(function (c) { return c.life > 0; }); }
+        if (fx.cracks.length) { fx.cracks.forEach(function (ck) { ck.life -= dt * 5.0; }); fx.cracks = fx.cracks.filter(function (ck) { return ck.life > 0; }); }
         if (SW) {
           var sTarget = G.soda || 0;
-          if (Math.abs(sodaVis - sTarget) > 0.004) sodaVis += (sTarget - sodaVis) * Math.min(1, dt * 5.2); else sodaVis = sTarget;
-          if (sodaWave > 0.005) sodaWave = Math.max(0, sodaWave - dt * 1.45); else sodaWave = 0;
+          if (Math.abs(sodaVis - sTarget) > 0.004) sodaVis += (sTarget - sodaVis) * Math.min(1, dt * 6.5); else sodaVis = sTarget;
+          if (sodaWave > 0.005) sodaWave = Math.max(0, sodaWave - dt * 1.8); else sodaWave = 0;
           if (sodaVis > 0.02 && !RM) {
             var sTopPx = sizeH - sodaVis * CELL;
             for (var sbi = 0; sbi < sodaBubs.length; sbi++) {
@@ -3301,21 +4085,23 @@
             }
           }
         }
-        fx.fly.forEach(function (f) { f.age += dt; if (f.age >= 0.3 && !f.done) { f.done = true; var gc = w.el.querySelector('.sw-chip[data-k="collect"], .pc98-goal'); if (gc) { gc.classList.add('is-hit'); setTimeout(function () { gc.classList.remove('is-hit'); }, 80); } } });
-        fx.fly = fx.fly.filter(function (f) { return f.age < 0.3; });
-        if (fx.stamp) { fx.stamp.life -= dt; if (fx.stamp.life <= 0) fx.stamp = null; }
-        fx.flash = Math.max(0, fx.flash - dt * 3); fx.shake = Math.max(0, fx.shake - dt * 2.2);
-        if (fx.word) { fx.word.life -= dt * 0.9; if (fx.word.life <= 0) fx.word = null; }
+        if (fx.fly.length) {
+          fx.fly.forEach(function (f) { f.age += dt; if (f.age >= 0.22 && !f.done) { f.done = true; var gc = w.el.querySelector(f.boss ? '.sw-chip.sw-bossbar' : f.target === 'specials' ? '.sw-chip[data-k="specials"]' : '.sw-chip[data-k="collect"], .pc98-goal'); if (gc) { gc.classList.add('is-hit'); setTimeout(function () { gc.classList.remove('is-hit'); }, 70); } } });
+          fx.fly = fx.fly.filter(function (f) { return f.age < 0.22; });
+        }
+        if (fx.stamp) { fx.stamp.life -= dt * 1.25; if (fx.stamp.life <= 0) fx.stamp = null; }
+        fx.flash = Math.max(0, fx.flash - dt * 4); fx.shake = Math.max(0, fx.shake - dt * 2.8); if (fx.bossHit) fx.bossHit = Math.max(0, fx.bossHit - dt * 3.6);
+        if (fx.word) { fx.word.life -= dt * 1.1; if (fx.word.life <= 0) fx.word = null; }
         // the hint: after 5 s with nothing pressed, the best move wobbles
         if (!busy && !G.over && !hint && !sel && now - idleAt > 5000 && !sheetUp()) { hint = bestMove(); hintAt = now; }
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
-        var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream);
+        var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (!!sel || sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
         if (anim.length || fxActive() || !G.over) {
           if (!raf) {
-            if (anim.length || fxActive()) raf = requestAnimationFrame(tick);
-            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, Q === 0 ? 70 : 48); }
+            if (anim.length || fxActive() || (SW && sel && !RM)) raf = requestAnimationFrame(tick);
+            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, Q === 0 ? 105 : 80); }
             else raf = requestAnimationFrame(idle);
           }
         }
@@ -3327,8 +4113,8 @@
         raf = 0;
         if (anim.length || fxActive()) { raf = requestAnimationFrame(tick); return; }   // a move begun in the frame it went quiet (kick saw raf taken): it would never be drawn, the board frozen
         if (G.over || !wins.candy) return;   // nothing more till a new level (it kicks)
-        if (SW && !RM && !SIM && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream)) {
-          clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, Q === 0 ? 70 : 48);
+        if (SW && !RM && !SIM && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames)) {
+          clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, Q === 0 ? 105 : 80);
           return;
         }
         var due = idleAt + 5000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
@@ -3345,6 +4131,7 @@
         if (busy || G.over) return;
         var c = cellAt(ev); try { cv.setPointerCapture(ev.pointerId); } catch (_e) {}
         if (SW && armed) { useBoost(c); return; }
+        if (sel && sel[0] === c[0] && sel[1] === c[1]) { sel = null; drag = null; kick(); return; }
         if (sel && Math.abs(sel[0] - c[0]) + Math.abs(sel[1] - c[1]) === 1) { var s0 = sel; sel = null; trySwap(s0[0], s0[1], c[0], c[1]); return; }
         sel = c; drag = { c: c, x: ev.clientX, y: ev.clientY }; snd('select'); kick();
         if (stk && stk.dataset.n) stk.dataset.n = '';   // a new move: the sticker goes at once
@@ -3378,6 +4165,7 @@
         var lvp = w.el.querySelector('.sw-lvpill'); lvp.tabIndex = 0; lvp.setAttribute('role', 'button'); lvp.title = 'Līmeņu karte';
         lvp.addEventListener('click', function () { if (!busy) mapSheet(); });
         lvp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mapSheet(); } });
+        w.el.querySelector('.sw-mapgo').addEventListener('click', function () { if (!busy) mapSheet(); });
       }
       w.el.querySelector('[data-c="help"]').addEventListener('click', help);
       var tune = null, tuneGain = null, tuneOn = !!opts.solo && !embed;

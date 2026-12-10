@@ -197,6 +197,12 @@
   // In the corridor the walls have stepped back for it and it runs the whole height; elsewhere it keeps
   // the mood card's height and widens into whatever is free at its sides.
   function centreRect(M) {
+    if (M && M.width && gameMaxNow()) {   // large: the list's whole room (the side cards are outside it), down to the room's floor
+      // (the floor: the frame's own bottom, which ends above the dock. The band kept free for the radio's panel is used too:
+      // while that panel is open the middle is not shown at all, host-radio-open in placeBtn)
+      var Lm = list.getBoundingClientRect(), tm = Math.max(Lm.top + 4, gameSpan().top), bm = window.innerHeight - 2;
+      return { left: Lm.left + 8, right: Lm.right - 8, top: tm, bottom: bm, width: Lm.width - 16, height: bm - tm };
+    }
     if (!M || !M.width || !gameOn()) return M;
     var span = gameSpan(), cor = root.classList.contains('mk-corridor'), L = list.getBoundingClientRect();
     var top = cor ? Math.max(L.top + 4, span.top) : M.top, bot = cor ? roomBottom() : M.bottom;
@@ -880,10 +886,21 @@
       return v ? 'Tavs labākais: ' + (v.score != null ? v.score : v) : 'Dienas laukums visiem vienāds';
     } catch (_e) { return ''; }
   }
+  // A game's three window buttons, at its top right (the user): close; the usual size; large, over the whole middle between the
+  // side cards (the middle cards step out of sight for it: card-layout.css, mk-cl-game-max). Colleagues could not see the
+  // pieces in the small box. The choice is kept on this computer, for every game.
+  var MAX_KEY = 'minkaGameMaxV1';
+  var WCTL = '<div class="mk-cl-wctl" role="group" aria-label="Spēles logs">'
+    + '<button type="button" class="mk-cl-wb is-close" data-w="close" title="Aizvērt spēli" aria-label="Aizvērt spēli"></button>'
+    + '<button type="button" class="mk-cl-wb is-min" data-w="min" title="Parastais izmērs" aria-label="Parastais izmērs"></button>'
+    + '<button type="button" class="mk-cl-wb is-max" data-w="max" title="Liels: pa visu vidu" aria-label="Liels: pa visu vidu"></button></div>';
+  function gameMaxNow() { var c = byCenter(centerNow()); try { return !!(c && c.game) && current().mood !== false && localStorage.getItem(MAX_KEY) === '1'; } catch (_e) { return false; } }
+  // (the same game goes on in its new box: each game follows its box by itself, and Konfektes keeps its count of columns)
+  function setGameMax(on) { if (on === gameMaxNow()) return; try { localStorage.setItem(MAX_KEY, on ? '1' : '0'); } catch (_e) {} schedulePlace(); }
   function centerHtml(id, mood) {
     var c = byCenter(id);
     // a game: no mood line (the user: its height to the game; the face and energy are on the rating row and the cards)
-    if (c.game) return '<div class="mk-cl-art mk-cl-game" data-c="' + id + '"><div class="mk-cl-game-box"></div>' + rateRow() + '</div>';
+    if (c.game) return '<div class="mk-cl-art mk-cl-game' + (gameMaxNow() ? ' is-big' : '') + '" data-c="' + id + '">' + WCTL + '<div class="mk-cl-game-box"></div>' + rateRow() + '</div>';
     if (c.widget) return '<div class="mk-cl-art mk-cl-widget" data-c="' + id + '"><div class="mk-cl-wbox"></div>' + moodLine() + rateRow() + '</div>';
     var art = "<canvas class='mk-cl-fx' aria-hidden='true'></canvas>";
     if (id === 'storm') art += '<div class="mk-cl-rain" aria-hidden="true"></div>';
@@ -945,6 +962,9 @@
     }
     if (on !== root.classList.contains('mk-cl-center-on')) document.dispatchEvent(new CustomEvent('mk-mood-covered', { detail: on }));
     root.classList.toggle('mk-cl-center-on', on);
+    var max = on && gameMaxNow(), gEl = centerEl.querySelector('.mk-cl-game');
+    if (root.classList.contains('mk-cl-game-max') !== max) root.classList.toggle('mk-cl-game-max', max);
+    if (gEl && gEl.classList.contains('is-big') !== max) gEl.classList.toggle('is-big', max);   // (the game reads it for its width, mood-gallery-pc.js gameW)
     centerEl.hidden = !on;
     if (!on) { if (centerSig || centerEl.firstChild) { centerSig = ''; centerMood = null; centerBox = ''; unmountGame(); unmountWidget(); stopLive(); centerEl.innerHTML = ''; } return; }   // (firstChild: setCenter has already cleared centerSig, and the game stayed alive, hidden)
     // The picture (its worker and WebGL program) or the game lives on through day switches: only a
@@ -982,8 +1002,8 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261210soda7', pcLoad = null, game = null;
-  var RUN_SRC = 'js/page/mk-runner.js?v=20261126nc1', runLoad = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261210soda56', pcLoad = null, game = null;
+  var RUN_SRC = 'js/page/mk-runner.js?v=20261210ui6', runLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -1013,7 +1033,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261210soda7', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261210soda56', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;
@@ -1289,6 +1309,8 @@
     big.textContent = big.dataset.own; delete big.dataset.own;
   });
   centerEl.addEventListener('click', function (e) {
+    var wb = e.target.closest('.mk-cl-wb');
+    if (wb) { if (wb.dataset.w === 'close') setCenter('mood'); else setGameMax(wb.dataset.w === 'max'); return; }
     if (e.target.closest('.mk-cl-chip[data-chip="coffee"]')) { var cup = list.querySelector('.rg-feedback-card [data-rg-coffee-open]'); if (cup) cup.click(); return; }
     var b = e.target.closest('[data-tap]'), taps = list.querySelector('.rg-feedback-card .rg-pulse-taps');
     if (!b || !taps) return;

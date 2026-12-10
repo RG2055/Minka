@@ -292,6 +292,48 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 /* the game appears once its box has settled (card-layout.js settleUntil), at its own size */
 .mk-cl-game-box { transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
 .mk-cl-center.is-settling .mk-cl-game-box { opacity: 0; transition: none; }
+/* A game's three window buttons (the user): the usual size, large, close. Inside the game's picture at its top right, clear
+   of its rounded corner (the box starts 14 px in); glossy discs, as the game's own buttons are. */
+.mk-cl-wctl { --wb: 15px; position: absolute; right: 26px; top: 26px; z-index: 30; display: flex; gap: 3px; transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
+@container (min-width: 400px) { .mk-cl-wctl { --wb: 22px; right: 30px; top: 28px; gap: 6px; } }
+.mk-cl-wb.is-min { order: 1; } .mk-cl-wb.is-max { order: 2; } .mk-cl-wb.is-close { order: 3; }
+.mk-cl-wb { position: relative; width: var(--wb); height: var(--wb); padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: center / contain no-repeat; filter: drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)); }
+/* the user's own three buttons (his picture sheet, 2026-12-10) */
+.mk-cl-wb.is-close { background-image: url("../../assets/candy/ui/win-close.webp?v=3"); } .mk-cl-wb.is-min { background-image: url("../../assets/candy/ui/win-min.webp?v=3"); } .mk-cl-wb.is-max { background-image: url("../../assets/candy/ui/win-max.webp?v=3"); }
+.mk-cl-wb:hover { filter: drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)) brightness(1.1); } .mk-cl-wb:active { scale: .9; }
+.mk-cl-wb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mk-cl-game:not(.is-big) .mk-cl-wb.is-min, .mk-cl-game.is-big .mk-cl-wb.is-max { opacity: .45; }   /* the size it has now */
+.mk-cl-center.is-settling .mk-cl-wctl { opacity: 0; transition: none; pointer-events: none; }
+.mk-cl-game .sw-gclose { display: none; }   /* Konfektes' own close: the window's red button is the one */
+/* large: the rating row (the user's bar) stays under the game, never on it; Konfektes' own HUD hangs under its picture at
+   both sides of that bar (candy-game.css is-foothud), so nothing of the game may be cut at the box's edge */
+.mk-cl-game.is-big { padding: 6px 6px 8px; gap: 6px; }
+.mk-cl-game.is-big > .mk-cl-wctl { right: 20px; top: 18px; }
+@container (min-width: 400px) { .mk-cl-game.is-big > .mk-cl-wctl { right: 22px; top: 20px; } }
+/* Konfektes large: in the low strip over the board (the board has the picture's whole width) */
+.mk-cl-game.is-big[data-c="candy"] > .mk-cl-wctl:is(*, #_) { --wb: 18px; right: 22px; top: 14px; gap: 5px; }
+.mk-cl-game.is-big[data-c="candy"] > .mk-cl-game-box, .mk-cl-game.is-big[data-c="candy"] .pc98-root.pc98-embed, .mk-cl-game.is-big[data-c="candy"] .pc98-embed :is(.pc98-wins, .pc98-win, .pc98-body, .sw-candy) { overflow: visible !important; }
+/* Konfektes' window fills its box from the top (it stood centred, a little short of the box: the three buttons sat on its edge) */
+.mk-cl-game .pc98-embed .pc98-win.sw-win { top: 0 !important; translate: -50% 0 !important; height: 100% !important; display: flex !important; flex-direction: column !important; }
+.mk-cl-game .pc98-embed .pc98-win.sw-win > .pc98-body { flex: 1 1 auto !important; }
+.mk-cl-game .pc98-embed .pc98-win.sw-win > .pc98-body > .sw-candy { flex: 1 1 auto; box-sizing: border-box; }
+.mk-cl-game .pc98-embed .sw-candy.sw-hud > .pc98-well { align-self: flex-start; }   /* (the board's frame hugs the board: stretched to the taller window it left a band under the last row) */
+/* large: the bar under the game in one row (the user): the rating beside the layout's switch, not over it, so the game has
+   that row's height as well */
+/* (in the mood's own layer, where the row's rules are: layered !important outranks any unlayered one; :is(…, #_#_) only
+   lends weight) */
+@layer mk-mx {
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) { width: max-content !important; max-width: 100% !important; grid-template-columns: max-content !important; }
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps { flex-wrap: nowrap !important; width: max-content !important; max-width: none !important; }
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps > .rg-pulse-dial { flex: 0 0 218px !important; }
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps { height: auto !important; min-height: 0 !important; }
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps:is(*, #_#_)::after { content: none !important; display: none !important; }   /* (the break between the two rows) */
+  :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps .mk-cl-quick { margin-left: 10px !important; }
+}
+/* the other games keep their top right free for the three buttons */
+.mk-cl-game[data-c="catnap"] .cn-bar { right: 96px !important; }
+/* large: the middle cards and their headings step out of sight, the side cards stay */
+html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-cl-game-max body #grafiks-app #grafiks-list .cards-section-label { visibility: hidden !important; }
 @keyframes mk-cl-mend { from { opacity: 0; scale: .96; } }
 /* the mood's own face on the picture, in a small glass */
 .mk-cl-bigface {

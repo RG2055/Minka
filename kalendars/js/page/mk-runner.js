@@ -30,6 +30,7 @@
     box.appendChild(cv);
 
     var W = 0, H = 0, dpr = 1, raf = 0, last = 0, skip = false, closed = false;
+    var inBox = !!box.closest('.mk-cl-game');
     var state = 'idle', sprite = null, over = false;   // idle | run | over
     var score = 0, best = 0, level = 1, speed = 0, tintFrom = rgb(TINTS[0]), tintTo = tintFrom, tintAt = 0, levelAt = -9;
     var y = 0, vy = 0, onGround = true, held = false, runT = 0, jumpT = 0, landAt = -9, clock = 0;
@@ -164,9 +165,9 @@
       var light = css(mix(c, [255, 255, 255], 0.55));
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = light; ctx.textAlign = 'right';
-      ctx.font = "700 26px 'M3 Digits', 'Geist Sans', system-ui, sans-serif"; ctx.fillText(String(Math.floor(score)), W - 12, 30);
+      ctx.font = "700 26px 'M3 Digits', 'Geist Sans', system-ui, sans-serif"; ctx.fillText(String(Math.floor(score)), W - (inBox ? 104 : 12), 30);   // (in the calendar's middle the window's three buttons stand at the top right, card-layout.css)
       ctx.font = "600 11px 'Geist Sans', system-ui, sans-serif";
-      ctx.fillStyle = css(c, 0.75); if (best) ctx.fillText('labākais ' + best, W - 12, 46);
+      ctx.fillStyle = css(c, 0.75); if (best) ctx.fillText('labākais ' + best, W - (inBox ? 104 : 12), 46);
       ctx.textAlign = 'left'; ctx.fillStyle = light;
       ctx.font = "700 12px 'Geist Sans', system-ui, sans-serif";
       var pop = Math.max(0, 1 - (clock - levelAt) / 0.5);   // the level's number steps forward for a moment
