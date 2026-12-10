@@ -3,7 +3,8 @@
 # then each written PNG: cwebp -q 88 -alpha_q 95 <png> -o kalendars/assets/butnes/<name>.webp (and a new ?v= for the pictures).
 # What it does: the rabbit's happy face (it had the bear's snout), the cat's and the horned one's green mouths (a red
 # line under the green one), the chick's beak (one orange beak in all seven pictures) and the cheeks of the yellow,
-# orange and red pictures (the right one grey: mended on the picture's own shading, with the left one's blush).
+# orange and red pictures (the right one grey: mended on the picture's own shading, with the left one's blush),
+# and the stray strokes beside the body of three kinds in the pictures where the paws are up.
 # A part is wiped with the body's colour round it, grown inward ring by ring. PIL only. Nothing but the out folder is written.
 import sys, os, colorsys
 from PIL import Image, ImageFilter, ImageChops
@@ -194,4 +195,16 @@ for k in ['pufs', 'astonis', 'lacis', 'zakis', 'antenas', 'cekuls', 'mizi', 'lum
         o = Image.new('RGB', (W, Hh)); o.putdata(out); hole = L(hm)
         save(k + '-' + st, put(t, Image.composite(o, crop, blur(hole, 3.2)), blur(hole, 5).point(lambda v: 255 if v > 4 else 0))); mended += 1
 print('pictures with cheeks mended:', mended)
+
+# The pictures where the paws are up (holding a drink, sipping): three kinds kept the outline of their own lowered arms
+# as a thin stroke beside the body. What lies outside the plain creature's body there, beside it and below the ears,
+# is taken away (the octopus' legs begin lower and stay).
+for k, rows in (('lumo', (153, 204)), ('aksi', (142, 204)), ('astonis', (146, 193))):
+    for st in ('hold-low', 'hold-crit', 'sip-low'):
+        t = load(k + '-' + st); plain = load('pufs-' + st).split()[3].load(); al = t.split()[3]; pa = al.load(); cut = Image.new('L', (N, N), 0); pc = cut.load(); n = 0
+        for y in range(rows[0], rows[1]):
+            for x in list(range(36, 61)) + list(range(196, 221)):   # (the strokes hug the body: an ear's or a wing's tip further out is not touched)
+                if pa[x, y] > 0 and plain[x, y] < 40: pc[x, y] = 255; n += 1
+        t.putalpha(ImageChops.multiply(al, ImageChops.invert(cut.filter(ImageFilter.GaussianBlur(.5)).point(lambda v: min(255, v * 2)))))
+        save(k + '-' + st, t)
 print('written:', len(set(done)), 'pictures')
