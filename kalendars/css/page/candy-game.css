@@ -1341,6 +1341,12 @@
    are the plate's own, in parts of its width (--pw) and height. */
 .pc98-embed .sw-candy.sw-hud .sw-lvava { display: none; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side { --pw: calc(170px * var(--k)); --ph: calc(var(--pw) * .521); --pt: calc(46px * var(--k) + 10px); --pr: calc(3px * var(--k)); }
+/* A narrow strip beside the board (a tall box, as a MacBook's full screen with nine columns: 138 px): the helper and sound
+   buttons do not fit next to the window's three and stood on the board's corner. They go under the window buttons, and the
+   plate, the map and the helpers' tray step down by their height. */
+.pc98-embed .sw-candy.sw-hud.is-sidehud.is-tight .sw-btns { right: calc(8px * var(--k)); top: 30px; }
+.pc98-embed .sw-candy.sw-hud.is-sidehud.is-tight .sw-side { --pt: calc(34px * var(--k) + 38px); }
+.pc98-embed .sw-candy.sw-hud.is-sidehud.is-tight .sw-boost { top: calc(34px * var(--k) + 38px); }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-lvpill { right: var(--pr); top: var(--pt); width: var(--pw); height: var(--ph); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: .3em;
   padding: calc(var(--ph) * .397) calc(var(--pw) * .156) calc(var(--ph) * .39); background: url("../../assets/candy/ui/plate-level.webp?v=1") center / 100% 100% no-repeat; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-lvpill::before, .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side .sw-lvpill::after { content: none; }

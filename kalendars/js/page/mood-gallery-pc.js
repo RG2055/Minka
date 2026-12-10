@@ -589,17 +589,17 @@
       // under them; at the right edge, under the window's three buttons, the helper and sound buttons and the level's card with
       // the player's name. All of it grows with the box's height (HUDK, 1 at 342 px). Without room at the sides for those two
       // columns (176 px each at HUDK 1), the HUD goes under the picture, at both sides of the page's bar.
-      var FOOTHUD = false, SIDEHUD = false, HUDK = 1;
+      var FOOTHUD = false, SIDEHUD = false, TIGHT = false, HUDK = 1;
       var swCell = function (r) {
-        FOOTHUD = SIDEHUD = false;
+        FOOTHUD = SIDEHUD = TIGHT = false;
         if (!isBig()) return swCellTop(r);
         // (the two columns shrink before the board does: HUDK also by the room the full-height board leaves at its sides)
         var ch = (r.height - 30) / NY; HUDK = Math.max(0.7, Math.min(1.7, r.height / 342, (gameW(r) - frameFor(r) - NX * Math.floor(ch)) / 2 / 176));
         var cw = (gameW(r) - frameFor(r) - 2 * 176 * HUDK) / NX;
-        if (cw >= ch * 0.85) { SIDEHUD = true; return Math.min(ch, cw); }
+        if (cw >= ch * 0.85) { SIDEHUD = true; var cs = Math.min(ch, cw); TIGHT = (gameW(r) - frameFor(r) - NX * Math.floor(cs)) / 2 < 96 + 80 * HUDK; return cs; }
         FOOTHUD = true; return Math.min((gameW(r) - frameFor(r)) / NX, (r.height - footFor(r) - TOP_PAD) / NY);
       };
-      var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.style.setProperty('--k', HUDK.toFixed(3)); };
+      var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.classList.toggle('is-tight', TIGHT); sc.style.setProperty('--k', HUDK.toFixed(3)); };
       var cellFor = function (r) { return Math.max(24, Math.floor(VERT ? Math.min((r.width - 4) / NX, (r.height - 78) / NY) : swCell(r))); };
       CELL = SW ? cellFor(rr0)
         : embed ? Math.max(24, Math.floor(Math.min(rr0.width - 14, rr0.height - 52) / N))
