@@ -289,6 +289,9 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-rnote { margin: 0; font: 500 13px/1.4 Inter, system-ui, sans-serif; opacity: .7; }
 /* a game in the box: the gallery's window alone, centred, without its title bar and extras */
 .mk-cl-game-box { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; border-radius: 14px; }
+/* The game's layers stay inside its box: the gallery's window comes one layer forward on every press (mood-gallery-pc.js
+   front), and after some twenty presses it stood over the window's three buttons, which then were gone. */
+.mk-cl-game-box { isolation: isolate; }
 /* the game appears once its box has settled (card-layout.js settleUntil), at its own size */
 .mk-cl-game-box { transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
 .mk-cl-center.is-settling .mk-cl-game-box { opacity: 0; transition: none; }

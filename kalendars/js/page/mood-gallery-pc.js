@@ -3324,7 +3324,10 @@
       // SW: the same effects, smooth: glowing beams, round sparks, falling jelly, lettering with a dark edge
       function swText(text, col, x, y, px) {
         g.save(); g.font = '900 ' + Math.round(px) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-        g.lineWidth = Math.max(3, px * 0.22); g.strokeStyle = 'rgba(20,10,40,.85)'; g.strokeText(text, x, y);
+        g.lineWidth = Math.max(3, px * 0.22); g.strokeStyle = 'rgba(20,10,40,.85)';
+        // a word over an edge column ("Soda ↑" on a bottle at the board's side) stays whole inside the board
+        var hw = g.measureText(text).width / 2 + g.lineWidth; x = Math.max(hw, Math.min(NX * CELL - hw, x)); y = Math.max(px * 0.7, y);
+        g.strokeText(text, x, y);
         g.fillStyle = col; g.fillText(text, x, y); g.restore();
       }
       function swFx(now) {
