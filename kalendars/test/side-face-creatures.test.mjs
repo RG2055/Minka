@@ -14,9 +14,9 @@ function size(file) {   // a WebP's width and height from its header
   if (kind === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-const STATES = ['happy', 'normal', 'tired', 'very-tired', 'exhausted', 'hold-low', 'hold-crit', 'sip-low'];
+const STATES = ['happy', 'normal', 'tired', 'very-tired', 'hold-low', 'hold-crit', 'sip-low'];   // (no melted one: the user did not like it)
 
-test('every creature has its eight pictures, all the square the card lays out, the drink on the picture', () => {
+test('every creature has its seven pictures, all the square the card lays out, the drink on the picture', () => {
   const top = table('KIND_TOP'), body = table('BODY'), [left, y, height] = list('PAW_DRINK');
   const kinds = Object.keys(top);
   assert.equal(kinds.length, 12);
@@ -28,8 +28,8 @@ test('every creature has its eight pictures, all the square the card lays out, t
 });
 test('every drink the creature can hold has its picture; nothing of the old films is asked for', () => {
   for (const d of list('DRINKS')) assert.ok(fs.existsSync(new URL('dz-' + d + '.webp', art)), d);
-  assert.ok(!/-film-|dzf-|hold-(mid|high|exh)/.test(src));
-  assert.equal(fs.readdirSync(art).filter((f) => /-film-|^dzf-|hold-(mid|high|exh)/.test(f)).length, 0);
+  assert.ok(!/-film-|dzf-|hold-(mid|high|exh)|-exhausted/.test(src));
+  assert.equal(fs.readdirSync(art).filter((f) => /-film-|^dzf-|hold-(mid|high|exh)|-exhausted/.test(f)).length, 0);
 });
 
 // The sweets game has three creatures among its pieces (js/page/mood-gallery-pc.js NOG): its own fluffy pictures,
