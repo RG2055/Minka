@@ -876,11 +876,14 @@
       var off = !at || !W || !cv.offsetWidth || n !== main || taps.offsetParent !== main, ch = cv.offsetHeight;
       MkFrame.mutate(function () {
         if (off) { el.classList.remove('is-on'); taps.classList.remove('has-drop', 'has-drop-today'); return; }
-        var Rt = 10, Rb = 22, r = 6;   // the row's top and bottom corners (css has the same), the fillet
+        // The row's ends are round as the dock's (the user): half the row's height at every corner. A top corner is
+        // smaller only where the day's tab stands too near that end for a full one (today's, at the far right).
+        var Rt = 10, Rb = Math.floor(Hh / 2), r = 6;   // the smallest top corner, the bottom corners, the fillet
         var T = 26 + Math.max(2, Math.min(12, Math.round(tt - cy - ch)));   // the tab's height over the row
         var c = Math.max(Rt + r + 10, Math.min(W - Rt - r - 10, Math.round(cx + at.x - tl))), B = T + Hh;
-        taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + Rt + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
-          + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - Rt) + 'A' + Rt + ' ' + Rt + ' 0 0 1 ' + W + ' ' + (T + Rt)
+        var RL = Math.min(Hh - Rb, Math.max(Rt, c - 10 - r)), RR = Math.min(Hh - Rb, Math.max(Rt, W - c - 10 - r));
+        taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + RL) + 'A' + RL + ' ' + RL + ' 0 0 1 ' + RL + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
+          + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - RR) + 'A' + RR + ' ' + RR + ' 0 0 1 ' + W + ' ' + (T + RR)
           + 'V' + (B - Rb) + 'A' + Rb + ' ' + Rb + ' 0 0 1 ' + (W - Rb) + ' ' + B + 'H' + Rb + 'A' + Rb + ' ' + Rb + ' 0 0 1 0 ' + (B - Rb) + 'Z")');
         taps.style.setProperty('--rg-tab-t', T + 'px'); taps.style.setProperty('--rg-tab-x', c + 'px');
         taps.classList.add('has-drop'); taps.classList.toggle('has-drop-today', !!at.today);
@@ -1000,10 +1003,13 @@
     // its band: under the glass and the colleagues' discs, over the beans
     var P = plot.getBoundingClientRect(), top = geo.faceY + geo.faceR + 7;
     // the colleagues' discs with their rings (6 px past the box)
-    var discs = [];
+    // (The screen's rectangles are in the screen's pixels, the canvas draws in the card's own: they differ while the
+    // card is scaled, by its size setting (card-layout.js --mk-mood-s) or as it comes in. Unscaled, a disc was looked
+    // for beside where it stands and the line ran through it: the user's fourth radiologist.)
+    var discs = [], Z = plot.offsetWidth ? P.width / plot.offsetWidth || 1 : 1;
     [].forEach.call(card.querySelectorAll('.rg-mood-person'), function (e) {
       var q = e.getBoundingClientRect();
-      if (q.height) discs.push({ l: q.left - P.left - 6, r: q.right - P.left + 6, b: q.bottom - P.top + 6 });
+      if (q.height) discs.push({ l: (q.left - P.left) / Z - 6, r: (q.right - P.left) / Z + 6, b: (q.bottom - P.top) / Z + 6 });
     });
     var bottom = geo.chartTop - 4;
     var beansTop = bottom;
@@ -1174,7 +1180,8 @@
     var r = scape.plot.getBoundingClientRect();
     var mood = model().rows.find(function (row) { return row.day === m.selected; });
     var y = mood && mood.mood && scape.geo ? scapeY(scape.geo, mood.mood.score) - (p.lift || 0) : p.y;
-    return { x: r.left + p.x, y: r.top + y, local: { x: p.x, y: y } };
+    var Z = scape.plot.offsetWidth ? r.width / scape.plot.offsetWidth || 1 : 1;   // the screen's point of a spot drawn in the card's own pixels
+    return { x: r.left + p.x * Z, y: r.top + y * Z, local: { x: p.x, y: y } };
   }
   function scapePing(local) {
     if (!scape.plot || !local || reducedMotion()) return;
