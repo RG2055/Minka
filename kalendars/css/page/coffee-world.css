@@ -486,6 +486,11 @@
   border-bottom: 2px solid #D99B4E; box-shadow: 0 4px 12px rgba(20, 6, 2, .45);
 }
 .pc98-embed .cw-top-l, .pc98-embed .cw-top-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* (the pills keep their own width: shrunk, the next one was drawn over them; what does not fit goes, below) */
+.pc98-embed .cw-top :is(.cw-back, .cw-stat) { flex: none; }
+/* the small box (the user's laptop: 482 px): the levels' count steps out, so the rest stands clear of the window's buttons */
+@container (max-width: 600px) { .pc98-embed .cw-top-r .cw-stat { display: none; } }
+@container (max-width: 400px) { .pc98-embed .cw-top-l .cw-stat:nth-of-type(2) { display: none; } }
 .pc98-embed .cw-back {
   display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px;
   border-radius: 99px; border: 1.5px solid #F2C478; cursor: pointer;
