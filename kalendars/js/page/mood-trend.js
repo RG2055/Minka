@@ -752,9 +752,7 @@
     pts.forEach(function (p) {
       // the day's own emoji, else the face of the team's rating, so each rated point says what it was
       var emoji = p.own ? p.own.emoji : p.row.mood ? FACES[moodFor(p.row.mood.score).key][0] : '';
-      // M3: a day nobody rated says so too, as a grey bean says no coffee: a plain face, grey and faint (the user)
-      // M3: a day nobody rated says so quietly, as a bean's outline says no coffee: a small dot (css .is-none)
-      if (!emoji && M3) { html += '<i class="rg-scape-own is-none" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + 20).toFixed(1) + 'px"></i>'; return; }
+      // Empty mood days stay completely blank (no gray placeholder dot)
       if (!emoji) return;
       var below = M3 ? 11 : p.row.mood ? dotR(p.row) : 2;   // right under its point (M3: under its bean)
       html += '<i class="rg-scape-own" style="left:' + p.x.toFixed(1) + 'px;top:' + (p.y + below + 9).toFixed(1) + 'px">' + esc(emoji) + '</i>';
@@ -822,20 +820,15 @@
      stands in the light mark (the header's pair of the shift, --header-energy-*); another day being looked at
      wears a ring. No outlined text. */
   function m3Bean(ctx, x, y, n) {
+    if (!n) return;   // 0 coffees: leave clean blank space (no hollow outline bean)
     ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
     ctx.lineCap = 'round';
-    if (n) {
-      var lit = ctx.createRadialGradient(-3.5, -5, 1, 0, 0, 14);
-      lit.addColorStop(0, '#b97f4a'); lit.addColorStop(.5, '#74461f'); lit.addColorStop(1, '#3d220f');   // dark enough under the white number (7:1 at its middle)
-      ctx.fillStyle = lit; ctx.beginPath(); ctx.ellipse(0, 0, 8.2, 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#2a160a'; ctx.lineWidth = 1.6;   // the crease at its two ends only: the number stands clear in the middle
-      ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.quadraticCurveTo(-2.2, -7, -.6, -5.4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-.4, 8.9); ctx.quadraticCurveTo(2.2, 7, .6, 5.4); ctx.stroke();
-    } else {
-      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.3;   // (.2 was hardly there on an office monitor at 100 %: the user)
-      ctx.beginPath(); ctx.ellipse(0, 0, 7.6, 10.4, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(.4, -8.3); ctx.bezierCurveTo(-3.1, -3.1, 3.5, 2.6, -.4, 8.3); ctx.stroke();
-    }
+    var lit = ctx.createRadialGradient(-3.5, -5, 1, 0, 0, 14);
+    lit.addColorStop(0, '#b97f4a'); lit.addColorStop(.5, '#74461f'); lit.addColorStop(1, '#3d220f');   // dark enough under the white number (7:1 at its middle)
+    ctx.fillStyle = lit; ctx.beginPath(); ctx.ellipse(0, 0, 8.2, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2a160a'; ctx.lineWidth = 1.6;   // the crease at its two ends only: the number stands clear in the middle
+    ctx.beginPath(); ctx.moveTo(.4, -8.9); ctx.quadraticCurveTo(-2.2, -7, -.6, -5.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.4, 8.9); ctx.quadraticCurveTo(2.2, 7, .6, 5.4); ctx.stroke();
     ctx.restore();
   }
   // today's pill in the strip takes the colours of the header's time bar (the theme's own; 00:00 to 08:00 the

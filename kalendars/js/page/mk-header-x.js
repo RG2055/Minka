@@ -270,15 +270,19 @@
   }
 
   /* ── Spārni: kas dežūrā ──────────────────────────────────────────────── */
-  function crewRow(kind, label, list, listId, sign) {
+  function crewRow(kind, label, list, listId, sign, more) {
     var ic = kind === 'night' ? 'moon' : kind === 'leave' ? 'sun' : kind === 'later' ? 'arrive' : kind === 'full' ? 'full' : 'dot';
-    var at = kind === 'later' && /(\d{1,2}):(\d\d)/.exec(label);   // "No 17:00": the light mark in its last hour (paintNow)
+    var at = (kind === 'later' || more) && /(\d{1,2}):(\d\d)/.exec(label);   // "No 17:00": the light mark in its last hour (paintNow)
+    var names = function (l) {
+      return l.map(function (p, i) {
+        return (i ? '<span class="hx-sep">, </span>' : '') + '<button type="button" class="hx-name" data-w="' + esc(p.name) + '" data-list="' + esc(listId) + '" title="Parādīt kartīti">' + esc(p.first) + '</button>';
+      }).join('');
+    };
     return '<div class="hx-crew-row is-' + kind + (at && soon(at[0]) ? ' is-soon' : '') + '"' + (at ? ' data-at="' + at[0] + '"' : '') + ' role="listitem">' + icon(ic, 'hx-crew-ic')
       // one text box for the label and the names: in the tiles they flow as one text over the tile's full width
       + '<span class="hx-crew-text">' + (sign || label ? '<span class="hx-crew-label">' + (sign ? '<b class="hx-crew-sign is-' + (sign.charAt(0) === '+' ? 'plus' : 'minus') + '">' + esc(sign) + '</b>' : '') + esc(label) + '</span>' : '') + '<span class="hx-crew-names">'
-      + list.map(function (p, i) {
-        return (i ? '<span class="hx-sep">, </span>' : '') + '<button type="button" class="hx-name" data-w="' + esc(p.name) + '" data-list="' + esc(listId) + '" title="Parādīt kartīti">' + esc(p.first) + '</button>';
-      }).join('') + '</span></span></div>';
+      // (more: who comes at the moment the row's own people leave, in the same row: joinMoments)
+      + names(list) + (more ? '<b class="hx-crew-sign is-plus is-more">' + esc(more.sign) + '</b>' + names(more.list) : '') + '</span></span></div>';
   }
   // Another day: one row per shift (08–08, 08–17, 17–08…), earliest first.
   function shiftGroups(people) {
@@ -397,7 +401,8 @@
     var cut = root.dataset.headerLayout === 'tiles' ? '.hx-crew-text' : '.hx-crew-names';
     // a cut line is a whole line more (14 px at least); a name's own box may stand 1–3 px over its line
     function allNames() { return Array.prototype.every.call(crew.querySelectorAll(cut), function (n) { return n.scrollHeight <= n.clientHeight + 6; }); }
-    var tries = [[groups, ''], [groups, 'm'], [groups, 'd']];
+    var tries = [[groups, ''], [groups, 'm'], [groups, 'd']], joined = joinMoments(groups);
+    if (joined) tries.push([joined, ''], [joined, 'm'], [joined, 'd']);
     if (merged) tries.push([merged, ''], [merged, 'd'], [merged, 'd3']);
     tries.push([merged || groups, 'tight']);
     // The same crew in a wing of the same size (a day seen again) takes the try that won before: no tries, no layouts.
@@ -421,14 +426,31 @@
     return groups.map(function (g) { return g.kind + ':' + g.label + ':' + (g.sign || '') + ':' + g.list.map(function (p) { return p.first + '~' + p.name; }).join(','); }).join('|');
   }
   function paintCrew(crew, groups, s) {
-    crew.innerHTML = groups.length ? groups.map(function (g) { return crewRow(g.kind, g.label, g.list, s.listId, g.sign); }).join('')
+    crew.innerHTML = groups.length ? groups.map(function (g) { return crewRow(g.kind, g.label, g.list, s.listId, g.sign, g.more); }).join('')
       : '<p class="hx-crew-empty">' + (s.isToday ? 'Šobrīd neviena' : 'Nav dežūru') + '</p>';
+  }
+  // RG: a moment when some leave and others come ("−1 20:00 Santa" and "+1 20:00 Kristīne") as one row, "−1 20:00 Santa
+  // +1 Kristīne": tried when a row per sign does not fit, before the signs are given up for day / night / 24 h rows.
+  function joinMoments(groups) {
+    var out = [], n = 0;
+    groups.forEach(function (g) {
+      var last = out[out.length - 1];
+      if (g.ev === '+' && last && last.ev === '−' && last.label === g.label && !last.more) { out[out.length - 1] = Object.assign({}, last, { more: { sign: g.sign, list: g.list } }); n++; }
+      else out.push(g);
+    });
+    return n ? out : null;
   }
   function mergeShifts(groups) {
     var full = { kind: 'full', label: 'Diennakts', list: [] }, day = { kind: 'leave', label: 'Dienā', list: [] }, night = { kind: 'night', label: 'Naktī', list: [] };
+    // Someone who comes and is not seen leaving works into the night (20:00–8:00): Naktī, not Dienā. So does one who is
+    // here through the night on a shift shorter than 24 h (RG's rows carry ev, the moment someone comes or goes).
+    var leaves = {};
+    groups.forEach(function (g) { if (g.ev === '−') g.list.forEach(function (p) { leaves[p.name] = 1; }); });
     groups.forEach(function (g) {
-      var into = g.kind === 'night' ? night : g.kind === 'full' ? full : day;
-      g.list.forEach(function (p) { if (!into.list.some(function (q) { return q.name === p.name; })) into.list.push(p); });
+      g.list.forEach(function (p) {
+        var into = g.kind === 'night' || g.ev === '+' && !leaves[p.name] || g.kind === 'full' && parseInt(g.label, 10) < 24 ? night : g.kind === 'full' ? full : day;
+        if (!into.list.some(function (q) { return q.name === p.name; })) into.list.push(p);
+      });
     });
     return [full, day, night].filter(function (g) { return g.list.length; });
   }
@@ -2266,17 +2288,21 @@
     if (!day) { var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1); day = pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '.' + t.getFullYear(); }
     var show = function (url, fallback) {
       if (box.__photoUrl === url) return;
-      var mica = '';
+      var mica = '', credit = '';
       // (fetch, not an <img>: the colours are in a header; the file becomes a blob, so it is asked for once)
       fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
         if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error('no picture');
         mica = r.headers.get('x-mica') || '';
+        credit = r.headers.get('x-credit') || '';
         return r.blob();
       }).then(function (blob) {
         var old = box.__photo;
         box.__photoUrl = url; box.__photo = URL.createObjectURL(blob);
         box.style.setProperty('--hx-photo', 'url("' + box.__photo + '")');
         box.classList.add('has-photo');
+        doc.documentElement.style.setProperty('--mk-day-photo', 'url("' + box.__photo + '")');
+        window.__mkDayPhoto = { url: box.__photo, credit: credit, day: day };
+        try { window.dispatchEvent(new CustomEvent('mk-daily-photo', { detail: window.__mkDayPhoto })); } catch (_e) {}
         if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1000);
         micaApply(mica);
         try { localStorage.setItem('mk-day-photo', url); if (mica) localStorage.setItem('mk-day-mica', mica); } catch (_e) {}

@@ -2406,7 +2406,7 @@
       if (!el || e.button > 0 || futureDay(shiftDayKey())) return;
       if (step) { e.preventDefault(); go(el, from(el) + +step.dataset.dialStep); vote(el, true); return; }
       var track = el.querySelector('.rg-pulse-dial-track'), th = el.querySelector('.rg-pulse-dial-thumb');
-      drag = { el: el, x: e.clientX, p: parseFloat(el.style.getPropertyValue('--rg-dial-p')) || .5, travel: Math.max(1, track.offsetWidth - th.offsetWidth), on: th.contains(e.target), id: e.pointerId };
+      drag = { el: el, x: e.clientX, p: parseFloat(el.style.getPropertyValue('--rg-dial-p')) || .5, travel: Math.max(48, track.offsetWidth - th.offsetWidth), on: th.contains(e.target), id: e.pointerId };
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
     });
     document.addEventListener('pointermove', function (e) {
@@ -3724,7 +3724,7 @@
   /* Galerija kā Doom (js/page/mood-gallery-3d.js, ielādējas tikai pirmajā
      reizē): pastaiga pa zāli ar zīmējumiem uz sienām. Ja tā neielādējas,
      paliek parastā galerija (režģis augstāk). */
-  var GALLERY3D_SRC = 'js/page/mood-gallery-3d.js?v=20261210soda60';
+  var GALLERY3D_SRC = 'js/page/mood-gallery-3d.js?v=20261211fz1';
   var gallery3dLoad = null;
   // the gallery's own paint window (js/page/mood-gallery-paint.js): only for the
   // gallery's frames; everywhere else the usual editor (js/skin-draw.js)

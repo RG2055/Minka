@@ -283,26 +283,20 @@
   // the glow and the sparks round it are the button's own (card-layout.css)
   // the sweet in the layered look of the comments' bubble beside it (two wings behind, the body in a pink ramp, a lighter
   // sheet over its top, two white stripes): assets/candy/ico-chat.svg is its pair
-  var CANDY_ICON = '<i class="mk-cl-candy-halo" aria-hidden="true"></i><svg viewBox="0 0 48 32" aria-hidden="true">' +
-    '<defs><linearGradient id="kcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9DBD"/><stop offset=".5" stop-color="#F2437F"/><stop offset="1" stop-color="#D21C61"/></linearGradient>' +
-    '<linearGradient id="kcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD0DF"/><stop offset="1" stop-color="#FF8FB4"/></linearGradient></defs>' +
-    '<path fill="url(#kcB)" d="M17 16 4 5.6C2.6 4.5.8 5.6 1.1 7.300L2.600 16l-1.500 8.700c-.3 1.700 1.500 2.800 2.900 1.700ZM31 16l13-10.400c1.400-1.100 3.200 0 2.900 1.700L45.400 16l1.500 8.700c.3 1.700-1.500 2.800-2.900 1.700Z"/>' +
-    '<circle cx="24" cy="16" r="12" fill="url(#kcA)"/>' +
-    '<path fill="#fff" fill-opacity=".34" d="M12.300 13.300a12 12 0 0 1 23.400 0c-7 3.400-16.400 3.400-23.400 0Z"/>' +
-    '<path fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" d="M16.500 18.200c4.600 3 10.400 3 15 0"/></svg>' +
-    '<i class="mk-cl-candy-spark" aria-hidden="true"></i><i class="mk-cl-candy-spark" aria-hidden="true"></i>';
+  var CANDY_ICON = '<img class="mk-ios-ico mk-cl-candy-img" src="assets/candy/ui/ico-candy.webp?v=3" alt="" width="34" height="34" draggable="false">';
+  var RUN_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-runner.webp?v=3" alt="" width="34" height="34" draggable="false">';
+  var NAP_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-catnap.webp?v=3" alt="" width="34" height="34" draggable="false">';
+  var OPT_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-options.webp?v=5" alt="" width="34" height="34" draggable="false">';
   var bar = document.createElement('div');
   bar.className = 'mk-cl-bar';
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Kartīšu izkārtojums');
-  bar.innerHTML = '<span class="mk-cl-quick"></span><button type="button" class="mk-cl-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Visi izkārtojumi" title="Visi izkārtojumi">' +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.4 6 9.4 7.4 8l4.6 4.6L16.6 8 18 9.4z"/></svg></button>' +
-    // the game, one press away: a gold segment of the same switch
+  bar.setAttribute('aria-label', 'Spēles un opcijas');
+  bar.innerHTML = '<span class="mk-cl-quick"></span>' +
+    // iOS squircle 3D app icons for all toolbar buttons
     '<button type="button" class="mk-cl-candy" aria-pressed="false" aria-label="Konfektes: spēle noskaņas vietā" title="Konfektes">' + CANDY_ICON + '</button>' +
-    // the other game, the same way: a Nogurumiņš that jumps over the shift's cups (js/page/mk-runner.js)
-    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Skrējiens: spēle noskaņas vietā" title="Skrējiens"><img src="assets/butnes/runner-icon.webp?v=20261124rn1" alt="" width="27" height="24" draggable="false"></button>' +
-    // the third, a puzzle: sleepy cats laid on a rug (js/page/mk-catnap.js), dressed as the runner's segment
-    '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs"><img src="assets/catnap/icon.webp?v=20261207cn1" alt="" width="27" height="24" draggable="false"></button>';
+    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Skrējiens: spēle noskaņas vietā" title="Skrējiens">' + RUN_ICON + '</button>' +
+    '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs">' + NAP_ICON + '</button>' +
+    '<button type="button" class="mk-cl-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Opcijas un izkārtojums" title="Opcijas un izkārtojums">' + OPT_ICON + '</button>';
   var quick = bar.querySelector('.mk-cl-quick'), btn = bar.querySelector('.mk-cl-more'), quickKey = '';
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
@@ -313,7 +307,7 @@
      or who is not in it, is news. Opening Rekordi clears it. This computer's own records count at once, everyone's
      when the server has answered: one request when the bar is made, and again on coming back to the tab after ten
      minutes. Nothing runs in between. */
-  var candyN = document.createElement('small'), candyServer = {}, candyAt = 0;
+  var candyN = document.createElement('small'), candyServer = {}, candyPlayers = [], candyAt = 0;
   candyN.className = 'mk-cl-candy-n'; candyN.hidden = true; candyBtn.appendChild(candyN);
   function candyCount() {
     var by = {}, seen = {}, k, n = 0;
@@ -323,13 +317,17 @@
     for (k in by) if (by[k] > (+seen[k] || 0)) n++;
     candyN.textContent = n > 99 ? '99+' : n; candyN.hidden = !n;
     candyBtn.setAttribute('aria-label', 'Konfektes: spēle noskaņas vietā' + (n ? ', jauni rezultāti: ' + n : ''));
+    if (typeof paintOnThisDay === 'function') paintOnThisDay();
   }
   function candyFetch() {
     candyAt = Date.now();
     try {
       var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
       if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.ok) return; candyServer = {}; (d.players || []).forEach(function (pl) { candyServer[pl.name] = +pl.points || 0; }); candyCount();
+        if (!d || !d.ok) return;
+        candyServer = {}; candyPlayers = (d.players || []).slice();
+        candyPlayers.forEach(function (pl) { candyServer[pl.name] = +pl.points || 0; });
+        candyCount();
       }).catch(function () {});
     } catch (_e) {}
   }
@@ -508,7 +506,7 @@
   // what moves the mood card: a resize, the roster rebuilt (day switch), the layout changed (the
   // cards glide for ~0.5 s), scrolling the corridor, the radio; and its own height
   var moodRO = typeof ResizeObserver === 'function' ? new ResizeObserver(schedulePlace) : null, moodSeen = null;
-  function watchMood() { var m = list.querySelector('.rg-feedback-card'); if (moodRO && m && m !== moodSeen) { if (moodSeen) moodRO.unobserve(moodSeen); moodRO.observe(m); moodSeen = m; } schedulePlace(); }
+  function watchMood() { var m = list.querySelector('.rg-feedback-card'); if (moodRO && m && m !== moodSeen) { if (moodSeen) moodRO.unobserve(moodSeen); moodRO.observe(m); moodSeen = m; } paintOnThisDay(); schedulePlace(); }
   list.addEventListener('rg:patched', watchMood);   // the roster written by RG Engine
   // <html>'s class changes for many reasons (the night panel, a dialog, the weather); only these
   // move the mood card. Placing reads a dozen boxes, which costs a whole layout when the page has
@@ -545,6 +543,10 @@
   function centreTile(c) {
     var pic = c.fx ? '<canvas width="52" height="38"></canvas>'
       : c.id === 'mines' ? '<span class="mk-cl-cmines">' + '<i></i><i></i><i>1</i><i></i><i></i><i>2</i><i></i><i></i>' + '</span>'
+      : c.id === 'candy' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-candy.webp?v=3" alt="">'
+      : c.id === 'runner' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-runner.webp?v=3" alt="">'
+      : c.id === 'catnap' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-catnap.webp?v=3" alt="">'
+      : c.id === 'mines' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-mines.webp?v=3" alt="">'
       : c.id === 'mood' ? '' : '<span class="mk-cl-cicon">' + c.icon + '</span>';
     return '<button type="button" data-center="' + c.id + '" aria-pressed="false" title="' + c.note + '"><i class="mk-cl-cpic" data-c="' + c.id + '"' + (c.face ? ' data-face="' + c.face + '"' : '') + '>' + pic +
       '<b class="mk-cl-cface" aria-hidden="true"></b></i><span>' + c.name + '</span></button>';
@@ -897,10 +899,77 @@
   function gameMaxNow() { var c = byCenter(centerNow()); try { return !!(c && c.game) && current().mood !== false && localStorage.getItem(MAX_KEY) === '1'; } catch (_e) { return false; } }
   // (the same game goes on in its new box: each game follows its box by itself, and Konfektes keeps its count of columns)
   function setGameMax(on) { if (on === gameMaxNow()) return; try { localStorage.setItem(MAX_KEY, on ? '1' : '0'); } catch (_e) {} schedulePlace(); }
+  function gameThemeMap(th, gameId) {
+    if (gameId && gameId !== 'candy') return gameId === 'catnap' ? 'donut' : gameId === 'mines' ? 'frozen' : 'classic';
+    if (th === 'frozen' || th === 'ice') return 'frozen';
+    if (th === 'devil') return 'devil';
+    if (th === 'soda' || th === 'mint') return 'soda';
+    if (th === 'berry') return 'donut';
+    return 'classic';
+  }
+  var curGameTheme = 'classic';
+  function gameToolbarHtml(id) {
+    var gt = gameThemeMap(curGameTheme, id), isC = id === 'candy';
+    // the helpers' pictures are the game's own (mood-gallery-pc.js, the rg-arcade sprite: the same three as in its tray). They
+    // were emoji: Apple's stand 2 px left of the middle of their own advance, and Windows draws other pictures.
+    return '<div class="mk-gtool" data-gt="' + gt + '" role="toolbar" aria-label="Spēles rīkjosla">'
+      + (isC ? '<div class="mk-gt-grp is-boost">'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hammer" title="Āmurs: noņem konfekti"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg><em class="mk-gt-cnt" data-gt-b="hammer">0</em></button>'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:row" title="Rentgens: notīra rindu"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-xray"/></svg><em class="mk-gt-cnt" data-gt-b="row">0</em></button>'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hand" title="Roka: brīvi samaina 2 blakus konfektes"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-hand"/></svg><em class="mk-gt-cnt" data-gt-b="hand">0</em></button>'
+        + '</div><i class="mk-gt-sep" aria-hidden="true"></i>' : '')
+      + '<div class="mk-gt-grp">'
+      + '<button type="button" class="mk-gtb" data-gt="add" title="Pievienot reakciju" aria-label="Pievienot reakciju"><b>+</b></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios" data-gt="draw" title="Zīmēšana un 3D galerija" aria-label="Zīmēšana un 3D galerija"><img src="assets/candy/ui/ico-paint.webp?v=3" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios" data-gt="chat" title="Komentāri" aria-label="Komentāri"><img src="assets/candy/ui/ico-chat.webp?v=3" alt=""><em class="mk-gt-cnt is-chat" data-gt-chat hidden></em></button>'
+      + '</div><i class="mk-gt-sep" aria-hidden="true"></i>'
+      + '<div class="mk-gt-grp is-games">'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes"><img src="assets/candy/ui/ico-candy.webp?v=3" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Skrējiens" aria-label="Skrējiens"><img src="assets/candy/ui/ico-runner.webp?v=3" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs"><img src="assets/candy/ui/ico-catnap.webp?v=3" alt=""></button>'
+      + '</div>'
+      + '<div class="mk-gt-grp is-right">'
+      + '<button type="button" class="mk-gtb-ico is-vol" data-gt="sound" title="Skaņa" aria-label="Skaņa" aria-pressed="true"></button>'
+      + '<button type="button" class="mk-gtb-ico is-opt" data-gt="options" title="Opcijas un izkārtojums" aria-label="Opcijas un izkārtojums" aria-haspopup="dialog"></button>'
+      + '</div></div>';
+  }
+  function syncGameToolbar(hud) {
+    var tb = centerEl.querySelector('.mk-gtool'); if (!tb) return;
+    var cid = centerNow();
+    if (hud && hud.theme) curGameTheme = hud.theme;
+    tb.dataset.gt = gameThemeMap(curGameTheme, cid);
+    var liveSt = window.__mkCandyCmd && window.__mkCandyCmd.state ? window.__mkCandyCmd.state() : null;
+    var st = liveSt ? Object.assign({}, liveSt, hud || {}) : hud;
+    if (st && st.hammer != null) {
+      ['hammer', 'row', 'hand'].forEach(function (k) {
+        var el2 = tb.querySelector('[data-gt-b="' + k + '"]'), btn2 = el2 && el2.parentNode;
+        if (!el2 || !btn2) return;
+        var v = +st[k] || 0;
+        el2.textContent = v;
+        el2.hidden = v <= 0;
+        btn2.disabled = v <= 0;
+        btn2.classList.toggle('is-armed', st.armed === k);
+        btn2.setAttribute('aria-pressed', String(st.armed === k));
+      });
+    }
+    if (st && st.sfxOff != null) {
+      var vb = tb.querySelector('[data-gt="sound"]');
+      if (vb) { vb.classList.toggle('is-muted', !!st.sfxOff); vb.setAttribute('aria-pressed', String(!st.sfxOff)); }
+    }
+    var mood = list.querySelector('.rg-feedback-card');
+    var cc = mood && mood.querySelector('.rg-pulse-write--comment .rg-feedback-action-count');
+    var cEl = tb.querySelector('[data-gt-chat]');
+    if (cEl) {
+      var txt = cc ? cc.textContent.trim() : '';
+      cEl.textContent = txt; cEl.hidden = !txt || txt === '0';
+    }
+  }
+  window.addEventListener('mk-candy-theme', function (e) { syncGameToolbar(e.detail || {}); });
+  window.addEventListener('mk-candy-hud', function (e) { syncGameToolbar(e.detail || {}); });
   function centerHtml(id, mood) {
     var c = byCenter(id);
-    // a game: no mood line (the user: its height to the game; the face and energy are on the rating row and the cards)
-    if (c.game) return '<div class="mk-cl-art mk-cl-game' + (gameMaxNow() ? ' is-big' : '') + '" data-c="' + id + '">' + WCTL + '<div class="mk-cl-game-box"></div>' + rateRow() + '</div>';
+    // a game: integrated 5-theme 3D bottom toolbar inside the game frame (replacing the cloned green M3 bar)
+    if (c.game) return '<div class="mk-cl-art mk-cl-game' + (gameMaxNow() ? ' is-big' : '') + '" data-c="' + id + '">' + WCTL + '<div class="mk-cl-game-box"></div>' + gameToolbarHtml(id) + rateRow() + '</div>';
     if (c.widget) return '<div class="mk-cl-art mk-cl-widget" data-c="' + id + '"><div class="mk-cl-wbox"></div>' + moodLine() + rateRow() + '</div>';
     var art = "<canvas class='mk-cl-fx' aria-hidden='true'></canvas>";
     if (id === 'storm') art += '<div class="mk-cl-rain" aria-hidden="true"></div>';
@@ -978,7 +1047,7 @@
       if (cc.game) mountGame(cc.game); else if (cc.widget) mountWidget(cc.widget); else startFx(cc);
     }
     else if (widget && widget.sync) widget.sync();   // a day switch: the month follows the shown day
-    if (fresh) { centerMood = mood; watchMoodState(mood); paintMood(); paintRate(); }
+    if (fresh) { centerMood = mood; watchMoodState(mood); paintMood(); paintRate(); syncGameToolbar(); }
     else if (mood !== centerMood) {
       // a new day's mood card: its face and row are copied right after this frame is painted (the
       // copy reads the card's styles; before the paint that would hold the new day back)
@@ -1002,7 +1071,7 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261210soda60', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261211fz1', pcLoad = null, game = null;
   var RUN_SRC = 'js/page/mk-runner.js?v=20261210ui7', runLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
   function mountGame(app) {
@@ -1033,7 +1102,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261210soda60', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261211fz2', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;
@@ -1311,6 +1380,18 @@
   centerEl.addEventListener('click', function (e) {
     var wb = e.target.closest('.mk-cl-wb');
     if (wb) { if (wb.dataset.w === 'close') setCenter('mood'); else setGameMax(wb.dataset.w === 'max'); return; }
+    var gt = e.target.closest('[data-gt]');
+    if (gt) {
+      var act = gt.dataset.gt, moodCard = list.querySelector('.rg-feedback-card');
+      if (act === 'options') { open(); return; }
+      if (act === 'sound') { if (window.__mkCandyCmd) window.__mkCandyCmd.sound(); return; }
+      if (act.indexOf('boost:') === 0) { if (window.__mkCandyCmd) window.__mkCandyCmd.boost(act.slice(6)); return; }
+      if (act.indexOf('game:') === 0) { var gid = act.slice(5); setCenter(centerNow() === gid ? 'mood' : gid); return; }
+      if (act === 'draw' && moodCard) { var dt = moodCard.querySelector('[data-mx-draw]'); if (dt) dt.click(); return; }
+      if (act === 'add' && moodCard) { var ad = moodCard.querySelector('.rg-pulse-own'); if (ad) ad.click(); return; }
+      if (act === 'chat' && moodCard) { var ch = moodCard.querySelector('.rg-pulse-write--comment'); if (ch) ch.click(); return; }
+      return;
+    }
     if (e.target.closest('.mk-cl-chip[data-chip="coffee"]')) { var cup = list.querySelector('.rg-feedback-card [data-rg-coffee-open]'); if (cup) cup.click(); return; }
     var b = e.target.closest('[data-tap]'), taps = list.querySelector('.rg-feedback-card .rg-pulse-taps');
     if (!b || !taps) return;
@@ -1442,6 +1523,188 @@
     if (MM && MM.animate) MM.animate(acc.firstElementChild, [{ opacity: 0, scale: '.96' }, { opacity: 1, scale: '1' }], 'spring-default');
     var x = acc.querySelector('.mk-acc-x'); if (x) x.focus({ preventScroll: true });
   }
+  // ── Gaming Center (idle mood card) + Gamified "Novērtē" Shift Check-in Bonus ───────────────────────────
+  var RATE_REWARD_KEY = 'minkaRateRewardDayV1', SHOW_TREND_KEY = KEY + 'showTrend';
+  function shiftDayId() {
+    var d = new Date();
+    if (d.getHours() < 8) d.setDate(d.getDate() - 1);
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+    catch (_e) { return d.toISOString().slice(0, 10); }
+  }
+  function ratingRewardedToday() {
+    try { return localStorage.getItem(RATE_REWARD_KEY) === shiftDayId(); } catch (_e) { return false; }
+  }
+  function activeCandyPlayer() {
+    try {
+      var p = JSON.parse(localStorage.getItem('minkaCandyPlayerV1') || '{}');
+      if (p && p.name) return String(p.name).trim();
+    } catch (_e) {}
+    return '?';
+  }
+  function candyPlayerLevel() {
+    var pl = activeCandyPlayer(), bestLv = 1;
+    try {
+      var keys = [pl && pl !== '?' ? 'minkaCandyLevelsV1|' + pl : '', 'minkaCandyLevelsV1'];
+      for (var i = 0; i < keys.length; i++) {
+        if (!keys[i]) continue;
+        var v = JSON.parse(localStorage.getItem(keys[i]) || 'null');
+        if (v && v.level > bestLv) bestLv = +v.level || 1;
+      }
+    } catch (_e) {}
+    return bestLv;
+  }
+  function showHubToast(msg) {
+    var old = document.querySelector('.mk-gc-toast'); if (old) old.remove();
+    var t = document.createElement('div');
+    t.className = 'mk-gc-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.isConnected) t.remove(); }, 3200);
+  }
+  function awardRatingBonus() {
+    if (ratingRewardedToday()) return false;
+    var day = shiftDayId(), pl = activeCandyPlayer();
+    try {
+      localStorage.setItem(RATE_REWARD_KEY, day);
+      // Award +50 coins in Konfektes meta store
+      var mk = 'minkaCandyMetaV1|' + pl;
+      var m = JSON.parse(localStorage.getItem(mk) || 'null');
+      if (!m || typeof m !== 'object' || m.coins == null) m = { coins: 350, spinDay: '', chests: {}, donuts: 12, fed: {}, villageDay: '', qDay: day, qProg: { levels: 0, donuts: 0, specials: 0, devils: 0 }, qClaim: {} };
+      m.coins = (+m.coins || 0) + 50;
+      localStorage.setItem(mk, JSON.stringify(m));
+      // Award +1 Hammer booster (capped at 5)
+      var bk = 'minkaCandyBoostV1', allB = JSON.parse(localStorage.getItem(bk) || '{}') || {};
+      var b = allB[pl] && typeof allB[pl] === 'object' ? allB[pl] : { hammer: 1, row: 1, hand: 1 };
+      b.hammer = Math.min(5, (+b.hammer || 0) + 1);
+      allB[pl] = b;
+      localStorage.setItem(bk, JSON.stringify(allB));
+    } catch (_e) {}
+    window.dispatchEvent(new Event('minkaCandyPlayed'));
+    syncGameToolbar();
+    paintOnThisDay();
+    showHubToast('Paldies par novērtējumu! +50 🪙 un +1 🔨 Konfektēs');
+    return true;
+  }
+  // Hook shift rating actions on the existing feedback server UI without disturbing its request flow
+  function checkRatingAward(el) {
+    if (!el || ratingRewardedToday()) return;
+    setTimeout(function () {
+      var card = list.querySelector('.rg-feedback-card');
+      if (!card || ratingRewardedToday()) return;
+      var dial = card.querySelector('.rg-pulse-dial');
+      var selTap = card.querySelector('.rg-pulse-tap[data-rg-pulse].is-selected');
+      if ((dial && dial.dataset.mood) || selTap) awardRatingBonus();
+    }, 180);
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.rg-feedback-card [data-rg-pulse], .rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    if (e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
+  }, true);
+
+  // ── Fogged Header Bing Daily Photo on the Mood Card (clean background only, no text overlay) ──
+  function headerPhotoInfo() {
+    var dp = window.__mkDayPhoto;
+    if (dp && dp.url) return { url: dp.url, credit: dp.credit || '' };
+    var box = document.querySelector('#minkaBarWrap .hx-dateblock');
+    if (box) {
+      if (box.__photo) return { url: box.__photo, credit: '' };
+      var v = box.style.getPropertyValue('--hx-photo').trim();
+      var m = /url\(["']?([^"')]+)["']?\)/.exec(v);
+      if (m && m[1]) return { url: m[1], credit: '' };
+    }
+    var sc = document.querySelector('#minkaBarWrap .mk-header-scenic-img');
+    if (sc && (sc.currentSrc || sc.src)) return { url: sc.currentSrc || sc.src, credit: '' };
+    return { url: '', credit: '' };
+  }
+  function paintOnThisDay() {
+    var card = list.querySelector('.rg-feedback-card');
+    if (!card) return;
+    card.classList.remove('mk-gc-mode');
+    var oldGc = card.querySelector('.mk-gcenter');
+    if (oldGc) oldGc.remove();
+    var oldOtd = card.querySelector('.mk-otd');
+    if (oldOtd) oldOtd.remove();
+    var mainHost = card.querySelector('.rg-feedback-card-main') || card;
+    var bg = mainHost.querySelector('.mk-otd-bg');
+    if (!bg) {
+      bg = document.createElement('div');
+      bg.className = 'mk-otd-bg';
+      bg.setAttribute('aria-hidden', 'true');
+      mainHost.insertBefore(bg, mainHost.firstChild);
+    }
+    var ph = headerPhotoInfo();
+    if (ph.url) {
+      bg.style.backgroundImage = 'url("' + ph.url + '")';
+      bg.classList.add('has-img');
+    } else {
+      bg.classList.remove('has-img');
+    }
+  }
+  window.addEventListener('mk-daily-photo', paintOnThisDay);
+  window.addEventListener('daySelected', function () { setTimeout(paintOnThisDay, 30); });
+
+  // ── Single-row compact "Novērtē" 5-mood quick-picker popover ─────────────────
+  var DIAL_OPTS = [
+    { key: 'terrible', emoji: '😠', label: 'Ļoti slikti' },
+    { key: 'bad', emoji: '😞', label: 'Slikti' },
+    { key: 'ok', emoji: '😐', label: 'Normāli' },
+    { key: 'good', emoji: '🙂', label: 'Labi' },
+    { key: 'excellent', emoji: '😍', label: 'Lieliski' }
+  ];
+  var dialDownX = 0, dialDownY = 0, dialDownEl = null;
+  function closeDialPop() {
+    var old = list.querySelector('.rg-feedback-card .mk-dial-pop');
+    if (old) old.hidden = true;
+  }
+  function toggleDialPop(dial) {
+    var card = dial.closest('.rg-feedback-card');
+    var host = card && (card.querySelector('.rg-feedback-card-main') || card);
+    if (!host) return;
+    var pop = host.querySelector('.mk-dial-pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.className = 'mk-dial-pop';
+      pop.setAttribute('role', 'group');
+      pop.setAttribute('aria-label', 'Novērtē maiņu');
+      pop.innerHTML = DIAL_OPTS.map(function (o) {
+        return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o.key + '" title="' + o.label + '" aria-label="' + o.label + '">' + o.emoji + '</button>';
+      }).join('');
+      pop.addEventListener('click', function (ev) {
+        var btn = ev.target.closest && ev.target.closest('[data-mk-dial]');
+        if (!btn) return;
+        ev.stopPropagation();
+        var k = btn.getAttribute('data-mk-dial');
+        if (window.MinkaMoodDial && window.MinkaMoodDial.vote) window.MinkaMoodDial.vote(k);
+        closeDialPop();
+        checkRatingAward(btn);
+      });
+      host.appendChild(pop);
+      pop.hidden = true;
+    }
+    var cur = dial.dataset.mood || '';
+    pop.querySelectorAll('.mk-dial-opt').forEach(function (b) { b.classList.toggle('is-cur', b.getAttribute('data-mk-dial') === cur); });
+    pop.hidden = !pop.hidden;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var d = e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-taps > .rg-pulse-dial');
+    if (d && e.button === 0) { dialDownEl = d; dialDownX = e.clientX; dialDownY = e.clientY; }
+    else { dialDownEl = null; if (!e.target.closest || !e.target.closest('.mk-dial-pop')) closeDialPop(); }
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    if (dialDownEl && Math.abs(e.clientX - dialDownX) < 5 && Math.abs(e.clientY - dialDownY) < 5) {
+      var d = dialDownEl;
+      dialDownEl = null;
+      if (d.getAttribute('aria-disabled') !== 'true') toggleDialPop(d);
+    } else {
+      dialDownEl = null;
+    }
+    if (e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDialPop(); });
+
   window.MkAccount = { open: openAccount, close: closeAccount };
   apply();
+  paintOnThisDay();
 })();

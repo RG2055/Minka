@@ -299,6 +299,11 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
    of its rounded corner (the box starts 14 px in); glossy discs, as the game's own buttons are. */
 .mk-cl-wctl { --wb: 15px; position: absolute; right: 26px; top: 26px; z-index: 30; display: flex; gap: 3px; transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
 @container (min-width: 400px) { .mk-cl-wctl { --wb: 22px; right: 30px; top: 28px; gap: 6px; } }
+/* The room a game leaves for the three buttons goes by the same measure as their size (--wctl-w, read in candy-game.css):
+   Konfektes asked its own window's width instead, and with that between 397 and 404 px it kept room for the small
+   buttons under the large ones: they stood on the records button. */
+.mk-cl-game-box { --wctl-w: 68px; }
+@container (min-width: 400px) { .mk-cl-game-box { --wctl-w: 100px; } }
 .mk-cl-wb.is-min { order: 1; } .mk-cl-wb.is-max { order: 2; } .mk-cl-wb.is-close { order: 3; }
 /* The picture can be narrower than its box (a tall box on a wide screen, 1920: 412 px in 541): the buttons hold on to the
    picture, not the box. Without a pc98 window (Skrējiens) the fallback is the box's own 14 px. */
@@ -315,6 +320,8 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-game:not(.is-big) .mk-cl-wb.is-min, .mk-cl-game.is-big .mk-cl-wb.is-max { filter: grayscale(1) brightness(1.12) drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)); cursor: default; }
 .mk-cl-center.is-settling .mk-cl-wctl { opacity: 0; transition: none; pointer-events: none; }
 .mk-cl-game .sw-gclose { display: none; }   /* Konfektes' own close: the window's red button is the one */
+/* Boosters (🔨 ⚡ ✋) & Sound (🔊) live in the integrated bottom toolbar (.mk-gtool), so hide their duplicates in the top HUD (also gives the Score pill generous room!) */
+.mk-cl-game .sw-btns .pc98-btn:is([data-c="boost"], [data-c="snd"]) { display: none !important; }
 /* large: the rating row (the user's bar) stays under the game, never on it; Konfektes' own HUD hangs under its picture at
    both sides of that bar (candy-game.css is-foothud), so nothing of the game may be cut at the box's edge */
 .mk-cl-game.is-big { padding: 6px 6px 8px; gap: 6px; }
@@ -492,8 +499,44 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     --tb-seg: linear-gradient(90deg in oklch, var(--tb-a), var(--tb-b)); --tb-pill: rgb(0 0 0 / .15); --tb-chosen: rgb(255 255 255 / .6);
     --tb-blob-a: oklch(from var(--tb-b) .95 calc(c * .6) h); --tb-blob-b: oklch(from var(--tb-b) .985 calc(c * .3) h);
     --tb-on-pill: oklch(from var(--tb-a) .2 calc(c * .5) h);
-    background: var(--tb-seg) !important; padding-left: 6px !important; padding-right: 6px !important; }   /* 6 px to the sides, as the picture (it was 1) */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { background: transparent !important; }
+    background: var(--tb-seg) !important;
+    display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
+    column-gap: 3px !important; row-gap: 0 !important;
+    height: 44px !important; min-height: 44px !important; padding: 6px 6px !important; border-radius: 22px !important;
+  }
+  /* Single-row idle toolbar: remove 2nd-story hairline break */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { content: none !important; display: none !important; }
+  /* Compact single-row "Novērtē" pill on the left (tap opens 5-mood picker, drag/wheel still works) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial {
+    order: 1 !important; flex: 1 1 80px !important; min-width: 72px !important; max-width: 128px !important;
+    height: 30px !important; margin: 0 !important; border-radius: 15px !important; cursor: pointer !important;
+    --rg-dial-tw: 100%;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-run {
+    inset: 0 !important; width: 100% !important; translate: none !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb {
+    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 26px !important;
+    margin: 0 2px !important; padding: 0 4px !important; gap: 3px !important; border-radius: 13px !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg {
+    flex: 0 0 21px !important; width: 21px !important; height: 21px !important;
+    background: url("../../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb b {
+    font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.02em !important;
+    overflow: hidden !important; text-overflow: ellipsis !important;
+  }
+  /* Single-row button ordering matching in-game toolbar (minus in-game-only boosters/volume) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { order: 2 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap { order: 3 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-write--comment { order: 4 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy { order: 5 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap) { order: 6 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 7 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more { order: 8 !important; }
   /* the layout switch: one pill */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run) {
     --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
@@ -504,33 +547,237 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop:has(> .mk-cl-bar.is-docked)::before { content: ''; position: absolute; inset: calc(-1 * var(--rg-tab-t)) 0 0; z-index: -1; pointer-events: none; background: var(--tb-seg); clip-path: var(--rg-tab); }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop-today:has(> .mk-cl-bar.is-docked)::before { background: radial-gradient(15px 19px at var(--rg-tab-x) 13px, var(--rg-ink-b), transparent), var(--tb-seg); }
   :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-pulse-taps.is-drop-ready::before { transition: clip-path 280ms cubic-bezier(.2, .8, .2, 1); }
-  /* the picture icons (palette, comments, sweet, runner): each on a round ground of the dial track's tone, the gradient a step darker (the user: not black) */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run):is(*, :hover, :active, [aria-pressed="true"]) { background: var(--tb-pill) !important; border-radius: 16px !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run):hover { background: rgb(0 0 0 / .26) !important; }
-  /* M3 states (the user: a press must read as one): pressed = a deeper state layer and the shape squeezed; selected
-     (the sweet's or the runner's game open in the middle) = filled in the bar's ink and a squarer shape (the chosen
-     layout's light tone vanished on the bar's light end: its icon looked off centre, the user) */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run):active { background: rgb(0 0 0 / .34) !important; border-radius: 10px !important; scale: .92; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"]:is(*, :hover, :active) { background: oklch(from var(--tb-on-pill) l c h / .82) !important; border-radius: 12px !important; box-shadow: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own > span:first-child::before { background: linear-gradient(var(--tb-on-pill) 0 0) center / 100% 3px no-repeat, linear-gradient(var(--tb-on-pill) 0 0) center / 3px 100% no-repeat !important; }   /* (the plus was white: for a dark row) */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { flex: 0 0 auto !important; gap: 2px !important; padding: 2px 2px 2px 6px !important; border-radius: 16px 0 0 16px !important; background: var(--tb-pill) !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more:is(*, :hover, [aria-expanded="true"]) { flex: 0 0 30px !important; width: 30px !important; padding-right: 4px !important; margin-left: -2px !important; border-radius: 0 16px 16px 0 !important; background: var(--tb-pill) !important; color: var(--tb-on-pill) !important; -webkit-text-fill-color: var(--tb-on-pill) !important; box-shadow: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more svg { fill: var(--tb-on-pill) !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-q:is(*, :hover) { flex: 0 0 30px !important; width: 30px !important; height: 28px !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-q[aria-pressed="true"]:is(*, :hover, :active) { border-radius: 10px !important; background: var(--tb-chosen) !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-q .mk-cl-cards.mk-cl-cards { fill: var(--tb-on-pill) !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-q .mk-cl-mood.mk-cl-mood { fill: var(--tb-on-pill) !important; }
-  /* the comments' bubble: the drawn layered icon in the place of the plain white one */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon { width: 26px !important; height: 24px !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; background: url("../../assets/candy/ico-chat.svg?v=6") center / contain no-repeat !important; box-shadow: none !important; }
+  /* iOS Squircle App-Icon buttons in M3 single-row toolbar: uniform 30x30 rounded squares */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):is(*, :hover, :active, [aria-pressed="true"], [aria-expanded="true"]) {
+    width: 30px !important; min-width: 30px !important; height: 30px !important; flex: 0 0 30px !important; padding: 0 !important; margin: 0 !important;
+    background: transparent !important; border-radius: 8px !important; box-shadow: none !important; overflow: visible !important;
+    transition: transform 120ms cubic-bezier(.2, 0, 0, 1), filter 120ms linear !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):hover {
+    transform: translateY(-1.5px) scale(1.06) !important; filter: brightness(1.06) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):active {
+    transform: scale(.92) !important; filter: brightness(.95) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ios-ico {
+    box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .35) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own:is(*, :hover, :active) {
+    width: 30px !important; min-width: 30px !important; height: 30px !important; flex: 0 0 30px !important; margin: 0 !important;
+    border-radius: 8px !important; background: var(--tb-pill) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own > span:first-child::before { background: linear-gradient(var(--tb-on-pill) 0 0) center / 100% 3px no-repeat, linear-gradient(var(--tb-on-pill) 0 0) center / 3px 100% no-repeat !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { display: none !important; }
+  /* Paint button (🎨) -> glossy 3D iOS squircle ico-paint.webp */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mx-draw-tap > span:first-child {
+    display: block !important; width: 30px !important; height: 30px !important; font-size: 0 !important; color: transparent !important;
+    border-radius: 8px !important; background: url("../../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
+  /* Chat button (💬) -> glossy 3D iOS squircle ico-chat.webp */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon {
+    width: 30px !important; height: 30px !important; padding: 0 !important; margin: 0 !important; border-radius: 8px !important;
+    background: url("../../assets/candy/ui/ico-chat.webp?v=3") center / 100% 100% no-repeat !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::before, :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::after { content: none !important; display: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy svg { width: 26px !important; height: 17px !important; filter: none !important; }
-  /* the counts (the user's second picture): one compact badge for both, 13 high and at least 13 wide (a circle for one
-     digit, wider by itself for more), the same type in both; its middle on the icon's upper right corner, a touch
-     inside, so it covers as little of the icon as it can. The comments' orange, the sweet's pink. */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-feedback-action-count.rg-feedback-action-count, :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy-n {
-    position: absolute !important; inset: calc(50% - 11px) auto auto calc(50% + 10px) !important; translate: -50% -50% !important; transform: none !important; margin: 0 !important; z-index: 3 !important;
-    min-width: 13px !important; width: auto !important; height: 13px !important; padding: 0 3.5px !important; box-sizing: border-box !important; border: 0 !important; border-radius: 7px !important; box-shadow: none !important;
-    font: 700 9.5px/13px 'Google Sans', Inter, system-ui, sans-serif !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; text-align: center !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy-n { top: calc(50% - 8px) !important; }   /* (the sweet is lower than the bubble: its corner is) */
+  /* Candy, Runner, CatNap, Options -> full-bleed 30x30 iOS squircle (override mk-mood-m3 22px max-width!) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-ios-ico {
+    width: 30px !important; height: 30px !important; min-width: 30px !important; max-width: 30px !important; max-height: 30px !important;
+    border-radius: 8px !important; object-fit: cover !important; display: block !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
+  /* Floating 5-mood quick-picker popover when clicking compact "Novērtē" pill */
+  .mk-dial-pop {
+    position: absolute !important; left: 8px !important; bottom: 54px !important; z-index: 30 !important;
+    display: inline-flex !important; align-items: center !important; gap: 6px !important;
+    height: auto !important; padding: 6px 8px !important; border-radius: 999px !important;
+    box-sizing: border-box !important; overflow: visible !important;
+    background: linear-gradient(90deg in oklch, var(--rg-ink-0, #4fae86), var(--rg-ink-1, #9fe6d8)) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+    animation: mk-dial-pop-in 150ms cubic-bezier(.2, .9, .3, 1.15) both;
+  }
+  .mk-dial-pop[hidden] { display: none !important; }
+  .mk-dial-opt {
+    display: inline-grid !important; place-items: center !important; flex: none !important;
+    width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+    padding: 0 0 1px !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important;
+    box-sizing: border-box !important; background: rgba(255, 255, 255, .28) !important;
+    font: 400 22px/1 'Fluent Emoji Gaps', 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+    cursor: pointer !important;
+    transition: transform 110ms cubic-bezier(.2, 0, 0, 1), background-color 110ms linear !important;
+  }
+  .mk-dial-opt:hover { background: rgba(255, 255, 255, .65) !important; transform: translateY(-2px) scale(1.14) !important; }
+  .mk-dial-opt.is-cur { background: rgba(255, 255, 255, .86) !important; box-shadow: 0 0 0 2px rgba(0, 0, 0, .22) !important; }
+  @keyframes mk-dial-pop-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  /* Authentic iOS Home Screen red notification badges (#FF3B30) on ALL M3 toolbar squircles (Chat, Paint, Candy) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment .rg-feedback-action-count, .rg-pulse-write--comment .rg-feedback-new-count, .mx-draw-tap .mx-draw-count, .mk-cl-bar.is-docked .mk-cl-candy-n):is(*, #_#_) {
+    position: absolute !important; inset: -5px -5px auto auto !important; left: auto !important; bottom: auto !important;
+    translate: 0 0 !important; transform: none !important; margin: 0 !important; z-index: 6 !important;
+    min-width: 17px !important; width: auto !important; height: 17px !important; padding: 0 4.5px !important; box-sizing: border-box !important;
+    border: 0 !important; border-radius: 999px !important;
+    background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%) !important;
+    color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important;
+    box-shadow: 0 1.5px 4px rgba(0, 0, 0, .38) !important;
+    font: 700 10.5px/17px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif !important;
+    letter-spacing: -.01em !important; font-variant-numeric: tabular-nums !important; text-align: center !important;
+    pointer-events: none !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment .rg-feedback-action-count, .rg-pulse-write--comment .rg-feedback-new-count, .mx-draw-tap .mx-draw-count):empty { display: none !important; }
+  /* Inside open games: hide cloned green M3 bar in favor of the integrated 5-theme 3D toolbar */
+  .mk-cl-game > .mk-cl-moodrow { display: none !important; }
+  /* Fogged Header Bing Daily Photo + Latvian "Šajā dienā" on the Mood Card */
+  :root.mk-mx #grafiks-list .rg-feedback-card { position: relative; isolation: isolate; overflow: hidden; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg {
+    position: absolute !important; top: 0 !important; left: 0 !important; width: 78% !important; height: 74% !important;
+    z-index: 1 !important; pointer-events: none !important;
+    background-size: cover !important; background-position: center 35% !important; background-repeat: no-repeat !important;
+    opacity: 0; transition: opacity 420ms ease;
+    -webkit-mask-image: radial-gradient(ellipse 82% 84% at 14% 40%, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .72) 42%, rgba(0, 0, 0, .24) 68%, rgba(0, 0, 0, 0) 94%);
+    mask-image: radial-gradient(ellipse 82% 84% at 14% 40%, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .72) 42%, rgba(0, 0, 0, .24) 68%, rgba(0, 0, 0, 0) 94%);
+  }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg.has-img { opacity: .78 !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10, 14, 18, .38) 0%, rgba(10, 14, 18, .06) 32%, rgba(10, 14, 18, .54) 76%, rgba(10, 14, 18, .96) 100%);
+  }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd { display: none !important; }
 }
+
+/* ── iOS Squircle App Icons (Nano Banana 3) ── */
+.mk-ios-ico, .mk-cl-candy-img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; display: block; box-shadow: 0 2px 5px rgba(0, 0, 0, .3); }
+.mk-cl-cimg { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: block; box-shadow: 0 2px 6px rgba(0, 0, 0, .32); }
+
+/* ── 5-Theme Integrated In-Game Bottom Toolbar (.mk-gtool) — cleanly BELOW game canvas, 9-slice crisp end caps! ── */
+.mk-cl-game { grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+.mk-gtool {
+  position: relative; left: auto; bottom: auto; transform: none; z-index: 26; isolation: isolate;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  height: 48px; max-width: 100%; padding: 0 22px; box-sizing: border-box;
+  background: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .48));
+  pointer-events: auto;
+  --gt-bar: url("../../assets/candy/ui/bar-classic.webp?v=3");
 }
+.mk-gtool::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-style: solid; border-color: transparent; border-width: 0 42px;
+  border-image: var(--gt-bar) 0 84 0 84 fill / 0 42px 0 42px stretch;
+}
+.mk-gtool[data-gt="frozen"] { --gt-bar: url("../../assets/candy/ui/bar-frozen.webp?v=3"); --gt-base: url("../../assets/candy/ui/base-frozen.webp?v=3"); --gt-vol: url("../../assets/candy/ui/vol-frozen.webp?v=3"); --gt-opt: url("../../assets/candy/ui/opt-frozen.webp?v=3"); --gt-ink: #0B3E6B; }
+.mk-gtool[data-gt="classic"] { --gt-bar: url("../../assets/candy/ui/bar-classic.webp?v=3"); --gt-base: url("../../assets/candy/ui/base-classic.webp?v=3"); --gt-vol: url("../../assets/candy/ui/vol-classic.webp?v=3"); --gt-opt: url("../../assets/candy/ui/opt-classic.webp?v=3"); --gt-ink: #7A0E44; }
+.mk-gtool[data-gt="soda"] { --gt-bar: url("../../assets/candy/ui/bar-soda.webp?v=3"); --gt-base: url("../../assets/candy/ui/base-soda.webp?v=3"); --gt-vol: url("../../assets/candy/ui/vol-soda.webp?v=3"); --gt-opt: url("../../assets/candy/ui/opt-soda.webp?v=3"); --gt-ink: #0B4A6E; }
+.mk-gtool[data-gt="devil"] { --gt-bar: url("../../assets/candy/ui/bar-devil.webp?v=3"); --gt-base: url("../../assets/candy/ui/base-devil.webp?v=3"); --gt-vol: url("../../assets/candy/ui/vol-devil.webp?v=3"); --gt-opt: url("../../assets/candy/ui/opt-devil.webp?v=3"); --gt-ink: #FFE4A8; }
+.mk-gtool[data-gt="donut"] { --gt-bar: url("../../assets/candy/ui/bar-donut.webp?v=3"); --gt-base: url("../../assets/candy/ui/base-donut.webp?v=3"); --gt-vol: url("../../assets/candy/ui/vol-donut.webp?v=3"); --gt-opt: url("../../assets/candy/ui/opt-donut.webp?v=3"); --gt-ink: #6B2A10; }
+.mk-gt-grp { display: inline-flex; align-items: center; gap: 4px; }
+.mk-gt-sep { width: 1.5px; height: 22px; border-radius: 2px; background: rgba(255, 255, 255, .36); flex: none; }
+.mk-gtb {
+  position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--gt-base, url("../../assets/candy/ui/base-classic.webp?v=1")) center / contain no-repeat;
+  color: var(--gt-ink, #7A0E44); font: 900 15px/1 'Google Sans', Inter, system-ui, sans-serif;
+  cursor: pointer; transition: transform 110ms cubic-bezier(.2, 0, 0, 1), filter 110ms linear;
+}
+.mk-gtb:hover:not(:disabled) { transform: translateY(-1.5px) scale(1.06); filter: brightness(1.07); }
+.mk-gtb:active:not(:disabled) { transform: scale(.91); }
+.mk-gtb:disabled { opacity: .48; cursor: default; filter: saturate(.45); }
+.mk-gtb.is-armed { transform: translateY(-2px) scale(1.1); filter: brightness(1.14) drop-shadow(0 0 4px rgba(255, 232, 110, .9)); }
+.mk-gt-ic { display: block; width: 19px; height: 19px; color: var(--gt-ink, #7A0E44); filter: drop-shadow(0 1px 1px rgba(20, 30, 60, .35)); }
+.mk-gtb-ios { background: none !important; border-radius: 8px !important; }
+.mk-gtb-ios img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; display: block; box-shadow: 0 2px 4px rgba(0, 0, 0, .32); }
+.mk-gtb-g.is-on img { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .4); }
+.mk-gt-cnt {
+  position: absolute; top: -5px; right: -5px; z-index: 4; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 999px; background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%); color: #fff;
+  font: 700 10px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif;
+  font-style: normal; font-variant-numeric: tabular-nums; text-align: center;
+  box-shadow: 0 1.5px 4px rgba(0, 0, 0, .4); pointer-events: none;
+}
+.mk-gt-cnt.is-chat { background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%); }
+.mk-ios-badge {
+  position: absolute; top: -4px; right: -4px; z-index: 4; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 999px; background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%); color: #fff;
+  font: 700 10px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif;
+  font-style: normal; font-variant-numeric: tabular-nums; text-align: center;
+  box-shadow: 0 1.5px 4px rgba(0, 0, 0, .4); pointer-events: none;
+}
+.mk-gc-ico-wrap { position: relative; display: inline-flex; flex: none !important; width: auto; }
+.mk-gt-cnt[hidden] { display: none; }
+.mk-gtb-ico {
+  position: relative; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: center / contain no-repeat; transition: transform 110ms cubic-bezier(.2, 0, 0, 1), filter 110ms linear;
+}
+.mk-gtb-ico.is-vol { background-image: var(--gt-vol, url("../../assets/candy/ui/vol-classic.webp?v=1")); }
+.mk-gtb-ico.is-opt { background-image: var(--gt-opt, url("../../assets/candy/ui/opt-classic.webp?v=1")); }
+.mk-gtb-ico:hover { transform: translateY(-1.5px) scale(1.07); filter: brightness(1.07); }
+.mk-gtb-ico:active { transform: scale(.91); }
+.mk-gtb-ico.is-vol.is-muted { filter: saturate(.35) brightness(.85); }
+.mk-gtb-ico.is-vol.is-muted::after {
+  content: ''; position: absolute; left: 5px; right: 5px; top: 50%; height: 2.5px; border-radius: 2px;
+  background: #FF3B5C; box-shadow: 0 0 0 1px #fff; transform: translateY(-50%) rotate(-40deg);
+}
+@container (max-width: 440px) {
+  .mk-gtool { height: 40px; padding: 0 10px; gap: 3px; }
+  .mk-gt-grp { gap: 3px; }
+  .mk-gtb { width: 27px; height: 27px; font-size: 13px; }
+  .mk-gtb-ios img { width: 25px; height: 25px; border-radius: 6.5px; }
+  .mk-gtb-ico { width: 28px; height: 28px; }
+}
+
+/* ── Idle Gaming Center (.mk-gcenter) inside .rg-feedback-card ── */
+.mk-gcenter {
+  grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;
+  display: grid; gap: 6px; padding: 7px 8px; margin: 2px 0 4px;
+  border-radius: 16px; background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(0, 0, 0, .24));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 8px rgba(0, 0, 0, .22);
+  color: #f3f7ff; font-family: 'Google Sans', Inter, system-ui, sans-serif;
+}
+.mk-gc-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.mk-gc-title { font: 800 10.5px/1 'Google Sans', Inter, system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
+.mk-gc-perk {
+  margin-left: auto; padding: 3px 7px; border-radius: 99px; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(90deg, rgba(255, 210, 64, .24), rgba(255, 134, 60, .24));
+  border: 1px solid rgba(255, 214, 90, .42); color: #FFE680;
+  font: 700 10px/1 'Google Sans', Inter, system-ui, sans-serif; white-space: nowrap;
+}
+.mk-gc-perk.is-done { background: rgba(66, 217, 145, .16); border-color: rgba(66, 217, 145, .38); color: #7BF2B8; }
+.mk-gc-mini {
+  flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 7px; cursor: pointer;
+  background: rgba(255, 255, 255, .1); color: #fff; font-size: 12px; display: grid; place-items: center;
+  transition: background-color 120ms linear, transform 100ms ease;
+}
+.mk-gc-mini:hover { background: rgba(255, 255, 255, .2); transform: scale(1.06); }
+.mk-gc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; min-width: 0; }
+.mk-gc-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; padding: 5px 2px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 11px; cursor: pointer;
+  background: rgba(255, 255, 255, .07); color: #fff; font: 700 10px/1.1 'Google Sans', Inter, system-ui, sans-serif;
+  transition: transform 110ms cubic-bezier(.2, 0, 0, 1), background-color 120ms linear, border-color 120ms linear;
+}
+.mk-gc-tile:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .24); transform: translateY(-1px); }
+.mk-gc-tile:active { transform: scale(.95); }
+.mk-gc-tile img { width: 28px; height: 28px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, .32); }
+.mk-gc-tile b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-gc-em { font-style: normal; font-size: 18px; line-height: 22px; }
+.mk-gc-tile.is-hero {
+  grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 6px 8px;
+  background: linear-gradient(90deg, rgba(66, 178, 255, .22), rgba(188, 72, 232, .22));
+  border-color: rgba(134, 214, 255, .36); text-align: left;
+}
+.mk-gc-tile.is-hero img { width: 32px; height: 32px; border-radius: 8px; flex: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.mk-gc-tile.is-hero span { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.mk-gc-tile.is-hero b { font-size: 12.5px; }
+.mk-gc-tile.is-hero small { font-size: 10px; font-weight: 600; color: #BEEAFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-gc-tag {
+  flex: none; padding: 2px 6px; border-radius: 6px; font-style: normal;
+  background: linear-gradient(180deg, #6CE2FF, #2298E8); color: #052645;
+  font: 900 8.5px/1.2 'Google Sans', Inter, system-ui, sans-serif; letter-spacing: .04em;
+}
+.mk-gc-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 99999;
+  padding: 10px 16px; border-radius: 99px;
+  background: linear-gradient(90deg, #1A2F4A, #173A5C); border: 1.5px solid #FFD866;
+  color: #FFF7D6; font: 800 13px/1.2 'Google Sans', Inter, system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .42); pointer-events: none;
+  animation: mk-gc-pop 260ms cubic-bezier(.2, .9, .3, 1.2) both;
+}
+@keyframes mk-gc-pop { from { opacity: 0; transform: translate(-50%, 10px) scale(.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }

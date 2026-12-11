@@ -33,14 +33,19 @@ async function fromBing(day, fetchFn) {
 
 export async function dailyImage(env, day, headers, now = Date.now(), fetchFn = fetch) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) return new Response("Bad date", { status: 400, headers });
-  const image = (body, type, mica) => new Response(body, { headers: { ...headers, "content-type": type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff",
-    ...(mica ? { "x-mica": mica, "access-control-expose-headers": [headers["access-control-expose-headers"], "x-mica"].filter(Boolean).join(", ") } : {}) } });
+  const image = (body, type, mica, credit) => {
+    const expose = [headers["access-control-expose-headers"], mica ? "x-mica" : "", credit ? "x-credit" : ""].filter(Boolean).join(", ");
+    return new Response(body, { headers: { ...headers, "content-type": type, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff",
+      ...(mica ? { "x-mica": mica } : {}),
+      ...(credit ? { "x-credit": encodeURIComponent(credit) } : {}),
+      ...(expose ? { "access-control-expose-headers": expose } : {}) } });
+  };
   const mica = (body) => (micaColors(body) || []).join(" ");
   const kept = await env.MINKA_EMOJI.getWithMetadata(KEY + day, { type: "arrayBuffer", cacheTtl: 86400 });
   if (kept.value) {
     const meta = kept.metadata || {};
     if (meta.mica == null) { meta.mica = mica(kept.value); await env.MINKA_EMOJI.put(KEY + day, kept.value, { expirationTtl: 40 * 24 * 3600, metadata: meta }); }   // (a day stored before the colours)
-    return image(kept.value, meta.type || "image/jpeg", meta.mica);
+    return image(kept.value, meta.type || "image/jpeg", meta.mica, meta.credit);
   }
 
   const today = shiftDay(now), oldest = shiftDay(now - 7 * 24 * HOUR);
@@ -53,7 +58,7 @@ export async function dailyImage(env, day, headers, now = Date.now(), fetchFn = 
     await env.MINKA_EMOJI.put(KEY + day, got.body, { expirationTtl: 40 * 24 * 3600, metadata: { type: got.type, credit: got.credit, mica: got.mica } });
     const last = await env.MINKA_EMOJI.get(LAST);
     if (!last || day > last) await env.MINKA_EMOJI.put(LAST, day);
-    return image(got.body, got.type, got.mica);
+    return image(got.body, got.type, got.mica, got.credit);
   }
   const last = await env.MINKA_EMOJI.get(LAST);
   if (!last || last === day) return new Response("Not found", { status: 404, headers: { ...headers, "cache-control": "no-store" } });

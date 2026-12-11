@@ -555,16 +555,18 @@
    One structure at every width: the moves' biscuit, the level card (its name over its goal), the points panel,
    three buttons; only the scale follows the window (--sw-hh). */
 .pc98-embed .sw-candy.sw-hud { --c-ink: #7A0E44; --c-soft: #B5497A; --c-cream: #FFF6E0; --b9: calc(var(--sw-hh) * .27); --fw: var(--sw-fw, 14px);
-  padding: calc(var(--sw-hh) + 12px + var(--fw) * .45) 0 calc(var(--fw) * .42 + 8px); border-radius: 22px; background: #FFC4D4 url("../../assets/candy/world.svg?v=8") center / cover no-repeat; }
+  padding: calc(var(--sw-hh) + 12px + var(--fw) * .45) 0 calc(var(--fw) * .42); border-radius: 22px; background: #FFC4D4 url("../../assets/candy/world.svg?v=8") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud[data-theme="soda"] { background: #9C4EE0 url("../../assets/candy/world-soda.webp?v=10") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud[data-theme="mint"] { background: #38BFE6 url("../../assets/candy/world-mint.webp?v=10") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud[data-theme="ice"] { background: #8CCCF4 url("../../assets/candy/world-ice.webp?v=10") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="frozen"] { background: #7ECAF8 url("../../assets/candy/world-frozen.webp?v=1") center / cover no-repeat; }
+.pc98-embed .sw-candy.sw-hud[data-theme="frozen"] .sw-goals > :not([hidden]) { background: linear-gradient(#125a9c, #2484d6) !important; box-shadow: 0 1.5px 0 rgba(196, 240, 255, .82) !important; }
 .pc98-embed .sw-candy.sw-hud[data-theme="berry"] { background: #FFAEC4 url("../../assets/candy/world-berry.webp?v=10") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud[data-theme="devil"] { background: #481016 url("../../assets/candy/world-devil.webp?v=10") center / cover no-repeat; }
 .pc98-embed .sw-candy.sw-hud[data-theme="devil"] .sw-goals > :not([hidden]) { background: linear-gradient(#5c1018, #9c1c20) !important; box-shadow: 0 1.5px 0 rgba(255, 198, 120, .65) !important; }
 @container sw-hud (min-width: 524px) {
   .pc98-embed .sw-candy.sw-hud { --sw-hh: 56px; --sw-mv: 56px; --sw-num: 17px; --sw-t: 14px; }
-  .pc98-embed .sw-candy.sw-hud .sw-side { grid-template-columns: var(--sw-mv) auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: 0; }
+  .pc98-embed .sw-candy.sw-hud .sw-side { grid-template-columns: var(--sw-mv) auto minmax(66px, 1fr) auto; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: 0; }
   .pc98-embed .sw-candy.sw-hud .sw-moves { grid-area: 1 / 1 / 3 / 2; }
   .pc98-embed .sw-candy.sw-hud .sw-side .sw-lvpill { grid-area: 1 / 2; }
   .pc98-embed .sw-candy.sw-hud .sw-side .sw-goals { grid-area: 2 / 2; margin-left: 0 !important; }
@@ -573,8 +575,8 @@
 }
 /* the window's three buttons stand at the game's top right (card-layout.css, .mk-cl-wctl: 51 px, 12 from the edge; 78 and 16 in a box of 400 px and more): every screen of
    the game leaves that corner free (--wctl) */
-.pc98-embed .sw-candy.sw-hud { --wctl: 68px; }
-@container sw-hud (min-width: 400px) { .pc98-embed .sw-candy.sw-hud { --wctl: 100px; } }
+.pc98-embed .sw-candy.sw-hud { --wctl: var(--wctl-w, 68px); }   /* (--wctl-w: the buttons' own measure in the calendar's middle, card-layout.css) */
+@container sw-hud (min-width: 400px) { .pc98-embed .sw-candy.sw-hud { --wctl: var(--wctl-w, 100px); } }
 .pc98-embed .sw-candy.sw-hud .sw-side { inset: 5px var(--wctl) auto 6px; }
 @container sw-hud (max-width: 523px) { .pc98-embed .sw-candy.sw-hud { --sw-gap: 4px; } }
 .pc98-embed .sw-candy.sw-hud .sw-btns { --bt: calc(var(--sw-hh) * .72); gap: calc(var(--sw-gap) - 1px); padding-right: 0; }
@@ -620,10 +622,10 @@
   .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2), .sw-bossbar) .sw-btns .pc98-btn[data-c="who"]:not([hidden]) { display: none; }
 }
 /* the points: a marshmallow panel on a twisted candy stick; the number, three stars, the way to the next star */
-.pc98-embed .sw-candy.sw-hud .sw-prog { height: var(--sw-hh); padding: calc(var(--sw-hh) * .1) calc(var(--sw-hh) * .11) calc(var(--sw-hh) * .19); min-width: 0; overflow: hidden; justify-content: center; gap: calc(var(--sw-hh) * .035); border-radius: 0; background: none; box-shadow: none;
+.pc98-embed .sw-candy.sw-hud .sw-prog { height: var(--sw-hh); padding: calc(var(--sw-hh) * .1) 9px calc(var(--sw-hh) * .19); min-width: 64px; overflow: hidden; justify-content: center; gap: calc(var(--sw-hh) * .035); border-radius: 0; background: none; box-shadow: none;
   box-sizing: border-box; border: 0 solid transparent; isolation: isolate; }
 .pc98-embed .sw-candy.sw-hud .sw-prog::before { content: ''; position: absolute; inset: 0; z-index: -1; box-sizing: border-box; border: solid transparent; border-width: var(--b9); border-image: url("../../assets/candy/card-cream.svg?v=5") 40 fill / var(--b9) stretch; }
-.pc98-embed .sw-candy.sw-hud .sw-prog span b { font-size: calc(var(--sw-hh) * .29); line-height: 1; color: var(--c-ink); --hl: transparent; text-shadow: none; }
+.pc98-embed .sw-candy.sw-hud .sw-prog span b { font-size: clamp(11px, calc(var(--sw-hh) * .26), 16px); line-height: 1; color: var(--c-ink); --hl: transparent; text-shadow: none; }
 .pc98-embed .sw-candy.sw-hud .sw-prog .sw-st { margin: 0; gap: calc(var(--sw-hh) * .03); width: 100%; justify-content: center; }
 .pc98-embed .sw-candy.sw-hud .sw-prog .sw-st i { flex: 0 1 auto; min-width: 8px; width: calc(var(--sw-hh) * .25); height: auto; aspect-ratio: 1; background: url("../../assets/candy/star-off.svg?v=5") center / contain no-repeat; animation: none; }
 .pc98-embed .sw-candy.sw-hud .sw-prog .sw-st i.on { background-image: url("../../assets/candy/star.svg?v=5"); animation: sw-star-pop .25s cubic-bezier(.2, .9, .3, 1.4) both; }
@@ -743,7 +745,7 @@
   background: #FFD9E4 url("../../assets/candy/world-berry.webp?v=10") center / cover no-repeat;
 }
 .pc98-embed .sw-candy.sw-hud .sw-world[data-w="1"] .sw-wbg { background-color: #C8F4E5; background-image: url("../../assets/candy/world-mint.webp?v=10"); }
-.pc98-embed .sw-candy.sw-hud .sw-world[data-w="2"] .sw-wbg { background-color: #CBEAFE; background-image: url("../../assets/candy/world-ice.webp?v=10"); }
+.pc98-embed .sw-candy.sw-hud .sw-world[data-w="2"] .sw-wbg { background-color: #CBEAFE; background-image: url("../../assets/candy/world-frozen.webp?v=1"); }
 .pc98-embed .sw-candy.sw-hud .sw-world[data-w="3"] .sw-wbg { background-color: #DFC2F6; background-image: url("../../assets/candy/world-soda.webp?v=10"); }
 .pc98-embed .sw-candy.sw-hud .sw-world[data-w="4"] .sw-wbg { background-color: #4D1916; background-image: url("../../assets/candy/world-devil.webp?v=10"); }
 /* Soft misty cloud veil where one world meets the next (strictly under z-index: 2 road/nodes in BOTH worlds) */
@@ -1289,7 +1291,7 @@
    with the player's name over the level. Every measure here is his, times --k. */
 .pc98-embed .sw-candy.sw-hud .sw-lvwho { display: none; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud { --sw-hh: calc(50px * var(--k)); --sw-ph: var(--sw-hh); --sw-mv: calc(128px * var(--k)); --sw-num: calc(16px * var(--k)); --sw-t: calc(13px * var(--k)); --sw-gap: 6px;
-  padding-top: 14px; padding-bottom: 12px; }   /* (12, not his 5: the board's frame needs 10 under it to stay in the picture) */
+  padding-top: 14px; padding-bottom: 14px; }   /* (toolbar now lives cleanly below .mk-cl-game-box in Grid Row 2) */
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side { inset: 0; height: auto; display: block; pointer-events: none; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side > * { position: absolute; pointer-events: auto; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-moves { left: calc(32px * var(--k)); top: calc(12px * var(--k)); }
