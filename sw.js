@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.627-mb1';
+const CACHE = 'minka-4.7.628-hq4';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 

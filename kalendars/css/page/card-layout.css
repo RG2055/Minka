@@ -550,6 +550,7 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   /* iOS Squircle App-Icon buttons in M3 single-row toolbar: uniform rounded squares, 27 px in a 30 px place: 6 px between
      two icons, so a badge on one icon's corner stands clear of the next (the user: as the Mac's dock keeps them apart) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):is(*, :hover, :active, [aria-pressed="true"], [aria-expanded="true"]) {
+    display: grid !important; place-items: center !important;
     width: 27px !important; min-width: 27px !important; height: 27px !important; flex: 0 0 27px !important; padding: 0 !important; margin: 0 1.5px !important;
     background: transparent !important; border-radius: 8px !important; box-shadow: none !important; overflow: visible !important;
     transition: transform 120ms cubic-bezier(.2, 0, 0, 1), filter 120ms linear !important;
@@ -631,20 +632,25 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment .rg-feedback-action-count, .rg-pulse-write--comment .rg-feedback-new-count, .mx-draw-tap .mx-draw-count):empty { display: none !important; }
   /* Inside open games: hide cloned green M3 bar in favor of the integrated 5-theme 3D toolbar */
   .mk-cl-game > .mk-cl-moodrow { display: none !important; }
-  /* Fogged Header Bing Daily Photo + Latvian "Šajā dienā" on the Mood Card */
+  /* Fogged Header Bing Daily Photo strictly behind all mood elements (z-index: 0) + high-contrast colleague rings */
   :root.mk-mx #grafiks-list .rg-feedback-card { position: relative; isolation: isolate; overflow: hidden; }
+  :root.mk-mx #grafiks-list .rg-feedback-card canvas { image-rendering: -webkit-optimize-contrast; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass {
+    background: rgba(11, 16, 22, .92) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 6px rgba(0, 0, 0, .42) !important;
+  }
   :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg {
-    position: absolute !important; top: 0 !important; left: 0 !important; width: 78% !important; height: 74% !important;
-    z-index: 1 !important; pointer-events: none !important;
+    position: absolute !important; top: 0 !important; left: 0 !important; width: 76% !important; height: 70% !important;
+    z-index: 0 !important; pointer-events: none !important;
     background-size: cover !important; background-position: center 35% !important; background-repeat: no-repeat !important;
     opacity: 0; transition: opacity 420ms ease;
-    -webkit-mask-image: radial-gradient(ellipse 82% 84% at 14% 40%, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .72) 42%, rgba(0, 0, 0, .24) 68%, rgba(0, 0, 0, 0) 94%);
-    mask-image: radial-gradient(ellipse 82% 84% at 14% 40%, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .72) 42%, rgba(0, 0, 0, .24) 68%, rgba(0, 0, 0, 0) 94%);
+    -webkit-mask-image: radial-gradient(ellipse 78% 80% at 14% 38%, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .62) 40%, rgba(0, 0, 0, .18) 68%, rgba(0, 0, 0, 0) 94%);
+    mask-image: radial-gradient(ellipse 78% 80% at 14% 38%, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .62) 40%, rgba(0, 0, 0, .18) 68%, rgba(0, 0, 0, 0) 94%);
   }
-  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg.has-img { opacity: .78 !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg.has-img { opacity: .56 !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd-bg::after {
     content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(10, 14, 18, .38) 0%, rgba(10, 14, 18, .06) 32%, rgba(10, 14, 18, .54) 76%, rgba(10, 14, 18, .96) 100%);
+    background: linear-gradient(180deg, rgba(10, 14, 18, .44) 0%, rgba(10, 14, 18, .12) 32%, rgba(10, 14, 18, .68) 76%, rgba(10, 14, 18, .98) 100%);
   }
   :root.mk-mx #grafiks-list .rg-feedback-card .mk-otd { display: none !important; }
 }
@@ -698,14 +704,6 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   box-shadow: 0 1.5px 4px rgba(0, 0, 0, .4); pointer-events: none;
 }
 .mk-gt-cnt.is-chat { background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%); }
-.mk-ios-badge {
-  position: absolute; top: -4px; right: -4px; z-index: 4; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
-  border-radius: 999px; background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%); color: #fff;
-  font: 700 10px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif;
-  font-style: normal; font-variant-numeric: tabular-nums; text-align: center;
-  box-shadow: 0 1.5px 4px rgba(0, 0, 0, .4); pointer-events: none;
-}
-.mk-gc-ico-wrap { position: relative; display: inline-flex; flex: none !important; width: auto; }
 .mk-gt-cnt[hidden] { display: none; }
 .mk-gtb-ico {
   position: relative; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
@@ -728,55 +726,6 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   .mk-gtb-ico { width: 28px; height: 28px; }
 }
 
-/* ── Idle Gaming Center (.mk-gcenter) inside .rg-feedback-card ── */
-.mk-gcenter {
-  grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;
-  display: grid; gap: 6px; padding: 7px 8px; margin: 2px 0 4px;
-  border-radius: 16px; background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(0, 0, 0, .24));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 8px rgba(0, 0, 0, .22);
-  color: #f3f7ff; font-family: 'Google Sans', Inter, system-ui, sans-serif;
-}
-.mk-gc-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.mk-gc-title { font: 800 10.5px/1 'Google Sans', Inter, system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; opacity: .82; white-space: nowrap; }
-.mk-gc-perk {
-  margin-left: auto; padding: 3px 7px; border-radius: 99px; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  background: linear-gradient(90deg, rgba(255, 210, 64, .24), rgba(255, 134, 60, .24));
-  border: 1px solid rgba(255, 214, 90, .42); color: #FFE680;
-  font: 700 10px/1 'Google Sans', Inter, system-ui, sans-serif; white-space: nowrap;
-}
-.mk-gc-perk.is-done { background: rgba(66, 217, 145, .16); border-color: rgba(66, 217, 145, .38); color: #7BF2B8; }
-.mk-gc-mini {
-  flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 7px; cursor: pointer;
-  background: rgba(255, 255, 255, .1); color: #fff; font-size: 12px; display: grid; place-items: center;
-  transition: background-color 120ms linear, transform 100ms ease;
-}
-.mk-gc-mini:hover { background: rgba(255, 255, 255, .2); transform: scale(1.06); }
-.mk-gc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; min-width: 0; }
-.mk-gc-tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 0; padding: 5px 2px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 11px; cursor: pointer;
-  background: rgba(255, 255, 255, .07); color: #fff; font: 700 10px/1.1 'Google Sans', Inter, system-ui, sans-serif;
-  transition: transform 110ms cubic-bezier(.2, 0, 0, 1), background-color 120ms linear, border-color 120ms linear;
-}
-.mk-gc-tile:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .24); transform: translateY(-1px); }
-.mk-gc-tile:active { transform: scale(.95); }
-.mk-gc-tile img { width: 28px; height: 28px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, .32); }
-.mk-gc-tile b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mk-gc-em { font-style: normal; font-size: 18px; line-height: 22px; }
-.mk-gc-tile.is-hero {
-  grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 6px 8px;
-  background: linear-gradient(90deg, rgba(66, 178, 255, .22), rgba(188, 72, 232, .22));
-  border-color: rgba(134, 214, 255, .36); text-align: left;
-}
-.mk-gc-tile.is-hero img { width: 32px; height: 32px; border-radius: 8px; flex: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-.mk-gc-tile.is-hero span { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.mk-gc-tile.is-hero b { font-size: 12.5px; }
-.mk-gc-tile.is-hero small { font-size: 10px; font-weight: 600; color: #BEEAFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk-gc-tag {
-  flex: none; padding: 2px 6px; border-radius: 6px; font-style: normal;
-  background: linear-gradient(180deg, #6CE2FF, #2298E8); color: #052645;
-  font: 900 8.5px/1.2 'Google Sans', Inter, system-ui, sans-serif; letter-spacing: .04em;
-}
 .mk-gc-toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 99999;
   padding: 10px 16px; border-radius: 99px;

@@ -43,9 +43,12 @@ html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-
 @layer mk-mx {
   html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.rg-feedback-card {
     /* (the card's own px lengths are multiplied by its zoom, card-layout.css: its place is divided by it, the 50 % is not a length) */
-    position: absolute !important; top: calc(var(--cor-mcy, 50%) / var(--mk-mood-s, 1)) !important; left: calc(50% + var(--cor-mx, 0px) / var(--mk-mood-s, 1)) !important; margin: 0 !important;
-    width: 326px !important; grid-row: auto !important; grid-column: auto !important; z-index: 20 !important;
-    transform: translate(-50%, -50%) !important;   /* no layer of its own: scaled as a layer it was drawn soft at 100-125 % screens (Windows) */
+    /* Placed by its top left corner on whole pixels (corridor.js --cor-mty and --cor-mx), with no transform: centred by
+       translate(-50%, -50%) it was a layer of its own inside the corridor's perspective, shifted by half of 423.8 px,
+       and everything in it was drawn between the screen's pixels (soft and faded on a 1x monitor: the user). */
+    position: absolute !important; top: calc((var(--cor-mty, 120px) + var(--cor-my, 0px)) / var(--mk-mood-s, 1)) !important; left: calc(50% + var(--cor-mx, 0px) / var(--mk-mood-s, 1) - 164px) !important; margin: 0 !important;
+    width: 328px !important; grid-row: auto !important; grid-column: auto !important; z-index: 20 !important;
+    transform: none !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {

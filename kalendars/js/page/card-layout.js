@@ -136,7 +136,7 @@
   // On a wide window the cards grow with the room while the mood card, one fixed size, was left small among them
   // (the user, on the work PC's 1920 px monitor, where he had set 130 % by hand). A layout that names no size for
   // it takes one from the window's width: 100 % up to 1470 px, 130 % from about 1900. One's own layout keeps its own.
-  function moodScaleOf(l) { return l.mood === false ? 1 : l.moodScale || Math.max(1, Math.min(1.3, Math.round(window.innerWidth / 1470 * 20) / 20)); }
+  function moodScaleOf(l) { return l.mood === false ? 1 : l.moodScale || Math.max(1, Math.min(1.25, Math.round(window.innerWidth / 1470 * 8) / 8)); }
   function apply() {
     var l = current(), s = moodScaleOf(l), key = keyOf(l) + '|' + s;
     if (key === shownKey) return;
@@ -1072,7 +1072,7 @@
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
   var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261211fz1', pcLoad = null, game = null;
-  var RUN_SRC = 'js/page/mk-runner.js?v=20261210ui7', runLoad = null;
+  var RUN_SRC = 'js/page/mk-runner.js?v=20261211rn5', runLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -1384,7 +1384,7 @@
     if (gt) {
       var act = gt.dataset.gt, moodCard = list.querySelector('.rg-feedback-card');
       if (act === 'options') { open(); return; }
-      if (act === 'sound') { if (window.__mkCandyCmd) window.__mkCandyCmd.sound(); return; }
+      if (act === 'sound') { if (window.__mkCandyCmd) window.__mkCandyCmd.sound(); else if (window.__mkRunnerCmd) window.__mkRunnerCmd.sound(); return; }
       if (act.indexOf('boost:') === 0) { if (window.__mkCandyCmd) window.__mkCandyCmd.boost(act.slice(6)); return; }
       if (act.indexOf('game:') === 0) { var gid = act.slice(5); setCenter(centerNow() === gid ? 'mood' : gid); return; }
       if (act === 'draw' && moodCard) { var dt = moodCard.querySelector('[data-mx-draw]'); if (dt) dt.click(); return; }
@@ -1523,170 +1523,88 @@
     if (MM && MM.animate) MM.animate(acc.firstElementChild, [{ opacity: 0, scale: '.96' }, { opacity: 1, scale: '1' }], 'spring-default');
     var x = acc.querySelector('.mk-acc-x'); if (x) x.focus({ preventScroll: true });
   }
-  // ── Gaming Center (idle mood card) + Gamified "Novērtē" Shift Check-in Bonus ───────────────────────────
-  var RATE_REWARD_KEY = 'minkaRateRewardDayV1', SHOW_TREND_KEY = KEY + 'showTrend';
+  // Shift check-in reward (+50 coins + 1 hammer once/day) + fogged header Bing background + 5-mood popover
+  var RATE_KEY = 'minkaRateRewardDayV1';
   function shiftDayId() {
-    var d = new Date();
-    if (d.getHours() < 8) d.setDate(d.getDate() - 1);
+    var d = new Date(); if (d.getHours() < 8) d.setDate(d.getDate() - 1);
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
     catch (_e) { return d.toISOString().slice(0, 10); }
   }
-  function ratingRewardedToday() {
-    try { return localStorage.getItem(RATE_REWARD_KEY) === shiftDayId(); } catch (_e) { return false; }
-  }
-  function activeCandyPlayer() {
-    try {
-      var p = JSON.parse(localStorage.getItem('minkaCandyPlayerV1') || '{}');
-      if (p && p.name) return String(p.name).trim();
-    } catch (_e) {}
-    return '?';
-  }
-  function candyPlayerLevel() {
-    var pl = activeCandyPlayer(), bestLv = 1;
-    try {
-      var keys = [pl && pl !== '?' ? 'minkaCandyLevelsV1|' + pl : '', 'minkaCandyLevelsV1'];
-      for (var i = 0; i < keys.length; i++) {
-        if (!keys[i]) continue;
-        var v = JSON.parse(localStorage.getItem(keys[i]) || 'null');
-        if (v && v.level > bestLv) bestLv = +v.level || 1;
-      }
-    } catch (_e) {}
-    return bestLv;
-  }
+  function rewardedToday() { try { return localStorage.getItem(RATE_KEY) === shiftDayId(); } catch (_e) { return false; } }
   function showHubToast(msg) {
     var old = document.querySelector('.mk-gc-toast'); if (old) old.remove();
-    var t = document.createElement('div');
-    t.className = 'mk-gc-toast';
-    t.textContent = msg;
-    document.body.appendChild(t);
-    setTimeout(function () { if (t.isConnected) t.remove(); }, 3200);
+    var t = document.createElement('div'); t.className = 'mk-gc-toast'; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { if (t.isConnected) t.remove(); }, 3200);
   }
   function awardRatingBonus() {
-    if (ratingRewardedToday()) return false;
-    var day = shiftDayId(), pl = activeCandyPlayer();
+    if (rewardedToday()) return;
+    var day = shiftDayId(), pl = '?';
     try {
-      localStorage.setItem(RATE_REWARD_KEY, day);
-      // Award +50 coins in Konfektes meta store
-      var mk = 'minkaCandyMetaV1|' + pl;
-      var m = JSON.parse(localStorage.getItem(mk) || 'null');
+      var p = JSON.parse(localStorage.getItem('minkaCandyPlayerV1') || '{}'); if (p && p.name) pl = String(p.name).trim();
+      localStorage.setItem(RATE_KEY, day);
+      var mk = 'minkaCandyMetaV1|' + pl, m = JSON.parse(localStorage.getItem(mk) || 'null');
       if (!m || typeof m !== 'object' || m.coins == null) m = { coins: 350, spinDay: '', chests: {}, donuts: 12, fed: {}, villageDay: '', qDay: day, qProg: { levels: 0, donuts: 0, specials: 0, devils: 0 }, qClaim: {} };
-      m.coins = (+m.coins || 0) + 50;
-      localStorage.setItem(mk, JSON.stringify(m));
-      // Award +1 Hammer booster (capped at 5)
+      m.coins = (+m.coins || 0) + 50; localStorage.setItem(mk, JSON.stringify(m));
       var bk = 'minkaCandyBoostV1', allB = JSON.parse(localStorage.getItem(bk) || '{}') || {};
       var b = allB[pl] && typeof allB[pl] === 'object' ? allB[pl] : { hammer: 1, row: 1, hand: 1 };
-      b.hammer = Math.min(5, (+b.hammer || 0) + 1);
-      allB[pl] = b;
-      localStorage.setItem(bk, JSON.stringify(allB));
+      b.hammer = Math.min(5, (+b.hammer || 0) + 1); allB[pl] = b; localStorage.setItem(bk, JSON.stringify(allB));
     } catch (_e) {}
-    window.dispatchEvent(new Event('minkaCandyPlayed'));
-    syncGameToolbar();
-    paintOnThisDay();
+    window.dispatchEvent(new Event('minkaCandyPlayed')); syncGameToolbar();
     showHubToast('Paldies par novērtējumu! +50 🪙 un +1 🔨 Konfektēs');
-    return true;
   }
-  // Hook shift rating actions on the existing feedback server UI without disturbing its request flow
   function checkRatingAward(el) {
-    if (!el || ratingRewardedToday()) return;
+    if (!el || rewardedToday()) return;
     setTimeout(function () {
-      var card = list.querySelector('.rg-feedback-card');
-      if (!card || ratingRewardedToday()) return;
-      var dial = card.querySelector('.rg-pulse-dial');
-      var selTap = card.querySelector('.rg-pulse-tap[data-rg-pulse].is-selected');
-      if ((dial && dial.dataset.mood) || selTap) awardRatingBonus();
+      var c = list.querySelector('.rg-feedback-card'); if (!c || rewardedToday()) return;
+      var d = c.querySelector('.rg-pulse-dial');
+      if ((d && d.dataset.mood) || c.querySelector('.rg-pulse-tap[data-rg-pulse].is-selected')) awardRatingBonus();
     }, 180);
   }
-  document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.rg-feedback-card [data-rg-pulse], .rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
-  }, true);
-  document.addEventListener('pointerup', function (e) {
-    if (e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
-  }, true);
-
-  // ── Fogged Header Bing Daily Photo on the Mood Card (clean background only, no text overlay) ──
-  function headerPhotoInfo() {
-    var dp = window.__mkDayPhoto;
-    if (dp && dp.url) return { url: dp.url, credit: dp.credit || '' };
+  function headerPhotoUrl() {
+    var dp = window.__mkDayPhoto; if (dp && dp.url) return dp.url;
     var box = document.querySelector('#minkaBarWrap .hx-dateblock');
     if (box) {
-      if (box.__photo) return { url: box.__photo, credit: '' };
-      var v = box.style.getPropertyValue('--hx-photo').trim();
-      var m = /url\(["']?([^"')]+)["']?\)/.exec(v);
-      if (m && m[1]) return { url: m[1], credit: '' };
+      if (box.__photo) return box.__photo;
+      var m = /url\(["']?([^"')]+)["']?\)/.exec(box.style.getPropertyValue('--hx-photo'));
+      if (m && m[1]) return m[1];
     }
     var sc = document.querySelector('#minkaBarWrap .mk-header-scenic-img');
-    if (sc && (sc.currentSrc || sc.src)) return { url: sc.currentSrc || sc.src, credit: '' };
-    return { url: '', credit: '' };
+    return (sc && (sc.currentSrc || sc.src)) || '';
   }
   function paintOnThisDay() {
-    var card = list.querySelector('.rg-feedback-card');
-    if (!card) return;
-    card.classList.remove('mk-gc-mode');
-    var oldGc = card.querySelector('.mk-gcenter');
-    if (oldGc) oldGc.remove();
-    var oldOtd = card.querySelector('.mk-otd');
-    if (oldOtd) oldOtd.remove();
-    var mainHost = card.querySelector('.rg-feedback-card-main') || card;
-    var bg = mainHost.querySelector('.mk-otd-bg');
-    if (!bg) {
-      bg = document.createElement('div');
-      bg.className = 'mk-otd-bg';
-      bg.setAttribute('aria-hidden', 'true');
-      mainHost.insertBefore(bg, mainHost.firstChild);
-    }
-    var ph = headerPhotoInfo();
-    if (ph.url) {
-      bg.style.backgroundImage = 'url("' + ph.url + '")';
-      bg.classList.add('has-img');
-    } else {
-      bg.classList.remove('has-img');
-    }
+    var c = list.querySelector('.rg-feedback-card'), host = c && (c.querySelector('.rg-feedback-card-main') || c);
+    if (!host) return;
+    var bg = host.querySelector('.mk-otd-bg');
+    if (!bg) { bg = document.createElement('div'); bg.className = 'mk-otd-bg'; bg.setAttribute('aria-hidden', 'true'); host.insertBefore(bg, host.firstChild); }
+    var u = headerPhotoUrl();
+    if (u) { bg.style.backgroundImage = 'url("' + u + '")'; bg.classList.add('has-img'); } else bg.classList.remove('has-img');
   }
   window.addEventListener('mk-daily-photo', paintOnThisDay);
   window.addEventListener('daySelected', function () { setTimeout(paintOnThisDay, 30); });
 
-  // ── Single-row compact "Novērtē" 5-mood quick-picker popover ─────────────────
-  var DIAL_OPTS = [
-    { key: 'terrible', emoji: '😠', label: 'Ļoti slikti' },
-    { key: 'bad', emoji: '😞', label: 'Slikti' },
-    { key: 'ok', emoji: '😐', label: 'Normāli' },
-    { key: 'good', emoji: '🙂', label: 'Labi' },
-    { key: 'excellent', emoji: '😍', label: 'Lieliski' }
-  ];
+  var DIAL_OPTS = [['terrible', '😠', 'Ļoti slikti'], ['bad', '😞', 'Slikti'], ['ok', '😐', 'Normāli'], ['good', '🙂', 'Labi'], ['excellent', '😍', 'Lieliski']];
   var dialDownX = 0, dialDownY = 0, dialDownEl = null;
-  function closeDialPop() {
-    var old = list.querySelector('.rg-feedback-card .mk-dial-pop');
-    if (old) old.hidden = true;
-  }
+  function closeDialPop() { var p = list.querySelector('.rg-feedback-card .mk-dial-pop'); if (p) p.hidden = true; }
   function toggleDialPop(dial) {
-    var card = dial.closest('.rg-feedback-card');
-    var host = card && (card.querySelector('.rg-feedback-card-main') || card);
+    var c = dial.closest('.rg-feedback-card'), host = c && (c.querySelector('.rg-feedback-card-main') || c);
     if (!host) return;
     var pop = host.querySelector('.mk-dial-pop');
     if (!pop) {
-      pop = document.createElement('div');
-      pop.className = 'mk-dial-pop';
-      pop.setAttribute('role', 'group');
-      pop.setAttribute('aria-label', 'Novērtē maiņu');
-      pop.innerHTML = DIAL_OPTS.map(function (o) {
-        return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o.key + '" title="' + o.label + '" aria-label="' + o.label + '">' + o.emoji + '</button>';
-      }).join('');
+      pop = document.createElement('div'); pop.className = 'mk-dial-pop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Novērtē maiņu');
+      pop.innerHTML = DIAL_OPTS.map(function (o) { return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o[0] + '" title="' + o[2] + '" aria-label="' + o[2] + '">' + o[1] + '</button>'; }).join('');
       pop.addEventListener('click', function (ev) {
-        var btn = ev.target.closest && ev.target.closest('[data-mk-dial]');
-        if (!btn) return;
+        var btn = ev.target.closest && ev.target.closest('[data-mk-dial]'); if (!btn) return;
         ev.stopPropagation();
-        var k = btn.getAttribute('data-mk-dial');
-        if (window.MinkaMoodDial && window.MinkaMoodDial.vote) window.MinkaMoodDial.vote(k);
-        closeDialPop();
-        checkRatingAward(btn);
+        if (window.MinkaMoodDial && window.MinkaMoodDial.vote) window.MinkaMoodDial.vote(btn.getAttribute('data-mk-dial'));
+        closeDialPop(); checkRatingAward(btn);
       });
-      host.appendChild(pop);
-      pop.hidden = true;
+      host.appendChild(pop); pop.hidden = true;
     }
     var cur = dial.dataset.mood || '';
     pop.querySelectorAll('.mk-dial-opt').forEach(function (b) { b.classList.toggle('is-cur', b.getAttribute('data-mk-dial') === cur); });
     pop.hidden = !pop.hidden;
   }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.rg-feedback-card [data-rg-pulse], .rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target); }, true);
   document.addEventListener('pointerdown', function (e) {
     var d = e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-taps > .rg-pulse-dial');
     if (d && e.button === 0) { dialDownEl = d; dialDownX = e.clientX; dialDownY = e.clientY; }
@@ -1694,12 +1612,9 @@
   }, true);
   document.addEventListener('pointerup', function (e) {
     if (dialDownEl && Math.abs(e.clientX - dialDownX) < 5 && Math.abs(e.clientY - dialDownY) < 5) {
-      var d = dialDownEl;
-      dialDownEl = null;
+      var d = dialDownEl; dialDownEl = null;
       if (d.getAttribute('aria-disabled') !== 'true') toggleDialPop(d);
-    } else {
-      dialDownEl = null;
-    }
+    } else dialDownEl = null;
     if (e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-dial')) checkRatingAward(e.target);
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDialPop(); });

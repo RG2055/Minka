@@ -404,7 +404,9 @@
     wrap.style.webkitMaskRepeat = 'no-repeat'; wrap.style.maskRepeat = 'no-repeat';
   }
   // Canvas pixels per css px: the screen's ratio times the mood card's own size (the layout's slider scales the
-  // card, card-layout.js __mkMoodScale). Sized by the screen alone, an enlarged mood on a 1x Windows monitor was blurred.
+  // Canvas pixels per css px: the screen's own times the card's scale, so a canvas pixel is a screen pixel (1.25 on the
+  // work monitor, where the card's sizes fall on whole pixels). Doubled on a 1x monitor it was measured: no sharper to
+  // the eye (the browser scales it down again) and 2.5 times the pixels, the moving blob's among them.
   function moodDpr() { return Math.min(3, (window.devicePixelRatio || 1) * (window.__mkMoodScale || 1)); }
   function buildSky(plot, geo) {
     if (!geo || sky.state !== 'ready') return;
@@ -913,7 +915,7 @@
       if (n) { ctx.textBaseline = 'middle'; ctx.font = '800 ' + (n > 9 ? 10 : 11.5) + FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, p.y + .6); }
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
-      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(20,24,42,.8)' : red ? 'rgba(255,169,156,.9)' : 'rgba(214,222,230,.84)', c2 = today ? '#14182a' : red ? '#ffa99c' : 'rgba(236,240,244,.92)';
+      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(14,18,32,.88)' : red ? '#ffb4a8' : '#d8e3ee', c2 = today ? '#101526' : red ? '#ff9b8e' : '#ffffff';
       if (day === selected && !RAD) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }   // (/rad: no tab, its rating row has no layout switch to grow one from: the day is written here as the others)
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);

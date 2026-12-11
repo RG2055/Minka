@@ -1229,7 +1229,9 @@
     return { cv: cv, w: w, h: h, pad: pad, cw: cw, ch: ch };
   }
   // Canvas pixels per css px: the screen's ratio times the mood card's own size (the layout's slider scales the
-  // card, card-layout.js __mkMoodScale). Sized by the screen alone, an enlarged mood on a 1x Windows monitor was blurred.
+  // Canvas pixels per css px: the screen's own times the card's scale, so a canvas pixel is a screen pixel (1.25 on the
+  // work monitor, where the card's sizes fall on whole pixels). Doubled on a 1x monitor it was measured: no sharper to
+  // the eye (the browser scales it down again) and 2.5 times the pixels, the moving blob's among them.
   function moodDpr() { return Math.min(3, (window.devicePixelRatio || 1) * (window.__mkMoodScale || 1)); }
   // The faces' fonts are read once the browser has styled the new card (js/mk-frame.js) and the glyphs are
   // drawn in the same frame, before it is painted; read here, the first span paid for the whole rebuilt page.

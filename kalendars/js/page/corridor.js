@@ -38,8 +38,8 @@
   var geo = null;
   // its height settles after the switch (the note, the counts): placed again, measured afresh
   var moodSeen = null, moodH0 = 0, moodRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
-    // A day's content made the mood card taller or shorter: it is centred by -50 %, so it jumped by half the change
-    // for a frame or two until place() ran. Its top edge is kept here, before this frame is painted.
+    // A day's content made the mood card taller or shorter: its top edge stays where it is (--cor-mty) until place()
+    // runs; the centre kept here follows the new height (it was centred by -50 % and jumped by half the change).
     var e = entries[entries.length - 1], box = e.borderBoxSize && e.borderBoxSize[0], h = box ? box.blockSize : e.contentRect.height;
     var cy = parseFloat(list.style.getPropertyValue('--cor-mcy'));
     if (moodH0 && h && cy) list.style.setProperty('--cor-mcy', (cy + (h - moodH0) / 2).toFixed(2) + 'px');
@@ -113,6 +113,12 @@
     // on whole pixels (the user: it looked blurry): the card is its own layer, centred by -50 % of an odd height
     var mcy = base + moodH / 2 + 4, mh = Math.round(g.moods[kind] || 0);   // (the height as kept for this kind of day: steady while the card is being redrawn)
     list.style.setProperty('--cor-mcy', (Math.round(mcy - mh * (ms || 1) / 2) + mh * (ms || 1) / 2).toFixed(2) + 'px');
+    // Its top edge, a whole pixel (corridor.css places the card by it and by no transform: inside the corridor's
+    // perspective a transformed card is a layer of its own, drawn through the 3D pipeline, and with half of 423.8 px
+    // as its shift every letter, icon and line in it fell between the screen's pixels: soft and faded on a 1x monitor,
+    // the user's "fuzzy, blurry". Placed plainly it is painted with the page, on the pixels.)
+    var dp = window.devicePixelRatio || 1;   // (a whole pixel of the screen: at 125 % Windows scaling that is 0.8 px)
+    list.style.setProperty('--cor-mty', (Math.round((mcy - mh * (ms || 1) / 2) * dp) / dp).toFixed(3) + 'px');
     // The wall runs from beside the mood card to the list's edge. Its nearest (outer) card stands
     // at the screen's depth and the others go back into it, so the wall's width is exactly what it
     // takes on screen: cards as large as the usual grid's fit beside the mood card.
@@ -301,9 +307,13 @@
       snapT = 0;
       var mood = list.querySelector('.rg-feedback-card');
       if (!mood || !root.classList.contains('mk-corridor')) return;
-      var now = parseFloat(list.style.getPropertyValue('--cor-mx')) || 0, bare = mood.getBoundingClientRect().left - now, fx = bare - Math.round(bare);
+      var dp = window.devicePixelRatio || 1, q = mood.getBoundingClientRect();
+      var now = parseFloat(list.style.getPropertyValue('--cor-mx')) || 0, bare = q.left - now, fx = bare - Math.round(bare * dp) / dp;   // (to the screen's own pixel)
       var mx = Math.abs(fx) > 0.01 ? -fx : 0;
-      if (Math.abs(mx - now) > 0.01) MkFrame.mutate(function () { list.style.setProperty('--cor-mx', mx + 'px'); });
+      // the same down the page (--cor-my): the list itself may start between two pixels of the screen (125 % scaling)
+      var nowY = parseFloat(list.style.getPropertyValue('--cor-my')) || 0, bareY = q.top - nowY, fy = bareY - Math.round(bareY * dp) / dp;
+      var my = Math.abs(fy) > 0.01 ? -fy : 0;
+      if (Math.abs(mx - now) > 0.01 || Math.abs(my - nowY) > 0.01) MkFrame.mutate(function () { list.style.setProperty('--cor-mx', mx + 'px'); list.style.setProperty('--cor-my', my + 'px'); });
     });
   }
   function verifySoon() {

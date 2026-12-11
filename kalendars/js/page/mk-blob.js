@@ -87,23 +87,23 @@
     skin.addPath(outline);
     for (i = 0; i < N; i++) { if (i) skin.lineTo(wall[i] * COS[i], wall[i] * SIN[i]); else skin.moveTo(wall[0], 0); }
     skin.closePath();
-    if (!st.lights) {   // made once per colour, not per frame: the two lights inside, off the middle, and the outline's uneven brightness
+    if (!st.lights) {   // made once per colour, not per frame: richer crisp inner rim and vivid outline
       st.lights = [0, 1].map(function (n) {
-        var gx = Math.cos(n * 2.4) * R * (n ? .15 : .09), gy = Math.sin(n * 2.4) * R * (n ? .15 : .09), g = ctx.createRadialGradient(gx, gy, R * .46, gx, gy, R * 1.12);
-        g.addColorStop(0, 'rgba(' + c + ',0)'); g.addColorStop(.42, 'rgba(' + c + ',.04)'); g.addColorStop(.74, 'rgba(' + c + ',.11)'); g.addColorStop(1, 'rgba(' + c + ',.2)');
+        var gx = Math.cos(n * 2.4) * R * (n ? .15 : .09), gy = Math.sin(n * 2.4) * R * (n ? .15 : .09), g = ctx.createRadialGradient(gx, gy, R * .44, gx, gy, R * 1.08);
+        g.addColorStop(0, 'rgba(' + c + ',0)'); g.addColorStop(.42, 'rgba(' + c + ',.06)'); g.addColorStop(.74, 'rgba(' + c + ',.16)'); g.addColorStop(1, 'rgba(' + c + ',.28)');
         return g;
       });
       var line = ctx.createConicGradient(0, 0, 0);
-      [[0, .85], [.13, .5], [.3, .9], [.46, .46], [.63, .8], [.8, .54], [1, .85]].forEach(function (s) { line.addColorStop(s[0], 'rgba(' + p + ',' + s[1] + ')'); });
+      [[0, .96], [.13, .62], [.3, .98], [.46, .58], [.63, .92], [.8, .66], [1, .96]].forEach(function (s) { line.addColorStop(s[0], 'rgba(' + p + ',' + s[1] + ')'); });
       st.lights.push(line);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
     ctx.setTransform(px / S, 0, 0, px / S, px / 2, px / 2);
-    ctx.fillStyle = 'rgba(6,15,14,.92)'; ctx.fill(outline);   // the clean core
+    ctx.fillStyle = 'rgba(5,12,11,.96)'; ctx.fill(outline);   // deep crisp core for high number contrast
     ctx.fillStyle = st.lights[0]; ctx.fill(outline);
     ctx.fillStyle = st.lights[1]; ctx.fill(outline);
-    ctx.fillStyle = 'rgba(' + p + ',.13)'; ctx.fill(skin, 'evenodd');
-    ctx.strokeStyle = st.lights[2]; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke(outline);
+    ctx.fillStyle = 'rgba(' + p + ',.22)'; ctx.fill(skin, 'evenodd');
+    ctx.strokeStyle = st.lights[2]; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke(outline);
   }
   // the particles as four still pictures, drawn once: dust and lights, each as the near ones and the far ones
   // (they turn opposite ways). [picture, radians a second]
