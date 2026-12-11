@@ -6864,9 +6864,9 @@ function filterFullList(btn) {
     }
 
     window.__minkaCoffeeIcon = coffeeIcon;
-    window.__minkaGetCoffeeCountForName = function(name) {
-      return getCoffeeCount(name);
-    };
+    window.__minkaGetCoffeeCountForName = n => getCoffeeCount(n);
+    window.__minkaCoffeeDayKey = getCoffeeDayKey;
+    window.__minkaLogCoffee = (n, s) => { addCoffeeEntry(n, document.querySelector('[data-worker="' + CSS.escape(n || '') + '"]') || document.createElement('div'), { source: s || 'philips' }); };
     // One localStorage parse for the whole visible shift. The feedback card
     // needs each person's count, and calling getCoffeeCount once per card would
     // re-parse the same store for every employee.

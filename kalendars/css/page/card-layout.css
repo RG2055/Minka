@@ -308,8 +308,8 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 /* The picture can be narrower than its box (a tall box on a wide screen, 1920: 412 px in 541): the buttons hold on to the
    picture, not the box. Without a pc98 window (Skrējiens) the fallback is the box's own 14 px. */
 .mk-cl-game:not(.is-big) .pc98-win { anchor-name: --mk-gamewin; }
-.mk-cl-game:not(.is-big) > .mk-cl-wctl { position-anchor: --mk-gamewin; right: calc(anchor(right, 14px) + 12px); top: calc(anchor(top, 14px) + 12px); }
-@container (min-width: 400px) { .mk-cl-game:not(.is-big) > .mk-cl-wctl { right: calc(anchor(right, 14px) + 16px); top: calc(anchor(top, 14px) + 14px); } }
+.mk-cl-game:not(.is-big) > .mk-cl-wctl { position-anchor: --mk-gamewin; right: max(14px, calc(anchor(right, 14px) + 12px)); top: max(14px, calc(anchor(top, 14px) + 12px)); }
+@container (min-width: 400px) { .mk-cl-game:not(.is-big) > .mk-cl-wctl { right: max(16px, calc(anchor(right, 14px) + 16px)); top: max(14px, calc(anchor(top, 14px) + 14px)); } }
 .mk-cl-wb { position: relative; width: var(--wb); height: var(--wb); padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: center / contain no-repeat; filter: drop-shadow(0 1.5px 2px rgba(30, 6, 14, .4)); }
 /* the user's own three buttons (his picture sheet, 2026-12-10) */
 .mk-cl-wb.is-close { background-image: url("../../assets/candy/ui/win-close.webp?v=3"); } .mk-cl-wb.is-min { background-image: url("../../assets/candy/ui/win-min.webp?v=3"); } .mk-cl-wb.is-max { background-image: url("../../assets/candy/ui/win-max.webp?v=3"); }
@@ -331,7 +331,7 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-game.is-big[data-c="candy"] > .mk-cl-wctl:is(*, #_) { --wb: 18px; right: 22px; top: 14px; gap: 5px; }
 .mk-cl-game.is-big[data-c="candy"] > .mk-cl-game-box, .mk-cl-game.is-big[data-c="candy"] .pc98-root.pc98-embed, .mk-cl-game.is-big[data-c="candy"] .pc98-embed :is(.pc98-wins, .pc98-win, .pc98-body, .sw-candy) { overflow: visible !important; }
 /* Konfektes' window fills its box from the top (it stood centred, a little short of the box: the three buttons sat on its edge) */
-.mk-cl-game .pc98-embed .pc98-win.sw-win { top: 0 !important; translate: -50% 0 !important; height: 100% !important; display: flex !important; flex-direction: column !important; }
+.mk-cl-game .pc98-embed .pc98-win.sw-win { top: 0 !important; translate: -50% 0 !important; max-width: 100% !important; height: 100% !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; }
 .mk-cl-game .pc98-embed .pc98-win.sw-win > .pc98-body { flex: 1 1 auto !important; }
 .mk-cl-game .pc98-embed .pc98-win.sw-win > .pc98-body > .sw-candy { flex: 1 1 auto; box-sizing: border-box; }
 .mk-cl-game .pc98-embed .sw-candy.sw-hud > .pc98-well { align-self: flex-start; }   /* (the board's frame hugs the board: stretched to the taller window it left a band under the last row) */
@@ -661,11 +661,11 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 .mk-cl-cimg { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: block; box-shadow: 0 2px 6px rgba(0, 0, 0, .32); }
 
 /* ── 5-Theme Integrated In-Game Bottom Toolbar (.mk-gtool) — cleanly BELOW game canvas, 9-slice crisp end caps! ── */
-.mk-cl-game { grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+.mk-cl-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
 .mk-gtool {
   position: relative; left: auto; bottom: auto; transform: none; z-index: 26; isolation: isolate;
   display: flex; align-items: center; justify-content: center; gap: 5px;
-  height: 48px; max-width: 100%; padding: 0 22px; box-sizing: border-box;
+  height: 48px; max-width: 100%; min-width: 0; padding: 0 22px; box-sizing: border-box;
   background: none;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .48));
   pointer-events: auto;
@@ -725,6 +725,17 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   .mk-gtb { width: 27px; height: 27px; font-size: 13px; }
   .mk-gtb-ios img { width: 25px; height: 25px; border-radius: 6.5px; }
   .mk-gtb-ico { width: 28px; height: 28px; }
+}
+@container (max-width: 375px) {
+  .mk-gtool { --gs: clamp(19px, 7.1cqw, 26px); height: 36px; padding: 0 8px; gap: 2px; }
+  .mk-gtool::before { border-width: 0 22px; border-image-width: 0 22px 0 22px; }
+  .mk-gt-grp { gap: 2px; }
+  .mk-gt-sep { height: 16px; }
+  .mk-gtb { width: var(--gs); height: var(--gs); font-size: 11px; }
+  .mk-gt-ic { width: 14px; height: 14px; }
+  .mk-gtb-ios img { width: calc(var(--gs) - 2px); height: calc(var(--gs) - 2px); border-radius: 5.5px; }
+  .mk-gtb-ico { width: calc(var(--gs) + 1px); height: calc(var(--gs) + 1px); }
+  .mk-gt-cnt { min-width: 13px; height: 13px; font-size: 8.5px; line-height: 13px; top: -4px; right: -4px; padding: 0 3px; }
 }
 
 .mk-gc-toast {

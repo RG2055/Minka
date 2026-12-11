@@ -6,19 +6,19 @@
    - Lightweight 3-layer parallax sky/mountains/pines cycling across 5 purple-free palettes every 300 points.
    - Zero work when idle, paused, hidden or off-screen; caps DPR and halves frame rate on low-spec hospital PCs. */
 (function () {
-  var V = '20261211rn3';
+  var V = '20261211rn4';
   var root = document.documentElement, LOW = root.classList.contains('mk-low-spec');
   var BUTNES = new URL('assets/butnes/', location.href).href;
   var RUNART = new URL('assets/runner/', location.href).href;
   var FW = 143, FH = 128, CELL = 128, BEST = 'mkRunnerBest', SFX_KEY = 'minkaCandySfxOff';
 
-  // 5 bright & cozy biome palettes (STRICTLY zero purple/violet!)
+  // 5 bright & cozy biome palettes (STRICTLY zero purple/violet!) + soft atmospheric veil for the painted panorama
   var BIOMES = [
-    { name: 'Rīts', sky0: '#38BDF8', sky1: '#BAE6FD', sun: '#FFF3B0', mtn: '#4B86A8', pine: '#2D6A5F', soil: '#5B3A24', hud: '#0D2B3E', night: false },
-    { name: 'Saulriets', sky0: '#EA6A47', sky1: '#FCD38D', sun: '#FFF2B2', mtn: '#8E4A42', pine: '#4B3630', soil: '#4E2F1E', hud: '#3A1912', night: false },
-    { name: 'Mežs', sky0: '#1FA2A6', sky1: '#A7F3D0', sun: '#FEF9C3', mtn: '#2B6E73', pine: '#184E47', soil: '#4C3320', hud: '#0C2F2C', night: false },
-    { name: 'Ziema', sky0: '#2D8FD8', sky1: '#DDF4FF', sun: '#FFFFFF', mtn: '#5B8FB9', pine: '#2F5D7C', soil: '#4A4E5A', hud: '#0F2A44', night: false },
-    { name: 'Nakts', sky0: '#0B1D2E', sky1: '#183C52', sun: '#E2F2FF', mtn: '#122B3E', pine: '#0C2229', soil: '#362419', hud: '#091620', night: true }
+    { name: 'Rīts',      sky0: '#38BDF8', sky1: '#BAE6FD', sun: '#FFF3B0', mtn: '#4B86A8', pine: '#2D6A5F', soil: '#5B3A24', hud: '#0D2B3E', tint: 'rgba(255,244,210,0)',   night: false },
+    { name: 'Saulriets', sky0: '#EA6A47', sky1: '#FCD38D', sun: '#FFF2B2', mtn: '#8E4A42', pine: '#4B3630', soil: '#4E2F1E', hud: '#3A1912', tint: 'rgba(246,120,56,0.28)', night: false },
+    { name: 'Mežs',      sky0: '#1FA2A6', sky1: '#A7F3D0', sun: '#FEF9C3', mtn: '#2B6E73', pine: '#184E47', soil: '#4C3320', hud: '#0C2F2C', tint: 'rgba(18,148,124,0.18)', night: false },
+    { name: 'Ziema',     sky0: '#2D8FD8', sky1: '#DDF4FF', sun: '#FFFFFF', mtn: '#5B8FB9', pine: '#2F5D7C', soil: '#4A4E5A', hud: '#0F2A44', tint: 'rgba(176,226,255,0.28)',night: false },
+    { name: 'Nakts',     sky0: '#0B1D2E', sky1: '#183C52', sun: '#E2F2FF', mtn: '#122B3E', pine: '#0C2229', soil: '#362419', hud: '#091620', tint: 'rgba(8,26,48,0.56)',    night: true }
   ];
 
   // Sprite indices in 4x3 atlas.webp (128x128 each):
@@ -72,14 +72,14 @@
     var W = 0, H = 0, dpr = 1, raf = 0, last = 0, skip = false, closed = false;
     var inBox = !!box.closest('.mk-cl-game');
     var state = 'idle', over = false;
-    var heroBmp = null, atlasBmp = null, groundBmp = null;
+    var heroBmp = null, atlasBmp = null, groundBmp = null, farBmp = null, midBmp = null, fgBmp = null;
 
     var score = 0, best = 0, level = 1, speed = 265, clock = 0;
     var biomeFrom = 0, biomeTo = 0, biomeAt = -9, levelAt = -9;
     var y = 0, vy = 0, onGround = true, ducking = false, runT = 0, jumpT = 0, landAt = -9;
     var shield = false, invuln = 0, coffeeT = 0, shakeT = 0;
     var things = [], pickups = [], parts = [], pops = [];
-    var nextObs = 0, nextPick = 1.4, gScroll = 0, mScroll = 0, pScroll = 0, overAt = 0;
+    var nextObs = 0, nextPick = 1.4, gScroll = 0, mScroll = 0, pScroll = 0, fgScroll = 0, overAt = 0;
     var clouds = [], stars = [];
     var ptrY0 = 0, ptrActive = false;
     var sfxOff = false;
@@ -106,6 +106,9 @@
     loadBmp(BUTNES + 'runner-' + (o.kind || 'koro') + '.webp?v=20261124rn2', function (b) { if (closed) { if (b.close) b.close(); return; } heroBmp = b; onAsset(); });
     loadBmp(RUNART + 'atlas.webp?v=' + V, function (b) { if (closed) { if (b.close) b.close(); return; } atlasBmp = b; onAsset(); });
     loadBmp(RUNART + 'ground.webp?v=' + V, function (b) { if (closed) { if (b.close) b.close(); return; } groundBmp = b; onAsset(); });
+    loadBmp(RUNART + 'pano-far.webp?v=' + V, function (b) { if (closed) { if (b.close) b.close(); return; } farBmp = b; onAsset(); });
+    loadBmp(RUNART + 'pano-mid.webp?v=' + V, function (b) { if (closed) { if (b.close) b.close(); return; } midBmp = b; onAsset(); });
+    loadBmp(RUNART + 'pano-fg.webp?v=' + V, function (b) { if (closed) { if (b.close) b.close(); return; } fgBmp = b; onAsset(); });
 
     function groundY() { return H - Math.max(42, Math.round(H * 0.18)); }
     function heroSize() { return Math.max(46, Math.min(68, Math.round(H * 0.22))); }
@@ -248,8 +251,9 @@
 
       var gTileW = groundBmp ? Math.round(groundBmp.width * ((H - groundY() + 18) / groundBmp.height)) : 220;
       gScroll = (gScroll + curSpd * dt) % Math.max(60, gTileW);
-      mScroll = (mScroll + curSpd * 0.12 * dt) % Math.max(240, W);
-      pScroll = (pScroll + curSpd * 0.32 * dt) % Math.max(180, W);
+      mScroll += curSpd * 0.11 * dt;
+      pScroll += curSpd * 0.34 * dt;
+      fgScroll += curSpd * 1.24 * dt;
       clouds.forEach(function (c) { c[0] -= curSpd * 0.08 * dt; if (c[0] < -c[2] * 1.4) { c[0] = W + c[2]; c[1] = 20 + Math.random() * (H * 0.34); } });
 
       nextObs -= dt;
@@ -410,23 +414,53 @@
       ctx.beginPath(); ctx.arc(sunX, sunY, 20, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
 
-      // Drifting soft clouds (solid fill + globalAlpha so cloud puffs blend seamlessly with zero inner lines!)
-      ctx.save();
-      ctx.fillStyle = bObj.night ? '#B4DCF5' : '#FFFFFF';
-      ctx.globalAlpha = bObj.night ? 0.14 : 0.62;
-      for (var ci = 0; ci < clouds.length; ci++) {
-        var cl = clouds[ci], cw2 = cl[2], ch2 = cw2 * 0.34;
-        ctx.beginPath();
-        ctx.roundRect(cl[0], cl[1], cw2, ch2, ch2 * 0.5);
-        ctx.arc(cl[0] + cw2 * 0.32, cl[1] + 1, ch2 * 0.52, 0, Math.PI * 2);
-        ctx.arc(cl[0] + cw2 * 0.64, cl[1] - ch2 * 0.08, ch2 * 0.62, 0, Math.PI * 2);
-        ctx.fill();
+      // Drifting soft vector clouds ONLY as fallback before painterly pano-far.webp finishes loading!
+      if (!farBmp) {
+        ctx.save();
+        ctx.fillStyle = bObj.night ? '#B4DCF5' : '#FFFFFF';
+        ctx.globalAlpha = bObj.night ? 0.14 : 0.62;
+        for (var ci = 0; ci < clouds.length; ci++) {
+          var cl = clouds[ci], cw2 = cl[2], ch2 = cw2 * 0.34;
+          ctx.beginPath();
+          ctx.roundRect(cl[0], cl[1], cw2, ch2, ch2 * 0.5);
+          ctx.arc(cl[0] + cw2 * 0.32, cl[1] + 1, ch2 * 0.52, 0, Math.PI * 2);
+          ctx.arc(cl[0] + cw2 * 0.64, cl[1] - ch2 * 0.08, ch2 * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.restore();
 
-      // 2. Parallax mountains & spruce forest silhouettes
-      drawHills(mScroll, g - 34, Math.min(86, g * 0.32), 110, lerpRgb(bf.mtn, bto.mtn, bt));
-      drawPines(pScroll, g, lerpRgb(bf.pine, bto.pine, bt));
+      // 2. Seamless 3D Storybook Parallax Panorama (Far Mountains/Cottage + Midground Pine/Birch Treeline + Soft Biome Atmosphere!)
+      if (farBmp) {
+        var farH = Math.max(120, Math.round(g * 0.92));
+        var farW = Math.max(240, Math.round(farBmp.width * (farH / farBmp.height)));
+        var farOff = Math.floor(mScroll % farW);
+        var farY = Math.round(g - farH + 14);
+        for (var fx = -farOff; fx < W + farW; fx += farW) {
+          ctx.drawImage(farBmp, fx, farY, farW, farH);
+        }
+      } else {
+        drawHills(mScroll, g - 34, Math.min(86, g * 0.32), 110, lerpRgb(bf.mtn, bto.mtn, bt));
+      }
+      if (midBmp) {
+        var midH = Math.max(82, Math.round(g * 0.54));
+        var midW = Math.max(220, Math.round(midBmp.width * (midH / midBmp.height)));
+        var midOff = Math.floor(pScroll % midW);
+        var midY = Math.round(g - midH + 10);
+        for (var mx = -midOff; mx < W + midW; mx += midW) {
+          ctx.drawImage(midBmp, mx, midY, midW + 1, midH);
+        }
+      } else {
+        drawPines(pScroll, g, lerpRgb(bf.pine, bto.pine, bt));
+      }
+      // Subtle atmospheric biome tint veil over far/mid layers (0 WebGL cost, transforms panorama cleanly across all 5 biomes!)
+      if (bObj.tint && bObj.tint !== 'rgba(255,244,210,0)') {
+        ctx.save();
+        ctx.globalAlpha = bt;
+        ctx.fillStyle = bObj.tint;
+        ctx.fillRect(0, 0, W, g + 8);
+        ctx.restore();
+      }
 
       // 3. Tiling lush grassy ground + earth fill below (sandy walking path aligned right at y = g!)
       ctx.fillStyle = lerpRgb(bf.soil, bto.soil, bt);
@@ -531,6 +565,19 @@
         ctx.strokeText(po.txt, po.x, po.y);
         ctx.fillStyle = po.col;
         ctx.fillText(po.txt, po.x, po.y);
+      }
+      // 7b. Fast Foreground Parallax Grass & Wildflower Speed Strip (strictly below hero's feet so it NEVER obscures obstacles!)
+      if (fgBmp && !LOW) {
+        var fgH = Math.max(22, Math.min(46, Math.round((H - g) * 0.72)));
+        var fgW = Math.max(160, Math.round(fgBmp.width * (fgH / fgBmp.height)));
+        var fgOff = Math.floor(fgScroll % fgW);
+        var fgY = Math.round(H - fgH + 4);
+        ctx.save();
+        ctx.globalAlpha = bObj.night ? 0.65 : 0.92;
+        for (var qx = -fgOff; qx < W + fgW; qx += fgW) {
+          ctx.drawImage(fgBmp, qx, fgY, fgW + 1, fgH);
+        }
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
       ctx.restore();
@@ -688,8 +735,8 @@
         window.removeEventListener('keydown', key); window.removeEventListener('keyup', key);
         document.removeEventListener('visibilitychange', vis);
         if (ro) ro.disconnect(); if (io) io.disconnect();
-        [heroBmp, atlasBmp, groundBmp].forEach(function (b) { if (b && b.close) try { b.close(); } catch (_e) {} });
-        heroBmp = atlasBmp = groundBmp = null;
+        [heroBmp, atlasBmp, groundBmp, farBmp, midBmp, fgBmp].forEach(function (b) { if (b && b.close) try { b.close(); } catch (_e) {} });
+        heroBmp = atlasBmp = groundBmp = farBmp = midBmp = fgBmp = null;
         clearTimeout(acT); if (ac) { try { ac.close(); } catch (_e) {} ac = null; }
         cv.remove();
       },

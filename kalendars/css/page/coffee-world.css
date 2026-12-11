@@ -1,0 +1,1625 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   KAFIJAS PASAULE + WAFFLE PLAYER PICKER + WORLD SELECTOR (Nano Banana 3 v2)
+   Lazy-loaded with Konfektes — ZERO startup overhead, GPU-light for old PCs!
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Upgraded Waffle & Dripping Pink Frosting "Konfektes?" Player Picker ── */
+.pc98-embed .sw-candy.sw-hud .sw-card.sw-door {
+  padding: 10px 14px; overflow: visible; container-type: size;
+  display: grid; place-items: center;
+}
+.pc98-embed .sw-candy.sw-hud .sw-doorbox {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; width: min(410px, 94cqw); max-height: 94cqh; box-sizing: border-box;
+  padding: 20px 24px 28px; border: 0 solid transparent; background: none;
+  border-image: url("../../assets/candy/ui/door-waffle-frame.webp?v=1") 64 56 56 56 fill / 30px 26px 26px 26px stretch;
+  filter: drop-shadow(0 12px 24px rgba(102, 22, 54, .28));
+  animation: swWinPop .3s cubic-bezier(.22, 1.18, .36, 1) both;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-doortools {
+  display: flex; justify-content: center; gap: 10px; margin: 0;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb {
+  --bh: 34px; position: relative; isolation: isolate; height: var(--bh);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 16px 0 36px; border: 0; border-radius: 99px; background: none; box-shadow: none;
+  font: 900 13.5px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #FFFDF8;
+  text-shadow: 0 1.5px 2px rgba(112, 16, 48, .65); cursor: pointer;
+  transition: transform .12s ease, filter .12s ease;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb svg { display: none; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb[data-x="board"]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent;
+  background: url("../../assets/candy/ui/door-btn-rec.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(120, 18, 56, .24));
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb[data-x="map"]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent;
+  background: url("../../assets/candy/ui/door-btn-map.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(130, 42, 18, .22));
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb:hover { filter: brightness(1.06); }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb:active { transform: translateY(1px) scale(.96); }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-head {
+  font: 900 clamp(24px, 7.5cqw, 36px)/1.02 'Allo', 'Google Sans', Inter, sans-serif;
+  color: #FF5D9E; -webkit-text-stroke: 1.5px #8A1246; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #8A1246, 0 5px 10px rgba(120, 14, 58, .24); margin: 0;
+}
+.pc98-embed .sw-candy.sw-hud .sw-doorsub {
+  margin: -4px 0 2px; font: 800 11.5px/1.2 'Allo', 'Google Sans', Inter, sans-serif;
+  color: #7E2646; letter-spacing: .02em; text-align: center;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-faces {
+  gap: 8px 10px; max-width: 100%; justify-items: center;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face {
+  gap: 3px; font: 800 13px/1.15 'Allo', 'Google Sans', Inter, sans-serif; color: #641638;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face i {
+  max-width: 68px; width: 64px; height: 64px; font-size: 30px;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-faces[data-rows="2"] .sw-face i {
+  max-width: 62px; width: 60px; height: 60px; font-size: 26px;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face i::before {
+  -webkit-mask: none !important; mask: none !important; background: none !important;
+  background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important;
+  filter: drop-shadow(0 4px 5px rgba(102, 24, 52, .24));
+  transition: transform .16s cubic-bezier(.22, 1.3, .36, 1);
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="0"] i::before { background-image: url("../../assets/candy/ui/door-badge-0.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="1"] i::before { background-image: url("../../assets/candy/ui/door-badge-1.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="2"] i::before { background-image: url("../../assets/candy/ui/door-badge-2.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="3"] i::before { background-image: url("../../assets/candy/ui/door-badge-3.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="4"] i::before { background-image: url("../../assets/candy/ui/door-badge-4.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face[data-s="5"] i::before { background-image: url("../../assets/candy/ui/door-badge-5.webp?v=1") !important; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face.is-me i::after {
+  display: block; inset: -3px; -webkit-mask: none !important; mask: none !important;
+  background: none !important; border: 2.5px solid #FF4D94; border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 77, 148, .55);
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face i img { width: 54%; height: 54%; object-fit: contain; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-face:hover i::before { transform: scale(1.08) rotate(4deg); rotate: 0deg; scale: 1; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-row2 {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px;
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-anonb {
+  --bh: 42px; height: var(--bh); padding: 0 22px 0 42px;
+  font: 900 15px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #5C2100;
+  text-shadow: 0 1px 0 rgba(255, 248, 200, .75);
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-anonb i { display: none; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-anonb::before {
+  border-radius: 0; background: url("../../assets/candy/ui/door-btn-anon.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 5px rgba(126, 56, 0, .24));
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-sq {
+  width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+  background: url("../../assets/candy/ui/door-btn-find.webp?v=2") center / contain no-repeat !important;
+  box-shadow: none !important; filter: drop-shadow(0 3px 5px rgba(126, 56, 0, .22));
+}
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-sq::before,
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-sq::after { display: none !important; }
+@container (max-height: 410px), (max-width: 390px) {
+  .pc98-embed .sw-candy.sw-hud .sw-doorbox { padding: 14px 16px 22px; gap: 5px; border-image-width: 22px 18px 18px 18px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-chipb { --bh: 28px; font-size: 11.5px; padding: 0 12px 0 28px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-head { font-size: 23px; }
+  .pc98-embed .sw-candy.sw-hud .sw-doorsub { font-size: 10px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-face i,
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-faces[data-rows="2"] .sw-face i { width: 46px; height: 46px; font-size: 21px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-face { font-size: 11px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-anonb { --bh: 34px; font-size: 13px; padding: 0 16px 0 34px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-sq { width: 34px; height: 34px; }
+}
+
+/* Hide idle Candy board & HUD completely until Saldumu pasaule is actually entered (0 flash + 0 wasted layout!) */
+.pc98-embed .sw-candy.is-idle-gate > :not(.sw-over):not(.cw-ov):not(.cw-shell) {
+  visibility: hidden !important; pointer-events: none !important;
+}
+/* ── 2. World Selector (Saldumu pasaule vs Kafijas pasaule — Bright Sunny Kit) ── */
+.pc98-embed .cw-ov {
+  position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  padding: 42px 12px 10px; border-radius: 22px; overflow: hidden; container-type: size;
+  background: #AEE2F4 url("../../assets/candy/coffee/ws-bg-wide.webp?v=2") center / cover no-repeat;
+}
+.pc98-embed .sw-candy.sw-hud:not(.is-sidehud) .cw-ov {
+  background-image: url("../../assets/candy/coffee/ws-bg-tall.webp?v=1");
+}
+.pc98-embed .cw-ov.has-ci > .cw-ws-box,
+.pc98-embed .cw-ov.has-ci > .cw-side-mascot,
+.pc98-embed .cw-ov.has-ci > .cw-bg-critters {
+  display: none !important;
+}
+/* ── Subtle Animated Background Critters (z-index: 2, behind center panel & side heroes) ── */
+.pc98-embed .cw-bg-critters {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
+  transition: opacity .15s ease;
+}
+.pc98-embed .cw-critter {
+  position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
+  pointer-events: auto; transform-origin: center bottom;
+  transition: transform .32s cubic-bezier(.22, 1.35, .36, 1), opacity .35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pc98-embed .cw-critter:hover { filter: brightness(1.08); }
+.pc98-embed .cw-cr-spr {
+  display: block; width: 100%; height: 100%; pointer-events: none;
+  background-image: url("../../assets/candy/coffee/ws-critters-sheet.webp?v=1");
+  background-repeat: no-repeat; background-size: 500% 300%;
+  filter: drop-shadow(0 3px 5px rgba(48, 16, 12, .28));
+  transform-origin: center bottom;
+}
+.pc98-embed .cw-critter[data-kind="0"] .cw-cr-spr { background-position-y: 0%; }
+.pc98-embed .cw-critter[data-kind="1"] .cw-cr-spr { background-position-y: 50%; }
+.pc98-embed .cw-critter[data-kind="2"] .cw-cr-spr { background-position-y: 100%; }
+.pc98-embed .cw-critter[data-st="idle"] .cw-cr-spr { background-position-x: 0%; animation: cwMascotBreathe 2.6s ease-in-out infinite; }
+.pc98-embed .cw-critter[data-st="jump"] .cw-cr-spr { background-position-x: 25%; animation: none; }
+.pc98-embed .cw-critter[data-st="land"] .cw-cr-spr { background-position-x: 50%; animation: none; transform: scale(1.08, .9); }
+.pc98-embed .cw-critter[data-st="peek"] .cw-cr-spr { background-position-x: 75%; animation: none; }
+.pc98-embed .cw-critter[data-st="play"] .cw-cr-spr { background-position-x: 100%; animation: cwCritterPlay .72s cubic-bezier(.22, 1.25, .36, 1) both; }
+.pc98-embed .cw-critter.is-jump { transform: translateY(-16px); }
+.pc98-embed .cw-critter.is-hid { transform: translateY(72%); opacity: 0 !important; pointer-events: none; }
+.pc98-embed .cw-cr-dust {
+  position: absolute; left: 50%; bottom: -4px; width: 145%; height: 42%; pointer-events: none;
+  transform: translateX(-50%) scale(.6); opacity: 0;
+  background: url("../../assets/candy/coffee/ws-bg-dust.webp?v=1") center / contain no-repeat;
+  transition: opacity .14s ease, transform .18s ease;
+}
+.pc98-embed .cw-critter.is-land .cw-cr-dust { opacity: .95; transform: translateX(-50%) scale(1.1); }
+/* 6 landmark placements on ws-bg-wide.webp (far hills small & soft; foreground shores slightly bigger) */
+.pc98-embed .cw-critter.is-c0 { left: 10.5%; bottom: 56%; width: 34px; height: 34px; opacity: .92; }
+.pc98-embed .cw-critter.is-c1 { left: 23.5%; bottom: 51%; width: 26px; height: 26px; opacity: .85; }
+.pc98-embed .cw-critter.is-c2 { left: 3.5%; bottom: 33%; width: 36px; height: 36px; opacity: .95; }
+.pc98-embed .cw-critter.is-c3 { right: 19.5%; bottom: 57%; width: 28px; height: 28px; opacity: .85; }
+.pc98-embed .cw-critter.is-c4 { right: 6.5%; bottom: 43%; width: 38px; height: 38px; opacity: .94; }
+.pc98-embed .cw-critter.is-c5 { right: 22.5%; bottom: 4.5%; width: 38px; height: 38px; opacity: .96; }
+@container (max-width: 819px) {
+  .pc98-embed .cw-critter:not(.is-sm) { display: none; }
+  .pc98-embed .cw-critter.is-c2 { left: 4%; bottom: 2%; width: 32px; height: 32px; }
+  .pc98-embed .cw-critter.is-c5 { right: 4%; bottom: 2%; width: 32px; height: 32px; }
+}
+@keyframes cwCritterPlay {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  40% { transform: translateY(-18px) rotate(180deg) scale(1.12); }
+  80% { transform: translateY(-4px) rotate(360deg) scale(1.04); }
+  100% { transform: translateY(0) rotate(360deg) scale(1); }
+}
+/* Top-Left Profile Options Bar on World Selector (Ciemats, Izaicinājumi, Rekordi — 1-click access!) */
+.pc98-embed .cw-prof-bar {
+  position: absolute; left: 14px; top: 12px; z-index: 18;
+  display: flex; align-items: center; gap: 6px;
+}
+.pc98-embed .cw-prof-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 5px;
+  height: 34px; padding: 0 12px 0 6px; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(180deg, rgba(255, 253, 248, .96), rgba(255, 232, 214, .95));
+  border: 2px solid #FFFDF9;
+  box-shadow: 0 3px 0 #D89468, 0 5px 12px rgba(78, 16, 42, .28);
+  color: #6E143C; font: 900 12px/1 'Allo', 'Google Sans', Inter, sans-serif;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .85);
+  transition: transform .13s cubic-bezier(.22, 1.35, .36, 1), filter .12s ease;
+}
+.pc98-embed .cw-prof-btn img { width: 22px; height: 22px; object-fit: contain; flex: none; filter: drop-shadow(0 1.5px 2px rgba(72, 16, 36, .28)); }
+.pc98-embed .cw-prof-btn:hover { transform: translateY(-2px) scale(1.04); filter: brightness(1.03); }
+.pc98-embed .cw-prof-btn:active { transform: translateY(1px) scale(.95); }
+.pc98-embed .cw-prof-dot {
+  position: absolute; top: -2px; right: 2px; width: 10px; height: 10px; border-radius: 50%;
+  background: #FF2E4D; border: 2px solid #FFFDF9; box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+@container (max-width: 560px) {
+  .pc98-embed .cw-prof-bar { left: 8px; top: 8px; gap: 4px; }
+  .pc98-embed .cw-prof-btn { height: 30px; padding: 0 9px 0 5px; font-size: 11px; }
+  .pc98-embed .cw-prof-btn img { width: 18px; height: 18px; }
+}
+@container (max-width: 420px) {
+  .pc98-embed .cw-prof-btn span { display: none; }
+  .pc98-embed .cw-prof-btn { width: 32px; padding: 0; justify-content: center; }
+}
+
+.pc98-embed .cw-ws-box {
+  position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: fit-content; max-width: min(790px, 94cqw); max-height: calc(100cqh - 52px); box-sizing: border-box;
+  padding: 54px 32px 34px; border: 0 solid transparent; background: none; overflow: visible;
+  border-image: url("../../assets/candy/coffee/ws-frame.webp?v=2") 74 68 62 68 fill / 32px 28px 26px 28px stretch;
+  filter: drop-shadow(0 16px 28px rgba(72, 26, 36, .34));
+  animation: swWinPop .3s cubic-bezier(.22, 1.18, .36, 1) both;
+}
+/* ── Animated Side Mascots on Desktop World Selector (Left Devil + Right Espresso Giant) ── */
+.pc98-embed .cw-side-mascot {
+  display: none; position: absolute; bottom: 4px; z-index: 11; cursor: pointer;
+  width: clamp(174px, 21.5cqw, 264px); height: clamp(174px, 21.5cqw, 264px);
+  transform-origin: center bottom; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform .2s cubic-bezier(.22, 1.3, .36, 1), opacity .14s ease;
+}
+.pc98-embed .cw-side-mascot.is-devil {
+  left: max(6px, calc(50% - min(296px, 28cqw) - clamp(174px, 21.5cqw, 264px) - 8px));
+}
+.pc98-embed .cw-side-mascot.is-boss {
+  right: max(6px, calc(50% - min(296px, 28cqw) - clamp(174px, 21.5cqw, 264px) - 8px));
+}
+.pc98-embed .cw-side-mascot.is-hover { transform: scale(1.06); }
+.pc98-embed .cw-side-mascot.is-shake { animation: cwMascotShake .38s ease; }
+.pc98-embed .cw-sm-spr {
+  position: relative; z-index: 2; width: 100%; height: 100%; pointer-events: none;
+  background-repeat: no-repeat; background-size: 400% 100%; background-position: 0% 100%;
+  filter: drop-shadow(0 10px 16px rgba(48, 16, 12, .42));
+  transform-origin: center bottom;
+}
+.pc98-embed .cw-sm-spr.is-devil { background-image: url("../../assets/candy/coffee/ws-devil-sheet.webp?v=3"); }
+.pc98-embed .cw-sm-spr.is-boss { background-image: url("../../assets/candy/coffee/ws-boss-sheet.webp?v=6"); }
+.pc98-embed .cw-sm-spr[data-pose="idle"] {
+  background-position: 0% 100%;
+  animation: cwMascotBreathe 2.2s ease-in-out infinite;
+}
+.pc98-embed .cw-sm-spr[data-pose="invite"] {
+  background-position: 33.333% 100%;
+  animation: cwMascotBreathe 2.2s ease-in-out infinite;
+}
+.pc98-embed .cw-sm-spr[data-pose="hype"] {
+  background-position: 66.666% 100%;
+  animation: cwMascotHop .36s cubic-bezier(.22, 1.35, .36, 1) both;
+}
+.pc98-embed .cw-sm-spr[data-pose="tease"] {
+  background-position: 100% 100%;
+  animation: cwMascotHop .32s ease both;
+}
+.pc98-embed .cw-sm-fx {
+  position: absolute; inset: -16% -12% 10%; z-index: 1; pointer-events: none; opacity: 0;
+  background-position: center; background-size: contain; background-repeat: no-repeat;
+  transform: scale(.65); transition: opacity .18s ease, transform .24s cubic-bezier(.22, 1.35, .36, 1);
+}
+.pc98-embed .cw-sm-fx.is-confetti {
+  inset: -34% -18% 28%;
+  background-image: url("../../assets/candy/coffee/ws-fx-confetti.webp?v=2");
+}
+.pc98-embed .cw-sm-fx.is-splash {
+  inset: auto -8% 0; height: 52%;
+  background-image: url("../../assets/candy/coffee/ws-fx-splash.webp?v=2");
+}
+.pc98-embed .cw-sm-fx.is-on { opacity: 1; transform: scale(1.06); }
+.pc98-embed .cw-sm-bub {
+  position: absolute; left: 50%; bottom: 73%; z-index: 4; pointer-events: none;
+  min-width: 112px; max-width: 170px; padding: 9px 15px 17px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  transform: translateX(-50%) translateY(8px) scale(.86); opacity: 0;
+  transition: opacity .18s ease, transform .22s cubic-bezier(.22, 1.35, .36, 1);
+  filter: drop-shadow(0 5px 10px rgba(48, 16, 12, .32));
+}
+.pc98-embed .cw-sm-bub::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: url("../../assets/candy/coffee/ws-bubble.webp?v=1") center / 100% 100% no-repeat;
+}
+.pc98-embed .cw-side-mascot.is-devil .cw-sm-bub { left: 68%; }
+.pc98-embed .cw-side-mascot.is-boss .cw-sm-bub { left: 24%; bottom: 76%; }
+.pc98-embed .cw-side-mascot.is-boss .cw-sm-bub::before { transform: scaleX(-1); }
+.pc98-embed .cw-sm-bub span {
+  position: relative; z-index: 1; white-space: nowrap;
+  font: 900 14px/1.1 'Allo', 'Google Sans', Inter, sans-serif; color: #541B0A;
+}
+.pc98-embed .cw-sm-bub.is-show {
+  opacity: 1; transform: translateX(-50%) translateY(0) scale(1);
+}
+@container (min-width: 820px) {
+  .pc98-embed .cw-side-mascot { display: block; }
+  .pc98-embed .cw-ws-box { max-width: min(584px, 55cqw); padding: 46px 26px 24px; }
+  .pc98-embed .cw-wcard { height: min(356px, 60cqh); max-width: min(260px, 24cqw); }
+}
+@keyframes cwMascotBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.035); }
+}
+@keyframes cwMascotHop {
+  0% { transform: translateY(0) scale(.96); }
+  45% { transform: translateY(-10px) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes cwMascotShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-2deg); }
+  45% { transform: translateX(6px) rotate(2deg); }
+  70% { transform: translateX(-4px) rotate(-1deg); }
+}
+.pc98-embed .cw-ws-head {
+  position: absolute; left: 50%; top: -62px; transform: translateX(-50%); z-index: 5;
+  width: min(326px, 86%); aspect-ratio: 520 / 144; height: auto; box-sizing: border-box;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  transition: filter .14s ease, transform .14s ease;
+}
+.pc98-embed .cw-ws-head::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("../../assets/candy/coffee/ws-profile-bar.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 8px rgba(96, 18, 48, .32));
+}
+.pc98-embed .cw-ws-head:hover { filter: brightness(1.04); }
+.pc98-embed .cw-ws-head:active { transform: translateX(-50%) scale(.98); }
+.pc98-embed .cw-ws-ava {
+  position: absolute; left: 11.4%; top: 59.8%; transform: translate(-50%, -50%);
+  width: 19.5%; height: 68%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding-top: 2px; box-sizing: border-box;
+  background: none; border: 0; color: #6B2204; font-style: normal;
+  font-size: clamp(30px, 6.8cqw, 42px); line-height: 1; font-weight: 900; overflow: hidden;
+}
+.pc98-embed .cw-ws-ava img { width: 88%; height: 88%; object-fit: contain; display: block; margin-top: -5px; }
+.pc98-embed .cw-ws-name {
+  position: absolute; left: 23%; right: 25.5%; top: 56.9%; transform: translateY(-50%);
+  text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 900 22px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #FFF9E6; letter-spacing: .015em;
+  -webkit-text-stroke: 1.4px #8E1848; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #7E1240, 0 3px 5px rgba(72, 8, 36, .36);
+}
+.pc98-embed .cw-ws-lvl {
+  position: absolute; right: 4.2%; top: 56.9%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 21%; height: 32%; padding: 0 10px; box-sizing: border-box;
+  font-style: normal; font: 900 11.5px/1 'Allo', 'Google Sans', Inter, sans-serif;
+  color: #FFFDF8; -webkit-text-stroke: .8px #0E666E; paint-order: stroke fill;
+  text-shadow: 0 1.5px 0 #0B5860; white-space: nowrap;
+  background: url("../../assets/candy/coffee/ws-lvl-pill.webp?v=2") center / 100% 100% no-repeat;
+}
+.pc98-embed .cw-ws-grid {
+  display: flex; align-items: center; justify-content: center; gap: 20px; width: auto; max-width: 100%;
+}
+.pc98-embed .cw-wcard {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 24px 12px 14px;
+  height: min(410px, 62cqh); width: auto; aspect-ratio: 420 / 485;
+  max-width: min(355px, 43cqw); flex: 0 0 auto;
+  border-radius: 22px; box-sizing: border-box;
+  background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+  cursor: pointer; border: 0; text-align: center;
+  filter: drop-shadow(0 8px 14px rgba(84, 28, 34, .24));
+  transition: transform .15s cubic-bezier(.22, 1.2, .36, 1), filter .15s ease;
+}
+.pc98-embed .cw-wcard.is-candy { background-image: url("../../assets/candy/coffee/ws-card-candy.webp?v=2"); }
+.pc98-embed .cw-wcard.is-coffee { background-image: url("../../assets/candy/coffee/ws-card-coffee.webp?v=2"); }
+.pc98-embed .cw-wcard:hover { transform: translateY(-2px) scale(1.015); filter: brightness(1.03) drop-shadow(0 10px 18px rgba(84, 28, 34, .3)); }
+.pc98-embed .cw-wcard:active { transform: scale(.985); }
+.pc98-embed .cw-wcard-rib {
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%); z-index: 3;
+  width: 90%; aspect-ratio: 420 / 123; box-sizing: border-box;
+  display: block; padding: 0;
+  background: url("../../assets/candy/coffee/ws-ribbon-pink.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 5px rgba(72, 14, 34, .28));
+}
+.pc98-embed .cw-wcard.is-coffee .cw-wcard-rib {
+  background-image: url("../../assets/candy/coffee/ws-ribbon-brown.webp?v=2");
+}
+.pc98-embed .cw-rib-svg {
+  display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+}
+.pc98-embed .cw-rib-txt {
+  font-family: 'Allo', 'Google Sans', Inter, sans-serif; font-weight: 900; font-size: 26px;
+  letter-spacing: 0.7px; fill: #FFFDF8; stroke: #7E1242; stroke-width: 5px;
+  stroke-linejoin: round; paint-order: stroke fill;
+  filter: drop-shadow(0 2.5px 2px rgba(64, 8, 32, .52));
+}
+.pc98-embed .cw-rib-svg.is-coffee .cw-rib-txt {
+  fill: #FFF7E0; stroke: #3A1404;
+  filter: drop-shadow(0 2.5px 2px rgba(24, 8, 2, .62));
+}
+.pc98-embed .cw-ws-info {
+  position: relative; z-index: 4; margin-top: 8px; max-width: 94cqw; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 6px 16px; text-align: left;
+  background: url("../../assets/candy/coffee/ws-info-card.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 8px rgba(32, 12, 4, .34));
+}
+.pc98-embed .cw-ws-info img { width: 34px; height: 24px; object-fit: contain; flex: none; }
+.pc98-embed .cw-ws-info span { font: 900 12px/1.2 'Allo', 'Google Sans', Inter, sans-serif; color: #4A1C08; }
+/* Unlocked Coffee Status Ribbon sits cleanly BELOW the World Selector frame — NEVER hides Espresso Giant! */
+.pc98-embed .cw-ws-foot {
+  position: relative; z-index: 4; margin-top: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 5px 14px; border-radius: 99px; max-width: 94cqw; box-sizing: border-box;
+  background: linear-gradient(180deg, #F2FFE8, #DDF8CC); border: 2px solid #52C442;
+  color: #155812; font: 900 12px/1.15 'Allo', 'Google Sans', Inter, sans-serif;
+  box-shadow: 0 4px 10px rgba(28, 62, 18, .28); white-space: nowrap;
+}
+/* Single crisp 3D CTA button — compact, tucked INSIDE card, mathematically centered in [9%..80.3%] free zone! */
+.pc98-embed .cw-cta {
+  position: relative; z-index: 4; margin-bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  width: 72%; max-width: 174px; aspect-ratio: 380 / 103; height: auto; box-sizing: border-box;
+  padding: 0 10.5% 2px 0; border: 0; background: none; cursor: pointer;
+  font: 900 clamp(13px, 2.2cqw, 16.5px)/1 'Allo', 'Google Sans', Inter, sans-serif; white-space: nowrap;
+  color: #FFFDF8; -webkit-text-stroke: 1.3px #14680E; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #14680E, 0 3px 5px rgba(10, 56, 8, .45);
+  background-position: center; background-size: 100% 100%; background-repeat: no-repeat;
+  filter: drop-shadow(0 5px 8px rgba(48, 18, 12, .32));
+  transition: transform .12s ease, filter .12s ease;
+}
+.pc98-embed .cw-cta.is-play-green {
+  background-image: url("../../assets/candy/coffee/btn-spelet-green.webp?v=1");
+  aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
+}
+.pc98-embed .cw-cta.is-coffee-gold {
+  background-image: url("../../assets/candy/coffee/ws-btn-coffee.webp?v=2");
+  color: #FFFDF8; -webkit-text-stroke: 1.3px #7A3400;
+  text-shadow: 0 2px 0 #6E2E00, 0 3px 5px rgba(86, 32, 0, .42);
+}
+.pc98-embed .cw-cta.is-play-gold:not(.is-modal) {
+  background-image: url("../../assets/candy/coffee/btn-spelet-gold.webp?v=1");
+  aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
+}
+.pc98-embed .cw-cta.is-play-gold.is-modal {
+  background-image: url("../../assets/candy/coffee/ws-btn-gold.webp?v=2");
+  color: #FFFDF8; -webkit-text-stroke: 1.3px #7A3400;
+  text-shadow: 0 2px 0 #6E2E00, 0 3px 5px rgba(86, 32, 0, .42);
+}
+.pc98-embed .cw-cta.is-modal {
+  margin: 0; width: 210px; max-width: 64cqw; aspect-ratio: 380 / 103; height: auto;
+  padding: 0 16% 2px 4%; font-size: 15px; letter-spacing: 0;
+}
+.pc98-embed .cw-cta:hover { filter: brightness(1.06) drop-shadow(0 6px 10px rgba(48, 18, 12, .38)); }
+.pc98-embed .cw-cta:active { transform: scale(.96); }
+@container (max-height: 440px), (max-width: 500px) {
+  .pc98-embed .cw-ov { padding: 38px 8px 6px; gap: 4px; }
+  .pc98-embed .cw-ws-box { max-width: 96cqw; padding: 38px 14px 16px; border-image-width: 24px 20px 20px 20px; }
+  .pc98-embed .cw-ws-head { top: -46px; width: min(248px, 86%); }
+  .pc98-embed .cw-ws-ava { font-size: 26px; }
+  .pc98-embed .cw-ws-name { font-size: 16.5px; }
+  .pc98-embed .cw-ws-lvl { font-size: 9px; padding: 0 6px; }
+  .pc98-embed .cw-ws-grid { gap: 10px; }
+  .pc98-embed .cw-wcard { height: min(246px, 53cqh); max-width: 44cqw; padding: 16px 8px 10px; }
+  .pc98-embed .cw-wcard-rib { width: 92%; top: -8px; padding: 0; }
+  .pc98-embed .cw-ws-info { margin-top: 6px; padding: 4px 12px; gap: 6px; }
+  .pc98-embed .cw-ws-info img { width: 26px; height: 18px; }
+  .pc98-embed .cw-ws-info span { font-size: 10px; }
+  .pc98-embed .cw-cta { margin-bottom: 0; padding: 0 10.5% 2px 0; font-size: 11.5px; letter-spacing: 0; width: 74%; }
+  .pc98-embed .cw-cta.is-play-green,
+  .pc98-embed .cw-cta.is-play-gold:not(.is-modal) { padding: 0; font-size: 0; }
+  .pc98-embed .cw-ws-foot { font-size: 10px; padding: 3px 10px; margin-top: 6px; }
+}
+
+/* ── 3. Coffee World 5-Biome 25-Level Saga Map ── */
+.pc98-embed .cw-shell {
+  position: absolute; inset: 0; z-index: 14; display: flex; flex-direction: column;
+  border-radius: 22px; overflow: hidden; container-type: size;
+  background: linear-gradient(180deg, #3D1F14 0%, #5B2E1A 48%, #2E150D 100%);
+  color: #FFF6E4; font-family: 'Allo', 'Google Sans', Inter, system-ui, sans-serif;
+}
+.pc98-embed .cw-top {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px var(--wctl, 92px) 7px 10px; z-index: 5;
+  background: linear-gradient(180deg, rgba(46, 20, 10, .94), rgba(74, 34, 18, .9));
+  border-bottom: 2px solid #D99B4E; box-shadow: 0 4px 12px rgba(20, 6, 2, .45);
+}
+.pc98-embed .cw-top-l, .pc98-embed .cw-top-r { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pc98-embed .cw-back {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px;
+  border-radius: 99px; border: 1.5px solid #F2C478; cursor: pointer;
+  background: linear-gradient(180deg, #8A4A24, #5E2C12); color: #FFF5DC;
+  font: 900 11.5px/1 'Allo', Inter, sans-serif; white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(20, 8, 2, .35);
+}
+.pc98-embed .cw-back:hover { filter: brightness(1.1); }
+.pc98-embed .cw-stat {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 4px;
+  border-radius: 99px; background: rgba(34, 14, 6, .74); border: 1.5px solid #D49646;
+  font: 900 12.5px/1 'Allo', Inter, sans-serif; font-variant-numeric: tabular-nums; color: #FFE8A8;
+}
+.pc98-embed .cw-stat img { width: 20px; height: 20px; object-fit: contain; }
+.pc98-embed .cw-map-scroll {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 14px;
+  scrollbar-width: thin; scrollbar-color: #D49646 rgba(30, 12, 6, .4);
+}
+.pc98-embed .cw-bonus-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.pc98-embed .cw-daily-crate {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 14px; border-radius: 16px; cursor: pointer; text-align: left;
+  background: linear-gradient(135deg, rgba(146, 78, 22, .92), rgba(74, 34, 12, .95));
+  border: 2px solid #F6C666; box-shadow: 0 6px 14px rgba(18, 6, 2, .42); color: #FFF8E0;
+  transition: transform .14s ease, filter .14s ease;
+}
+.pc98-embed .cw-daily-crate:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+.pc98-embed .cw-daily-crate:disabled { opacity: .78; cursor: default; filter: none; }
+.pc98-embed .cw-daily-crate img { width: 48px; height: 42px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); }
+.pc98-embed .cw-daily-crate.is-ready img { animation: swChestReady 1.3s ease-in-out infinite; }
+.pc98-embed .cw-daily-crate div { flex: 1 1 auto; min-width: 0; }
+.pc98-embed .cw-daily-crate b { display: block; font: 900 13px/1.15 'Allo', Inter, sans-serif; color: #FFE888; }
+.pc98-embed .cw-daily-crate small { display: block; font: 700 11px/1.2 'Allo', Inter, sans-serif; color: #F7DEC0; }
+.pc98-embed .cw-daily-crate em {
+  flex: none; font-style: normal; padding: 5px 12px; border-radius: 99px;
+  background: linear-gradient(180deg, #FFE46A, #F09818); border: 1.5px solid #FFF8D2;
+  color: #541C00; font: 900 11px/1 'Allo', Inter, sans-serif; white-space: nowrap;
+}
+.pc98-embed .cw-daily-crate:disabled em { background: rgba(255, 240, 204, .18); border-color: rgba(246, 198, 102, .45); color: #FFE8B2; }
+@container (max-width: 440px) {
+  .pc98-embed .cw-top { padding: 6px 82px 6px 7px; gap: 4px; }
+  .pc98-embed .cw-top-r .cw-stat { display: none; }
+  .pc98-embed .cw-back { height: 26px; padding: 0 8px; font-size: 11px; }
+  .pc98-embed .cw-stat { height: 25px; padding: 0 7px 0 3px; font-size: 11px; }
+  .pc98-embed .cw-stat img { width: 16px; height: 16px; }
+  .pc98-embed .cw-bhead { flex-wrap: wrap; gap: 6px; }
+  .pc98-embed .cw-bboss-chip { padding: 2px 8px 2px 3px; }
+  .pc98-embed .cw-node-disc { width: 44px; height: 44px; font-size: 16px; }
+  .pc98-embed .cw-node.is-boss .cw-node-disc { width: 52px; height: 52px; }
+  .pc98-embed .cw-node.is-boss .cw-node-disc img { width: 38px; height: 38px; }
+}
+.pc98-embed .cw-btag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 8px; border-radius: 99px;
+  font: 800 12.5px/1 'Allo', Inter, sans-serif; font-variant-numeric: tabular-nums;
+  background: rgba(255, 236, 196, .12); border: 1.5px solid rgba(246, 192, 98, .45); color: rgba(255, 232, 182, .72);
+}
+.pc98-embed .cw-btag img { width: 20px; height: 20px; object-fit: contain; flex: none; opacity: .68; }
+.pc98-embed .cw-btag b { font-weight: 900; font-size: 13.5px; }
+.pc98-embed .cw-btag.is-on {
+  background: linear-gradient(180deg, #FFE692, #F2A82C); border-color: #FFF4C2; color: #4E1C00;
+  box-shadow: 0 3px 8px rgba(18, 6, 2, .28);
+}
+.pc98-embed .cw-btag.is-on img { opacity: 1; }
+.pc98-embed .cw-biome {
+  position: relative; flex: none; border-radius: 20px; padding: 12px 12px 14px; overflow: hidden;
+  border: 2px solid rgba(236, 180, 102, .52);
+  box-shadow: 0 8px 18px rgba(18, 6, 2, .42), inset 0 1px 0 rgba(255, 240, 210, .2);
+  display: flex; flex-direction: column; gap: 10px;
+  background-size: cover; background-position: center;
+}
+.pc98-embed .cw-biome[data-b="0"] { background-image: linear-gradient(180deg, rgba(48, 22, 10, .72), rgba(36, 14, 6, .82)), url("../../assets/candy/coffee/bg-biome-0.webp?v=2"); }
+.pc98-embed .cw-biome[data-b="1"] { background-image: linear-gradient(180deg, rgba(72, 46, 30, .68), rgba(46, 26, 16, .82)), url("../../assets/candy/coffee/bg-biome-1.webp?v=2"); }
+.pc98-embed .cw-biome[data-b="2"] { background-image: linear-gradient(180deg, rgba(20, 56, 84, .68), rgba(14, 34, 56, .84)), url("../../assets/candy/coffee/bg-biome-2.webp?v=2"); border-color: rgba(138, 218, 255, .55); }
+.pc98-embed .cw-biome[data-b="3"] { background-image: linear-gradient(180deg, rgba(64, 18, 10, .72), rgba(38, 10, 6, .86)), url("../../assets/candy/coffee/bg-biome-3.webp?v=2"); border-color: rgba(255, 138, 68, .58); }
+.pc98-embed .cw-biome[data-b="4"] { background-image: linear-gradient(180deg, rgba(58, 30, 12, .72), rgba(32, 14, 6, .86)), url("../../assets/candy/coffee/bg-biome-4.webp?v=3"); border-color: rgba(246, 192, 86, .66); }
+.pc98-embed .cw-bhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pc98-embed .cw-btitle { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc98-embed .cw-btitle img { width: 42px; height: 32px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); }
+.pc98-embed .cw-btitle b { display: block; font-size: 15px; font-weight: 900; color: #FFF6DC; text-shadow: 0 2px 3px rgba(0, 0, 0, .55); }
+.pc98-embed .cw-btitle small { display: block; font-size: 11px; color: #F7DCBA; opacity: .95; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.pc98-embed .cw-bboss-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px;
+  background: rgba(24, 10, 4, .64); border: 1.5px solid rgba(248, 194, 96, .55); flex: none;
+}
+.pc98-embed .cw-bboss-chip img { width: 32px; height: 32px; object-fit: contain; }
+.pc98-embed .cw-bboss-chip span { font-size: 11px; font-weight: 800; color: #FFE19A; }
+.pc98-embed .cw-nodes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.pc98-embed .cw-node {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 6px 4px; border: 0; background: none; cursor: pointer; color: #FFF8E6;
+  transition: transform .14s ease, filter .14s ease;
+}
+.pc98-embed .cw-node:hover:not(:disabled) { transform: translateY(-2px) scale(1.05); filter: brightness(1.08); }
+.pc98-embed .cw-node:disabled { cursor: default; opacity: .72; }
+.pc98-embed .cw-node-disc {
+  position: relative; width: 54px; height: 54px; display: grid; place-items: center;
+  background: url("../../assets/candy/coffee/node-done.webp?v=1") center / contain no-repeat;
+  font: 900 19px/1 'Allo', Inter, sans-serif; color: #541D00;
+  -webkit-text-stroke: 3.5px #FFF6CC; paint-order: stroke fill;
+  text-shadow: 0 2px 3px rgba(84, 29, 0, .45);
+}
+.pc98-embed .cw-node.is-cur .cw-node-disc {
+  background-image: url("../../assets/candy/coffee/node-cur.webp?v=1");
+  animation: swChestReady 1.6s ease-in-out infinite;
+}
+.pc98-embed .cw-node.is-lock .cw-node-disc {
+  background-image: url("../../assets/candy/coffee/node-lock.webp?v=1");
+  color: transparent; text-shadow: none;
+}
+.pc98-embed .cw-node.is-boss .cw-node-disc {
+  width: 66px; height: 66px; background: url("../../assets/candy/coffee/node-boss-v2.webp?v=2") center / contain no-repeat;
+  border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55));
+}
+.pc98-embed .cw-node.is-boss .cw-node-disc img {
+  width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+}
+.pc98-embed .cw-node-num {
+  position: absolute; bottom: -4px; right: -2px; padding: 2px 6px; border-radius: 99px;
+  background: #D92E42; border: 1.5px solid #FFF2C8; color: #fff; font: 900 9.5px/1 'Allo', Inter, sans-serif;
+  -webkit-text-stroke: 0; text-shadow: none;
+}
+.pc98-embed .cw-node-tag {
+  font: 800 9px/1 'Allo', Inter, sans-serif; color: #FFE8B6; opacity: .92;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7); white-space: nowrap;
+}
+.pc98-embed .cw-node-st {
+  font-size: 11px; letter-spacing: 1px; color: #FFD447; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); min-height: 14px;
+}
+.pc98-embed .cw-node-st em { font-style: normal; opacity: .28; }
+
+/* ── 4. Coffee Boss / Level Intro & Victory Modals ── */
+.pc98-embed .cw-portal-ov {
+  position: absolute; inset: 0; z-index: 18; display: grid; place-items: center; padding: 10px;
+  background: rgba(24, 10, 6, .74); backdrop-filter: blur(2px); container-type: size;
+}
+.pc98-embed .cw-portal-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: min(400px, 92cqw); max-height: 94cqh; overflow-y: auto; box-sizing: border-box;
+  padding: 18px 22px 16px; border-radius: 24px; text-align: center;
+  background: linear-gradient(180deg, #4B2514 0%, #2C130A 100%);
+  border: 3px solid #EAB35C; box-shadow: 0 16px 36px rgba(0, 0, 0, .6);
+  animation: swWinPop .28s cubic-bezier(.22, 1.2, .36, 1) both;
+}
+.pc98-embed .cw-portal-acts {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; width: 100%;
+}
+.pc98-embed .cw-portal-stage {
+  position: relative; width: 170px; height: 142px; display: grid; place-items: center;
+  background: url("../../assets/candy/coffee/portal-arch.webp?v=1") center / contain no-repeat;
+}
+.pc98-embed .cw-portal-stage img {
+  width: 112px; height: 112px; object-fit: contain; margin-top: 8px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .55));
+  animation: swMascotBob 2.8s ease-in-out infinite;
+}
+.pc98-embed .cw-portal-card h3 { margin: 0; font: 900 18.5px/1.1 'Allo', Inter, sans-serif; color: #FFE8A6; }
+.pc98-embed .cw-win-stars {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: -2px 0 2px;
+}
+.pc98-embed .cw-win-stars-img {
+  width: 132px; height: 74px; object-fit: contain;
+  animation: cwWinStarPop .45s cubic-bezier(.18, 1.4, .32, 1) both;
+}
+.pc98-embed .cw-win-star {
+  font-size: 30px; line-height: 1; color: #FFD844;
+  text-shadow: 0 3px 0 #8A4A08, 0 0 10px rgba(255, 216, 68, .75);
+  animation: cwWinStarPop .42s cubic-bezier(.18, 1.4, .32, 1) both;
+}
+.pc98-embed .cw-win-star.is-dim { color: rgba(255, 224, 150, .24); text-shadow: none; animation: none; }
+@keyframes cwWinStarPop {
+  0% { opacity: 0; transform: scale(.25) rotate(-16deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.pc98-embed .cw-win-chest-wrap { position: relative; display: grid; place-items: center; width: 150px; height: 124px; }
+.pc98-embed .cw-win-confetti {
+  position: absolute; inset: -24px -38px; pointer-events: none; opacity: 0;
+  background: url("../../assets/candy/coffee/bc-vfx-confetti.webp?v=1") center / contain no-repeat;
+}
+.pc98-embed .cw-win-chest-wrap.is-open .cw-win-confetti {
+  animation: cwBossDefeatFx 1.1s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.pc98-embed .cw-top .cw-back img { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: 4px; }
+.pc98-embed .cw-portal-card p { margin: 0; font: 700 12.5px/1.3 'Allo', Inter, sans-serif; color: #F5DEC0; }
+.pc98-embed .cw-portal-lore {
+  padding: 5px 12px; border-radius: 12px; background: rgba(255, 224, 150, .12);
+  border: 1px dashed rgba(246, 198, 108, .48); font: italic 700 11.5px/1.25 'Allo', Inter, sans-serif; color: #FFE5B2;
+}
+.pc98-embed .cw-portal-loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pc98-embed .cw-portal-loot span {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 99px;
+  background: rgba(255, 232, 180, .14); border: 1px solid rgba(242, 190, 96, .45);
+  font: 800 11.5px/1 'Allo', Inter, sans-serif; color: #FFE8B0;
+}
+.pc98-embed .cw-portal-loot img { width: 18px; height: 18px; object-fit: contain; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. STUDIO MOCKUP #3 COFFEE BATTLE ARENA (Bosses + 4 Normal Mechanics + Fever)
+   Zero overlap at ALL sizes: Large (1240–1920) & Small (320–480)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.pc98-embed .cw-shell.is-battle {
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+.pc98-embed .cw-shell.is-battle[data-b="0"] { background-image: url("../../assets/candy/coffee/bg-biome-0.webp?v=2"); }
+.pc98-embed .cw-shell.is-battle[data-b="1"] { background-image: url("../../assets/candy/coffee/bg-biome-1.webp?v=2"); }
+.pc98-embed .cw-shell.is-battle[data-b="2"] { background-image: url("../../assets/candy/coffee/bg-biome-2.webp?v=2"); }
+.pc98-embed .cw-shell.is-battle[data-b="3"] { background-image: url("../../assets/candy/coffee/bg-biome-3.webp?v=2"); }
+.pc98-embed .cw-shell.is-battle[data-b="4"] { background-image: url("../../assets/candy/coffee/bg-biome-4.webp?v=3"); }
+.pc98-embed .cw-ambient {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+}
+
+.pc98-embed .cw-arena {
+  position: relative; flex: 1 1 0; min-height: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+  padding: 6px 10px 8px;
+}
+
+/* Top Studio Header Banner (true 50% centered over Match-3 board, clear of macOS dots on right!) */
+.pc98-embed .cw-arena-top {
+  position: relative; z-index: 6; flex: none;
+  display: flex; align-items: flex-start; justify-content: center;
+  min-height: 44px; margin-bottom: 4px;
+}
+.pc98-embed .cw-arena-top-l {
+  position: absolute; left: 0; top: 2px; z-index: 7; display: flex; align-items: center; gap: 6px;
+}
+.pc98-embed .cw-banner-wrap {
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+.pc98-embed .cw-banner-rib {
+  display: block; width: min(290px, 50cqw); aspect-ratio: 420 / 123; padding: 0; box-sizing: border-box;
+  background: url("../../assets/candy/coffee/ws-ribbon-brown.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(24, 8, 2, .4));
+}
+.pc98-embed .cw-banner-sub {
+  margin-top: -8px; padding: 2px 12px; border-radius: 99px;
+  background: rgba(255, 248, 232, .94); border: 1.5px solid #D8A464;
+  color: #54220B; font: 800 10.5px/1.15 'Allo', Inter, sans-serif;
+  box-shadow: 0 2px 6px rgba(32, 12, 4, .28); white-space: nowrap; position: relative; z-index: 2;
+}
+.pc98-embed .cw-fever-banner {
+  margin-top: -8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 3px 14px; border-radius: 99px; white-space: nowrap; pointer-events: none; position: relative; z-index: 3;
+  background: linear-gradient(180deg, #FFF27A, #F29200); border: 2px solid #FFFBE2;
+  color: #561A00; font: 900 11px/1.1 'Allo', Inter, sans-serif;
+  box-shadow: 0 0 14px rgba(255, 210, 40, .9), 0 3px 6px rgba(56, 18, 0, .35);
+}
+.pc98-embed .cw-fever-banner[hidden] { display: none !important; }
+.pc98-embed .cw-fever-banner img { width: 20px; height: 12px; object-fit: contain; flex: none; }
+
+/* 3-Zone Studio Grid (Left HUD + Center Boss/Board + Right Target/Boosters) */
+.pc98-embed .cw-stage {
+  position: relative; z-index: 3; flex: 1 1 0; min-height: 0; width: 100%;
+  display: grid; grid-template-columns: 128px minmax(0, 1fr) 146px; gap: 8px;
+  align-items: stretch;
+}
+.pc98-embed .cw-col-l, .pc98-embed .cw-col-r {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: 6px; min-height: 0; padding: 2px 0;
+}
+.pc98-embed .cw-col-c {
+  position: relative; flex: 1 1 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; overflow: visible; gap: 4px;
+}
+
+/* ── Left Sidebar: Mint Moves Flower + Score/Stars + Fever Battery + Devil Mascot ── */
+.pc98-embed .cw-moves-flower {
+  position: relative; width: 88px; height: 88px; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: url("../../assets/candy/coffee/hud-moves-flower.webp?v=2") center / contain no-repeat;
+  filter: drop-shadow(0 5px 8px rgba(10, 52, 62, .35));
+}
+.pc98-embed .cw-moves-flower b {
+  font: 900 28px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #541B2B;
+  font-variant-numeric: tabular-nums; margin-top: 2px;
+}
+.pc98-embed .cw-moves-flower small {
+  font: 800 10.5px/1 'Allo', Inter, sans-serif; color: #7C3648;
+}
+.pc98-embed .cw-moves-flower.is-low { filter: hue-rotate(-145deg) saturate(1.4) drop-shadow(0 0 10px rgba(255, 60, 80, .65)); animation: swChestReady .9s ease-in-out infinite; }
+
+.pc98-embed .cw-score-box {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 14px;
+  background: linear-gradient(180deg, #FFFDF4 0%, #FCECC8 100%);
+  border: 2.5px solid #E6AD54; box-shadow: 0 4px 10px rgba(48, 18, 6, .28);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none;
+}
+.pc98-embed .cw-score-val {
+  font: 900 15px/1 'Allo', Inter, sans-serif; color: #582012; font-variant-numeric: tabular-nums;
+}
+.pc98-embed .cw-stars-row {
+  display: flex; align-items: center; gap: 3px; font-size: 13px; line-height: 1; color: #D4B88A;
+}
+.pc98-embed .cw-stars-row span.is-lit { color: #FFB800; text-shadow: 0 1px 2px rgba(130, 56, 0, .55); }
+.pc98-embed .cw-sbar {
+  width: 100%; height: 7px; border-radius: 99px; background: rgba(128, 68, 28, .22); overflow: hidden;
+}
+.pc98-embed .cw-sbar i {
+  display: block; height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, #32D4C6, #FFB828); transition: width .24s ease;
+}
+.pc98-embed .cw-mult-pill {
+  margin-top: 2px; width: 100%; padding: 3px 6px; border-radius: 99px; text-align: center; box-sizing: border-box;
+  background: linear-gradient(180deg, #FF6490, #D8245C); border: 1.5px solid #FFD8E4;
+  color: #FFFDF8; font: 900 10px/1.1 'Allo', Inter, sans-serif; letter-spacing: .02em;
+  box-shadow: 0 2px 5px rgba(120, 12, 46, .35);
+}
+.pc98-embed .cw-mult-pill.is-fever {
+  background: linear-gradient(180deg, #FFE44C, #F28C00); border-color: #FFFBE0; color: #581800;
+  box-shadow: 0 0 12px rgba(255, 206, 40, .85); animation: swComboPulse .7s ease-in-out infinite alternate;
+}
+
+/* Golden Fever Battery Meter */
+.pc98-embed .cw-fever-card {
+  width: 100%; box-sizing: border-box; padding: 5px 7px; border-radius: 13px; flex: none;
+  background: rgba(44, 18, 8, .82); border: 2px solid #E6A648;
+  box-shadow: 0 4px 10px rgba(24, 8, 2, .36);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.pc98-embed .cw-fever-top {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  font: 900 9.5px/1 'Allo', Inter, sans-serif; color: #FFE38A;
+}
+.pc98-embed .cw-fever-top img { width: 26px; height: 15px; object-fit: contain; }
+.pc98-embed .cw-fever-track {
+  width: 100%; height: 9px; border-radius: 99px; background: rgba(255, 230, 178, .18); overflow: hidden;
+  border: 1px solid rgba(255, 212, 110, .35);
+}
+.pc98-embed .cw-fever-fill {
+  display: block; height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, #FF9814, #FFE95A);
+  transition: width .22s ease;
+}
+.pc98-embed .cw-fever-card.is-fever {
+  border-color: #FFF088; background: linear-gradient(180deg, rgba(164, 84, 8, .92), rgba(96, 38, 4, .92));
+  box-shadow: 0 0 16px rgba(255, 214, 52, .85);
+}
+
+/* Coffee Devil Mascot bottom-left */
+.pc98-embed .cw-mascot-wrap {
+  position: relative; display: flex; flex-direction: column; align-items: center; margin-top: auto; flex: none;
+}
+.pc98-embed .cw-mascot-say {
+  padding: 2px 9px; border-radius: 99px; margin-bottom: -4px; z-index: 2;
+  background: #FFFDF6; border: 2px solid #D93860; color: #B4123E;
+  font: 900 10.5px/1.15 'Allo', Inter, sans-serif; white-space: nowrap;
+  box-shadow: 0 3px 6px rgba(64, 12, 24, .28);
+}
+.pc98-embed .cw-mascot {
+  width: 96px; height: 96px; pointer-events: none;
+  background: url("../../assets/candy/coffee/mascot-coffee.webp?v=1") 0% 50% / 400% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .42));
+  animation: swMascotBob 3s ease-in-out infinite;
+}
+.pc98-embed .cw-mascot[data-pose="cheer"] { background-position: 33.33% 50%; animation: swMascotHopA .55s ease; }
+.pc98-embed .cw-mascot[data-pose="sip"] { background-position: 66.66% 50%; }
+.pc98-embed .cw-mascot[data-pose="win"] { background-position: 100% 50%; animation: swMascotHopA .85s ease-in-out infinite; }
+
+/* ── Right Sidebar: Pink Boss Target Plaque (exact 240:125 art slots, zero empty hole!) ── */
+.pc98-embed .cw-target-wrap {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none;
+}
+.pc98-embed .cw-target-plaque {
+  position: relative; width: 100%; aspect-ratio: 240 / 125; height: auto; box-sizing: border-box;
+  background: url("../../assets/candy/coffee/hud-boss-plaque.webp?v=2") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 8px rgba(102, 14, 44, .35));
+}
+.pc98-embed .cw-target-ico {
+  position: absolute; left: 14%; top: 31%; transform: translate(-50%, -50%);
+  width: 14%; aspect-ratio: 1; display: grid; place-items: center;
+}
+.pc98-embed .cw-target-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pc98-embed .cw-target-lbl {
+  position: absolute; left: 50%; top: 29.8%; transform: translate(-50%, -50%);
+  font: 900 7px/1 'Allo', Inter, sans-serif; color: #5C160A; letter-spacing: .01em;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, .85); text-transform: uppercase; white-space: nowrap;
+}
+.pc98-embed .cw-target-word {
+  position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%);
+  font: 900 11.5px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #FFFDF8; white-space: nowrap;
+  -webkit-text-stroke: .9px #8E1248; paint-order: stroke fill;
+  text-shadow: 0 1.5px 0 #7C0C3E, 0 2px 4px rgba(72, 6, 36, .4);
+}
+.pc98-embed .cw-target-num {
+  position: absolute; left: 56.2%; top: 76%; transform: translate(-50%, -50%);
+  max-width: 26%; display: inline-flex; align-items: center; justify-content: center;
+  font: 900 10.5px/1 'Allo', Inter, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  color: #FFFDF8; text-shadow: 0 1px 2px rgba(48, 8, 18, .92); white-space: nowrap;
+}
+
+.pc98-embed .cw-mech-tip {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 12px; text-align: center;
+  background: rgba(38, 16, 8, .78); border: 1.5px solid rgba(242, 188, 100, .55);
+  color: #FFECC8; font: 800 10px/1.22 'Allo', Inter, sans-serif;
+  box-shadow: 0 3px 8px rgba(18, 6, 2, .32); flex: none;
+}
+
+.pc98-embed .cw-boosters {
+  width: 100%; box-sizing: border-box; margin-top: auto;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; justify-items: center;
+  padding: 7px 6px; border-radius: 16px;
+  background: rgba(34, 14, 6, .78); border: 2px solid #DFA04C;
+  box-shadow: 0 6px 14px rgba(18, 6, 2, .42); flex: none;
+}
+.pc98-embed .cw-bst {
+  position: relative; width: 44px; height: 44px; padding: 3px; border-radius: 12px;
+  border: 2px solid #D49446; background: linear-gradient(180deg, #743E20, #421E0E);
+  cursor: pointer; display: grid; place-items: center;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.pc98-embed .cw-bst:last-child { grid-column: 1 / -1; }
+.pc98-embed .cw-bst img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pc98-embed .cw-bst b {
+  position: absolute; right: -4px; top: -4px; min-width: 17px; height: 17px; padding: 0 3px;
+  border-radius: 99px; background: #FF3B5C; border: 1.5px solid #FFF4D4;
+  color: #fff; font: 900 10px/14px 'Allo', Inter, sans-serif; text-align: center;
+}
+.pc98-embed .cw-bst.is-arm {
+  border-color: #FFE468; background: linear-gradient(180deg, #C27218, #7A3B08);
+  transform: translateY(-2px) scale(1.08); box-shadow: 0 0 12px rgba(255, 212, 64, .85);
+}
+.pc98-embed .cw-bst:disabled { opacity: .4; cursor: default; filter: grayscale(.6); }
+.pc98-embed .cw-bst:hover:not(:disabled) { filter: brightness(1.1); }
+
+/* ── Center Boss Showcase Stage (UNOBSTRUCTED BIG BOSS — Mockup #3!) ── */
+.pc98-embed .cw-boss-hero {
+  position: relative; width: 100%; max-width: 680px; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 2px 10px 0; box-sizing: border-box;
+}
+.pc98-embed .cw-boss-vis {
+  position: relative; width: 100%; height: clamp(102px, 24cqh, 178px);
+  display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none;
+}
+.pc98-embed .cw-boss-actor {
+  position: relative; width: clamp(118px, 27cqh, 198px); height: 100%;
+  display: grid; place-items: end center; pointer-events: auto; cursor: pointer;
+}
+.pc98-embed .cw-boss-spr {
+  display: block; width: 100%; height: 100%; transform-origin: center bottom;
+  background-repeat: no-repeat; background-size: contain; background-position: center bottom;
+  filter: drop-shadow(0 8px 14px rgba(20, 6, 2, .58));
+  transition: transform .16s cubic-bezier(.22, 1.3, .36, 1), filter .16s ease;
+  animation: cwBossAlive 2.2s ease-in-out infinite;
+}
+.pc98-embed .cw-boss-spr.is-shielded {
+  filter: drop-shadow(0 0 14px rgba(255, 206, 84, .82)) drop-shadow(0 8px 14px rgba(20, 6, 2, .55));
+}
+.pc98-embed .cw-boss-spr.is-charging {
+  animation: cwBossCharge .55s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(255, 92, 36, .92)) drop-shadow(0 8px 14px rgba(20, 6, 2, .6));
+}
+.pc98-embed .cw-boss-spr.is-rage:not([data-pose="hurt"]):not([data-pose="defeated"]) {
+  animation-duration: 1.25s;
+  filter: drop-shadow(0 0 16px rgba(255, 78, 28, .85)) drop-shadow(0 8px 14px rgba(20, 6, 2, .6));
+}
+/* 5-Pose Combat Sheet for Espresso Giant (0=Idle | 1=Windup/Attack | 2=Hurt | 3=Dizzy | 4=Defeated Melted) */
+.pc98-embed .cw-boss-spr.is-sheet5 {
+  background-size: 500% 100%; background-position: 0% 100%;
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="taunt"] {
+  animation: cwMascotHop .55s ease; background-position: 25% 100%; transform: scale(1.06);
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="windup"] {
+  animation: cwBossCharge .38s ease-in-out infinite; background-position: 25% 100%; transform: scale(1.12) translateY(-6px);
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="slam"] {
+  animation: cwBossSlam .48s cubic-bezier(.18, 1.4, .32, 1); background-position: 25% 100%;
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="shield"] {
+  animation: cwBossShake .34s ease; background-position: 0% 100%;
+  filter: drop-shadow(0 0 20px rgba(255, 224, 96, .98));
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="hurt"] {
+  animation: cwBossHurt .42s ease; background-position: 50% 100%;
+  filter: brightness(1.32) drop-shadow(0 0 16px #FFAE38);
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="dizzy"] {
+  animation: cwBossShake .55s ease-in-out infinite; background-position: 75% 100%;
+  filter: drop-shadow(0 6px 12px rgba(24, 8, 2, .5));
+}
+.pc98-embed .cw-boss-spr.is-sheet5[data-pose="defeated"] {
+  animation: none; background-position: 100% 100%; transform: translateY(8px);
+}
+/* Fever Mode Golden Aura Behind Boss */
+.pc98-embed .cw-boss-aura {
+  position: absolute; inset: -16% -28% -8%; z-index: 0; pointer-events: none; opacity: 0;
+  background: url("../../assets/candy/coffee/bc-vfx-aura.webp?v=1") center bottom / contain no-repeat;
+  transform: scale(.75); transition: opacity .26s ease, transform .28s ease;
+}
+.pc98-embed .cw-boss-actor.is-fever-on .cw-boss-aura {
+  opacity: .92; transform: scale(1.08);
+  animation: cwBossAlive 1.1s ease-in-out infinite;
+}
+/* Ground Slam Crater & Defeated Melted Chocolate Puddle under Boss */
+.pc98-embed .cw-boss-ground {
+  position: absolute; left: 50%; bottom: -10px; z-index: 0; pointer-events: none;
+  width: 148%; height: 52%; transform: translateX(-50%) scale(.4); opacity: 0;
+  background-position: center; background-size: contain; background-repeat: no-repeat;
+}
+.pc98-embed .cw-boss-ground.is-crater {
+  background-image: url("../../assets/candy/coffee/bc-vfx-crater.webp?v=1");
+  animation: cwCraterPop .68s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.pc98-embed .cw-boss-ground.is-puddle {
+  background-image: url("../../assets/candy/coffee/bc-vfx-puddle.webp?v=1");
+  animation: cwPuddleGrow .55s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes cwCraterPop {
+  0% { opacity: 0; transform: translateX(-50%) scale(.35); }
+  25% { opacity: 1; transform: translateX(-50%) scale(1.12); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.22); }
+}
+@keyframes cwPuddleGrow {
+  0% { opacity: 0; transform: translateX(-50%) scale(.35); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+}
+/* 4-Pose Animated Boss Sheets for Biomes 1..4 (Idle | Attack | Hurt | Defeated) */
+.pc98-embed .cw-boss-spr.is-sheet4 {
+  background-size: 400% 100%; background-position: 0% 50%;
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="taunt"] {
+  animation: cwMascotHop .55s ease; background-position: 33.333% 50%; transform: scale(1.07);
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="windup"] {
+  animation: none; background-position: 33.333% 50%; transform: scale(1.11) translateY(-8px) rotate(-3deg);
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="slam"] {
+  animation: cwBossSlam .52s cubic-bezier(.18, 1.4, .32, 1); background-position: 33.333% 50%;
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="shield"] {
+  animation: cwBossShake .34s ease; background-position: 0% 50%;
+  filter: drop-shadow(0 0 20px rgba(255, 224, 100, .95));
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="hurt"],
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="dizzy"] {
+  animation: cwBossHurt .46s ease; background-position: 66.666% 50%;
+  filter: brightness(1.32) drop-shadow(0 0 16px #FFB844);
+}
+.pc98-embed .cw-boss-spr.is-sheet4[data-pose="defeated"] {
+  animation: none; background-position: 100% 50%; transform: translateY(6px);
+}
+@keyframes cwBossAlive {
+  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+  25% { transform: translateY(-4px) scale(.98, 1.04) rotate(-1.5deg); }
+  50% { transform: translateY(0) scale(1.03, .97) rotate(0deg); }
+  75% { transform: translateY(-3px) scale(.99, 1.03) rotate(1.5deg); }
+}
+@keyframes cwBossCharge {
+  0%, 100% { transform: translateY(-2px) translateX(-2px) scale(1.05, .96); }
+  50% { transform: translateY(-6px) translateX(2px) scale(1.07, 1.04); }
+}
+@keyframes cwBossSlam {
+  0% { transform: translateY(-14px) scale(1.08, 1.12); }
+  45% { transform: translateY(8px) scale(1.18, .86); }
+  75% { transform: translateY(-3px) scale(.98, 1.04); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes cwBossHurt {
+  0% { transform: translateX(0) scale(1); }
+  20% { transform: translateX(-10px) translateY(-6px) rotate(-7deg) scale(.94, 1.06); }
+  45% { transform: translateX(9px) translateY(-3px) rotate(6deg) scale(1.04, .95); }
+  70% { transform: translateX(-5px) rotate(-3deg); }
+  100% { transform: translateX(0) rotate(0) scale(1); }
+}
+@keyframes cwBossShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.pc98-embed .cw-boss-badge.is-warn {
+  border-color: #FF6B3D; background: rgba(112, 22, 8, .92);
+  animation: cwBossCharge .7s ease-in-out infinite;
+}
+.pc98-embed .cw-boss-badge.is-warn small { color: #FFE46B; }
+
+/* Floating Shield Status Callout BESIDE Boss (NEVER covering face or clipping right edge!) */
+.pc98-embed .cw-boss-badge {
+  position: absolute; right: 6px; top: 18%; z-index: 4; max-width: calc(50% - 62px); box-sizing: border-box;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 5px; border-radius: 12px;
+  background: rgba(36, 16, 8, .84); border: 1.5px solid #F6C468;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .42); text-align: left;
+}
+.pc98-embed .cw-boss-badge > div { min-width: 0; overflow: hidden; }
+.pc98-embed .cw-boss-badge img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.pc98-embed .cw-boss-badge b { display: block; font: 900 10px/1.1 'Allo', Inter, sans-serif; color: #FFE89E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc98-embed .cw-boss-badge small { display: block; font: 800 9px/1.1 'Allo', Inter, sans-serif; color: #9EF4FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc98-embed .cw-boss-badge.is-frozen { border-color: #88E8FF; background: rgba(16, 56, 82, .88); }
+
+/* Comic Speech Bubble directly beside the Boss — ONLY visible briefly while speaking, NEVER blocks combos! */
+.pc98-embed .cw-boss-actor { position: relative; }
+.pc98-embed .cw-boss-quip {
+  position: absolute; right: calc(100% - 10px); top: 2px; z-index: 6; pointer-events: none;
+  min-width: 118px; max-width: 190px; padding: 8px 13px 15px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  opacity: 0; transform: translateY(6px) scale(.86);
+  transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1.3, .36, 1);
+  filter: drop-shadow(0 4px 8px rgba(36, 12, 4, .34));
+}
+.pc98-embed .cw-boss-quip::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; transform: scaleX(-1);
+  background: url("../../assets/candy/coffee/ws-bubble.webp?v=1") center / 100% 100% no-repeat;
+}
+.pc98-embed .cw-boss-quip span {
+  position: relative; z-index: 1;
+  font: 900 10.5px/1.18 'Allo', 'Google Sans', Inter, sans-serif; color: #541B0A;
+}
+.pc98-embed .cw-boss-quip.is-show { opacity: 1; transform: translateY(0) scale(1); }
+
+/* Ornate Boss HP Bar (Mockup #3 style sitting cleanly right above the board!) */
+.pc98-embed .cw-hp-bar {
+  position: relative; z-index: 5; width: min(440px, 94%); margin-top: -8px; margin-bottom: 2px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.pc98-embed .cw-hp-title {
+  padding: 2px 14px 1px; border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #6E3618, #421B0A); border: 2px solid #F0B85A; border-bottom: 0;
+  font: 900 10.5px/1.15 'Allo', Inter, sans-serif; color: #FFF2C8; letter-spacing: .04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .75); white-space: nowrap;
+}
+.pc98-embed .cw-hp-row {
+  position: relative; width: 100%; height: 24px; display: flex; align-items: center;
+}
+.pc98-embed .cw-hp-ico-l {
+  position: relative; z-index: 3; width: 28px; height: 28px; margin-right: -10px; flex: none;
+  border-radius: 50%; background: radial-gradient(circle, #8C4E24, #4A200C); border: 2px solid #F4C062;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+.pc98-embed .cw-hp-ico-l img { width: 18px; height: 18px; object-fit: contain; }
+.pc98-embed .cw-hp-wrap {
+  position: relative; flex: 1 1 auto; height: 22px; border-radius: 99px; overflow: hidden;
+  background: #2C1208; border: 2.5px solid #F0B85A; box-shadow: 0 3px 8px rgba(0, 0, 0, .5), inset 0 2px 5px rgba(0, 0, 0, .7);
+}
+.pc98-embed .cw-boss-spr.is-hit-flash {
+  filter: brightness(2.2) contrast(1.2) drop-shadow(0 0 18px #FFF088) !important;
+  transform: scale(.92, 1.06) translateY(-6px) rotate(-3deg) !important;
+}
+/* Impact bursts, shockwave rings, Fever lightning & victory confetti right on the Boss! */
+.pc98-embed .cw-boss-fx {
+  position: absolute; inset: -16% -24%; z-index: 8; pointer-events: none;
+  background-position: center; background-size: contain; background-repeat: no-repeat;
+  will-change: transform, opacity;
+}
+.pc98-embed .cw-boss-fx.is-hit {
+  background-image: url("../../assets/candy/coffee/bc-vfx-spark.webp?v=1");
+  animation: cwBossFxPop .32s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.pc98-embed .cw-boss-fx.is-ring {
+  inset: 10% -34% -4%;
+  background-image: url("../../assets/candy/coffee/bc-vfx-ring.webp?v=1");
+  animation: cwRingPop .46s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+.pc98-embed .cw-boss-fx.is-lightning {
+  inset: -42% -16% 6%;
+  background-image: url("../../assets/candy/coffee/bc-vfx-lightning.webp?v=1");
+  animation: cwLightningZap .38s ease-out forwards;
+}
+.pc98-embed .cw-boss-fx.is-defeat {
+  inset: -32% -46%;
+  background-image: url("../../assets/candy/coffee/bc-vfx-confetti.webp?v=1");
+  animation: cwBossDefeatFx 1.15s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes cwBossFxPop {
+  0% { opacity: 0; transform: scale(.3) rotate(-14deg); }
+  32% { opacity: 1; transform: scale(1.12) rotate(5deg); }
+  100% { opacity: 0; transform: scale(1.38) rotate(14deg); }
+}
+@keyframes cwRingPop {
+  0% { opacity: 0; transform: scale(.35); }
+  30% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes cwLightningZap {
+  0% { opacity: 0; transform: scale(.75, 1.25) translateY(-18px); }
+  22% { opacity: 1; transform: scale(1.06, 1) translateY(0); }
+  65% { opacity: .95; transform: scale(1, 1); }
+  100% { opacity: 0; transform: scale(1.15, .9) translateY(6px); }
+}
+@keyframes cwBossDefeatFx {
+  0% { opacity: 0; transform: scale(.45) translateY(16px); }
+  30% { opacity: 1; transform: scale(1.15) translateY(-6px); }
+  100% { opacity: 0; transform: scale(1.38) translateY(-28px); }
+}
+/* Cross-Screen Curved Bezier Combat Projectiles (Match-3 <-> Boss, GPU-only transform/opacity!) */
+.pc98-embed .cw-proj {
+  position: absolute; left: 0; top: 0; z-index: 28; pointer-events: none;
+  will-change: transform, opacity;
+  background-position: center; background-size: contain; background-repeat: no-repeat;
+}
+.pc98-embed .cw-proj.is-bean {
+  width: 48px; height: 28px;
+  background-image: url("../../assets/candy/coffee/bc-proj-bean.webp?v=1");
+}
+.pc98-embed .cw-proj.is-rocket {
+  width: 58px; height: 32px;
+  background-image: url("../../assets/candy/coffee/bc-proj-rocket.webp?v=1");
+}
+.pc98-embed .cw-proj.is-mosk {
+  width: 48px; height: 30px;
+  background-image: url("../../assets/candy/coffee/bc-proj-moskitis.webp?v=1");
+}
+.pc98-embed .cw-proj.is-jelly {
+  width: 44px; height: 26px;
+  background-image: url("../../assets/candy/coffee/bc-proj-jelly.webp?v=1");
+}
+.pc98-embed .cw-proj.is-orb-ice,
+.pc98-embed .cw-proj.is-orb-lava,
+.pc98-embed .cw-proj.is-orb-syrup {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #FFFDF6;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .48);
+}
+.pc98-embed .cw-proj.is-orb-ice { background: radial-gradient(circle at 35% 30%, #E8FCFF, #42B8EE); }
+.pc98-embed .cw-proj.is-orb-lava { background: radial-gradient(circle at 35% 30%, #FFE066, #F04814); }
+.pc98-embed .cw-proj.is-orb-syrup { background: radial-gradient(circle at 35% 30%, #FFE278, #B86008); }
+/* Light & Heavy Camera Screen Shake (GPU-only translate3d) */
+.pc98-embed .cw-arena.is-shake-light { animation: cwArenaShakeLight .16s ease; }
+.pc98-embed .cw-arena.is-screen-shake { animation: cwArenaShake .28s ease; }
+@keyframes cwArenaShakeLight {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-3px, 2px, 0); }
+  65% { transform: translate3d(3px, -2px, 0); }
+}
+@keyframes cwArenaShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-7px, 4px, 0); }
+  40% { transform: translate3d(7px, -4px, 0); }
+  65% { transform: translate3d(-4px, 3px, 0); }
+  85% { transform: translate3d(3px, -2px, 0); }
+}
+/* 2-Layer Arcade Delayed HP Ghost Bar */
+.pc98-embed .cw-hp-ghost {
+  position: absolute; inset: 0 auto 0 0; width: 100%;
+  background: linear-gradient(180deg, #FFF7CC 0%, #FFB84C 100%);
+  transition: width .5s ease-out .16s;
+}
+.pc98-embed .cw-hp-fill {
+  position: absolute; inset: 0 auto 0 0; width: 100%;
+  background: linear-gradient(180deg, #FF8E48 0%, #E0282C 56%, #941218 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 236, 188, .55);
+  transition: width .12s ease-out;
+}
+.pc98-embed .cw-hp-txt {
+  position: relative; z-index: 2; display: block; text-align: center;
+  font: 900 12px/17px 'Allo', Inter, sans-serif; font-variant-numeric: tabular-nums;
+  color: #FFFDF8; text-shadow: 0 1px 2px rgba(48, 8, 4, .92);
+}
+.pc98-embed .cw-hp-ico-r {
+  position: relative; z-index: 3; width: 28px; height: 28px; margin-left: -10px; flex: none;
+  display: grid; place-items: center; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+}
+.pc98-embed .cw-hp-ico-r img { width: 26px; height: 26px; object-fit: contain; }
+
+/* ── Center Board Slot + 4 Themed Nano Banana 3 Biome Frames ── */
+.pc98-embed .cw-board-slot {
+  position: relative; flex: 1 1 0; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center; overflow: visible;
+}
+.pc98-embed .cw-board-wrap {
+  position: relative; flex: none; box-sizing: border-box;
+  padding: 12px 13px; border: 0 solid transparent; background: none;
+  border-image: url("../../assets/candy/coffee/frame-b0.webp?v=2") 54 54 54 54 fill / 18px 18px 18px 18px stretch;
+  filter: drop-shadow(0 10px 20px rgba(18, 6, 2, .52));
+  transition: filter .25s ease;
+}
+.pc98-embed .cw-board-wrap[data-b="1"] {
+  border-image-source: url("../../assets/candy/coffee/frame-b1.webp?v=2");
+}
+.pc98-embed .cw-board-wrap[data-b="2"] {
+  border-image-source: url("../../assets/candy/coffee/frame-b2.webp?v=2");
+}
+.pc98-embed .cw-board-wrap[data-b="3"] {
+  border-image-source: url("../../assets/candy/coffee/frame-b3.webp?v=2");
+}
+.pc98-embed .cw-board-wrap[data-b="4"] {
+  border-image-source: url("../../assets/candy/coffee/frame-b4.webp?v=3");
+}
+.pc98-embed .cw-board-wrap[data-shaped="1"] {
+  border-image: none; background: none; padding: 6px;
+  filter: drop-shadow(0 12px 22px rgba(24, 8, 2, .56));
+}
+.pc98-embed .cw-board-wrap.is-fever {
+  filter: drop-shadow(0 0 18px rgba(255, 212, 48, .92)) drop-shadow(0 10px 20px rgba(18, 6, 2, .45));
+}
+.pc98-embed .cw-board-wrap.is-shake { animation: swChestShake .28s ease; }
+/* Subtle Rim-Peeking Fluffy Mošķīši (Col 3 bg_peek around board edges!) */
+.pc98-embed .cw-rim-peek {
+  position: absolute; z-index: 2; width: 42px; height: 42px; padding: 0; border: 0; cursor: pointer;
+  background-color: transparent; background-image: url("../../assets/candy/coffee/cw-moskisi-sheet.webp?v=1");
+  background-repeat: no-repeat; background-size: 400% 400%; background-position-x: 100%;
+  filter: drop-shadow(0 4px 6px rgba(32, 12, 4, .4));
+  transition: transform .36s cubic-bezier(.22, 1.3, .36, 1), opacity .32s ease;
+}
+.pc98-embed .cw-rim-peek[data-mk="0"] { background-position-y: 0%; }
+.pc98-embed .cw-rim-peek[data-mk="1"] { background-position-y: 33.333%; }
+.pc98-embed .cw-rim-peek[data-mk="2"] { background-position-y: 66.666%; }
+.pc98-embed .cw-rim-peek[data-mk="3"] { background-position-y: 100%; }
+.pc98-embed .cw-rim-peek.is-tl { left: -24px; top: 14px; transform: rotate(-12deg); }
+.pc98-embed .cw-rim-peek.is-tr { right: -24px; top: 18px; transform: rotate(10deg); }
+.pc98-embed .cw-rim-peek.is-bl { left: -24px; bottom: 20px; transform: rotate(-8deg); }
+.pc98-embed .cw-rim-peek.is-br { right: -24px; bottom: 18px; transform: rotate(12deg); }
+.pc98-embed .cw-rim-peek.is-hid { opacity: 0; pointer-events: none; transform: scale(.7) translateY(10px); }
+.pc98-embed .cw-rim-peek.is-pop { animation: cwMascotHop .35s ease; }
+.pc98-embed .cw-cv { position: relative; z-index: 3; display: block; border-radius: 8px; touch-action: none; cursor: pointer; }
+
+.pc98-embed .cw-dmg-pop {
+  position: absolute; left: 50%; top: 6px; z-index: 25; pointer-events: none;
+  font: 900 19px/1 'Allo', Inter, sans-serif; color: #FFE858;
+  -webkit-text-stroke: 1.2px #6E1A00; paint-order: stroke fill;
+  text-shadow: 0 3px 6px rgba(0, 0, 0, .65); white-space: nowrap;
+  animation: cwDmgFloat 1.05s cubic-bezier(.18, .9, .3, 1) forwards;
+}
+.pc98-embed .cw-dmg-pop.is-heal { color: #7CFF8E; -webkit-text-stroke-color: #0E4D1A; }
+.pc98-embed .cw-arm-hint {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 10;
+  padding: 4px 12px; border-radius: 99px; background: #FFE474; color: #521A00; border: 1.5px solid #FFF6C8;
+  font: 900 11px/1.2 'Allo', Inter, sans-serif; box-shadow: 0 4px 10px rgba(0, 0, 0, .48);
+  white-space: nowrap; pointer-events: none;
+}
+
+/* ── Compact / Small View Responsive Collapse (< 580px width OR < 460px height) ── */
+.pc98-embed .cw-sm-hud { display: none; }
+@container (max-width: 580px) {
+  .pc98-embed .cw-arena { padding: 4px 6px 6px; }
+  .pc98-embed .cw-arena-top { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding-right: var(--wctl, 76px); }
+  .pc98-embed .cw-arena-top-l { position: static; }
+  .pc98-embed .cw-banner-rib { width: min(214px, 56cqw); padding: 0; }
+  .pc98-embed .cw-banner-sub, .pc98-embed .cw-fever-banner { display: none; }
+  .pc98-embed .cw-stage { display: flex; flex-direction: column; gap: 4px; }
+  .pc98-embed .cw-col-l, .pc98-embed .cw-col-r { display: none; }
+  .pc98-embed .cw-sm-hud {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%;
+  }
+  .pc98-embed .cw-sm-moves {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+    background: linear-gradient(180deg, #52E0D6, #1494A6); border: 2px solid #D4FFF8; color: #FFFDF8;
+    font: 900 12px/1 'Allo', Inter, sans-serif; white-space: nowrap;
+  }
+  .pc98-embed .cw-sm-moves.is-low { background: linear-gradient(180deg, #FF6878, #C61C34); }
+  .pc98-embed .cw-sm-goal {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+    background: linear-gradient(180deg, #FF5A92, #C81E56); border: 1.5px solid #FFD8E6; color: #FFFDF8;
+    font: 900 11.5px/1 'Allo', Inter, sans-serif; white-space: nowrap;
+  }
+  .pc98-embed .cw-sm-goal img { width: 15px; height: 15px; object-fit: contain; }
+  .pc98-embed .cw-sm-fever {
+    flex: 1 1 0; min-width: 68px; max-width: 150px; display: flex; align-items: center; gap: 4px;
+    padding: 3px 7px; border-radius: 99px; background: rgba(38, 16, 8, .82); border: 1.5px solid #E5A64A;
+  }
+  .pc98-embed .cw-sm-fever img { width: 20px; height: 12px; object-fit: contain; flex: none; }
+  .pc98-embed .cw-sm-fever .cw-fever-track { height: 7px; }
+  .pc98-embed .cw-sm-fever em { font-style: normal; font: 900 10px/1 'Allo', Inter, sans-serif; color: #FFE378; white-space: nowrap; }
+  .pc98-embed .cw-sm-fever.is-fever { border-color: #FFF088; box-shadow: 0 0 10px rgba(255, 214, 52, .85); }
+
+  /* Compact horizontal Boss strip in Small View — ZERO overlap with board! */
+  .pc98-embed .cw-boss-hero {
+    flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px;
+    padding: 5px 10px; border-radius: 14px;
+    background: rgba(38, 16, 8, .82); border: 1.5px solid rgba(242, 186, 98, .7);
+  }
+  .pc98-embed .cw-boss-vis { width: 62px; height: 62px; flex: none; position: static; }
+  .pc98-embed .cw-boss-actor { width: 62px; height: 62px; flex: none; }
+  .pc98-embed .cw-boss-badge {
+    position: absolute; right: 8px; top: 4px; padding: 1px 6px; border-radius: 99px; gap: 3px;
+  }
+  .pc98-embed .cw-boss-badge img { width: 13px; height: 13px; }
+  .pc98-embed .cw-boss-badge b { font-size: 8.5px; }
+  .pc98-embed .cw-boss-badge small { display: none; }
+  .pc98-embed .cw-boss-quip { display: none; }
+  .pc98-embed .cw-hp-bar { flex: 1 1 auto; width: auto; margin: 0; align-items: stretch; gap: 3px; }
+  .pc98-embed .cw-hp-title {
+    display: flex; align-items: center; justify-content: flex-start; gap: 4px;
+    padding: 0 2px; background: none; border: 0; font-size: 10.5px;
+  }
+  .pc98-embed .cw-hp-row { height: 18px; }
+  .pc98-embed .cw-hp-wrap { height: 17px; }
+  .pc98-embed .cw-hp-txt { font-size: 10px; line-height: 13px; }
+  .pc98-embed .cw-hp-ico-l, .pc98-embed .cw-hp-ico-r { width: 20px; height: 20px; }
+  .pc98-embed .cw-hp-ico-l img { width: 13px; height: 13px; }
+  .pc98-embed .cw-hp-ico-r img { width: 18px; height: 18px; }
+
+  .pc98-embed .cw-board-wrap { padding: 8px 9px; border-image-width: 13px 13px 13px 13px; }
+  .pc98-embed .cw-rim-peek { display: none; }
+  .pc98-embed .cw-sm-boosts {
+    flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 3px 8px; border-radius: 99px; background: rgba(34, 14, 6, .8); border: 1.5px solid #DFA04C;
+  }
+  .pc98-embed .cw-sm-boosts .cw-bst { width: 32px; height: 32px; border-radius: 9px; }
+  .pc98-embed .cw-sm-boosts .cw-bst b { min-width: 14px; height: 14px; font-size: 8.5px; line-height: 11px; }
+}
+@container (min-width: 581px) {
+  .pc98-embed .cw-sm-boosts { display: none; }
+}
+@container (max-height: 500px) and (min-width: 581px) {
+  .pc98-embed .cw-boss-vis { height: clamp(82px, 20cqh, 118px); }
+  .pc98-embed .cw-boss-actor { width: clamp(92px, 23cqh, 134px); }
+  .pc98-embed .cw-moves-flower { width: 68px; height: 68px; }
+  .pc98-embed .cw-moves-flower b { font-size: 22px; }
+  .pc98-embed .cw-mascot { width: 70px; height: 70px; }
+  .pc98-embed .cw-bst { width: 36px; height: 36px; }
+}
+
+@keyframes cwBossIdle8 {
+  from { background-position: 0% 50%; }
+  to { background-position: 28.57% 50%; }
+}
+@keyframes cwDmgFloat {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); }
+  20% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -42px) scale(.9); }
+}
+
+/* Golden Bean & Cup badge inside Colleague Records + Separate Coffee World Leaderboard */
+.pc98-embed .sw-cw-badge {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 4px;
+  padding: 1px 6px; border-radius: 99px; background: rgba(255, 224, 132, .24);
+  border: 1px solid rgba(232, 166, 54, .55); font: 800 10px/1.2 'Allo', Inter, sans-serif; color: #8A4604;
+}
+.pc98-embed .sw-cw-badge img { width: 12px; height: 12px; object-fit: contain; }
+.pc98-embed .cw-lb-list {
+  width: 100%; max-height: 220px; overflow-y: auto; margin: 0; padding: 0; list-style: none;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.pc98-embed .cw-lb-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px;
+  background: rgba(255, 236, 198, .1); border: 1px solid rgba(242, 190, 96, .35);
+  font: 800 12px/1.1 'Allo', Inter, sans-serif; color: #FFF5DC;
+}
+.pc98-embed .cw-lb-row.is-me {
+  background: rgba(255, 214, 96, .24); border-color: #FFE078;
+}
+.pc98-embed .cw-lb-row b { width: 18px; text-align: center; color: #FFD864; font-weight: 900; }
+.pc98-embed .cw-lb-row span { flex: 1 1 auto; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc98-embed .cw-lb-row em { font-style: normal; font-size: 10.5px; color: #F2CE9C; }
+.pc98-embed .cw-lb-row strong { display: inline-flex; align-items: center; gap: 3px; color: #FFE474; font-weight: 900; }
+.pc98-embed .cw-lb-row strong img { width: 15px; height: 15px; object-fit: contain; }
+.pc98-embed .cw-lb-empty { padding: 14px 8px; font: 700 12px/1.3 'Allo', Inter, sans-serif; color: #F2D2A8; }
+
+/* ── 6. Studio In-Game Coffee Check-In Modal ("KAFIJAS ATZĪMĒŠANA" Before -> After) ── */
+.pc98-embed .cw-ci-ov {
+  position: absolute; inset: 0; z-index: 22; display: grid; place-items: center;
+  padding: 50px 12px 10px; background: rgba(34, 14, 10, .38); backdrop-filter: blur(2px);
+  container-type: size; animation: sw-fade .18s ease-out both;
+}
+.pc98-embed .cw-ci-box {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(740px, 92cqw); max-height: none; box-sizing: border-box;
+  padding: 46px 28px 18px; border: 0 solid transparent; background: none; overflow: visible;
+  border-image: url("../../assets/candy/coffee/ws-frame.webp?v=2") 74 68 62 68 fill / 28px 24px 24px 24px stretch;
+  filter: drop-shadow(0 18px 32px rgba(48, 16, 20, .48));
+  animation: swWinPop .28s cubic-bezier(.22, 1.2, .36, 1) both;
+}
+.pc98-embed .cw-ci-close {
+  position: absolute; right: -8px; top: -12px; z-index: 7; width: 38px; height: 38px;
+  padding: 0; border: 0; cursor: pointer;
+  background: url("../../assets/candy/coffee/ci-close.webp?v=1") center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(72, 12, 18, .42));
+  transition: transform .12s ease, filter .12s ease;
+}
+.pc98-embed .cw-ci-close:hover { filter: brightness(1.08) drop-shadow(0 5px 8px rgba(72, 12, 18, .48)); }
+.pc98-embed .cw-ci-close:active { transform: scale(.93); }
+.pc98-embed .cw-ci-body {
+  width: 100%; display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 16px;
+  align-items: center; min-height: 0;
+}
+.pc98-embed .cw-ci-left {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+}
+.pc98-embed .cw-ci-bub {
+  position: relative; z-index: 3; width: 100%; min-height: 74px; box-sizing: border-box;
+  padding: 10px 12px 20px; display: flex; align-items: center; justify-content: center; text-align: center;
+  background: url("../../assets/candy/coffee/ci-bubble.webp?v=1") center / 100% 100% no-repeat;
+  font: 900 12.5px/1.18 'Allo', 'Google Sans', Inter, sans-serif; color: #54200A;
+}
+.pc98-embed .cw-ci-boss-stage {
+  position: relative; width: 168px; height: 172px; display: flex; align-items: flex-end; justify-content: center;
+}
+.pc98-embed .cw-ci-portal {
+  position: absolute; right: -26px; top: 8px; width: 128px; height: 154px; pointer-events: none; z-index: 1;
+  background: url("../../assets/candy/coffee/ci-portal-gold.webp?v=1") center / contain no-repeat;
+  animation: cwPortalSpin 5s linear infinite;
+}
+.pc98-embed .cw-ci-boss {
+  position: relative; z-index: 2; width: 162px; height: 166px; object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(48, 16, 6, .36));
+  animation: swMascotBob 2.6s ease-in-out infinite;
+}
+.pc98-embed .cw-ci-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  padding: 10px; border-radius: 18px; background: rgba(214, 168, 120, .24);
+  border: 2px solid rgba(206, 152, 98, .45);
+}
+.pc98-embed .cw-ci-drink {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  aspect-ratio: 1 / 0.96; min-width: 0; box-sizing: border-box;
+  padding: 6px 4px 5px; border-radius: 12px; border: 1.5px solid #DFBA92; cursor: pointer;
+  background: linear-gradient(180deg, #FFFDF8, #F8E8D0); color: #52200A;
+  font: 800 10.5px/1.1 'Allo', Inter, sans-serif; text-align: center;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.pc98-embed .cw-ci-drink img { width: 38px; height: 40px; object-fit: contain; pointer-events: none; flex: none; }
+.pc98-embed .cw-ci-drink span {
+  display: block; width: 100%; overflow: visible; white-space: normal; word-break: normal; overflow-wrap: break-word;
+}
+.pc98-embed .cw-ci-drink:hover { transform: translateY(-1px); border-color: #E29E38; }
+.pc98-embed .cw-ci-drink.is-sel {
+  border: 0; background: url("../../assets/candy/coffee/ci-slot-gold.webp?v=1") center / 100% 100% no-repeat;
+  color: #4A1800; font-weight: 900; transform: scale(1.04);
+  filter: drop-shadow(0 4px 8px rgba(186, 106, 12, .45));
+}
+.pc98-embed .cw-ci-done {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 18px 16px 14px; border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, #FFF2A8 0%, #F8C446 68%, #DF8E18 100%);
+  border: 3px solid #FFF2B8; box-shadow: 0 8px 18px rgba(112, 54, 6, .32), inset 0 2px 10px rgba(255, 255, 255, .6);
+  animation: swWinPop .34s cubic-bezier(.22, 1.25, .36, 1) both;
+}
+.pc98-embed .cw-ci-rib {
+  position: relative; width: 210px; max-width: 100%; aspect-ratio: 340 / 181; margin-top: -36px; margin-bottom: 4px;
+  display: block; padding: 0; box-sizing: border-box;
+  background: url("../../assets/candy/coffee/ci-ribbon-check.webp?v=1") center / contain no-repeat;
+}
+.pc98-embed .cw-ci-rib-svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pc98-embed .cw-ci-rib-txt {
+  font-family: 'Allo', 'Google Sans', Inter, sans-serif; font-weight: 900; font-size: 23px;
+  fill: #FFFDF6; stroke: #145E18; stroke-width: 4.5px; stroke-linejoin: round; paint-order: stroke fill;
+  filter: drop-shadow(0 2px 2px rgba(10, 56, 14, .55));
+}
+.pc98-embed .cw-ci-done-img {
+  width: 96px; height: 96px; object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(72, 28, 4, .35));
+}
+.pc98-embed .cw-ci-done-lbl {
+  margin-top: 4px; font: 900 12.5px/1.1 'Allo', Inter, sans-serif; color: #541E04;
+}
+.pc98-embed .cw-ci-cta {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 244px; max-width: 92%; aspect-ratio: 340 / 95; height: auto; box-sizing: border-box;
+  padding: 0 18px 0; border: 0; cursor: pointer;
+  background: url("../../assets/candy/coffee/ci-btn-gold.webp?v=1") center / 100% 100% no-repeat;
+  font: 900 14.5px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #FFFDF8; white-space: nowrap;
+  -webkit-text-stroke: 1.1px #7A3400; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #6A2A00, 0 3px 6px rgba(48, 16, 4, .4);
+  filter: drop-shadow(0 5px 8px rgba(64, 24, 6, .32));
+  transition: transform .12s ease, filter .12s ease;
+}
+.pc98-embed .cw-ci-cta img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.pc98-embed .cw-ci-cta:hover { filter: brightness(1.06) drop-shadow(0 6px 10px rgba(64, 24, 6, .38)); }
+.pc98-embed .cw-ci-cta:active { transform: scale(.96); }
+.pc98-embed .cw-ci-cta.is-go {
+  background-image: url("../../assets/candy/coffee/btn-spelet-green.webp?v=1");
+  aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; -webkit-text-stroke: 0; text-shadow: none;
+}
+@keyframes cwPortalSpin {
+  0% { transform: rotate(0deg) scale(.96); }
+  50% { transform: rotate(180deg) scale(1.05); }
+  100% { transform: rotate(360deg) scale(.96); }
+}
+/* Standard Wide Laptop (340px..460px container height & > 520px width):
+   Generous, roomy 6×2 layout filling the window nicely with big icons & boss! */
+@container (max-height: 460px) and (min-width: 521px) {
+  .pc98-embed .cw-ci-ov { padding: 48px 10px 8px; }
+  .pc98-embed .cw-ci-box { width: min(840px, 94cqw); padding: 38px 24px 16px; gap: 10px; border-image-width: 24px 22px 22px 22px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head { top: -54px; width: min(300px, 56%); }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 34px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 20px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 10.5px; padding: 0 8px; }
+  .pc98-embed .cw-ci-close { width: 36px; height: 36px; right: -8px; top: -10px; }
+  .pc98-embed .cw-ci-body { grid-template-columns: 162px minmax(0, 1fr); gap: 16px; }
+  .pc98-embed .cw-ci-bub { min-height: 60px; padding: 8px 10px 16px; font-size: 11.5px; line-height: 1.15; }
+  .pc98-embed .cw-ci-boss-stage { width: 138px; height: 140px; }
+  .pc98-embed .cw-ci-boss { width: 134px; height: 136px; }
+  .pc98-embed .cw-ci-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; padding: 8px; border-radius: 16px; }
+  .pc98-embed .cw-ci-drink { aspect-ratio: 1 / 0.96; min-height: 0; padding: 5px 3px; gap: 3px; border-radius: 11px; font-size: 10.5px; line-height: 1.08; }
+  .pc98-embed .cw-ci-drink img { width: 40px; height: 42px; }
+  .pc98-embed .cw-ci-done { padding: 14px 16px 12px; }
+  .pc98-embed .cw-ci-rib { width: 196px; margin-top: -32px; }
+  .pc98-embed .cw-ci-done-img { width: 82px; height: 82px; }
+  .pc98-embed .cw-ci-cta { width: 238px; font-size: 14px; }
+  .pc98-embed .cw-ci-cta img { width: 21px; height: 21px; }
+}
+@container (max-height: 360px) and (min-width: 521px) {
+  .pc98-embed .cw-ci-ov { padding: 30px 8px 4px; }
+  .pc98-embed .cw-ci-box { width: min(600px, 92cqw); padding: 20px 14px 8px; gap: 4px; border-image-width: 18px 16px 16px 16px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head { top: -34px; width: min(204px, 48%); }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 23px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 14.5px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 8px; padding: 0 5px; }
+  .pc98-embed .cw-ci-close { width: 28px; height: 28px; right: -5px; top: -7px; }
+  .pc98-embed .cw-ci-body { grid-template-columns: 120px minmax(0, 1fr); gap: 10px; }
+  .pc98-embed .cw-ci-bub { min-height: 44px; padding: 5px 6px 12px; font-size: 9px; }
+  .pc98-embed .cw-ci-boss-stage { width: 82px; height: 84px; }
+  .pc98-embed .cw-ci-boss { width: 80px; height: 82px; }
+  .pc98-embed .cw-ci-grid { gap: 4px; padding: 5px; }
+  .pc98-embed .cw-ci-drink { aspect-ratio: auto; min-height: 52px; padding: 2px; font-size: 8.2px; }
+  .pc98-embed .cw-ci-drink img { width: 23px; height: 25px; }
+  .pc98-embed .cw-ci-cta { width: 156px; font-size: 10.5px; }
+  .pc98-embed .cw-ci-cta img { width: 15px; height: 15px; }
+}
+/* Small / Narrow Card View (e.g. 328×355..520px): stack Boss+Bubble on top so full-width 4-col drink grid NEVER truncates! */
+@container (max-width: 520px) {
+  .pc98-embed .cw-ci-ov { padding: 34px 6px 6px; }
+  .pc98-embed .cw-ci-box { width: 96cqw; padding: 28px 12px 12px; gap: 6px; border-image-width: 18px 16px 16px 16px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head { top: -38px; width: min(204px, 72%); }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 22px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 14.5px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 8.5px; padding: 0 5px; }
+  .pc98-embed .cw-ci-close { width: 28px; height: 28px; right: -5px; top: -7px; }
+  .pc98-embed .cw-ci-body { grid-template-columns: 1fr; gap: 5px; }
+  .pc98-embed .cw-ci-left { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+  .pc98-embed .cw-ci-boss-stage { width: 58px; height: 58px; flex: none; order: -1; }
+  .pc98-embed .cw-ci-boss { width: 56px; height: 56px; }
+  .pc98-embed .cw-ci-portal { width: 52px; height: 58px; right: -8px; top: 0; }
+  .pc98-embed .cw-ci-bub {
+    width: auto; flex: 1 1 auto; min-height: 38px; padding: 6px 10px;
+    background: linear-gradient(180deg, #FFFDF6, #FBEED6); border: 2px solid #D9A260; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(72, 26, 8, .16);
+    font-size: 9.5px; line-height: 1.15;
+  }
+  .pc98-embed .cw-ci-bub br { display: none; }
+  .pc98-embed .cw-ci-bub::after { display: none; }
+  .pc98-embed .cw-ci-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 12px; }
+  .pc98-embed .cw-ci-drink {
+    aspect-ratio: auto; min-height: 48px; padding: 3px 2px; gap: 2px; border-radius: 9px;
+    font-size: 8.2px; line-height: 1.05;
+  }
+  .pc98-embed .cw-ci-drink img { width: 23px; height: 24px; }
+  .pc98-embed .cw-ci-done { padding: 14px 10px 10px; }
+  .pc98-embed .cw-ci-rib { width: 158px; margin-top: -28px; }
+  .pc98-embed .cw-ci-done-img { width: 64px; height: 64px; }
+  .pc98-embed .cw-ci-done-lbl { font-size: 11px; }
+  .pc98-embed .cw-ci-cta { width: 186px; font-size: 11.5px; }
+  .pc98-embed .cw-ci-cta img { width: 17px; height: 17px; }
+}

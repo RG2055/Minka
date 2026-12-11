@@ -172,7 +172,7 @@
   function loadC3() {
     return Promise.all(C3_NAMES.map(function (n) {
       return new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); ok([n, c]); }; im.onerror = function () { ok(null); };
-        im.src = new URL('../../assets/candy/s/' + n + '.webp?v=5', SELF || location.href).href; });
+        im.src = new URL('../../assets/candy/s/' + n + '.webp?v=6', SELF || location.href).href; });
     })).then(function (list) {
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
       if (!Object.keys(got).length) return;
@@ -361,38 +361,285 @@
     } catch (_e) {}
   }
 
-  // Konfektes: soft sounds made offline (sfx/patches/candy, the game-sfx skill) and kept as Opus in assets/candy/sfx/: all
-  // fetched and decoded on the first sound, then each play is one buffer, a hair off in pitch and level so repeats never
-  // sound alike; step lifts it by notes of the key (C major pentatonic) for chains; half as loud while other audio plays
-  var CANDY_SFX = 'select no match special land star goal gold win rush lose close bomb lock choc ice crumb sticker'.split(' '), candyBufs = null;
-  var PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  // Konfektes Addictive Cozy Audio Engine (Royal Match / Candy Crush acoustics + audio-design skill):
+  // Pure procedural layered Web Audio (ZERO dull external sine-bloop .opus files!):
+  // 1) Crisp 8ms organic candy-bead transient + warm Helmholtz bubble pop + woody marimba/celesta shimmer
+  // 2) Warm Master Bus: 5.4kHz silky high-shelf + DynamicsCompressor + 0.36s velvet room Convolver
+  // 3) C-major pentatonic dopamine ladder (9 steps), stereo board panning, anti-flange cooldowns, smooth media ducking.
+  var PENT_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+  var candyBus = null, candyNoise = null, candyLastAt = Object.create(null);
+  var CANDY_CD = { land: 65, crumb: 45, choc: 45, ice: 45, lock: 45, select: 28, match: 38, rush: 55 };
+
+  function getCandyNoise(a) {
+    if (candyNoise && candyNoise.sampleRate === a.sampleRate) return candyNoise;
+    var len = Math.floor(a.sampleRate * 0.25), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    candyNoise = buf;
+    return buf;
+  }
+  function makeRoomIR(a) {
+    var sr = a.sampleRate, len = Math.floor(sr * 0.36), ir = a.createBuffer(2, len, sr);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = ir.getChannelData(ch), lp = 0;
+      for (var i = 0; i < len; i++) {
+        var env = Math.pow(1 - i / len, 3.0) * (i < 40 ? i / 40 : 1);
+        var wn = (Math.random() * 2 - 1) * env;
+        lp = lp * 0.74 + wn * 0.26;
+        d[i] = lp * 0.38;
+      }
+    }
+    return ir;
+  }
+  function ensureCandyBus(a) {
+    if (candyBus && candyBus.ctx === a) return candyBus;
+    var input = a.createGain();
+    var shelf = a.createBiquadFilter();
+    shelf.type = 'highshelf'; shelf.frequency.value = 5400; shelf.gain.value = -2.2;
+    var comp = a.createDynamicsCompressor();
+    comp.threshold.value = -11; comp.knee.value = 14; comp.ratio.value = 3.8; comp.attack.value = 0.004; comp.release.value = 0.13;
+    var master = a.createGain(); master.gain.value = 0.92;
+    var wet = a.createGain(); wet.gain.value = 0.095;
+    try {
+      var conv = a.createConvolver();
+      conv.buffer = makeRoomIR(a);
+      input.connect(wet); wet.connect(conv); conv.connect(shelf);
+    } catch (_e) {}
+    input.connect(shelf); shelf.connect(comp); comp.connect(master); master.connect(a.destination);
+    candyBus = { ctx: a, in: input, master: master };
+    return candyBus;
+  }
+  function connectPan(a, node, pan) {
+    var bus = ensureCandyBus(a);
+    if (pan && typeof a.createStereoPanner === 'function') {
+      var p = a.createStereoPanner();
+      p.pan.value = Math.max(-0.45, Math.min(0.45, pan));
+      node.connect(p); p.connect(bus.in);
+      return p;
+    }
+    node.connect(bus.in);
+    return null;
+  }
+  // Crisp micro-transient click/snap (8..18ms filtered burst — gives tactile physical candy feel!)
+  // A sound is made only while the audio runs: a suspended context (no press yet, a hidden tab, the headless sim) never
+  // ends its nodes, so their onended never fired and every move left its nodes and handlers behind (measured: some 150
+  // a level, the page crashed after 400 levels of the sim). The first sound after a press may be skipped while it wakes.
+  function candySnap(a, opts) {
+    if (!a || a.state !== 'running') return;
+    var t0 = a.currentTime + (opts.delay || 0), dur = opts.dur || 0.014;
+    var src = a.createBufferSource(); src.buffer = getCandyNoise(a);
+    var bp = a.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(opts.freq || 2300, t0);
+    if (opts.f1) bp.frequency.exponentialRampToValueAtTime(opts.f1, t0 + dur);
+    bp.Q.setValueAtTime(opts.q || 2.8, t0);
+    var g = a.createGain(), vol = Math.max(0.0001, opts.vol || 0.07);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp); bp.connect(g);
+    var p = connectPan(a, g, opts.pan || 0);
+    src.onended = function () { try { src.disconnect(); bp.disconnect(); g.disconnect(); if (p) p.disconnect(); } catch (_e) {} };
+    src.start(t0); src.stop(t0 + dur + 0.015);
+  }
+  // Organic Marimba / Bubble / Celesta tone generator
+  function candyNote(a, opts) {
+    if (!a || a.state !== 'running') return;
+    var t0 = a.currentTime + (opts.delay || 0), dur = opts.dur || 0.16, f0 = opts.f0 || 523.25;
+    var vol = Math.max(0.0001, opts.vol || 0.11), atk = Math.min(dur * 0.25, opts.atk || 0.005);
+    var o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+    o.type = opts.type || 'sine';
+    o.frequency.setValueAtTime(f0, t0);
+    if (opts.f1 && opts.f1 !== f0) o.frequency.exponentialRampToValueAtTime(opts.f1, t0 + (opts.sweepDur || dur));
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(opts.cut || 3800, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g);
+    var panNode = connectPan(a, g, opts.pan || 0);
+    o.onended = function () { try { o.disconnect(); lp.disconnect(); g.disconnect(); if (panNode) panNode.disconnect(); } catch (_e) {} };
+    o.start(t0); o.stop(t0 + dur + 0.025);
+    if (opts.wood) {
+      var o2 = a.createOscillator(), g2 = a.createGain();
+      o2.type = 'sine'; o2.frequency.setValueAtTime(Math.min(5200, f0 * 3.98), t0);
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.linearRampToValueAtTime(vol * 0.24, t0 + 0.0025);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.032);
+      o2.connect(g2);
+      var p2 = connectPan(a, g2, opts.pan || 0);
+      o2.onended = function () { try { o2.disconnect(); g2.disconnect(); if (p2) p2.disconnect(); } catch (_e) {} };
+      o2.start(t0); o2.stop(t0 + 0.045);
+    }
+    if (opts.bell) {
+      var o3 = a.createOscillator(), g3 = a.createGain();
+      o3.type = 'sine'; o3.frequency.setValueAtTime(Math.min(5600, f0 * 2.0), t0);
+      g3.gain.setValueAtTime(0.0001, t0);
+      g3.gain.linearRampToValueAtTime(vol * 0.28, t0 + 0.004);
+      g3.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.72);
+      o3.connect(g3);
+      var p3 = connectPan(a, g3, -(opts.pan || 0) * 0.5);
+      o3.onended = function () { try { o3.disconnect(); g3.disconnect(); if (p3) p3.disconnect(); } catch (_e) {} };
+      o3.start(t0); o3.stop(t0 + dur * 0.75 + 0.02);
+    }
+  }
   function sndIco() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + (sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '"/></svg>'; }
-  // also called when the game opens (a click), so the first move already finds every sound decoded
   function candySounds() {
-    if (sfxOff) return false;
+    if (sfxOff || window.__candySim) return false;   // (the sim plays four games in a few ms: their sounds all at once filled the audio thread)
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
-    if (!candyBufs) {
-      candyBufs = {}; var a0 = actx;
-      CANDY_SFX.forEach(function (n) {
-        candyBufs[n] = fetch(new URL('../../assets/candy/sfx/' + n + '.opus?v=2', SELF || location.href).href).then(function (r) { return r.arrayBuffer(); })
-          .then(function (b) { return new Promise(function (ok) { a0.decodeAudioData(b, ok, function () { ok(null); }); }); }).catch(function () { return null; });
-      });
-    }
+    ensureCandyBus(actx);
     return true;
   }
-  function snd(name, step, vol) {
+  var duckVal = 1, duckAt = 0;
+  function mediaDuck() {
+    var now = performance.now();
+    if (now - duckAt < 500) return duckVal;
+    duckAt = now; duckVal = 1;
+    var m = document.querySelectorAll('audio,video');
+    for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].muted) { duckVal = 0.5; break; }
+    if (candyBus && actx && actx.state === 'running') {
+      try { candyBus.master.gain.setTargetAtTime(0.92 * duckVal, actx.currentTime, 0.06); } catch (_e) {}
+    }
+    return duckVal;
+  }
+  function snd(name, step, vol, pan) {
     try {
       if (!candySounds()) return;
-      var t0 = performance.now(), a = actx;
-      candyBufs[name].then(function (b) {
-        if (!b || a !== actx || a.state === 'closed' || performance.now() - t0 > 400) return;   // too late to belong to the move: skipped
-        var src = a.createBufferSource(), g = a.createGain(), duck = 1, m = document.querySelectorAll('audio,video');
-        for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].muted) duck = 0.5;
-        src.buffer = b; src.playbackRate.value = Math.pow(2, PENT[Math.min(PENT.length - 1, step || 0)] / 12) * (0.985 + Math.random() * 0.03);
-        g.gain.value = (vol || 1) * (0.9 + Math.random() * 0.1) * duck;
-        src.connect(g); g.connect(a.destination); src.onended = function () { g.disconnect(); }; src.start();
-      });
+      var t0 = performance.now(), a = actx, cd = CANDY_CD[name] || 0;
+      if (cd && t0 - (candyLastAt[name] || 0) < cd) return;
+      candyLastAt[name] = t0;
+      mediaDuck();
+      var v = (vol == null ? 1 : vol) * (0.93 + Math.random() * 0.07);
+      var jit = 0.985 + Math.random() * 0.03;
+      var st = Math.max(0, Math.min(PENT_HZ.length - 1, Math.round(step || 0)));
+      var f = PENT_HZ[st] * jit;
+      var pn = pan || 0;
+
+      if (name === 'select') {
+        // Glossy sugar-bead tactile touch
+        candySnap(a, { freq: 2400 * jit, dur: 0.008, vol: 0.045 * v, q: 3.2, pan: pn });
+        candyNote(a, { f0: 540 * jit, f1: 760 * jit, dur: 0.048, vol: 0.075 * v, atk: 0.003, pan: pn, cut: 2800 });
+      } else if (name === 'no') {
+        // Soft plush rubbery bounce (polite, never harsh)
+        candyNote(a, { f0: 300, f1: 215, dur: 0.09, vol: 0.095 * v, atk: 0.005, cut: 900 });
+        candyNote(a, { f0: 235, f1: 175, delay: 0.065, dur: 0.11, vol: 0.08 * v, atk: 0.005, cut: 800 });
+      } else if (name === 'match') {
+        // Signature Royal Match / Candy Crush 3-layer juicy pop + pentatonic climb!
+        candySnap(a, { freq: 2200 + st * 140, dur: 0.011, vol: 0.065 * v, q: 2.6, pan: pn });
+        candyNote(a, { f0: 175, f1: 96, dur: 0.052, vol: 0.095 * v, atk: 0.003, cut: 420, pan: pn }); // plush weight
+        candyNote(a, { f0: f * 0.68, f1: f * 1.03, sweepDur: 0.042, dur: 0.14, vol: 0.145 * v, wood: true, pan: pn }); // Helmholtz bubble-marimba
+        if (st >= 1) {
+          candyNote(a, { f0: Math.min(2637, f * 1.5), delay: 0.022, dur: 0.19, vol: (0.052 + st * 0.006) * v, bell: true, pan: -pn * 0.55 });
+        }
+        if (st >= 3) {
+          candyNote(a, { f0: Math.min(3136, f * 2.0), delay: 0.045, dur: 0.22, vol: 0.048 * v, pan: pn * 0.7 });
+        }
+      } else if (name === 'special') {
+        // Sparkling striped/wrapped magic burst!
+        candySnap(a, { freq: 1800, f1: 4200, dur: 0.09, vol: 0.07 * v, q: 1.8, pan: pn });
+        var baseS = PENT_HZ[Math.min(5, st)];
+        [baseS, baseS * 1.25, baseS * 1.5, baseS * 2].forEach(function (hz, i) {
+          candyNote(a, { f0: Math.min(2637, hz), delay: i * 0.026, dur: 0.24, vol: 0.095 * v, wood: i < 2, bell: i >= 2, pan: -0.25 + i * 0.17 });
+        });
+      } else if (name === 'land') {
+        // Ultra-soft felt raindrop settle
+        candyNote(a, { f0: 250 * jit, f1: 185 * jit, dur: 0.032, vol: 0.032 * v, atk: 0.003, cut: 750, pan: (Math.random() - 0.5) * 0.4 });
+      } else if (name === 'ice') {
+        // Twinkling crystal sugar-ice chime
+        candySnap(a, { freq: 3600 * jit, dur: 0.015, vol: 0.06 * v, q: 3.5, pan: pn });
+        candyNote(a, { f0: (1318.5 + st * 130) * jit, dur: 0.18, vol: 0.08 * v, bell: true, pan: pn, cut: 5200 });
+        candyNote(a, { f0: (2093 + st * 160) * jit, delay: 0.018, dur: 0.16, vol: 0.055 * v, pan: -pn * 0.4, cut: 5400 });
+      } else if (name === 'choc') {
+        // Crisp warm chocolate-bar snap
+        candySnap(a, { freq: 1750 * jit, dur: 0.012, vol: 0.08 * v, q: 2.2, pan: pn });
+        candyNote(a, { f0: 440 * jit, f1: 310 * jit, dur: 0.065, vol: 0.11 * v, wood: true, pan: pn, cut: 1900 });
+      } else if (name === 'lock') {
+        // Bouncy wrapper/ribbon snap
+        candySnap(a, { freq: 2600 * jit, dur: 0.012, vol: 0.06 * v, q: 2.5, pan: pn });
+        candyNote(a, { f0: 620 * jit, f1: 960 * jit, sweepDur: 0.04, dur: 0.11, vol: 0.10 * v, wood: true, pan: pn });
+      } else if (name === 'crumb') {
+        // Light crispy glaze nibble
+        candySnap(a, { freq: 2500 * jit, dur: 0.010, vol: 0.05 * v, q: 2.4, pan: pn });
+        candyNote(a, { f0: 510 * jit, f1: 680 * jit, dur: 0.055, vol: 0.065 * v, pan: pn, cut: 2400 });
+      } else if (name === 'star') {
+        // Gleaming rising star bell chord (scales up for Star 1, 2, 3!)
+        var stChords = [[783.99, 1046.5, 1318.51], [880, 1174.66, 1567.98], [1046.5, 1318.51, 1567.98, 2093]];
+        var ch = stChords[Math.min(2, st)];
+        ch.forEach(function (hz, i) {
+          candyNote(a, { f0: hz, delay: i * 0.042, dur: 0.34, vol: 0.105 * v, wood: i === 0, bell: true, pan: -0.22 + i * 0.18 });
+        });
+      } else if (name === 'goal') {
+        // Joyful marimba-celesta goal chime
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach(function (hz, i) {
+          candyNote(a, { f0: hz, delay: i * 0.048, dur: 0.30, vol: 0.10 * v, wood: i < 3, bell: i >= 2, pan: -0.28 + i * 0.14 });
+        });
+      } else if (name === 'gold') {
+        // Sparkling twin sugar-coin chime
+        candyNote(a, { f0: 1318.51, dur: 0.22, vol: 0.095 * v, bell: true, pan: -0.15 });
+        candyNote(a, { f0: 1975.53, delay: 0.055, dur: 0.28, vol: 0.095 * v, bell: true, pan: 0.18 });
+      } else if (name === 'rush') {
+        // Rapid ascending bonus-move pop
+        candyNote(a, { f0: f * 0.78, f1: f, sweepDur: 0.032, dur: 0.10, vol: 0.09 * v, wood: true, pan: ((st % 5) - 2) * 0.15 });
+      } else if (name === 'sticker') {
+        // Playful upward fairy-sparkle gliss
+        [783.99, 1046.5, 1318.51].forEach(function (hz, i) {
+          candyNote(a, { f0: hz * (st ? 1.12 : 1), delay: i * 0.036, dur: 0.22, vol: 0.08 * v, bell: true, pan: (i - 1) * 0.22 });
+        });
+      } else if (name === 'win') {
+        // Lush Royal Match celebration harp & marimba fanfare!
+        var winN = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.51, 1567.98];
+        var winT = [0, 0.075, 0.15, 0.23, 0.34, 0.43, 0.51, 0.60];
+        winN.forEach(function (hz, i) {
+          candyNote(a, { f0: hz, delay: winT[i], dur: i >= 6 ? 0.55 : 0.26, vol: (i === 7 ? 0.13 : 0.10) * v, wood: i < 5, bell: i >= 3, pan: -0.3 + i * 0.085 });
+        });
+        candyNote(a, { f0: 261.63, delay: 0.23, dur: 0.65, vol: 0.075 * v, cut: 900 });
+      } else if (name === 'close') {
+        candyNote(a, { f0: 659.25, dur: 0.22, vol: 0.09 * v, wood: true, pan: -0.1 });
+        candyNote(a, { f0: 783.99, delay: 0.12, dur: 0.28, vol: 0.095 * v, wood: true, pan: 0.12 });
+      } else if (name === 'lose' || name === 'bomb') {
+        // Soft polite marimba sigh (warm, encouraging retry)
+        [523.25, 440, 349.23, 329.63].forEach(function (hz, i) {
+          candyNote(a, { f0: hz, delay: i * 0.10, dur: 0.28, vol: 0.095 * v, wood: true, cut: 1800, pan: 0.15 - i * 0.1 });
+        });
+      }
+    } catch (_e) {}
+  }
+  // Cozy Candy Marimba & Celesta stingers (Swap, Bloom, Combo, Super, Chuckle, Overtake, Chest, Companion)
+  function sfxSide(kind, step) {
+    try {
+      if (sfxOff || !candySounds() || !actx || actx.state === 'closed') return;
+      var a = actx; mediaDuck();
+      if (kind === 'swap') {
+        var pan = typeof step === 'number' ? step : 0, jit = 0.96 + Math.random() * 0.08;
+        candySnap(a, { freq: 1600 * jit, f1: 2600 * jit, dur: 0.022, vol: 0.032, q: 1.8, pan: pan });
+        candyNote(a, { f0: 360 * jit, f1: 580 * jit, sweepDur: 0.045, dur: 0.068, vol: 0.06, atk: 0.004, pan: pan, cut: 2400 });
+      } else if (kind === 'bloom') {
+        var idxB = Math.max(0, Math.min(5, Math.round(step || 0))), root = PENT_HZ[idxB];
+        [root, root * 1.25, root * 1.5].forEach(function (f, i) {
+          candyNote(a, { f0: Math.min(2093, f), delay: i * 0.03, dur: 0.25, vol: 0.068, wood: i === 0, bell: i === 2, pan: (i - 1) * 0.22 });
+        });
+      } else if (kind === 'combo') {
+        var f0 = PENT_HZ[Math.max(0, Math.min(PENT_HZ.length - 2, Math.round(step || 0)))];
+        candyNote(a, { f0: f0, dur: 0.20, vol: 0.095, wood: true, pan: -0.1 });
+        candyNote(a, { f0: Math.min(2093, f0 * 1.5), delay: 0.03, dur: 0.17, vol: 0.052, bell: true, pan: 0.15 });
+      } else if (kind === 'super' || kind === 'buddy') {
+        [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach(function (f, idx) {
+          candyNote(a, { f0: f, delay: idx * 0.044, dur: 0.30, vol: 0.095, wood: idx < 3, bell: idx >= 3, pan: -0.3 + idx * 0.12 });
+        });
+      } else if (kind === 'chuckle') {
+        candyNote(a, { f0: 659.25, f1: 783.99, dur: 0.085, vol: 0.082, wood: true, pan: -0.12 });
+        candyNote(a, { f0: 783.99, f1: 880.0, delay: 0.082, dur: 0.095, vol: 0.086, wood: true, pan: 0.04 });
+        candyNote(a, { f0: 880.0, f1: 1046.5, delay: 0.165, dur: 0.14, vol: 0.092, wood: true, bell: true, pan: 0.16 });
+      } else if (kind === 'overtake') {
+        candyNote(a, { f0: 783.99, delay: 0, dur: 0.14, vol: 0.095, wood: true, pan: -0.15 });
+        candyNote(a, { f0: 1046.5, delay: 0.085, dur: 0.18, vol: 0.105, wood: true, pan: 0.05 });
+        candyNote(a, { f0: 1318.51, delay: 0.17, dur: 0.28, vol: 0.088, bell: true, pan: 0.22 });
+      } else if (kind === 'chest') {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, idx) {
+          candyNote(a, { f0: f, delay: idx * 0.058, dur: 0.36, vol: 0.105, wood: true, pan: -0.24 + idx * 0.16 });
+        });
+        [1567.98, 2093.0].forEach(function (f, idx) {
+          candyNote(a, { f0: f, delay: 0.23 + idx * 0.065, dur: 0.42, vol: 0.058, bell: true, pan: idx ? 0.26 : -0.22, cut: 4400 });
+        });
+      }
     } catch (_e) {}
   }
 
@@ -565,6 +812,24 @@
     function candy() {
       if (wins.candy) { front('candy'); return; }
       try { candySounds(); } catch (_e) {}
+      // Lazy-load Coffee World CSS + SoundManager + JS on demand (zero startup cost!)
+      var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
+        new Promise(function (ok) {
+          if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261211cw67'; ln.onload = ok; ln.onerror = ok;
+          document.head.appendChild(ln);
+        }),
+        new Promise(function (ok) {
+          if (window.MinkaCoffeeSound) { ok(); return; }
+          var ss = document.createElement('script'); ss.src = 'js/page/coffee-sound.js?v=20261211cw67'; ss.onload = ok; ss.onerror = ok;
+          document.head.appendChild(ss);
+        }),
+        new Promise(function (ok) {
+          if (window.MinkaCoffeeWorld) { ok(); return; }
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261211cw67'; sc.onload = ok; sc.onerror = ok;
+          document.head.appendChild(sc);
+        })
+      ]));
       var rr0 = root.getBoundingClientRect();
       // SW: the panel stands at the board's side (the board takes the whole height), SIDE px wide
       // (wider with a taller board, up to 176 px: the panel grows with the board instead of leaving a gap)
@@ -581,7 +846,7 @@
       // columns: as many as fill the width at the height's cell size; past a third of one more, that one too (the cells a
       // little smaller), so the board spans the rating pill (the user)
       // FRAME, FOOT: the room either side of the board and under it for its glossy frame + integrated 5-theme bottom toolbar
-      var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + (root.closest('.mk-cl-game') ? 54 : 8)); };
+      var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + (root.closest('.mk-cl-game') ? 44 : 8)); };
       // Large, over the whole middle (the user: no empty room at the board's sides): the HUD hangs under the picture, at both
       // sides of the page's own bar (card-layout.css, candy-game.css is-foothud); the board takes the picture's whole height
       // under a low strip for the window's three buttons (TOP_PAD)
@@ -597,7 +862,7 @@
       // the board: at most 600 px wide (the spec), under the HUD's own room: 56 + 12 px, under 520 px 52 + 12, under 300 px 46 + 12
       // the window (and so the HUD) is the box's whole width, as the rating row under it (the user); the board is as large
       // as the height leaves, centred, its gold edge 6 px round it
-      var swWinW = function (bw, r) { return Math.max(bw + frameFor(r), gameW(r)); };
+      var swWinW = function (bw, r) { var w0 = Math.max(bw + frameFor(r), gameW(r)); return r && r.width > 120 ? Math.min(Math.floor(r.width), w0) : w0; };
       var swCellTop = function (r) {
         var hud = function (bw) { var w2 = swWinW(bw, r) - 4; return w2 < 300 ? 58 : w2 < 520 ? 64 : 68; }, c = Math.min((gameW(r) - frameFor(r)) / NX, 600 / NX), k = 0;
         for (var h = 68; k < 3; k++) { var c2 = Math.min(c, (r.height - footFor(r) - h) / NY); if (hud(c2 * NX) === h) return c2; h = hud(c2 * NX); }   // (10: the window's 4 px and the gold edge's 6 under the board)
@@ -640,6 +905,34 @@
         + '<div class="pc98-jelly" title="Želeja: saliec konfektes virs tās"><i class="pc98-jico"></i><b class="pc98-jnum">0</b></div>'
         + '<div class="sw-icechip" title="Ledus kubi: saliec konfektes blakus tiem"><i class="sw-iico"></i><b class="sw-inum">0</b></div></div>'
         + '<button type="button" class="sw-mapgo" title="Līmeņu karte"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><b>Karte</b></button>'   // (shown in the large view, under the level's card)
+        + '<div class="sw-lstack">'
+        + '<div class="sw-combo" data-state="low" title="Punkti, zvaigznes un Kombo (pilns Kombo dod ×2 un bumbu!)">'
+        + '<div class="sw-score-top"><b class="sw-side-score">0</b><span class="sw-kchip"><i class="sw-kchip-fill"></i><em>⚡ KOMBO</em></span></div>'
+        + '<div class="sw-combo-body">'
+        + '<div class="sw-combo-tube"><div class="sw-combo-track"><i class="sw-combo-fill"></i></div><div class="sw-combo-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'
+        + '<div class="sw-combo-pips" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i data-st="' + i + '"><img src="assets/candy/ui/ico-star.webp?v=1" alt="★"></i>'; }).join('') + '</div>'
+        + '</div></div>'
+        + '<button type="button" class="sw-mascot" data-pose="sit" title="Talismans Velniņš" aria-label="Talismans Velniņš"><i class="sw-mascot-spr"></i><em class="sw-mascot-pop" aria-hidden="true"></em></button>'
+        + '</div>'
+        + '<div class="sw-rstack">'
+        + '<button type="button" class="sw-live-lb" title="Kolēģu rekordi — spied, lai atvērtu tabulu">'
+        + '<img class="sw-lb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true">'
+        + '<div class="sw-lb-head">Rekordi</div>'
+        + '<ol class="sw-lb-list"></ol>'
+        + '</button>'
+        + '<div class="sw-rchest-box">'
+        + '<div class="sw-rchest-rib"><i class="sw-rchest-prog"></i><span>Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg></span></div>'
+        + '<div class="sw-rfloor">'
+        + '<button type="button" class="sw-buddy" data-el="buddy" title="Palīgs: vāc konfektes un saņem dāvanu uz laukuma!" aria-label="Mošķītis-palīgs">'
+        + '<span class="sw-buddy-stage"><img class="sw-buddy-img" src="assets/candy/ui/buddy-green.webp?v=2" alt=""><img class="sw-buddy-hat" alt="" hidden></span>'
+        + '<span class="sw-buddy-bar"><i class="sw-buddy-fill"></i><em class="sw-buddy-num">0/30</em></span>'
+        + '</button>'
+        + '<button type="button" class="sw-rchest" data-state="closed" title="Izpildi līmeņa mērķi, lai saņemtu +50 monētas un +1 āmuriņu!">'
+        + '<img class="sw-rchest-img" src="assets/candy/ui/chest-closed.webp?v=2" alt="Balvas lādīte">'
+        + '<span class="sw-rchest-tag" hidden>ATVER!</span>'
+        + '<span class="sw-rchest-burst" aria-hidden="true"></span>'
+        + '</button></div></div>'
+        + '</div>'
         + '<p class="sw-rank"></p><ol class="sw-top"></ol><p class="sw-streak" hidden></p>'
         + '<div class="sw-boost" hidden></div>'
         + '<div class="sw-btns"><button type="button" class="pc98-btn" data-c="new" hidden></button>'
@@ -649,7 +942,8 @@
         + '<button type="button" class="pc98-btn" data-c="who" title="Kas spēlē?" aria-label="Kas spēlē?"><i class="sw-ava"></i></button>'
         + '<button type="button" class="pc98-btn" data-c="help" hidden></button><button type="button" class="pc98-btn pc98-mbtn" data-c="music" hidden></button></div>'
         + '<div class="pc98-cstat" hidden>' + STAT + '</div></aside>'
-        + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div></div>',
+        + '<div class="pc98-well"><canvas class="pc98-board" width="' + size + '" height="' + sizeH + '"></canvas></div>'
+        + '<div class="sw-mini-strip" aria-hidden="false"><div class="sw-mini-combo" data-state="low" title="Kombo mērītājs"><i>⚡</i><span class="sw-mc-track"><b class="sw-mc-fill"></b></span><em class="sw-mc-lbl">KOMBO</em></div><button type="button" class="sw-mini-chest" data-state="closed" title="Balvas lādīte"><img src="assets/candy/ui/chest-closed.webp?v=2" alt="Balva"></button></div></div>',
         SW ? swWinW(size, rr0) : size + 4, 0, 0)
       : win('candy', 'Konfektes 98', 'candy',
         '<div class="pc98-candy"><div class="pc98-cbar"><span>' + (opts.endless ? '<em class="pc98-lvl" style="font-style:normal">Līmenis 1</em>' : 'Punkti') + ' <b class="pc98-score">0</b></span><span>Gājieni <b class="pc98-moves">' + MOVES + '</b></span>'
@@ -683,6 +977,398 @@
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], blooms: [], pix: [], chunks: [], cracks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
       // Soda Saga visual state & world themes (kept outside G so colleague saves & PRNG stay 100% deterministic)
       var sodaVis = 0, sodaWave = 0, sodaBubs = [], curTheme = 'classic';
+      // 3-Zone Interactive Sidebar state: Combo Meter, Reactive Red Devil Mascot, Live Colleagues Rekordi & Rewards Chest
+      var COMBO_MAX = 6, comboVal = 0, comboX2 = 0, comboLastAt = 0;
+      var mascotPose = 'sit', mascotTimer = 0, mascotBlinkT = 0;
+      var liveRivals = null, liveRank = 3, liveLbSig = '';
+      var buddyCharge = 0;
+      function isHardLevel(n) { return n >= 10 && n % 5 === 0 && !isBossLevel(n); }
+      function petNeed(pet, flv) { return Math.max(18, (pet.needBase || 32) - Math.max(0, (flv || 1) - 1) * 2); }
+      function petHatObj(petId, mm) {
+        var hatId = mm && mm.petHat && mm.petHat[petId];
+        if (!hatId || (petId === 'frozen' && hatId === 'glasses')) return null;
+        return PET_HATS.filter(function (h) { return h.id === hatId; })[0] || null;
+      }
+      function getActivePet() {
+        var mm = metaLoad(), pid = mm.activePet || 'green';
+        var pet = VILLAGE_PETS.filter(function (vp) { return vp.id === pid; })[0] || VILLAGE_PETS[0];
+        var flv = (mm.fed && mm.fed[pet.id] ? mm.fed[pet.id] : 0) + 1;
+        var need = petNeed(pet, flv);
+        var hat = petHatObj(pet.id, mm);
+        return { pet: pet, flv: flv, need: need, hat: hat };
+      }
+      function buddyHintText(bp, rem) {
+        var act = bp.pet.power === 'smart' ? 'sit 1 šķērsli!' : bp.pet.power === 'wrap' ? 'dodu 3×3 bumbu!' : bp.pet.power === 'fire' ? 'Svītr. + Bosa sitiens!' : 'dodu Svītraino!';
+        return rem > 0 ? ('Vēl ' + rem + ' → ' + act) : ('DĀVANĀ: ' + bp.pet.pLabel + '!');
+      }
+      var buddyJoyT = 0, buddyJoyOn = false, buddyPending = false;
+      function syncBuddy(popFire) {
+        if (!SW || SIM) return;
+        var box = w.el.querySelector('[data-el="buddy"]'); if (!box) return;
+        var bp = getActivePet();
+        var img = box.querySelector('.sw-buddy-img'), hatEl = box.querySelector('.sw-buddy-hat');
+        var fill = box.querySelector('.sw-buddy-fill'), num = box.querySelector('.sw-buddy-num');
+        if (popFire) {
+          buddyJoyOn = true;
+          clearTimeout(buddyJoyT);
+          buddyJoyT = setTimeout(function () {
+            buddyJoyOn = false;
+            if (img && box.isConnected) img.src = getActivePet().pet.img;
+          }, 1150);
+          box.classList.remove('is-fire'); void box.offsetWidth; box.classList.add('is-fire');
+          setTimeout(function () { if (box) box.classList.remove('is-fire'); }, 760);
+        }
+        var wantSrc = (buddyJoyOn && bp.pet.joy) ? bp.pet.joy : bp.pet.img;
+        if (img && img.getAttribute('src') !== wantSrc) img.src = wantSrc;
+        if (hatEl) {
+          if (bp.hat) { hatEl.src = bp.hat.img; hatEl.dataset.h = bp.hat.id; hatEl.hidden = false; }
+          else hatEl.hidden = true;
+        }
+        var pct = Math.min(100, Math.round(buddyCharge / bp.need * 100));
+        if (fill) fill.style.width = pct + '%';
+        if (num) num.textContent = Math.min(buddyCharge, bp.need) + '/' + bp.need;
+        box.title = bp.pet.name + ': ' + buddyHintText(bp, Math.max(0, bp.need - buddyCharge));
+      }
+      function fireBuddyPower(done) {
+        if (!SW || SIM || G.over || !G.board || !G.board.length) return false;
+        var bp = getActivePet(), pwr = bp.pet.power;
+        sfxSide('buddy'); syncBuddy(true);
+        var plain = [], obs = [];
+        for (var ry = 0; ry < NY; ry++) for (var rx = 0; rx < NX; rx++) {
+          var c = G.board[ry][rx];
+          if (!c || c.t === HOLE) continue;
+          if (c.t >= 0 && !c.s && !c.lock && !c.glaze && !c.timer && !c.bottle) plain.push([rx, ry]);
+          if (c.t === ICE || c.t === CHOC || c.lock || c.glaze || (G.jelly && G.jelly[ry] && G.jelly[ry][rx] > 0)) obs.push([rx, ry]);
+        }
+        var pickFrom = function (arr) { return arr.length ? arr.splice((Math.random() * arr.length) | 0, 1)[0] : null; };
+        if (pwr === 'smart' && obs.length) {
+          var hits = 0, needFall = false;
+          var q = pickFrom(obs);
+          if (q) {
+            var oc = G.board[q[1]][q[0]];
+            if (oc) {
+              waveAt(q[0], q[1]);
+              if (oc.t === ICE) { oc.ice = Math.max(0, (oc.ice || 1) - 1); iceCrack(q[0], q[1], !oc.ice); if (!oc.ice) { G.board[q[1]][q[0]] = null; G.iceLeft = Math.max(0, G.iceLeft - 1); needFall = true; } }
+              else if (oc.t === CHOC) { chocBreak(q[0], q[1]); G.board[q[1]][q[0]] = null; G.chocLeft = Math.max(0, G.chocLeft - 1); needFall = true; }
+              else if (oc.lock) { oc.lock = false; lockBreak(q[0], q[1]); G.lockLeft = Math.max(0, G.lockLeft - 1); }
+              else if (oc.glaze) { oc.glaze = Math.max(0, oc.glaze - 1); glazeBreak(q[0], q[1]); if (!oc.glaze) G.glazeLeft = Math.max(0, G.glazeLeft - 1); }
+              else if (G.jelly[q[1]][q[0]] > 0) { G.jelly[q[1]][q[0]]--; G.jellyLeft = Math.max(0, G.jellyLeft - 1); burst(q[0], q[1], '#7cf4ff', 10); }
+              hits++;
+            }
+          }
+          if (hits) {
+            floatText(q[0], q[1], 'PALĪGS: -1 ŠĶĒRSLIS!', '#7cf4ff', 1.3);
+            paintBar();
+            if (needFall) { fall(done || function () { resolve(null); }); return true; }
+            kick();
+            return false;
+          }
+        }
+        var tgt = pickFrom(plain);
+        if (tgt) {
+          var cell = G.board[tgt[1]][tgt[0]];
+          cell.s = pwr === 'wrap' ? 'w' : (Math.random() < 0.5 ? 'h' : 'v');
+          cell.k = 1.55;
+          tween(260, function (k) { cell.k = 1 + 0.55 * (1 - backOut(k)); }, null);
+          waveAt(tgt[0], tgt[1]);
+          fx.beams.push({ kind: 'row', i: tgt[1], life: 0.9, soft: 1 });
+          burst(tgt[0], tgt[1], '#ffe468', 16);
+          floatText(tgt[0], tgt[1], 'PALĪGS: ' + bp.pet.pLabel + '!', '#ffe468', 1.35);
+          if (pwr === 'fire' && G.bossHp > 0) { G.bossHp = Math.max(0, G.bossHp - 10); paintBar(); }
+          kick();
+        }
+        return false;
+      }
+      function chargeBuddy(n) {
+        if (!SW || SIM || G.over || !n) return;
+        var bp = getActivePet();
+        buddyCharge += n;
+        if (buddyCharge >= bp.need) {
+          buddyCharge = 0;
+          buddyPending = true;
+        }
+        syncBuddy(false);
+      }
+      function buddySheet(returnToIntro) {
+        if (!SW || SIM) return;
+        var mm = metaLoad(), nowLv = Math.max(1, levelsBest().level || G.level || 1);
+        var actId = mm.activePet || 'green';
+        var P_ART = {
+          stripe: { ico: 'assets/candy/d/p15h.webp?v=1', desc: 'Iemet Svītraino konfekti — sasitot notīra visu rindu!' },
+          smart:  { ico: 'assets/candy/d/ice2.webp?v=1', desc: 'Automātiski sasit 1 ledus, šokolādes vai želejas šķērsli!' },
+          wrap:   { ico: 'assets/candy/d/bomb.webp?v=1', desc: 'Iemet bumbu — sasitot uzspridzina visu 3×3 laukumu!' },
+          fire:   { ico: 'assets/candy/s/boss.webp?v=2', desc: 'Iemet Svītraino konfekti + iesit pa Bosu!' }
+        };
+        var cards = VILLAGE_PETS.map(function (vp) {
+          var unlocked = nowLv >= vp.unlock, flv = (mm.fed && mm.fed[vp.id] ? mm.fed[vp.id] : 0) + 1;
+          var needC = petNeed(vp, flv);
+          var isAct = unlocked && actId === vp.id;
+          var hObj = petHatObj(vp.id, mm);
+          var pa = P_ART[vp.power] || P_ART.stripe;
+          return '<div class="sw-bp-card' + (isAct ? ' is-active' : '') + (unlocked ? '' : ' is-lock') + '">'
+            + '<div class="sw-bp-top">'
+            + '<span class="sw-bp-stage"><img class="sw-bp-pet" src="' + (isAct && vp.joy ? vp.joy : vp.img) + '" alt="">'
+            + (hObj ? '<img class="sw-bp-hat" data-h="' + hObj.id + '" src="' + hObj.img + '" alt="">' : '')
+            + '</span>'
+            + '<div class="sw-bp-meta"><b>' + vp.name + '</b>'
+            + '<span class="sw-vhearts">' + (unlocked ? ('♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span>') : ('Atslēdzas ' + vp.unlock + '. līm.')) + '</span></div>'
+            + '</div>'
+            + '<div class="sw-bp-eq">'
+            + '<span class="sw-bp-chip"><img src="assets/candy/d/p15.webp?v=1" alt=""><b>×' + needC + '</b></span>'
+            + '<i class="sw-bp-arr">➜</i>'
+            + '<span class="sw-bp-chip is-out"><img src="' + pa.ico + '" alt=""><b>' + vp.pLabel + '</b></span>'
+            + '</div>'
+            + '<p class="sw-bp-desc">' + pa.desc + '</p>'
+            + (unlocked
+              ? '<button type="button" class="sw-vbtn sw-bp-pick' + (isAct ? ' is-on' : '') + '" data-x="bpick:' + vp.id + '"' + (isAct ? ' disabled' : '') + '>' + (isAct ? 'Aktīvs ✓' : 'Izvēlēties') + '</button>'
+              : '<span class="sw-bp-lock"><img src="assets/candy/d/lock.webp?v=1" alt="">' + vp.unlock + '. līmenī</span>')
+            + '</div>';
+        }).join('');
+        var html = '<div class="sw-winbox sw-bp-box">'
+          + '<button type="button" class="sw-bp-close" data-x="close" aria-label="Aizvērt">✕</button>'
+          + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>IZVĒLIES PALĪGU</b></div>'
+          + '<div class="sw-bp-how">'
+          + '<span><img src="assets/candy/d/p15.webp?v=1" alt="">Vāc konfektes</span><i>➜</i>'
+          + '<span><img src="assets/candy/ui/ico-star.webp?v=1" alt="">Palīgs uzlādējas</span><i>➜</i>'
+          + '<span><img src="assets/candy/d/p15h.webp?v=1" alt="">Automātisks bonuss!</span>'
+          + '</div>'
+          + '<div class="sw-bp-grid">' + cards + '</div>'
+          + '<div class="sw-row2 sw-wb-acts">'
+          + '<button type="button" class="sw-wb-map" data-x="village"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><span>Ciemats</span></button>'
+          + '<button type="button" class="sw-go sw-wb-next" data-x="close">' + (returnToIntro ? 'Atpakaļ' : 'Turpināt') + '</button>'
+          + '</div></div>';
+        var oBp = sheet(html, function (x) {
+          if (x && x.indexOf('bpick:') === 0) {
+            var pid = x.slice(6), m2 = metaLoad();
+            m2.activePet = pid; metaSave(m2);
+            buddyCharge = 0; buddyPending = false; syncBuddy(true); sfxSide('buddy');
+            buddySheet(returnToIntro);
+            return;
+          }
+          if (x === 'village') { mapSheet('village'); return; }
+          if (returnToIntro) swIntro();
+        });
+        if (oBp) { var cBp = oBp.querySelector('.sw-card'); if (cBp) cBp.classList.add('is-win', 'is-buddy-pick'); }
+      }
+      function setMascot(pose, holdMs, popText) {
+        if (!SW || SIM) return;
+        var elM = w.el.querySelector('.sw-mascot'); if (!elM) return;
+        mascotPose = pose || 'sit';
+        elM.dataset.pose = pose === 'poke' ? 'idle' : mascotPose;
+        // Zero-reflow animation restart via data-anim flip (avoids forced layout flush mid-explosion!)
+        if (pose === 'happy' || pose === 'wave') elM.dataset.anim = elM.dataset.anim === 'ha' ? 'hb' : 'ha';
+        else if (pose === 'poke') elM.dataset.anim = elM.dataset.anim === 'pa' ? 'pb' : 'pa';
+        else delete elM.dataset.anim;
+        var pop = elM.querySelector('.sw-mascot-pop');
+        if (pop) {
+          if (popText) { pop.textContent = popText; pop.dataset.on = pop.dataset.on === 'a' ? 'b' : 'a'; }
+          else delete pop.dataset.on;
+        }
+        clearTimeout(mascotTimer);
+        if (holdMs > 0) mascotTimer = setTimeout(function () { if (wins.candy && !G.over) setMascot(comboX2 > 0 ? 'wave' : 'sit', 0); }, holdMs);
+      }
+      function paintSideGauge() {
+        if (!SW || SIM) return;
+        var box = w.el.querySelector('.sw-combo'); if (!box) return;
+        var scEl = box.querySelector('.sw-side-score');
+        if (scEl) scEl.textContent = fmtScore(G.score || 0);
+        var sAt = (G.def && G.starAt && G.starAt[2]) ? G.starAt : [1500, 3000, 5000];
+        var maxS = Math.max(1, sAt[2]);
+        var spct = Math.max(0, Math.min(100, ((G.score || 0) / maxS) * 100));
+        var fill = box.querySelector('.sw-combo-fill'); if (fill) fill.style.height = spct.toFixed(1) + '%';
+        var pips = box.querySelectorAll('.sw-combo-pips i');
+        for (var i = 0; i < pips.length; i++) pips[i].classList.toggle('on', (G.score || 0) >= sAt[i]);
+      }
+      function paintCombo() {
+        if (!SW || SIM) return;
+        var box = w.el.querySelector('.sw-combo');
+        var pct = Math.max(0, Math.min(100, (comboX2 > 0 ? 1 : comboVal / COMBO_MAX) * 100));
+        var st = comboX2 > 0 || comboVal >= COMBO_MAX ? 'full' : comboVal >= COMBO_MAX * 0.5 ? 'mid' : 'low';
+        if (box) {
+          box.dataset.state = st;
+          var kf = box.querySelector('.sw-kchip-fill'); if (kf) kf.style.width = pct.toFixed(1) + '%';
+          var ke = box.querySelector('.sw-kchip em'); if (ke) ke.textContent = comboX2 > 0 ? '⚡ KOMBO ×2 (' + comboX2 + ')' : '⚡ KOMBO';
+        }
+        paintSideGauge();
+        var mc = w.el.querySelector('.sw-mini-combo');
+        if (mc) {
+          mc.dataset.state = st;
+          var mf = mc.querySelector('.sw-mc-fill'); if (mf) mf.style.width = pct.toFixed(1) + '%';
+          var ml = mc.querySelector('.sw-mc-lbl'); if (ml) ml.textContent = comboX2 > 0 ? '×2 (' + comboX2 + ')' : 'KOMBO';
+        }
+      }
+      function spawnComboBomb() {
+        var plain = [];
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+          var c = G.board[y] && G.board[y][x];
+          if (c && c.t >= 0 && !c.s && !c.lock && !c.glaze && !c.timer && !c.bottle) plain.push([x, y]);
+        }
+        if (!plain.length) return;
+        var pick = plain[(Math.random() * plain.length) | 0], pc = G.board[pick[1]][pick[0]];
+        if (Math.random() < 0.35) { pc.t = -1; pc.s = ''; } else { pc.s = 'w'; }
+        pc.k = 1.55;
+        tween(240, function (k) { pc.k = 1 + 0.55 * (1 - backOut(k)); }, null);
+        burst(pick[0], pick[1], '#ffe066', 12, 0.55);
+        floatText(pick[0], Math.max(0.5, pick[1] - 0.35), 'SUPER KOMBO ×2!', '#ffe066', 1.35);
+      }
+      function addCombo(delta) {
+        if (!SW || SIM || G.over || G.rushing) return;
+        comboLastAt = performance.now();
+        if (delta < 0) {
+          if (comboX2 > 0) return;
+          comboVal = Math.max(0, comboVal + delta);
+          paintCombo();
+          return;
+        }
+        if (comboX2 > 0) { paintCombo(); return; }
+        comboVal = Math.min(COMBO_MAX, comboVal + delta);
+        sfxSide('combo', comboVal);
+        if (comboVal >= COMBO_MAX) {
+          comboX2 = 3;
+          sfxSide('super');
+          spawnComboBomb();
+          setMascot('wave', 2200, 'SUPER ×2!');
+        }
+        paintCombo();
+      }
+      function buildLiveRivals() {
+        var list = [];
+        if (social.top && social.top.length) {
+          social.top.forEach(function (r) {
+            if (!r || !r.name) return;
+            list.push({ full: r.name, name: String(r.name).trim().split(/\s+/)[0], base: +r.score || 0, me: !!r.me || (!!player && r.name === player), daily: true });
+          });
+        } else if (boardCache && boardCache.length) {
+          boardCache.forEach(function (r) {
+            if (!r || !r.name) return;
+            list.push({ full: r.name, name: String(r.name).trim().split(/\s+/)[0], base: +r.points || 0, me: !!player && r.name === player, daily: false });
+          });
+        }
+        liveRivals = list;
+        liveRank = 99; liveLbSig = '';
+      }
+      function fmtScore(n) { return String(Math.max(0, Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+      function paintLiveLb() {
+        if (!SW || SIM) return;
+        var list = w.el.querySelector('.sw-lb-list'); if (!list) return;
+        if (!liveRivals) buildLiveRivals();
+        var myAdd = G.score || 0, meFound = false;
+        var rows = liveRivals.map(function (r) {
+          if (r.me) {
+            meFound = true;
+            var sc = r.daily ? Math.max(r.base, total + myAdd) : (r.base + myAdd);
+            return { name: r.name, score: sc, me: true };
+          }
+          return { name: r.name, score: r.base, me: false };
+        });
+        if (!meFound && myAdd > 0) {
+          var myLbl = player ? String(player).trim().split(/\s+/)[0] : 'Tu';
+          rows.push({ name: myLbl, score: total + myAdd, me: true });
+        }
+        rows.sort(function (a, b) { return b.score - a.score || (a.me ? -1 : 1); });
+        var top3 = rows.slice(0, 3);
+        var newRank = 99;
+        for (var i = 0; i < top3.length; i++) if (top3[i].me) { newRank = i + 1; break; }
+        var climbed = newRank < liveRank && myAdd > 0;
+        var sig = top3.map(function (r) { return r.name + ':' + r.score + ':' + (r.me ? 1 : 0); }).join('|');
+        if (sig === liveLbSig) return;
+        liveLbSig = sig;
+        if (!top3.length) {
+          list.innerHTML = '<li class="sw-lb-empty">Vēl nav rezultātu</li>';
+        } else {
+          list.innerHTML = top3.map(function (r, idx) {
+            return '<li class="sw-lb-row' + (r.me ? ' is-me' : '') + (r.me && climbed ? ' is-climb' : '') + '">'
+              + '<i class="sw-lb-med" data-r="' + idx + '" aria-hidden="true"></i>'
+              + '<span class="sw-lb-name">' + esc(r.name) + '</span>'
+              + '<b class="sw-lb-pts">' + fmtScore(r.score) + '</b></li>';
+          }).join('');
+        }
+        if (climbed && liveRank < 99) {
+          liveRank = newRank;
+          sfxSide('overtake');
+          setMascot('wave', 1500, newRank === 1 ? '1. VIETA!' : 'U-HŪ!');
+        } else {
+          liveRank = newRank;
+        }
+      }
+      function syncChest() {
+        if (!SW || SIM) return;
+        var met = G.def ? levelMet() : (G.score >= (G.lvNeed || 1500));
+        var ready = !G.chestClaimed && (met || (G.stars >= 3 && G.score > 0));
+        var st = G.chestClaimed ? 'open' : ready ? 'ready' : 'closed';
+        var srcImg = st === 'open' ? 'assets/candy/ui/chest-open.webp?v=2' : 'assets/candy/ui/chest-closed.webp?v=2';
+        var ttl = st === 'open' ? 'Balva saņemta (+50 monētas, +1 āmuriņš)!' : st === 'ready' ? 'Spied, lai atvērtu: +50 monētas un +1 āmuriņš!' : 'Izpildi līmeņa mērķi → +50 monētas un +1 āmuriņš!';
+        // Update chest goal progress bar on the Balva ribbon
+        var progPct = G.chestClaimed || ready ? 100 : 0;
+        if (!progPct && G.def && G.def.goals && G.def.goals.length) {
+          var sumP = 0;
+          G.def.goals.forEach(function (gk) { var fr = goalFrac(gk); sumP += fr ? (fr[0] / Math.max(1, fr[1])) : (leftOf(gk) <= 0 ? 1 : 0); });
+          progPct = Math.max(0, Math.min(100, Math.round((sumP / G.def.goals.length) * 100)));
+        }
+        var pBar = w.el.querySelector('.sw-rchest-prog');
+        if (pBar) pBar.style.width = progPct + '%';
+        var ribTxt = w.el.querySelector('.sw-rchest-rib span');
+        if (ribTxt) ribTxt.innerHTML = st === 'open' ? 'Saņemts ✓' : 'Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg>';
+        var btn = w.el.querySelector('.sw-rchest');
+        if (btn && btn.dataset.state !== st) {
+          btn.dataset.state = st;
+          var imgEl = btn.querySelector('.sw-rchest-img'), tag = btn.querySelector('.sw-rchest-tag');
+          if (imgEl) imgEl.src = srcImg;
+          if (tag) tag.hidden = st !== 'ready';
+          btn.title = ttl;
+        }
+        var mbtn = w.el.querySelector('.sw-mini-chest');
+        if (mbtn && mbtn.dataset.state !== st) {
+          mbtn.dataset.state = st;
+          var mi = mbtn.querySelector('img'); if (mi) mi.src = srcImg;
+          mbtn.title = ttl;
+        }
+      }
+      function claimChest(auto) {
+        if (!SW || SIM || G.chestClaimed) return false;
+        var met = G.def ? levelMet() : (G.score >= (G.lvNeed || 1500));
+        var ready = auto || met || (G.stars >= 3 && G.score > 0);
+        var btn = w.el.querySelector('.sw-rchest');
+        if (!ready) {
+          [btn, w.el.querySelector('.sw-mini-chest')].forEach(function (b0) {
+            if (!b0) return;
+            b0.classList.remove('is-shake'); void b0.offsetWidth; b0.classList.add('is-shake');
+          });
+          var ribEl = w.el.querySelector('.sw-rchest-rib'), ribSp = ribEl && ribEl.querySelector('span');
+          if (ribEl && ribSp) {
+            clearTimeout(ribEl._wt);
+            ribEl.classList.add('is-warn');
+            ribSp.textContent = 'Izpildi līmeņa mērķi!';
+            ribEl._wt = setTimeout(function () {
+              ribEl.classList.remove('is-warn');
+              syncChest();
+            }, 1450);
+          }
+          snd('no');
+          return false;
+        }
+        G.chestClaimed = true;
+        var mm = metaLoad(); mm.coins = (mm.coins || 0) + 50; metaSave(mm);
+        var b = boosts(); b.hammer = Math.min(5, (b.hammer || 0) + 1); saveBoosts(b);
+        syncChest();
+        sfxSide('chest');
+        setMascot('happy', 1900, 'BALVA!');
+        if (btn) {
+          var br = btn.querySelector('.sw-rchest-burst');
+          if (br) {
+            br.innerHTML = '<b class="sw-rchest-msg">+50 🪙 +1 🔨</b><i>★</i><i>★</i><i>★</i><i>●</i><i>●</i><i>★</i>';
+            br.classList.remove('is-go'); void br.offsetWidth; br.classList.add('is-go');
+          }
+        }
+        return true;
+      }
+      function resetSidebar() {
+        comboVal = 0; comboX2 = 0; comboLastAt = performance.now();
+        G.chestClaimed = false;
+        liveRivals = null; liveRank = 3; liveLbSig = '';
+        paintCombo(); paintLiveLb(); syncChest();
+        setMascot('wave', 1400);
+      }
       var THEME_PAL = {
         classic: { bg0: '#5e1639', bg1: '#541433', bg2: '#4a102e', a1: 'rgba(255, 170, 190, 0.20)', a0: 'rgba(255, 150, 180, 0.13)', f0: '#FFB8E0', f1: '#E6469A', f2: '#9E1862', fs: '#4A0830' },
         soda:    { bg0: '#3d3266', bg1: '#352b5c', bg2: '#2d2450', a1: 'rgba(214, 200, 255, 0.15)', a0: 'rgba(200, 186, 255, 0.09)', f0: '#F2B8FF', f1: '#B646E8', f2: '#6816A8', fs: '#2E0852' },
@@ -814,7 +1500,7 @@
           if (t === 21 && C3.devil) return c3Fit('devil', 1.05);
           if (t === 22 && C3.chili) return c3Fit('chili', 1.05);
         }
-        return C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t];
+        return (C2 && C2['p' + t] ? c2Fit('p' + t) : PIECES[t]) || PIECES[Math.abs(t) % PIECES.length];
       }   // the menu's own pictures for the drinks, always
       function goalIcon() { w.el.querySelector('.pc98-gico').style.backgroundImage = 'url(' + art(G.goal.t).toDataURL() + ')'; }
       // the next piece from the board's own seeded random, by the weights if the level has them (G.wt, one per kind;
@@ -878,6 +1564,9 @@
         if (stars > G.stars) { G.stars = stars; snd('star', stars - 1); }
         q('.pc98-sfill').style.width = Math.min(100, G.score / G.starAt[2] * 100) + '%';
         paintRing();
+        paintSideGauge();
+        paintLiveLb();
+        syncChest();
         var bar = q('.pc98-stars'); bar.style.setProperty('--s1', G.starAt[0] / G.starAt[2] * 100 + '%'); bar.style.setProperty('--s2', G.starAt[1] / G.starAt[2] * 100 + '%');   // the first two stars' marks
         if (!G.mMax || G.moves > G.mMax) G.mMax = G.moves;
         q('.sw-ring').style.strokeDashoffset = (276.5 * (1 - G.moves / G.mMax)).toFixed(1);
@@ -907,8 +1596,8 @@
       var at = function (x, y) { return x >= 0 && y >= 0 && x < NX && y < NY ? G.board[y][x] : null; };
       function runs() {
         var out = [];
-        for (var y = 0; y < NY; y++) for (var x = 0; x < NX;) { var t = G.board[y][x].t, e = x + 1; while (t >= 0 && e < NX && G.board[y][e].t === t) e++; if (t >= 0 && e - x >= 3) out.push({ t: t, dir: 'h', cells: seq(x, e).map(function (i) { return [i, y]; }) }); x = e; }
-        for (x = 0; x < NX; x++) for (y = 0; y < NY;) { var t2 = G.board[y][x].t, e2 = y + 1; while (t2 >= 0 && e2 < NY && G.board[e2][x].t === t2) e2++; if (t2 >= 0 && e2 - y >= 3) out.push({ t: t2, dir: 'v', cells: seq(y, e2).map(function (i) { return [x, i]; }) }); y = e2; }
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX;) { var c0 = G.board[y][x], t = c0 ? c0.t : -99, e = x + 1; while (t >= 0 && e < NX && G.board[y][e] && G.board[y][e].t === t) e++; if (t >= 0 && e - x >= 3) out.push({ t: t, dir: 'h', cells: seq(x, e).map(function (i) { return [i, y]; }) }); x = e; }
+        for (x = 0; x < NX; x++) for (y = 0; y < NY;) { var c1 = G.board[y][x], t2 = c1 ? c1.t : -99, e2 = y + 1; while (t2 >= 0 && e2 < NY && G.board[e2][x] && G.board[e2][x].t === t2) e2++; if (t2 >= 0 && e2 - y >= 3) out.push({ t: t2, dir: 'v', cells: seq(y, e2).map(function (i) { return [x, i]; }) }); y = e2; }
         return out;
       }
       function seq(a, b) { var r = []; for (var i = a; i < b; i++) r.push(i); return r; }
@@ -949,6 +1638,7 @@
         return v;
       }
       function bestMove() {
+        if (!G.board || !G.board.length) return null;
         var bestV = 0, mv = null;
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) [[1, 0], [0, 1]].forEach(function (d) {
           var nx = x + d[0], ny = y + d[1]; if (nx >= NX || ny >= NY) return;
@@ -987,12 +1677,13 @@
         var combo = (special(A) && special(B)) || A.t === -1 || B.t === -1;
         swapIn(x1, y1, x2, y2);
         if (!combo && !runs().length) {                              // no match: they go there and come back
-          swapIn(x1, y1, x2, y2); snd('no');
+          swapIn(x1, y1, x2, y2); snd('no'); addCombo(-1.5);
           var bo = { x1: x1, y1: y1, x2: x2, y2: y2, k: 0 }; busy = true;   // input locked while it bounces back
           tween(125, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
         G.moves--; G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
+        sfxSide('swap', (((x1 + x2) / 2) / Math.max(1, NX - 1) - 0.5) * 0.7);
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
         if (SW && navigator.vibrate) try { navigator.vibrate(8); } catch (_e) {}
@@ -1006,6 +1697,7 @@
       function comboBlast(xa, ya, xb, yb) {
         var A = G.board[ya][xa], B = G.board[yb][xb], kill = [], fxs = [];
         G.score += 300; floatText((xa + xb) / 2, (ya + yb) / 2 - 0.6, 'Kombo +300', '#7ef0e6', 1.3);   // two specials together: the skill, paid
+        if (SW && !SIM) { addCombo(2); setMascot('happy', 1200, 'IZCILI!'); sfxSide('chuckle'); }
         var line = function (c) { return c && (c.s === 'h' || c.s === 'v'); };
         var addRow = function (y) { for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ beam: 'row', i: y }); };
         var addCol = function (x) { for (var y = 0; y < NY; y++) kill.push([x, y]); fxs.push({ beam: 'col', i: x }); };
@@ -1013,6 +1705,16 @@
         G.chain = 1;
         if (!(A.t === -1 && B.t === -1)) sticker('IZCILI!', 'mint', true, false, (xa + xb) / 2, (ya + yb) / 2);   // two specials together
         waveAt((xa + xb) / 2, (ya + yb) / 2);
+        if (G.level >= 50 && !SIM && (A.t === -1 || B.t === -1) && !(A.t === -1 && B.t === -1)) {
+          // Level 50+ Veteran Mastery: Color Bomb swap also sparks an extra Striped candy blast!
+          var mk = kill.filter(function (pt) { var c = G.board[pt[1]][pt[0]]; return c && c.t >= 0 && !c.s; });
+          if (mk.length) {
+            var mp = mk[(Math.random() * mk.length) | 0];
+            for (var mx = 0; mx < NX; mx++) kill.push([mx, mp[1]]);
+            fxs.push({ beam: 'row', i: mp[1] });
+            sticker('MEISTARS!', 'mint', true, false, mp[0], mp[1]);
+          }
+        }
         if (A.t === -1 && B.t === -1) { for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ ring: [xa, ya, 8] }); if (SW) sticker('LEĢENDĀRI!', 'rose', true, false, xa, ya); else word(3); }
         else if (A.t === -1 || B.t === -1) {
           var bomb = A.t === -1 ? A : B, other = A.t === -1 ? B : A, col = other.t, bx = A.t === -1 ? xa : xb, by = A.t === -1 ? ya : yb;
@@ -1039,6 +1741,10 @@
           if (SW && (G.stream || G.lavaPath) && !G.streamDone && !G.rushing && !(G.def && levelMet())) {
             G.streamDone = true;
             if (shiftStream(function () { resolve(null); })) return;
+          }
+          if (SW && !SIM && buddyPending && !G.rushing && !G.over && !(G.def && levelMet())) {
+            buddyPending = false;
+            if (fireBuddyPower(function () { resolve(null); })) return;
           }
           busy = false; afterMove(); saveRun(); return;
         }
@@ -1071,6 +1777,15 @@
           else if (sp2.s === 'b') { G.set.forEach(function (t) { burst(sp2.at[0], sp2.at[1], PCOL[t], 4, 0.45); }); waveAt(sp2.at[0], sp2.at[1]); }
         });
         var tier = spawn.length || G.chain >= 3 ? (spawn.some(function (s) { return s.s === 'b'; }) || G.chain >= 4 ? 'large' : 'medium') : G.chain >= 2 ? 'medium' : 'small';
+        if (SW && !SIM) {
+          var cDelta = G.chain >= 2 ? 1.5 : (spawn.length || rs.some(function (r) { return r.cells.length >= 4; })) ? 2 : 1;
+          addCombo(cDelta);
+          if (spawn.length || G.chain >= 2) {
+            setMascot('happy', 1100, G.chain >= 3 ? 'KOMBO ×' + G.chain + '!' : '');
+            syncBuddy(true);
+            if (spawn.length && G.chain === 1) sfxSide('chuckle');
+          }
+        }
         if (SW) {   // the sticker by the size of what happened, over the cleared cells; a plain three gets none
           var kx = 0, ky = 0; kill.forEach(function (c) { kx += c[0]; ky += c[1]; }); kx /= kill.length; ky /= kill.length;
           if (G.chain >= 5) sticker('LEĢENDĀRI!', 'rose', true, false, kx, ky);
@@ -1206,6 +1921,12 @@
           }
         }
         gain += (spawn || []).length * 60;
+        if (SW && comboX2 > 0 && gain > 0) {
+          gain *= 2;
+          comboX2--;
+          if (comboX2 <= 0) { comboX2 = 0; comboVal = 0; }
+          paintCombo();
+        }
         G.score += gain;
         if (!G.goal.done && G.goal.got >= G.goal.need) { G.goal.done = true; G.score += 1000; floatText(NX / 2 - 0.5, NY / 2, '+1000', '#1db954', 1.8); snd('goal'); }
         if (!G.jellyDone && G.jellyLeft === 0) { G.jellyDone = true; G.score += 2000; floatText(NX / 2 - 0.5, NY / 2 + 1, '+2000', '#ff5fb0', 1.8); fx.word = { text: 'Visa želeja!', life: 1 }; snd('goal', 1); }
@@ -1227,13 +1948,16 @@
         });
         if (SW && cells.length) fx.bubbles.push({ x: cx, y: cy, n: gain, life: 1 });
         fxs.forEach(function (f) { if (f.beam) fx.beams.push({ kind: f.beam, i: f.i, life: 1 }); if (f.ring) fx.rings.push({ x: f.ring[0], y: f.ring[1], r: f.ring[2], life: 1 }); if (f.zap) fx.beams.push({ kind: 'zap', p: f.zap, life: 1 }); });
-        if (tier === 'medium') fx.shake = Math.max(fx.shake, SW ? 0.1 : 0.35);
-        if (tier === 'large') { fx.shake = Math.max(fx.shake, SW ? 0.24 : 0.8); fx.flash = SW ? 0.08 : 0.5; fx.stopUntil = performance.now() + 28; }
-        snd('match', Math.min(5, chain - 1));   // a chain climbs the key a note a step
-        if (tier === 'large') snd('special');
+        if (tier === 'medium') fx.shake = Math.max(fx.shake, SW ? 0.08 : 0.35);
+        if (tier === 'large') { fx.shake = Math.max(fx.shake, SW ? 0.18 : 0.8); fx.flash = SW ? 0.06 : 0.5; if (!SW) fx.stopUntil = performance.now() + 28; }
+        var mPan = (cx / Math.max(1, NX - 1) - 0.5) * 0.72;
+        snd('match', Math.min(8, chain - 1), 1, mPan);   // a chain climbs 9 steps along C-major pentatonic with stereo pan
+        if (tier === 'medium') sfxSide('bloom', Math.min(5, chain - 1));
+        if (tier === 'large') { snd('special', Math.min(4, chain - 1), 1, mPan); sfxSide('bloom', Math.min(5, chain)); }
+        if (SW && !SIM && cells.length) chargeBuddy(Math.min(4, cells.length));
         // the pieces swell and fade, the specials born pop in with an overshoot (fast, snappy feel)
         tween(tier === 'small' ? 95 : 125, function (k) {
-          cells.forEach(function (c) { var p = G.board[c[1]][c[0]]; if (spawnAt[c[0] + ',' + c[1]]) return;
+          cells.forEach(function (c) { var p = G.board[c[1]][c[0]]; if (!p || spawnAt[c[0] + ',' + c[1]]) return;
             if (SW) { var u2 = (k - 0.35) / 0.65; p.k = k < 0.35 ? 1 + 0.12 * k / 0.35 : 1.12 - 0.9 * u2 * u2; p.a = k < 0.35 ? 1 : 1 - u2; }
             else { p.k = 1 + k * 0.4; p.a = 1 - k; } });
         }, function () {
@@ -1412,10 +2136,16 @@
         { id: 'q_dv', title: 'Savāc 15 dēmoniņus', key: 'devils', need: 15, coins: 100, boost: false }
       ];
       var VILLAGE_PETS = [
-        { id: 'green', name: 'Zaļais Pūkainītis', unlock: 1, img: 'assets/candy/nog/pufs-happy.webp?v=1', role: 'Limonādes upes sargs' },
-        { id: 'frozen', name: 'Ledus Pūkainītis', unlock: 2, img: 'assets/candy/nog/pufs-frozen.webp?v=1', role: 'JAUNUMS • Ledus kalnu pētnieks' },
-        { id: 'orange', name: 'Ragainītis', unlock: 11, img: 'assets/candy/nog/koro-tired.webp?v=1', role: 'Virtuļu meistars' },
-        { id: 'devil', name: 'Uguns Dēmoniņš', unlock: 13, img: 'assets/candy/s/devil.webp?v=3', role: 'Vulkāna drosminieks' }
+        { id: 'green',  name: 'Zaļais Pūkainītis', unlock: 1,  img: 'assets/candy/ui/buddy-green.webp?v=2',  joy: 'assets/candy/ui/buddy-green-joy.webp?v=2',  power: 'stripe', pLabel: 'Notīra rindu',  pIco: 'assets/candy/d/p15h.webp?v=1', needBase: 30, role: 'Iemet svītraino konfekti' },
+        { id: 'frozen', name: 'Ledus Pūkainītis',  unlock: 2,  img: 'assets/candy/ui/buddy-frozen.webp?v=2', joy: 'assets/candy/ui/buddy-frozen-joy.webp?v=2', power: 'smart',  pLabel: 'Sit 1 šķērsli', pIco: 'assets/candy/d/ice2.webp?v=1', needBase: 32, role: 'Sasit 1 šķērsli laukumā' },
+        { id: 'orange', name: 'Ragainītis',        unlock: 11, img: 'assets/candy/ui/buddy-orange.webp?v=2', joy: 'assets/candy/ui/buddy-orange-joy.webp?v=2', power: 'wrap',   pLabel: '3×3 Bumba',     pIco: 'assets/candy/d/bomb.webp?v=1', needBase: 36, role: 'Iemet 3×3 sprādziena bumbu' },
+        { id: 'devil',  name: 'Uguns Dēmoniņš',    unlock: 13, img: 'assets/candy/ui/buddy-devil.webp?v=2',  joy: 'assets/candy/ui/buddy-devil-joy.webp?v=2',  power: 'fire',   pLabel: 'Sit Bosu',      pIco: 'assets/candy/s/boss.webp?v=2', needBase: 36, role: 'Met svītraino un sit bosam' }
+      ];
+      var PET_HATS = [
+        { id: 'chef',    name: 'Pavāra cepure',   price: 120, img: 'assets/candy/ui/hat-chef.webp?v=1' },
+        { id: 'party',   name: 'Ballītes cepure', price: 150, img: 'assets/candy/ui/hat-party.webp?v=1' },
+        { id: 'glasses', name: 'Zvaigžņu brilles',price: 180, img: 'assets/candy/ui/hat-glasses.webp?v=1' },
+        { id: 'crown',   name: 'Zelta kronis',    price: 220, img: 'assets/candy/ui/hat-crown.webp?v=1' }
       ];
       var COIN_ICO = '<img class="sw-mcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt="">';
       var DONUT_ICO = '<img class="sw-mdonut" src="assets/candy/d/p15.webp?v=1" alt="">';
@@ -1423,10 +2153,15 @@
       function metaLoad() {
         var m = store(metaKey());
         if (!m || typeof m !== 'object' || m.coins == null) {
-          m = { coins: 350, spinDay: '', chests: {}, donuts: 12, fed: {}, villageDay: '', qDay: today, qProg: { levels: 0, donuts: 0, specials: 0, devils: 0 }, qClaim: {} };
+          m = { coins: 350, spinDay: '', chests: {}, donuts: 12, fed: {}, villageDay: '', qDay: today, qProg: { levels: 0, donuts: 0, specials: 0, devils: 0 }, qClaim: {}, winStreak: 0, activePet: 'green', hats: {}, petHat: {}, epClaim: {} };
         }
         if (!m.chests) m.chests = {};
         if (!m.fed) m.fed = {};
+        if (!m.hats) m.hats = {};
+        if (!m.petHat) m.petHat = {};
+        if (!m.epClaim) m.epClaim = {};
+        if (!m.activePet) m.activePet = 'green';
+        if (m.winStreak == null) m.winStreak = 0;
         if (m.donuts == null) m.donuts = 12;
         if (m.qDay !== today) { m.qDay = today; m.qProg = { levels: 0, donuts: 0, specials: 0, devils: 0 }; m.qClaim = {}; }
         if (!m.qProg) m.qProg = { levels: 0, donuts: 0, specials: 0, devils: 0 };
@@ -1460,6 +2195,10 @@
       function nice(n) { n = String(n || '').trim(); return n === n.toLocaleUpperCase('lv') ? n.toLocaleLowerCase('lv').replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('lv'); }) : n; }
       function lvKey() { return LV_KEY + (player ? '|' + player : ''); }
       function animals() { try { return (window.MinkaAnimals || window.parent.MinkaAnimals)() || []; } catch (_e) { return []; } }
+      function isAnonPlayer(name) {
+        var n = String(name || '').trim();
+        return !n || /^Anonīm(ā|ais) /i.test(n) || animals().some(function (a) { return a.name === n; });
+      }
       // a shared PC: a person's name is not kept from one opening to the next (the door offered "Turpināt: <name>" on every
       // computer that name had played on); only an anonymous animal goes on, so its level stays with this computer
       if (player && !animals().some(function (a) { return a.name === player; })) player = '';
@@ -1491,7 +2230,9 @@
           var by = {};
           (list || []).forEach(function (p) { if (p && p.name) by[p.name] = { name: p.name, level: +p.level || 1, points: +p.points || 0 }; });
           Object.keys(local).forEach(function (n) { var l = local[n], s0 = by[n]; by[n] = { name: n, level: Math.max(s0 ? s0.level : 1, +l.level || 1), points: Math.max(s0 ? s0.points : 0, +l.points || 0) }; });
-          return (boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.level - x.level || y.points - x.points; }));
+          boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.level - x.level || y.points - x.points; });
+          if (SW && !SIM) { liveRivals = null; paintLiveLb(); }
+          return boardCache;
         };
         if (!a) return Promise.resolve(merge([]));
         return a.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) { return merge(d && d.ok ? d.players : []); }, function () { return merge([]); });
@@ -1502,7 +2243,12 @@
       // progress wait on this computer until the server has them; sent at once, again on open and when the net returns.
       var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false;
       function outbox(item) { var q = store(OUT_KEY).q || []; if (item.k === 'prog') q = q.filter(function (x) { return !(x.k === 'prog' && x.name === item.name); }); q.push(item); keep(OUT_KEY, { q: q.slice(-300) }); sendOut(); }
-      function progOf(name) { var st = {}, lv = 1; try { st = JSON.parse(localStorage.getItem(STARS_KEY + '|' + name) || '{}') || {}; lv = (JSON.parse(localStorage.getItem(LV_KEY + '|' + name) || 'null') || {}).level || 1; } catch (_e) {} return { lv: lv, st: st }; }
+      function progOf(name) {
+        var st = {}, lv = 1;
+        try { st = JSON.parse(localStorage.getItem(STARS_KEY + '|' + name) || '{}') || {}; lv = (JSON.parse(localStorage.getItem(LV_KEY + '|' + name) || 'null') || {}).level || 1; } catch (_e) {}
+        var cw = window.MinkaCoffeeWorld ? window.MinkaCoffeeWorld.getProg(name) : null;
+        return cw ? { lv: lv, st: st, cw: { unlocked: cw.unlocked, stars: cw.stars, beans: cw.beans, cups: cw.cups, bestScore: cw.bestScore || 0 } } : { lv: lv, st: st };
+      }
       function sendOut() {
         var a = api(), q = store(OUT_KEY).q || [];
         if (!a || outBusy || !q.length) return;
@@ -1524,6 +2270,7 @@
           Object.keys(d.data.st || {}).forEach(function (k) { if ((st[k] || 0) < d.data.st[k]) { st[k] = d.data.st[k]; more = true; } });
           if (more) keep(STARS_KEY + '|' + name, st);
           if ((d.data.lv || 1) > mine.lv) keep(LV_KEY + '|' + name, { level: Math.min(MAX_LV, d.data.lv) });
+          if (d.data.cw && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.mergeRemoteProg(name, d.data.cw);
           if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1)) outbox({ k: 'prog', name: name, at: Date.now() });
         }).catch(function () {});
       }
@@ -1537,17 +2284,82 @@
         if (!G.daily) outbox({ k: 'play', id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), name: player, level: G.level, score: add, stars: stars || 0 });
         outbox({ k: 'prog', name: player, at: Date.now() });
       }
+      var sweetBooted = false;
+      function enterSweet(opts, onReady) {
+        var sc = w.el.querySelector('.sw-candy.sw-hud');
+        var finish = function () {
+          if (!wins.candy) return;
+          if (sc) sc.classList.remove('is-idle-gate');
+          newLevel(opts); if (w.refit) w.refit(); kick(); draw();
+          if (onReady) onReady();
+        };
+        if (!sweetBooted) {
+          sweetBooted = true;
+          drinkPieces().then(function (ok) {
+            if (!wins.candy) return;
+            if (ok) striped = {};
+            finish();
+          });
+          return;
+        }
+        finish();
+      }
+      function openWorldSelector() {
+        var sc = w.el.querySelector('.sw-candy.sw-hud');
+        if (!SW || SIM || !sc || isAnonPlayer(player)) {
+          enterSweet();
+          return;
+        }
+        var go = function () {
+          if (!wins.candy) return;
+          if (!window.MinkaCoffeeWorld) { enterSweet(); return; }
+          var e = ''; try { e = (window.MinkaEmoji && window.MinkaEmoji.get(player)) || ''; } catch (_e) {}
+          var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
+          var pic = id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(player));
+          var mmHub = metaLoad();
+          var vilDotHub = mmHub.villageDay !== today;
+          var evDotHub = mmHub.spinDay !== today || QUESTS_DEF.some(function (q) { return !mmHub.qClaim[q.id] && (mmHub.qProg[q.key] || 0) >= q.need; });
+          window.MinkaCoffeeWorld.openSelector({
+            host: sc,
+            player: player,
+            shortName: shortName(player),
+            ava: ava(player),
+            avatarHtml: pic,
+            sweetLevel: levelsBest().level || 1,
+            vilDot: vilDotHub,
+            evDot: evDotHub,
+            sfx: snd,
+            openWho: function () { whoSheet(); },
+            openTab: function (tab) {
+              if (window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(sc);
+              mapSheet(tab, false, true);
+            },
+            enterSweet: function (done) { enterSweet(null, done); },
+            onProgress: function () {
+              // Keep Coffee World completely separate from Saldumu pasaule rating/scores!
+              if (!player) return;
+              outbox({ k: 'prog', name: player, at: Date.now() });
+            }
+          });
+          // Remove old door overlay only AFTER World Selector (.cw-ov) is already mounted on top (0-frame flash!)
+          var oldDoor = sc.querySelector('.sw-over');
+          if (oldDoor) oldDoor.remove();
+        };
+        if (window.MinkaCoffeeWorld) go(); else cwReady.then(go);
+      }
       function choose(name) {
         player = name; keep(PLAYER_KEY, { name: name }); choosing = false;
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
         if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
-        paintWho(); paintBoost(); newLevel(); if (w.refit) w.refit(); kick();
+        paintWho(); paintBoost();
         pullProg(name); sendOut();
+        openWorldSelector();
       }
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
       // is someone else), the anonymous play and the whole list (search)
       function whoSheet() {
         choosing = true; armBoost(null);
+        var sc0 = w.el.querySelector('.sw-candy.sw-hud');
         var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '';
         // today's radiographers on duty, each with the picture from their own card on an M3 shape of its own, in its own colour (the user's picture)
         // and their first name: one tap and it is them
@@ -1564,15 +2376,16 @@
           var pic = id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(n));
           return '<button type="button" class="sw-face' + (n === player ? ' is-me' : '') + '" data-s="' + (fi % 6) + '" data-x="p:' + esc(n) + '" title="' + esc(n) + '"><i' + (e ? '' : ' class="sw-ava"') + '>' + pic + '</i><span>' + esc(n.split(' ')[0]) + '</span></button>';
         }).join('');
-        var o = sheet('<div class="sw-doortools"><button type="button" class="sw-chipb" data-x="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg>Rekordi</button>'
-          + '<button type="button" class="sw-chipb" data-x="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z"/></svg>Karte</button></div>'
+        var o = sheet('<div class="sw-doorbox">'
+          + '<div class="sw-doortools"><button type="button" class="sw-chipb" data-x="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg>Rekordi</button></div>'
           + '<b class="sw-head">Konfektes?</b>'
           + (faces ? '<div class="sw-faces" data-rows="' + (duty.length <= 4 ? 1 : 2) + '" style="--n:' + (duty.length <= 4 ? duty.length : Math.ceil(duty.length / 2)) + '">' + faces + '</div>' : '')
           + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i><span>' + esc(player) + '</span></button>' : '')
           + (anon ? '<button type="button" class="sw-anonb' + (anon === player ? ' is-me' : '') + '" data-x="p:' + esc(anon) + '" title="' + esc(anon) + '"><i aria-hidden="true"></i>Anonīmi</button>' : '')
-          + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div>',
-          function (x) { if (x === 'find') findSheet(); else if (x === 'board') boardSheet(); else if (x === 'map') mapSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); });
+          + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div></div>',
+          function (x) { if (x === 'find') findSheet(); else if (x === 'board') boardSheet(); else if (x === 'map') mapSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); }, true);
         o.querySelector('.sw-card').classList.add('sw-door');
+        if (sc0 && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(sc0);
         loadBoard();
       }
       // "Meklēt kolēģi": the day's radiographers on duty first, then everyone, then the anonymous names of Saziņa
@@ -1594,7 +2407,7 @@
           + (duty.length ? '<h4>Šodien dežūrā</h4>' + duty.map(row).join('') : '')
           + (all.length ? '<h4>Visi</h4>' + all.map(row).join('') : '')
           + (an.length ? '<h4>Anonīmi</h4><div class="sw-anon">' + an.map(function (a) { return '<button type="button" class="sw-prow is-anon" data-x="p:' + esc(a.name) + '" data-n="' + esc(a.name.toLocaleLowerCase('lv')) + '" title="' + esc(a.name) + '"><i class="sw-ava">' + a.emoji + '</i><span>' + esc(a.name.replace(/^Anonīm(ā|ais) /, '')) + '</span></button>'; }).join('') + '</div>' : '')
-          + '</div>', function (x) { if (x.indexOf('p:') === 0) choose(x.slice(2)); else whoSheet(); });
+          + '</div>', function (x) { if (x.indexOf('p:') === 0) choose(x.slice(2)); else whoSheet(); }, true);
         o.querySelector('.sw-card').classList.add('sw-wide');
         var find = o.querySelector('.sw-find');
         find.addEventListener('input', function () {
@@ -1627,11 +2440,19 @@
         a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
       }
       /* ── MOŠĶĪŠU PASAULE: World Saga Map, Laimes Rats, Ciemats, Izaicinājumi, Rekordi ── */
-      function sagaTopHtml(m, now) {
+      function sagaTopHtml(m, now, guestRec) {
+        if (guestRec) {
+          return '<div class="sw-saga-top">'
+            + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+            + '<b class="sw-saga-gtitle">Rekordi: izvēlies savu vārdu, lai spēlētu</b>'
+            + '</div>';
+        }
         var earned = totalStarsEarned(), cap = Math.min(MAX_LV * 3, Math.max(120, Math.ceil(now / 40) * 120)), pct = Math.min(100, Math.round(earned / cap * 100));
+        var pName = player ? (/^Anonīm/i.test(player) ? player : player.split(' ')[0]) : '';
         return '<div class="sw-saga-top">'
           + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-          + '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai griezieniem)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>'
+          + (pName ? '<button type="button" class="sw-sstat is-who" data-x="who" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + esc(ava(player)) + '</i><b>' + esc(pName) + '</b></button>' : '')
+          + '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai veikalam)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>'
           + '<span class="sw-sstat is-star" title="Savāktās zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span class="sw-sbar"><i style="width:' + pct + '%"></i><b>' + earned + ' / ' + cap + '</b></span></span>'
           + '</div>';
       }
@@ -1722,13 +2543,14 @@
           }
         });
       }
-      function mapSheet(activeTab, recWeek) {
+      function mapSheet(activeTab, recWeek, fromHub) {
         armBoost(null);
-        var tab = activeTab || 'map', week = !!recWeek;
+        var guestRec = !!(choosing || !player);
+        var tab = guestRec ? 'records' : (activeTab || 'map'), week = !!recWeek;
         var host = SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well');
         var old = host.querySelector('.sw-over'); if (old) old.remove();
         var now = Math.min(MAX_LV, Math.max(1, levelsBest().level || 1)), st = starsOf(), m0 = metaLoad();
-        var o = el('div', 'sw-over sw-saga-over' + (old ? ' is-swap' : ''), '<div class="sw-card sw-mapcard sw-saga">' + sagaTopHtml(m0, now) + '<div class="sw-saga-body"></div>' + sagaNavHtml(tab, m0) + '</div>');
+        var o = el('div', 'sw-over sw-saga-over' + (old ? ' is-swap' : ''), '<div class="sw-card sw-mapcard sw-saga">' + sagaTopHtml(m0, now, guestRec) + '<div class="sw-saga-body"></div>' + (guestRec ? '' : sagaNavHtml(tab, m0)) + '</div>');
         host.appendChild(o);
         overEl = o; hint = null;
         var card = o.querySelector('.sw-card'), body = o.querySelector('.sw-saga-body'), io = null, pals = {};
@@ -1737,8 +2559,8 @@
           if (!o.isConnected) return;
           var mm = metaLoad();
           var topEl = card.querySelector('.sw-saga-top'), navEl = card.querySelector('.sw-saga-nav');
-          if (topEl) topEl.outerHTML = sagaTopHtml(mm, now);
-          if (navEl) navEl.outerHTML = sagaNavHtml(tab, mm);
+          if (topEl) topEl.outerHTML = sagaTopHtml(mm, now, guestRec);
+          if (navEl && !guestRec) navEl.outerHTML = sagaNavHtml(tab, mm);
           var spDot = card.querySelector('.sw-float-btn[data-x="spin"] .sw-dot');
           if (spDot) spDot.hidden = mm.spinDay === today;
           var vlDot = card.querySelector('.sw-float-btn[data-x="tab:village"] .sw-dot');
@@ -1797,7 +2619,22 @@
               + '<div class="sw-wname"><span style="--rb:' + bm2.ribbon + '"><b>' + esc(bm2.name.toUpperCase()) + '</b><small>' + lvStart + '–' + lvEnd + '</small></span></div>'
               + '<div class="sw-sec" data-s="' + i2 + '" style="height:' + (PER * STEP) + 'px"></div></div>';
           }
+          var epIdx = Math.floor((now - 1) / PER);
+          var epStart = epIdx * PER + 1, epEnd = Math.min(MAX_LV, epStart + PER - 1);
+          var epDone = Math.max(0, Math.min(PER, now - epStart));
+          // Check if any completed 10-level episode has an unclaimed Episode Race chest!
+          var claimableEp = -1;
+          for (var eci = 0; eci < epIdx; eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
+          var epPct = claimableEp >= 0 ? 100 : Math.round((epDone / PER) * 100);
+          var epBarHtml = '<div class="sw-ep-bar">'
+            + '<img class="sw-ep-ico" src="assets/candy/ui/ico-race.webp?v=1" alt="">'
+            + '<div class="sw-ep-mid"><b>Epizode ' + (claimableEp >= 0 ? (claimableEp + 1) : (epIdx + 1)) + ': ' + (claimableEp >= 0 ? ((claimableEp * PER + 1) + '–' + ((claimableEp + 1) * PER)) : (epStart + '–' + epEnd)) + '</b>'
+            + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + (claimableEp >= 0 ? '10 / 10' : (epDone + ' / 10')) + '</em></span></div>'
+            + (mm.winStreak > 0 ? '<span class="sw-ep-streak" title="Uzvaru sērija — Super-Starts!"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + mm.winStreak + '</b></span>' : '')
+            + (claimableEp >= 0 ? '<button type="button" class="sw-vbtn sw-ep-claim" data-x="epclaim:' + claimableEp + '">Lāde!</button>' : '')
+            + '</div>';
           body.innerHTML = '<div class="sw-map-shell">'
+            + epBarHtml
             + '<div class="sw-float-acts">'
             + '<button type="button" class="sw-float-btn" data-x="spin" title="Laimes rats" aria-label="Laimes rats"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><b>Laimes rats</b><i class="sw-dot"' + (mm.spinDay === today ? ' hidden' : '') + '></i></button>'
             + '<button type="button" class="sw-float-btn is-vil" data-x="tab:village" title="Ciemats" aria-label="Ciemats"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><b>Ciemats</b><i class="sw-dot"' + (mm.villageDay === today ? ' hidden' : '') + '></i></button>'
@@ -1825,22 +2662,41 @@
           var mm = metaLoad(), giftReady = mm.villageDay !== today, totalLv = 0;
           VILLAGE_PETS.forEach(function (vp) { totalLv += (mm.fed[vp.id] || 0); });
           var giftCoins = 60 + totalLv * 15;
+          var actId = mm.activePet || 'green';
           var cards = VILLAGE_PETS.map(function (vp) {
             var unlocked = now >= vp.unlock, flv = (mm.fed[vp.id] || 0) + 1, maxed = flv >= 5, canFeed = unlocked && !maxed && (mm.donuts || 0) >= 5;
-            return '<div class="sw-vtile' + (unlocked ? '' : ' is-lock') + '">'
-              + '<div class="sw-vstage"><img src="' + vp.img + '" alt="">'
+            var isAct = unlocked && actId === vp.id;
+            var needC = petNeed(vp, flv);
+            var hObj = petHatObj(vp.id, mm);
+            return '<div class="sw-vtile' + (unlocked ? '' : ' is-lock') + (isAct ? ' is-active' : '') + '">'
+              + '<div class="sw-vstage"><img src="' + (isAct && vp.joy ? vp.joy : vp.img) + '" alt="">'
+              + (hObj ? '<img class="sw-vhat" data-h="' + hObj.id + '" src="' + hObj.img + '" alt="">' : '')
               + (unlocked ? '<span class="sw-vlv">Līm. ' + flv + '</span>' : '')
               + '</div>'
               + '<b>' + vp.name + '</b>'
+              + '<small class="sw-vpow">' + (unlocked ? (vp.pLabel + ' (' + needC + ' konf.)') : ('Atslēdzas ' + vp.unlock + '. līm.')) + '</small>'
               + (unlocked ? '<div class="sw-vhearts">' + '♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span></div>'
-                + '<button type="button" class="sw-vbtn" data-x="feed:' + vp.id + '"' + (canFeed ? '' : ' disabled') + '>' + (maxed ? 'Laimīgs ★' : 'Barot 5 ' + DONUT_ICO) + '</button>'
-                : '<small>Atslēdzas ' + vp.unlock + '. līmenī</small>')
+                + '<div class="sw-vacts">'
+                + '<button type="button" class="sw-vbtn' + (isAct ? ' is-on' : '') + '" data-x="pickpet:' + vp.id + '"' + (isAct ? ' disabled' : '') + '>' + (isAct ? 'Aktīvs' : 'Izvēlēties') + '</button>'
+                + '<button type="button" class="sw-vbtn" data-x="feed:' + vp.id + '"' + (canFeed ? '' : ' disabled') + '>' + (maxed ? 'Max ★' : 'Barot 5 ' + DONUT_ICO) + '</button>'
+                + '</div>' : '')
               + '</div>';
           }).join('');
+          var curHat = mm.petHat && mm.petHat[actId];
+          var shopItems = PET_HATS.map(function (h) {
+            var owned = !!(mm.hats && mm.hats[h.id]), eq = curHat === h.id, canBuy = !owned && (mm.coins || 0) >= h.price;
+            return '<button type="button" class="sw-shop-item' + (eq ? ' is-eq' : owned ? ' is-own' : '') + '" data-x="hat:' + h.id + '"' + (!owned && !canBuy ? ' disabled' : '') + '>'
+              + '<img src="' + h.img + '" alt=""><span>' + h.name + '</span>'
+              + '<em>' + (eq ? 'Uzlikts' : owned ? 'Uzlikt' : (h.price + ' ' + COIN_ICO)) + '</em></button>';
+          }).join('')
+          + '<button type="button" class="sw-shop-item is-pack" data-x="buypack"' + ((mm.coins || 0) < 200 ? ' disabled' : '') + '>'
+          + '<img src="assets/candy/ui/ico-race.webp?v=1" alt=""><span>+1 Āmurs +1 Rentg.</span><em>200 ' + COIN_ICO + '</em></button>';
           body.innerHTML = '<div class="sw-subpane sw-village">'
-            + '<div class="sw-vhero"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><div><b>Mošķīšu ciemats</b><small>' + DONUT_ICO + ' <b>' + (mm.donuts || 0) + '</b> virtuļi grozā</small></div>'
-            + '<button type="button" class="sw-go sw-vgift" data-x="vgift"' + (giftReady ? '' : ' disabled') + '>' + (giftReady ? 'Dāvana +' + giftCoins + ' ' + COIN_ICO : 'Saņemta ✓') + '</button></div>'
-            + '<div class="sw-vgrid">' + cards + '</div></div>';
+            + '<div class="sw-vhero"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><div><b>Mošķīšu ciemats</b><small>' + DONUT_ICO + ' <b>' + (mm.donuts || 0) + '</b> virtuļi, ' + COIN_ICO + ' <b>' + (mm.coins || 0) + '</b></small></div>'
+            + '<button type="button" class="sw-go sw-vgift" data-x="vgift"' + (giftReady ? '' : ' disabled') + '>' + (giftReady ? 'Dāvana +' + giftCoins + ' ' + COIN_ICO : 'Saņemta') + '</button></div>'
+            + '<div class="sw-vgrid">' + cards + '</div>'
+            + '<div class="sw-shop-box"><b>Monētu veikals (cepurītes aktīvajam palīgam & boosteri)</b><div class="sw-shop-row">' + shopItems + '</div></div>'
+            + '</div>';
         };
 
         // the day's tasks (the user's picture, 2026-12-10): each with its own picture, a bar that turns green with a tick when the
@@ -1872,14 +2728,30 @@
             + (left ? '<p class="sw-qnext">' + left + '</p>' : '') + '</div>';
         };
 
+        var recMode = week ? 'week' : 'all';
         var renderRecords = function () {
           if (io) io.disconnect();
           body.innerHTML = '<div class="sw-subpane sw-recs">'
             + '<div class="sw-doortools" role="group" aria-label="Rekordi">'
-            + '<button type="button" class="sw-chipb' + (week ? '' : ' is-on') + '" data-x="rec:all" aria-pressed="' + !week + '">Visu laiku</button>'
-            + '<button type="button" class="sw-chipb' + (week ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + !!week + '">Šonedēļ</button></div>'
-            + '<ol class="sw-board"><li class="sw-bnone">Ielādē…</li></ol></div>';
-          if (week) { weekCup(body); return; }
+            + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Saldumi</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'week' ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + (recMode === 'week') + '">Šonedēļ</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="">Kafijas pasaule</button></div>'
+            + '<ol class="sw-board' + (recMode === 'coffee' ? ' is-coffee' : '') + '"><li class="sw-bnone">Ielādē…</li></ol></div>';
+          if (recMode === 'week') { weekCup(body); return; }
+          if (recMode === 'coffee') {
+            var olC = body.querySelector('.sw-board'); if (!olC) return;
+            var cwRows = window.MinkaCoffeeWorld && window.MinkaCoffeeWorld.getLeaderboard ? window.MinkaCoffeeWorld.getLeaderboard() : [];
+            var lvUnit = function (n, s, p) { return (n % 10 === 1 && n % 100 !== 11) ? s : p; };
+            olC.innerHTML = cwRows.length ? cwRows.slice(0, 50).map(function (r, i) {
+              var badge = '<div class="sw-cw-stats">'
+                + (r.cups > 0 ? '<span class="sw-cw-stat is-cup" title="Zelta kausi"><img src="assets/candy/coffee/ico-goldcup.webp?v=1" alt=""><b>' + r.cups + '</b> ' + lvUnit(r.cups, 'kauss', 'kausi') + '</span>' : '')
+                + '<span class="sw-cw-stat is-bean" title="Zelta pupiņas"><img src="assets/candy/coffee/ico-goldbean.webp?v=1" alt=""><b>' + r.beans + '</b> ' + lvUnit(r.beans, 'pupiņa', 'pupiņas') + '</span>'
+                + '</div>';
+              return '<li' + (r.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(r.name)) + '</i><span title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span><em>Līmenis ' + r.level + '</em><strong>' + badge + '</strong></li>';
+            }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
+            var meC = olC.querySelector('.is-me'); if (meC) meC.scrollIntoView({ block: 'nearest' });
+            return;
+          }
           loadBoard().then(function (list) {
             var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
             try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
@@ -1903,11 +2775,14 @@
           var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
           var x = b.dataset.x || '';
           if (!x) return;
-          if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); }); return; }
-          if (x === 'daily') { leave(function () { choosing = false; newLevel({ daily: true }); if (w.refit) w.refit(); kick(); }); return; }
+          if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); else if (fromHub) openWorldSelector(); }); return; }
+          if (x === 'who') { leave(function () { whoSheet(); }); return; }
+          if (guestRec && x !== 'rec:all' && x !== 'rec:week' && x !== 'rec:coffee') { leave(function () { whoSheet(); }); return; }
+          if (x === 'daily') { leave(function () { choosing = false; enterSweet({ daily: true }); }); return; }
           if (x === 'spin') { openSpinModal(card, refreshChrome); return; }
           if (x.indexOf('tab:') === 0) { var oldT2 = card.querySelector('.sw-stoast'); if (oldT2) oldT2.remove(); tab = x.slice(4); renderTab(); return; }
-          if (x === 'rec:all' || x === 'rec:week') { week = x === 'rec:week'; renderRecords(); return; }
+          if (x === 'rec:all' || x === 'rec:week' || x === 'rec:coffee') { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
+          if (x === 'go:coffee') { leave(function () { if (!player || isAnonPlayer(player)) whoSheet(); else openWorldSelector(); }); return; }
           if (x.indexOf('chest:') === 0) {
             var clv = +x.slice(6), mm = metaLoad();
             if (now <= clv) { sagaToast(card, 'Atslēdzas pēc ' + clv + '. līmeņa!'); snd('no'); return; }
@@ -1919,6 +2794,43 @@
             var em = b.querySelector('em'); if (em) em.remove();
             refreshChrome();
             sagaToast(card, 'Lāde atvērta: +100 ' + COIN_ICO + ' un ' + bp + ' +1!');
+            return;
+          }
+          if (x.indexOf('epclaim:') === 0) {
+            var epN = +x.slice(8), mEp = metaLoad();
+            if (mEp.epClaim && mEp.epClaim[epN]) return;
+            mEp.epClaim[epN] = 1; mEp.coins = (mEp.coins || 0) + 200; mEp.donuts = (mEp.donuts || 0) + 10;
+            metaSave(mEp); var eb = giveBoost(); sfxSide('chest');
+            renderMap(); refreshChrome();
+            sagaToast(card, 'Epizodes lāde: +200 ' + COIN_ICO + ', +10 ' + DONUT_ICO + ' un ' + eb + ' +1!');
+            return;
+          }
+          if (x.indexOf('pickpet:') === 0) {
+            var ppid = x.slice(8), mPp = metaLoad();
+            mPp.activePet = ppid; metaSave(mPp); snd('goal'); syncBuddy(false);
+            renderVillage();
+            sagaToast(card, 'Aktīvais palīgs nomainīts!');
+            return;
+          }
+          if (x.indexOf('hat:') === 0) {
+            var hid = x.slice(4), hDef = PET_HATS.filter(function (h) { return h.id === hid; })[0], mHt = metaLoad();
+            if (!hDef) return;
+            var actP = mHt.activePet || 'green';
+            if (!mHt.hats[hid]) {
+              if ((mHt.coins || 0) < hDef.price) { snd('no'); return; }
+              mHt.coins -= hDef.price; mHt.hats[hid] = 1; sfxSide('chest');
+            } else { snd('select'); }
+            mHt.petHat[actP] = (mHt.petHat[actP] === hid) ? '' : hid;
+            metaSave(mHt); syncBuddy(false); renderVillage(); refreshChrome();
+            sagaToast(card, mHt.petHat[actP] ? (hDef.name + ' uzlikta palīgam!') : 'Cepurīte noņemta');
+            return;
+          }
+          if (x === 'buypack') {
+            var mPk = metaLoad(); if ((mPk.coins || 0) < 200) { snd('no'); return; }
+            mPk.coins -= 200; metaSave(mPk);
+            var bNow = boosts(); bNow.hammer = Math.min(9, (bNow.hammer || 0) + 1); bNow.row = Math.min(9, (bNow.row || 0) + 1); saveBoosts(bNow);
+            sfxSide('chest'); renderVillage(); refreshChrome();
+            sagaToast(card, 'Boosteru paka: +1 Āmurs un +1 Rentgens!');
             return;
           }
           if (x.indexOf('feed:') === 0) {
@@ -1951,7 +2863,7 @@
           }
           if (x.indexOf('lv:') === 0) {
             var lvNum2 = +x.slice(3);
-            leave(function () { choosing = false; newLevel({ level: lvNum2 }); if (w.refit) w.refit(); kick(); });
+            leave(function () { choosing = false; enterSweet({ level: lvNum2 }); });
           }
         });
         renderTab();
@@ -2042,6 +2954,7 @@
       // (the moment to keep going is right then); otherwise the same level again.
       function swOver(why) {
         var tries = G.def ? fails(true) : 0, helpBtn = tries >= 2 && !G.daily ? '<button type="button" class="sw-ghost" data-x="help">Ar palīgu: +3 gājieni un viena speciālā</button>' : '';
+        if (SW) setMascot('sleep', 0);
         var again = function (x) { var o = { daily: G.daily, assist: x === 'help' }; newLevel(o); if (w.refit) w.refit(); kick(); };
         if (G.def && why === 'bomb') {
           snd('bomb'); fx.flash = 0.4; kick();
@@ -2050,20 +2963,33 @@
           return;
         }
         if (G.def) {   // a level: how much of its goals is left
-          var mm2 = metaLoad(), canBuyMoves = !G.extraUsed && (mm2.coins || 0) >= 100;
+          var mm2 = metaLoad(), canBuyMoves = !G.extraUsed && (mm2.coins || 0) >= 100, wsLost = !G.daily ? (mm2.winStreak || 0) : 0;
           var left = G.def.goals.filter(function (k) { return leftOf(k) > 0; }).map(function (k) { return goalWords(true)[G.def.goals.indexOf(k)]; }), d = G.def;
           var close = !G.extraUsed && d.goals.every(function (k) { var n = leftOf(k); return n <= 0 || (k === 'jelly' ? n <= 4 : k === 'collect' ? n <= 5 : k === 'boss' ? n <= 28 : k === 'score' ? G.score >= G.starAt[0] * 0.8 : n <= 2); });
           snd(close ? 'close' : 'lose');
-          var coinBtn = !close && canBuyMoves ? '<button type="button" class="sw-go sw-coinbtn" data-x="buymore">+5 gājieni (100 <img src="assets/candy/ui/ico-coin.webp?v=1" alt="">)</button>' : '';
-          sheet(close ? '<span class="sw-eyebrow">Līmenis ' + G.level + '</span><b class="sw-head">Tik tuvu!</b><span class="sw-note">Trūka tikai: ' + left.join(', ') + '</span><button type="button" class="sw-go" data-x="more">+5 gājieni</button><button type="button" class="sw-ghost" data-x="again">Sākt līmeni no jauna</button>'
-            : '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">Gājieni beigušies</b><span class="sw-note">Vēl trūka: ' + left.join(', ') + '</span>' + helpBtn + coinBtn + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="again">Mēģināt vēlreiz</button></div>',
+          var streakWarn = wsLost > 0 ? '<div class="sw-streak-warn"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><span>Glāb savu Zelta sēriju ×' + wsLost + '!</span></div>' : '';
+          var coinBtn = !close && canBuyMoves ? '<button type="button" class="sw-go sw-wb-next sw-coinbtn" data-x="buymore">+5 gājieni (100 <img src="assets/candy/ui/ico-coin.webp?v=1" alt="">)</button>' : '';
+          var loseHtml = '<div class="sw-winbox sw-losebox">'
+            + '<div class="sw-wb-ribbon is-lose"><span>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (close ? 'TIK TUVU!' : 'GĀJIENI BEIGUŠIES') + '</b></div>'
+            + '<i class="sw-wb-sleep" aria-hidden="true"></i>'
+            + '<p class="sw-sodanote sw-ib-note">' + (close ? 'Trūka tikai: ' : 'Vēl trūka: ') + left.join(', ') + '</p>'
+            + streakWarn + helpBtn + coinBtn
+            + (close
+              ? '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="again">No jauna</button><button type="button" class="sw-go sw-wb-next" data-x="more">+5 gājieni</button></div>'
+              : '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="map"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><span>Karte</span></button><button type="button" class="sw-go sw-wb-next" data-x="again">Mēģināt vēlreiz</button></div>')
+            + '</div>';
+          var oLs = sheet(loseHtml,
             function (x) {
-              if (x === 'map') { mapSheet(); return; }
               if (x === 'more' || x === 'buymore') {
                 if (x === 'buymore') { var m3 = metaLoad(); if ((m3.coins || 0) < 100) { again('again'); return; } m3.coins -= 100; metaSave(m3); }
                 keep(FAIL_KEY, { k: recKey(), n: tries - 1 }); G.extraUsed = true; G.over = false; G.moves += 5; paintBar(); fx.word = { text: '+5 gājieni', life: 1 }; kick();
-              } else again(x);
+              } else {
+                if (!G.daily) { var mZ = metaLoad(); if (mZ.winStreak) { mZ.winStreak = 0; metaSave(mZ); } }
+                if (x === 'map') { mapSheet(); return; }
+                again(x);
+              }
             });
+          if (oLs) { var cLs = oLs.querySelector('.sw-card'); if (cLs) cLs.classList.add('is-win'); }
           return;
         }
         var got = G.score - G.lvFrom, need = G.lvNeed, near = got / need >= 0.7 && !G.extraUsed;
@@ -2230,8 +3156,10 @@
         if (g.iceTotal == null) g.iceTotal = g.iceLeft || 0;
         if (g.chocTotal == null) g.chocTotal = g.chocLeft || 0;
         if (g.lockTotal == null) g.lockTotal = g.lockLeft || 0;
-        if (g.glazeLeft == null) g.glazeLeft = 0;
-        if (g.glazeTotal == null) g.glazeTotal = g.glazeLeft;
+        var glazeCnt = 0;
+        g.board.forEach(function (row) { row.forEach(function (c) { if (c && c.glaze > 0) glazeCnt++; }); });
+        if (g.glazeLeft == null || (glazeCnt > 0 && g.glazeLeft === 0)) g.glazeLeft = glazeCnt;
+        if (g.glazeTotal == null || g.glazeTotal < g.glazeLeft) g.glazeTotal = g.glazeLeft;
         if (g.bubbleNeed == null) g.bubbleNeed = 0;
         if (g.bubbleGot == null) g.bubbleGot = 0;
         if (g.bottlesNeed == null) g.bottlesNeed = 0;
@@ -2242,6 +3170,10 @@
         if (!g.jCrack) { g.jCrack = []; for (var cy = 0; cy < NY; cy++) { g.jCrack.push([]); for (var cx = 0; cx < NX; cx++) g.jCrack[cy].push(0); } }
         g.soda = isSoda ? (g.soda || curDef.soda) : 0;
         G = g; G.rnd = rng(1); G.rnd.set(r.rs); G.free = false; G.rushing = false;
+        buddyPending = false;
+        for (var hy = 0; hy < NY; hy++) for (var hx = 0; hx < NX; hx++) {
+          if (!G.board[hy][hx]) G.board[hy][hx] = (G.hole && G.hole[hy] && G.hole[hy][hx]) ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : fresh(hx, hy, false);
+        }
         laid(); return true;
       }
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
@@ -2355,6 +3287,18 @@
           var pa = plain(); if (pa.length) G.board[pa[0][1]][pa[0][0]].s = G.rnd() < 0.5 ? 'h' : 'v';
           if (G.goal.t >= 0) G.wt = G.set.map(function (t) { return t === G.goal.t ? 1.3 : 1; });
         }
+        // Royal Match Win-Streak Super-Start (1 win: +1 striped | 2 wins: +striped+wrapped | 3+ Gold Streak: +Color Bomb + Striped!)
+        if (SW && !SIM && !daily) {
+          var ws0 = metaLoad().winStreak || 0;
+          buddyCharge = 0; buddyPending = false;
+          if (ws0 >= 1) {
+            var spList = plain().filter(function (q) { var c = G.board[q[1]][q[0]]; return c && c.t >= 0 && !c.s && !c.glaze && !c.bottle; });
+            var takeSp = function () { return spList.length ? spList.shift() : null; };
+            var p1 = takeSp(); if (p1) G.board[p1[1]][p1[0]].s = G.rnd() < 0.5 ? 'h' : 'v';
+            if (ws0 === 2) { var p2 = takeSp(); if (p2) G.board[p2[1]][p2[0]].s = 'w'; }
+            else if (ws0 >= 3) { var p3 = takeSp(); if (p3) { G.board[p3[1]][p3[0]].t = -1; G.board[p3[1]][p3[0]].s = 'b'; } }
+          }
+        }
         G.def = d; laid(); saveRun();
       }
       function laid() {
@@ -2364,7 +3308,19 @@
         sodaReset();
         var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
-        busy = false; paintBar(); draw(); if (!choosing) swIntro();
+        busy = false; if (SW) { resetSidebar(); syncBuddy(false); } paintBar(); draw(); if (!choosing) swIntro();
+        // Pre-warm active level's striped pieces smoothly during idle so the 1st 4-match explosion has 0ms synthesis hitch!
+        if (SW && !SIM && G.set && G.set.length) {
+          var pwQ = [];
+          G.set.forEach(function (t0) { pwQ.push([t0, 'h'], [t0, 'v']); });
+          var pwStep = function () {
+            if (!wins.candy || !pwQ.length) return;
+            var it = pwQ.shift();
+            stripedOf(it[0], it[1]);
+            if (pwQ.length) setTimeout(pwStep, 28);
+          };
+          setTimeout(pwStep, 180);
+        }
       }
       // what is left of a goal (0: done)
       function leftOf(k) {
@@ -2572,14 +3528,18 @@
           return left ? n + ' ' + lvNum(n, 'punkts', 'punkti') : 'Savāc ' + G.starAt[0] + ' punktus';
         });
       }
-      function sheet(html, onClick) {
+      function sheet(html, onClick, keepOnAct) {
         var old = w.el.querySelector('.sw-over'); if (old) old.remove();
         // one card for another (Rekordi, Karte from the door): no fade in, the game was seen through it for a moment
         var o = el('div', 'sw-over' + (old ? ' is-swap' : ''), '<div class="sw-card">' + html + '</div>');
         // leaving: a short fade and settle, then gone (the board was not reachable under it)
         o.addEventListener('click', function (e) {
           var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
-          o.classList.add('is-out'); setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180); onClick(b.dataset.x);
+          if (!keepOnAct) {
+            o.classList.add('is-out');
+            setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180);
+          }
+          onClick(b.dataset.x);
         });
         (SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well')).appendChild(o);   // the sweet game: over the whole game (HUD and board), centred
         overEl = o; hint = null;
@@ -2597,23 +3557,34 @@
       function swIntro() {
         var icon = G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
         var SHORT = {
-          jelly: isDevil() ? 'Izglāb ' + G.jellyLeft + ' ' + lvNum(G.jellyLeft, 'dēmoniņu', 'dēmoniņus') : 'Atbrīvo ' + G.jellyLeft + ' ' + lvNum(G.jellyLeft, 'mošķīti', 'mošķīšus'),
-          ice: isCinnamon() ? 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'kanēļa rullīti', 'kanēļa rullīšus')
-            : isDevil() ? 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'obsidiāna kluci', 'obsidiāna klučus')
-            : 'Salauz ' + G.iceLeft + ' ' + lvNum(G.iceLeft, 'ledus kubu', 'ledus kubus'),
-          beans: 'Nogādā ' + G.beanNeed + ' ' + lvNum(G.beanNeed, 'pupiņu', 'pupiņas'),
-          choc: 'Notīri visu šokolādi',
-          locks: isDevil() ? 'Izglāb ' + G.lockLeft + ' ' + lvNum(G.lockLeft, 'dēmoniņu', 'dēmoniņus') : 'Atbrīvo ' + G.lockLeft + ' ' + lvNum(G.lockLeft, 'konfekti', 'konfektes'),
-          soda: (isMagma() ? 'Magmas pudeles: ' : 'Sodas pudeles: ') + G.bottlesNeed,
-          glaze: (isDevil() ? 'Lavas garoza (' : 'Notīri glazūru (') + G.glazeLeft + ')',
+          jelly: isDevil() ? 'Izglāb dēmoniņus' : 'Atbrīvo mošķīšus',
+          ice: isCinnamon() ? 'Salauz rullīšus' : isDevil() ? 'Salauz obsidiānu' : 'Salauz ledu',
+          beans: 'Nogādā pupiņas',
+          choc: 'Notīri šokolādi',
+          locks: isDevil() ? 'Izglāb dēmoniņus' : 'Atbrīvo konfektes',
+          soda: isMagma() ? 'Magmas pudeles' : 'Sodas pudeles',
+          glaze: isDevil() ? 'Notīri lavas garozu' : 'Notīri glazūru',
           bubbles: G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu augšā' : 'Pacel Karali augšā',
           boss: 'Uzveic Lielo Dēmoniņu',
-          specials: G.spNeed + ' ' + lvNum(G.spNeed, 'speciālā konfekte', 'speciālās konfektes'),
-          score: 'Savāc ' + G.starAt[0] + ' punktus'
+          specials: 'Speciālās konfektes',
+          score: 'Savāc punktus'
+        };
+        var COUNT = {
+          collect: G.goal.need,
+          jelly: G.jellyLeft,
+          ice: G.iceLeft,
+          beans: G.beanNeed,
+          choc: G.chocLeft || 0,
+          locks: G.lockLeft,
+          soda: G.bottlesNeed,
+          glaze: G.glazeLeft,
+          specials: G.spNeed,
+          score: G.starAt[0]
         };
         var goals = G.def.goals.map(function (k, i) {
-          var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + G.goal.need + ' ' + PMANY[G.goal.t] : SHORT[k] || '';
-          return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + '</span><b>' + word + '</b></div>'; }).join('');
+          var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + PMANY[G.goal.t] : SHORT[k] || '';
+          var cnt = COUNT[k] > 0 ? '<em class="sw-gcnt">' + COUNT[k] + '</em>' : '';
+          return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + cnt + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
         var mechNote = G.def.boss ? 'Katra kombinācija trāpa Lielajam Dēmoniņam. Dēmoniņi, čili un speciālās konfektes trāpa stiprāk.'
           : G.def.goals.indexOf('specials') >= 0 ? 'Savieno 4 vai 5 vienādas konfektes!'
@@ -2625,18 +3596,42 @@
           : G.def.goals.indexOf('bubbles') >= 0 ? ((isDevil() ? 'Dēmoniņš burbulī ' : 'Karalis burbulī ') + 'ceļas uz augšu, kad savieno konfektes zem vai blakus tam!')
           : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai!'
           : (isDevil() && G.def.goals.indexOf('jelly') >= 0) ? 'Sasit visus magmas klučus, lai atbrīvotu dēmoniņus!' : '';
-        sheet((SW ? '<button type="button" class="sw-who" data-x="who" title="Mainīt spēlētāju"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(player || 'Kas spēlē?') + '</span></button>' : '')
-          + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
+        var whoLabel = !player ? 'Kas spēlē?' : /^Anonīm/i.test(player) ? player : player.split(' ')[0];
+        var mmIn = metaLoad(), wsIn = !G.daily ? (mmIn.winStreak || 0) : 0, hardIn = !G.daily && isHardLevel(G.level);
+        var bpIn = getActivePet();
+        var streakPill = wsIn > 0
+          ? '<div class="sw-ib-perk is-streak"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><span>' + (wsIn >= 3 ? ('Zelta sērija ×' + wsIn + ': Krāsu bumba + Svītrainā!') : wsIn === 2 ? 'Sērija ×2: Svītrainā + 3×3 Bumba!' : 'Sērija ×1: +1 Svītrainā!') + '</span></div>'
+          : '';
+        var hardPill = hardIn ? '<div class="sw-ib-perk is-hard"><img src="assets/candy/ui/ico-hard.webp?v=1" alt=""><span>GRŪTS LĪMENIS: 2× balvas!</span></div>' : '';
+        var buddySide = SW
+          ? '<button type="button" class="sw-intro-pal" data-x="buddy" title="Uzspied, lai mainītu palīgu!">'
+            + '<span class="sw-intro-pal-stage"><img class="sw-intro-pal-img" src="' + (bpIn.pet.joy || bpIn.pet.img) + '" alt="">'
+            + (bpIn.hat ? '<img class="sw-intro-pal-hat" data-h="' + bpIn.hat.id + '" src="' + bpIn.hat.img + '" alt="">' : '')
+            + '</span><span class="sw-intro-pal-tag"><img src="' + bpIn.pet.pIco + '" alt=""><b>' + esc(bpIn.pet.pLabel) + '</b></span>'
+            + '<em class="sw-intro-pal-sub">Mainīt palīgu</em></button>'
+          : '';
+        var introHtml = (SW ? '<button type="button" class="sw-who" data-x="who" title="' + esc(player ? player + ' — mainīt spēlētāju' : 'Mainīt spēlētāju') + '"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(whoLabel) + '</span></button>' : '')
+          + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="village" title="Mošķīšu ciemats & veikals" aria-label="Ciemats"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""></button><button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
           + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
-          + '<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span>'
-          + '<div class="sw-goalset" data-n="' + G.def.goals.length + '">' + goals + '</div>'
+          + '<div class="sw-winbox sw-introbox" data-goals="' + G.def.goals.length + '">'
+          + buddySide
+          + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</b></div>'
+          + hardPill + streakPill
+          + '<div class="sw-ib-wrap"><div class="sw-goalset sw-ib-goals" data-n="' + G.def.goals.length + '">' + goals + '</div>'
+          + '<span class="sw-ib-moves"><b>' + G.moves + '</b> ' + lvNum(G.moves, 'gājiens', 'gājieni') + '</span></div>'
           + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Notīri bumbas, pirms laiks beidzas!</p>' : '')
-          + (mechNote ? '<p class="sw-sodanote">' + mechNote + '</p>' : '')
-          + '<button type="button" class="sw-go" data-x="go">Sākt</button>', function (x) {
+          + (mechNote ? '<p class="sw-sodanote sw-ib-note">' + mechNote + '</p>' : '')
+          + '<button type="button" class="sw-go sw-wb-next sw-ib-go" data-x="go">Sākt</button>'
+          + '</div>';
+        var oIn = sheet(introHtml, function (x) {
             if (x === 'who') { whoSheet(); return; }
+            if (x === 'village') { mapSheet('village'); return; }
             if (x === 'map') { mapSheet(); return; }
+            if (x === 'buddy') { buddySheet(true); return; }
             if (x === 'sfx') { sfxOff = !sfxOff; try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {} var hb = w.el.querySelector('[data-c="snd"]'); if (hb) { hb.setAttribute('aria-pressed', String(!sfxOff)); hb.innerHTML = sndIco(); } swIntro(); return; }
-            if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); } kick(); });
+            if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); }
+            kick(); });
+        if (oIn) { var cIn = oIn.querySelector('.sw-card'); if (cIn) cIn.classList.add('is-win', 'is-intro'); }
       }
       // made: stars by points, the next level opened, today's points to the day's table
       function levelDone() {
@@ -2654,23 +3649,53 @@
         }
         social.post(total);
         var prize = earned ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
-        var winCoins = SW ? (G.bossMax > 0 ? 150 : n === 3 ? 60 : n === 2 ? 40 : 25) : 0;
+        var hardMul = (!G.daily && isHardLevel(G.level)) ? 2 : 1;
+        var winCoins = SW ? ((G.bossMax > 0 ? 150 : n === 3 ? 60 : n === 2 ? 40 : 25) * hardMul) : 0;
+        var newStreak = 0;
         if (SW && !SIM) {
           var mm = metaLoad();
           mm.coins = (mm.coins || 0) + winCoins;
+          if (hardMul > 1 || G.bossMax > 0) mm.donuts = (mm.donuts || 0) + 3;
+          if (!G.daily) { mm.winStreak = (mm.winStreak || 0) + 1; newStreak = mm.winStreak; }
           mm.qProg.levels = (mm.qProg.levels || 0) + 1;
           metaSave(mm);
         }
         if (SW) recordPlay(G.score, n);
+        var chestWon = false;
+        if (SW) { setMascot('happy', 3000, 'UZVARA!'); syncBuddy(true); if (!G.chestClaimed) chestWon = claimChest(true); else syncChest(); }
         snd('win');
         if (SW) confetti();
         if (rec && was) sticker('JAUNS REKORDS!', 'rose', true, true);
-        setTimeout(function () { if (wins.candy) sheet('<span class="sw-eyebrow">' + (G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level) + '</span><b class="sw-head">' + (G.bossMax > 0 ? 'Dēmoniņš uzveikts!' : 'Izdevās!') + '</b><p class="sw-big-stars">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '" style="--d:' + (i * 180) + 'ms">★</i>'; }).join('') + '</p>'
-          + '<span class="sw-note">' + G.score + ' punkti' + (rec && was ? ': jauns rekords!' : !rec ? ' (rekords ' + was + ')' : '') + '</span>'
-          + (winCoins ? '<span class="sw-prize sw-coinprize"><img src="assets/candy/ui/ico-coin.webp?v=1" alt="">+' + winCoins + ' monētas</span>' : '')
-          + (prize ? '<span class="sw-prize"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + BOOSTS.filter(function (k) { return k[1] === prize; })[0][2] + '"/></svg>Balva: ' + prize + ' +1</span>' : '')
-          + (last ? '<span class="sw-note">Visi ' + MAX_LV + ' līmeņi izieti! Zvaigznes var uzlabot kartē.</span>' : '')
-          + '<div class="sw-row2"><button type="button" class="sw-ghost" data-x="map">Karte</button><button type="button" class="sw-go" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button></div>', function (x) { if (last || x === 'map') { mapSheet(); return; } newLevel(); if (w.refit) w.refit(); kick(); }); }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
+        setTimeout(function () {
+          if (!wins.candy) return;
+          var boostSym = prize ? BOOSTS.filter(function (k) { return k[1] === prize; })[0][2] : '';
+          var totalCoins = winCoins + (chestWon ? 50 : 0);
+          var sameHam = chestWon && prize === 'Āmurs';
+          var winHtml = '<div class="sw-winbox">'
+            + '<div class="sw-wb-ribbon"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><span>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (G.bossMax > 0 ? 'DĒMONIŅŠ UZVEIKTS!' : 'IZDEVĀS!') + '</b></div>'
+            + '<div class="sw-wb-stage"><i class="sw-wb-mascot" aria-hidden="true"></i>'
+            + '<p class="sw-big-stars sw-wb-stars">' + [0, 1, 2].map(function (i) {
+              return '<i class="' + (i < n ? 'on' : '') + (i === 1 ? ' is-mid' : '') + '" style="--d:' + (i * 170) + 'ms"><img src="assets/candy/ui/ico-star.webp?v=1" alt="★"></i>';
+            }).join('') + '</p></div>'
+            + '<div class="sw-wb-score"><b>' + fmtScore(G.score) + '</b><small>' + (rec && was ? '★ JAUNS REKORDS!' : !rec ? 'punkti, rekords ' + fmtScore(was) : 'punkti') + '</small></div>'
+            + (totalCoins || prize || chestWon ? '<div class="sw-wb-loot">'
+              + (totalCoins ? '<span class="sw-wb-chip"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>+' + totalCoins + '</b><small>monētas</small></span>' : '')
+              + (newStreak > 0 ? '<span class="sw-wb-chip"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + newStreak + '</b><small>sērija</small></span>' : '')
+              + (chestWon ? '<span class="sw-wb-chip"><img src="assets/candy/ui/chest-open.webp?v=2" alt=""><b>+' + (sameHam ? 2 : 1) + '</b><small>' + (sameHam ? 'Āmuri' : 'Āmurs') + '</small></span>' : '')
+              + (prize && !sameHam ? '<span class="sw-wb-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + boostSym + '"/></svg><b>+1</b><small>' + prize + '</small></span>' : '')
+              + '</div>' : '')
+            + (last ? '<span class="sw-note">Visi ' + MAX_LV + ' līmeņi izieti! Zvaigznes var uzlabot kartē.</span>' : '')
+            + '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="map"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><span>Karte</span></button>'
+            + '<button type="button" class="sw-wb-map sw-wb-retry" data-x="retry"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6.5 12 11V8c2.8 0 5 2.2 5 5a5 5 0 0 1-8.8 3.2l-2.1 2.1A8 8 0 1 0 12 5z"/></svg><span>Atkārtot</span></button>'
+            + '<button type="button" class="sw-go sw-wb-next" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button></div>'
+            + '</div>';
+          var oWin = sheet(winHtml, function (x) {
+            if (x === 'retry') { newLevel(G.daily ? { daily: true } : { level: G.level }); if (w.refit) w.refit(); kick(); return; }
+            if (last || x === 'map') { mapSheet(); return; }
+            newLevel(); if (w.refit) w.refit(); kick();
+          });
+          if (oWin) { var cWin = oWin.querySelector('.sw-card'); if (cWin) cWin.classList.add('is-win'); }
+        }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
         if (SW && !RM) fx.cracks.push({ x: x, y: y, life: 1 });
@@ -2710,7 +3735,7 @@
         },
         load: function () {
           var a = api(); if (!a) return;
-          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); } }).catch(function () {});
+          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); liveRivals = null; paintLiveLb(); } }).catch(function () {});
         },
         paint: function () {
           var host = w.el.querySelector('.sw-rank'); if (!host || !social.top) return;
@@ -2961,14 +3986,19 @@
       function buildSodaPts(now) {
         if (sodaPtsNow === now && sodaPts.length) return sodaPts;
         sodaPtsNow = now; sodaPts.length = 0;
-        var segs = Q === 0 ? 12 : 18, step = size / segs;
+        var segs = Q === 0 ? 14 : 24, step = size / segs;
         for (var i = 0; i <= segs; i++) { var wx = i * step; sodaPts.push(wx, sodaSurfaceY(wx, now)); }
         return sodaPts;
       }
       function traceSodaPts(yOff) {
-        var o = yOff || 0;
+        var o = yOff || 0, n = sodaPts.length;
+        if (n < 4) return;
         g.beginPath(); g.moveTo(sodaPts[0], sodaPts[1] + o);
-        for (var i = 2; i < sodaPts.length; i += 2) g.lineTo(sodaPts[i], sodaPts[i + 1] + o);
+        for (var i = 2; i < n - 2; i += 2) {
+          var mx = (sodaPts[i] + sodaPts[i + 2]) * 0.5, my = (sodaPts[i + 1] + sodaPts[i + 3]) * 0.5 + o;
+          g.quadraticCurveTo(sodaPts[i], sodaPts[i + 1] + o, mx, my);
+        }
+        g.lineTo(sodaPts[n - 2], sodaPts[n - 1] + o);
       }
       function sodaGrad(kind, mode, topY) {
         var qy = Math.round(topY / 8) * 8, key = kind + mode + '_' + qy + '_' + sizeH;
@@ -3167,6 +4197,26 @@
       // While only the hint wobbles (the board otherwise still, up to 3.6 s every 20 s), a frame is the two hinted
       // cells put back from a copy of the still board and the two pieces drawn again, not all 64 cells
       var still = null, stillKey = '', noHint = false, wholeDraw = false;
+      var sodaStill = null, sodaStillKey = '', noSodaFront = false;
+      function sodaIdleOnly() {
+        return SW && sodaVis > 0.02 && !noSodaFront && !wholeDraw && !G.stream && !G.lavaPath && !G.flames
+          && !anim.length && !swapOff && !sel && !hint && !fxActive();
+      }
+      function sodaIdleFrame(now) {
+        var sig = stillSig() + '|' + Math.round(sodaVis * 100);
+        if (sig !== sodaStillKey || !sodaStill || sodaStill.width !== cv.width || sodaStill.height !== cv.height) {
+          noSodaFront = true; draw(now); noSodaFront = false;
+          if (!sodaStill) sodaStill = canvas(1, 1);
+          if (sodaStill.width !== cv.width || sodaStill.height !== cv.height) { sodaStill.width = cv.width; sodaStill.height = cv.height; }
+          var sq = sodaStill.getContext('2d'); sq.clearRect(0, 0, sodaStill.width, sodaStill.height); sq.drawImage(cv, 0, 0);
+          sodaStillKey = sig;
+        }
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.drawImage(sodaStill, 0, 0);
+        g.setTransform(K, 0, 0, K, 0, 0);
+        drawSodaFront(now);
+      }
       function hintOnly() {
         if (SW && (sel || sodaVis > 0.02 || G.stream || G.lavaPath || G.flames)) return false;
         return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
@@ -3208,15 +4258,24 @@
         g.restore();
       }
       function draw(now) {
+        if (!G || !G.board || !G.board.length || !G.jelly || !G.jelly.length) return;
         now = now || performance.now();
         if (SW && hint && hintOnly()) { hintFrame(now); return; }
+        if (sodaIdleOnly()) { sodaIdleFrame(now); return; }
         var sh = RM ? 0 : fx.shake * fx.shake * 7, ox = sh ? Math.sin(now * 0.09) * sh : 0, oy = sh ? Math.cos(now * 0.11) * sh : 0;
         g.setTransform(K, 0, 0, K, 0, 0);
         if (SW) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.clearRect(0, 0, size, sizeH); g.drawImage(swBoard(), 0, 0, size, sizeH); }
         else { g.imageSmoothingEnabled = false; g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
         g.setTransform(K, 0, 0, K, Math.round(ox) * K, Math.round(oy) * K);
         if (SW) {
-          drawSodaBack(now);
+          if (noSodaFront) {
+            // Static flat back tint slightly below trough so animated curved front wave never leaves a seam
+            var modeB = isMagma() ? 'm' : isFrozen() ? 'f' : 's', topYB = Math.max(0, sizeH - sodaVis * CELL);
+            g.fillStyle = sodaGrad('b', modeB, topYB);
+            g.fillRect(0, Math.min(sizeH, topYB + 4), size, Math.max(0, sizeH - topYB - 4));
+          } else {
+            drawSodaBack(now);
+          }
           drawStream(now);
           drawLavaPath(now);
           drawFlames(now);
@@ -3309,7 +4368,8 @@
               g.restore();
             }
           }
-          drawSodaFront(now); swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05 && !SW) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return;
+          if (!noSodaFront) drawSodaFront(now);
+          swFx(now); g.setTransform(K, 0, 0, K, 0, 0); if (fx.flash > 0.05 && !SW) { g.fillStyle = 'rgba(255,255,255,' + (fx.flash * 0.6).toFixed(3) + ')'; g.beginPath(); g.roundRect(0, 0, size, sizeH, CELL * 0.34); g.fill(); } return;
         }
         var Z = Math.max(2, Math.round(CELL / 26));                   // the whole scale for pixel lettering here
         fx.beams.forEach(function (b) {
@@ -3374,29 +4434,39 @@
         g.strokeText(text, x, y);
         g.fillStyle = col; g.fillText(text, x, y); g.restore();
       }
-      function swFx(now) {
-        fx.beams.forEach(function (b) {
-          var L = Math.max(0, b.life);
-          g.save(); g.globalAlpha = Math.min(1, L * 1.6);
-          if (b.kind === 'row' || b.kind === 'col') {
-            var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * (b.soft ? 0.2 : 0.42) * L + 2;
-            if (b.soft) g.globalAlpha *= 0.7;   // a match of four: an energy wave along its line, lighter than the blast
-            var gr = horiz ? g.createLinearGradient(0, mid - half, 0, mid + half) : g.createLinearGradient(mid - half, 0, mid + half, 0);
-            if (isDevil()) { gr.addColorStop(0, 'rgba(255,92,20,0)'); gr.addColorStop(0.26, 'rgba(255,108,24,.88)'); gr.addColorStop(0.42, 'rgba(255,224,96,.98)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,224,96,.98)'); gr.addColorStop(0.74, 'rgba(255,108,24,.88)'); gr.addColorStop(1, 'rgba(255,92,20,0)'); }
-            else if (C2) { gr.addColorStop(0, 'rgba(255,170,210,0)'); gr.addColorStop(0.28, 'rgba(255,150,200,.75)'); gr.addColorStop(0.42, 'rgba(255,236,214,.95)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,236,214,.95)'); gr.addColorStop(0.72, 'rgba(255,150,200,.75)'); gr.addColorStop(1, 'rgba(255,170,210,0)'); }   // 2.0: a cream-and-pink ribbon of light
-            else { gr.addColorStop(0, 'rgba(126,240,230,0)'); gr.addColorStop(0.3, 'rgba(255,156,196,.85)'); gr.addColorStop(0.5, '#fff6c8'); gr.addColorStop(0.7, 'rgba(255,214,92,.85)'); gr.addColorStop(1, 'rgba(126,240,230,0)'); }
-            g.fillStyle = gr; if (horiz) g.fillRect(0, mid - half, size, half * 2); else g.fillRect(mid - half, 0, half * 2, sizeH);
-          } else {
-            var x0 = (b.p[0] + 0.5) * CELL, y0 = (b.p[1] + 0.5) * CELL, x1 = (b.p[2] + 0.5) * CELL, y1 = (b.p[3] + 0.5) * CELL;
-            var nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-            [[10, 'rgba(' + ink() + ',.55)'], [3, '#ffffff']].forEach(function (pen) {
-              g.strokeStyle = pen[1]; g.lineWidth = pen[0]; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x0, y0);
-              for (var k = 1; k < 7; k++) { var f = k / 7, j2 = Math.sin(now / 40 + k * 2.1) * CELL * 0.2; g.lineTo(x0 + (x1 - x0) * f + nx * j2, y0 + (y1 - y0) * f + ny * j2); }
-              g.lineTo(x1, y1); g.stroke();
-            });
-          }
-          g.restore();
+      function swBeamSprite(dev, horiz) {
+        return swCanvas('bm_' + (dev ? 'd' : C2 ? '2' : '1') + (horiz ? 'h' : 'v'), horiz ? 8 : 64, horiz ? 64 : 8, function (q, W, H) {
+          var gr = horiz ? q.createLinearGradient(0, 0, 0, H) : q.createLinearGradient(0, 0, W, 0);
+          if (dev) { gr.addColorStop(0, 'rgba(255,92,20,0)'); gr.addColorStop(0.26, 'rgba(255,108,24,.88)'); gr.addColorStop(0.42, 'rgba(255,224,96,.98)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,224,96,.98)'); gr.addColorStop(0.74, 'rgba(255,108,24,.88)'); gr.addColorStop(1, 'rgba(255,92,20,0)'); }
+          else if (C2) { gr.addColorStop(0, 'rgba(255,170,210,0)'); gr.addColorStop(0.28, 'rgba(255,150,200,.75)'); gr.addColorStop(0.42, 'rgba(255,236,214,.95)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,236,214,.95)'); gr.addColorStop(0.72, 'rgba(255,150,200,.75)'); gr.addColorStop(1, 'rgba(255,170,210,0)'); }
+          else { gr.addColorStop(0, 'rgba(126,240,230,0)'); gr.addColorStop(0.3, 'rgba(255,156,196,.85)'); gr.addColorStop(0.5, '#fff6c8'); gr.addColorStop(0.7, 'rgba(255,214,92,.85)'); gr.addColorStop(1, 'rgba(126,240,230,0)'); }
+          q.fillStyle = gr; q.fillRect(0, 0, W, H);
         });
+      }
+      function swFx(now) {
+        if (fx.beams.length) {
+          var bmDev = isDevil();
+          for (var bi = 0; bi < fx.beams.length; bi++) {
+            var b = fx.beams[bi], L = Math.max(0, b.life);
+            if (b.kind === 'row' || b.kind === 'col') {
+              var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * (b.soft ? 0.2 : 0.42) * L + 2;
+              g.globalAlpha = Math.min(1, L * 1.6) * (b.soft ? 0.7 : 1);
+              var spr = swBeamSprite(bmDev, horiz);
+              if (horiz) g.drawImage(spr, 0, mid - half, size, half * 2); else g.drawImage(spr, mid - half, 0, half * 2, sizeH);
+            } else {
+              g.save(); g.globalAlpha = Math.min(1, L * 1.6);
+              var x0 = (b.p[0] + 0.5) * CELL, y0 = (b.p[1] + 0.5) * CELL, x1 = (b.p[2] + 0.5) * CELL, y1 = (b.p[3] + 0.5) * CELL;
+              var nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+              [[10, 'rgba(' + ink() + ',.55)'], [3, '#ffffff']].forEach(function (pen) {
+                g.strokeStyle = pen[1]; g.lineWidth = pen[0]; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x0, y0);
+                for (var k = 1; k < 7; k++) { var f = k / 7, j2 = Math.sin(now / 40 + k * 2.1) * CELL * 0.2; g.lineTo(x0 + (x1 - x0) * f + nx * j2, y0 + (y1 - y0) * f + ny * j2); }
+                g.lineTo(x1, y1); g.stroke();
+              });
+              g.restore();
+            }
+          }
+          g.globalAlpha = 1;
+        }
         fx.rings.forEach(function (r) {
           var rad = (r.r + 0.5) * CELL * (1.25 - Math.max(0, r.life) * 0.6), L = Math.max(0, r.life);
           g.save(); g.globalAlpha = Math.min(1, L * 1.5);
@@ -3429,37 +4499,34 @@
           g.moveTo(cx0 + CELL * 0.78, cy0 + CELL * 0.56); g.lineTo(cx0 + CELL * 0.82, cy0 + CELL * 0.86);
           g.stroke(); g.restore();
         });
-        fx.parts.forEach(function (p) {
-          if (p.conf) { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; var cw = p.s * Math.abs(Math.cos(p.rot)) + 1; g.fillRect(p.x - cw / 2, p.y - p.s * 0.35, cw, p.s * 0.7); return; }
+        var bubPartSpr = fx.parts.length ? swBubbleSprite(isMagma()) : null;
+        for (var pii = 0; pii < fx.parts.length; pii++) {
+          var p = fx.parts[pii];
+          if (p.conf) { g.globalAlpha = Math.min(1, p.life * 3); g.fillStyle = p.col; var cw = p.s * Math.abs(Math.cos(p.rot)) + 1; g.fillRect(p.x - cw / 2, p.y - p.s * 0.35, cw, p.s * 0.7); continue; }
           if (p.kind === 'bubble') {
-            var br = p.s * (0.7 + 0.3 * p.life);
-            g.save(); g.globalAlpha = Math.min(0.9, p.life * 1.5);
-            g.fillStyle = 'rgba(255, 224, 255, 0.32)'; g.beginPath(); g.arc(p.x, p.y, br, 0, 7); g.fill();
-            g.strokeStyle = '#ffffff'; g.lineWidth = 1.3; g.stroke();
-            g.fillStyle = '#ffffff'; g.beginPath(); g.arc(p.x - br * 0.32, p.y - br * 0.32, Math.max(1, br * 0.28), 0, 7); g.fill();
-            g.restore(); return;
+            var bd0 = p.s * 2.1 * (0.7 + 0.3 * p.life);
+            g.globalAlpha = Math.min(0.9, p.life * 1.5);
+            g.drawImage(bubPartSpr, p.x - bd0 * 0.5, p.y - bd0 * 0.5, bd0, bd0);
+            continue;
           }
           if (p.kind === 'splash') {
-            var sr = p.s * (0.55 + 0.45 * p.life), ang = Math.atan2(p.vy, p.vx);
-            g.save(); g.globalAlpha = Math.min(0.92, p.life * 1.45);
-            g.translate(p.x, p.y); g.rotate(ang);
-            g.fillStyle = p.col; g.beginPath(); g.ellipse(0, 0, sr * 1.45, sr * 0.78, 0, 0, 7); g.fill();
-            g.fillStyle = 'rgba(255, 255, 255, 0.78)'; g.beginPath(); g.ellipse(-sr * 0.25, -sr * 0.22, sr * 0.45, sr * 0.22, 0, 0, 7); g.fill();
-            g.restore(); return;
+            var sr = p.s * (0.55 + 0.45 * p.life);
+            g.globalAlpha = Math.min(0.92, p.life * 1.45);
+            g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, sr, 0, 7); g.fill();
+            continue;
           }
           if (p.kind === 'shard') {
             var shs = p.s * (0.75 + 0.35 * p.life);
             g.save(); g.globalAlpha = Math.min(0.95, p.life * 1.5);
             g.translate(p.x, p.y); g.rotate(p.rot);
             g.fillStyle = p.col; g.beginPath(); g.moveTo(0, -shs * 1.3); g.lineTo(shs * 0.9, 0); g.lineTo(0, shs * 1.15); g.lineTo(-shs * 0.75, 0); g.closePath(); g.fill();
-            g.strokeStyle = '#ffffff'; g.lineWidth = 1.1; g.stroke();
-            g.restore(); return;
+            g.restore(); continue;
           }
           g.globalAlpha = Math.min(1, p.life * 1.4); g.fillStyle = p.star ? '#ffffff' : p.col;   // (only alpha and fill change: no save/restore a piece)
           if (p.star) { var m = p.s * 3.4; g.drawImage(twinkle('#ffffff'), p.x - m / 2, p.y - m / 2, m, m); }
           else if (C2) { var m2 = p.s * 4.4; g.drawImage(c2Bits(p.col), (p.f || 0) * 64, 0, 64, 64, p.x - m2 / 2, p.y - m2 / 2, m2, m2); }   // 2.0: a chip of that sweet
           else { g.beginPath(); g.arc(p.x, p.y, p.s * 0.8, 0, 7); g.fill(); }
-        });
+        }
         g.globalAlpha = 1;
         fx.chunks.forEach(function (c) {
           if (c.edge) return;
@@ -3471,9 +4538,11 @@
         fx.bubbles.forEach(function (b) { if (b.life < 0.15) return; swText('+' + b.n, '#ffffff', (b.x + 0.5) * CELL, (b.y + 0.5) * CELL - (1 - b.life) * CELL * 0.5, CELL * 0.28); });
         fx.floats.forEach(function (f) { swText(f.text, f.col === '#000080' ? '#bfe0ff' : f.col, f.x, f.y, CELL * 0.3 * f.s); });
         if (fx.fly.length) {
-          var crFly = cv.getBoundingClientRect(), scFly = size / crFly.width;
-          fx.fly.forEach(function (f) {
+          var crFly = null, scFly = 1;
+          for (var fi2 = 0; fi2 < fx.fly.length; fi2++) {
+            var f = fx.fly[fi2];
             if (f.tx == null) {
+              if (!crFly) { crFly = cv.getBoundingClientRect(); scFly = crFly.width ? size / crFly.width : 1; }
               var gc = w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] img, .sw-chip[data-k="specials"]' : '.pc98-gico');
               if (gc) { var gr = gc.getBoundingClientRect(); f.tx = (gr.left + gr.width / 2 - crFly.left) * scFly; f.ty = (gr.top + gr.height / 2 - crFly.top) * scFly; }
               else { f.tx = size * 0.35; f.ty = -CELL * 0.6; }
@@ -3482,7 +4551,7 @@
             var sx0 = (f.x + 0.5) * CELL, sy0 = (f.y + 0.5) * CELL, s2 = CELL * (0.8 - 0.4 * k);
             var fPic = f.s ? stripedOf(f.t, f.s === 'w' ? 'h' : f.s) : art(f.t);
             g.drawImage(fPic, sx0 + (tx - sx0) * e - s2 / 2, sy0 + (ty - sy0) * e - Math.sin(k * Math.PI) * CELL - s2 / 2, s2, s2);
-          });
+          }
         }
         if (fx.stamp) swText(fx.stamp.t, '#ffd23f', fx.stamp.x, fx.stamp.y, CELL * 0.5);
         if (fx.word) { var wl = fx.word.life, pop = wl > 0.85 ? 1 + (wl - 0.85) * 2 : 1; swText(fx.word.text, '#ffe066', size / 2, sizeH * 0.42, CELL * 0.62 * pop); }
@@ -3501,7 +4570,7 @@
       var striped = {};
       function stripedOf(t, dir) {
         var key = t + dir; if (C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
-        var P0 = art(t), S = P0.width, c = canvas(S, S), q = c.getContext('2d');
+        var P0 = art(t), S = SW ? Math.min(128, P0.width) : P0.width, c = canvas(S, S), q = c.getContext('2d');
         if (SW && S >= 32) {
           // Authentic Candy Crush Soda Saga 3D striped candy: smooth spherically-curved glossy white candy stripes wrapping
           // the piece's 3D form (matching Blender p15h/p17h) — zero flat barcodes, zero cartoon arrows!
@@ -3941,8 +5010,8 @@
         var X = px + ox, Y = py + oy;
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
         if (alpha !== 1) g.globalAlpha = alpha;
-        // soft contact drop shadow under all monsters, donuts, candies, bottles, and blockers
-        g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
+        // soft contact drop shadow under visible pieces (skip fading-out exploded pieces for extra explosion FPS)
+        if (alpha > 0.28) g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
         if (c.gold) g.drawImage(swGold(), px - CELL * 0.1, py - CELL * 0.1, CELL * 1.2, CELL * 1.2);
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
         else if (c.t === CHOC) g.drawImage(swChoc(), X, Y, sw, shh);
@@ -3969,7 +5038,7 @@
             }
           }
           var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.s === 'w' ? ((isFrozen() || c.t === 23) && C3 && C3.snowflake ? 0.62 : 0.8) : c.bottle ? BOTTLE_Z : 1;
-          g.drawImage(pic, X + sw * (1 - z) / 2, Y + shh * (1 - z) / 2, sw * z, shh * z);
+          if (pic) g.drawImage(pic, X + sw * (1 - z) / 2, Y + shh * (1 - z) / 2, sw * z, shh * z);
           if (c.gold) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4a00'; g.lineWidth = 2; g.font = '900 ' + Math.round(CELL * 0.32) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('★', px + CELL * 0.82, py + CELL * 0.2); g.fillText('★', px + CELL * 0.82, py + CELL * 0.2); }
           if (c.lock) {
             var lpad = isDevil() && C3 && C3.devil_cage ? CELL * 0.04 : 0;
@@ -4064,7 +5133,7 @@
         }).join('');
       }
       function piece(c, px, py, now, hinted) {
-        if (SW && HQ) { pieceSW(c, px, py, now); return; }
+        if (SW) { pieceSW(c, px, py, now); return; }
         var k = c.k || 1, sq = c.sq || 0, s = Math.round(CELL * (HQ ? 0.86 : 0.74) * k);
         g.imageSmoothingEnabled = HQ && c.t >= 0; if (HQ) g.imageSmoothingQuality = 'high';
         var sw = s * (1 + sq * 0.14), shh = s * (1 - sq * 0.14), ox = (CELL - sw) / 2, oy = CELL - (CELL - s) / 2 - shh;   // squash from the bottom
@@ -4145,16 +5214,21 @@
         if (fx.stamp) { fx.stamp.life -= dt * 1.25; if (fx.stamp.life <= 0) fx.stamp = null; }
         fx.flash = Math.max(0, fx.flash - dt * 4); fx.shake = Math.max(0, fx.shake - dt * 2.8); if (fx.bossHit) fx.bossHit = Math.max(0, fx.bossHit - dt * 3.6);
         if (fx.word) { fx.word.life -= dt * 1.1; if (fx.word.life <= 0) fx.word = null; }
-        // the hint: after 5 s with nothing pressed, the best move wobbles
-        if (!busy && !G.over && !hint && !sel && now - idleAt > 5000 && !sheetUp()) { hint = bestMove(); hintAt = now; }
+        // Combo gentle idle decay when player pauses > 9 s (zero overhead when already 0 or Super Combo active)
+        if (SW && !SIM && !G.over && !busy && !sheetUp() && comboVal > 0 && comboX2 <= 0 && now - comboLastAt > 9000) {
+          comboVal = Math.max(0, comboVal - dt * 0.22);
+          paintCombo();
+        }
+        // the hint: after 7 s with nothing pressed, the mascot pokes the board and the best move wobbles
+        if (!busy && !G.over && !choosing && G.board && G.board.length && !hint && !sel && now - idleAt > 7000 && !sheetUp()) { hint = bestMove(); hintAt = now; if (SW && hint) setMascot('poke', 2600, '💡'); }
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
         var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (!!sel || sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
         if (anim.length || fxActive() || !G.over) {
           if (!raf) {
-            if (anim.length || fxActive() || (SW && sel && !RM)) raf = requestAnimationFrame(tick);
-            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, Q === 0 ? 105 : 80); }
+            if (anim.length || fxActive() || (SW && sel && !RM) || (liquidAlive && Q >= 1)) raf = requestAnimationFrame(tick);
+            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, 33); }
             else raf = requestAnimationFrame(idle);
           }
         }
@@ -4167,13 +5241,14 @@
         if (anim.length || fxActive()) { raf = requestAnimationFrame(tick); return; }   // a move begun in the frame it went quiet (kick saw raf taken): it would never be drawn, the board frozen
         if (G.over || !wins.candy) return;   // nothing more till a new level (it kicks)
         if (SW && !RM && !SIM && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames)) {
-          clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, Q === 0 ? 105 : 80);
+          if (Q >= 1) { last = 0; raf = requestAnimationFrame(tick); return; }
+          clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, 33);
           return;
         }
-        var due = idleAt + 5000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
+        var due = idleAt + 7000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
         clearTimeout(idleT); idleT = setTimeout(function () {   // one waiting at a time; asleep till the hint is due, not woken every second (a sheet or a choice open: looked at again in 1 s)
           if (!wins.candy || raf) return;
-          if (!busy && !G.over && !hint && !sel && performance.now() - idleAt > 5000 && !sheetUp()) { last = 0; raf = requestAnimationFrame(tick); } else idle();
+          if (!busy && !G.over && !hint && !sel && performance.now() - idleAt > 7000 && !sheetUp()) { last = 0; raf = requestAnimationFrame(tick); } else idle();
         }, free && due > 0 ? due + 20 : 1000);
       }
 
@@ -4235,6 +5310,18 @@
         lvp.addEventListener('click', function () { if (!busy) mapSheet(); });
         lvp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mapSheet(); } });
         w.el.querySelector('.sw-mapgo').addEventListener('click', function () { if (!busy) mapSheet(); });
+        var mBtn = w.el.querySelector('.sw-mascot');
+        if (mBtn) mBtn.addEventListener('click', function () { if (!G.over) { sfxSide('chuckle'); setMascot('happy', 950, '♥'); } });
+        var bBtn = w.el.querySelector('[data-el="buddy"]');
+        if (bBtn) bBtn.addEventListener('click', function () {
+          if (!G.over && !busy) { sfxSide('chuckle'); buddySheet(false); }
+        });
+        var lbBtn = w.el.querySelector('.sw-live-lb');
+        if (lbBtn) lbBtn.addEventListener('click', function () { if (!busy) boardSheet(); });
+        var chBtn = w.el.querySelector('.sw-rchest');
+        if (chBtn) chBtn.addEventListener('click', function () { claimChest(false); });
+        var mChBtn = w.el.querySelector('.sw-mini-chest');
+        if (mChBtn) mChBtn.addEventListener('click', function () { claimChest(false); });
       }
       w.el.querySelector('[data-c="help"]').addEventListener('click', help);
       var tune = null, tuneGain = null, tuneOn = !!opts.solo && !embed;
@@ -4251,18 +5338,24 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; clearTimeout(idleT); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
-        if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBufs = null; }   // an open context keeps the audio thread awake; the music window shares it
+      w.onClose = function () { if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+        if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
       var onHide = function (e) { if (e.type === 'pagehide' || document.visibilityState === 'hidden') { finishNow(); saveRun(); } };
       window.addEventListener('pagehide', onHide); document.addEventListener('visibilitychange', onHide); window.addEventListener('online', sendOut);
-      if (SW && !SIM && !window.__candyTest) choosing = true;   // the door first: the level is laid once the player is known
-      newGame(); kick();
-      if (SW) { social.load(); sendOut(); paintWho(); paintBoost(); if (choosing) whoSheet(); }
-      // the drinks as pieces, once their pictures are in
-      var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';   // no board in the pixel pieces for the seconds the drinks' pictures take to load
-      drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
+      if (SW && !SIM && !window.__candyTest) {
+        choosing = true;   // the door first: zero board layout, zero Candy sprites decoded until Saldumu pasaule is actually entered!
+        var scInit = w.el.querySelector('.sw-candy.sw-hud');
+        if (scInit) scInit.classList.add('is-idle-gate');
+        social.load(); loadBoard(); sendOut(); paintWho(); paintBoost(); whoSheet();
+      } else {
+        sweetBooted = true;
+        newGame(); kick();
+        if (SW) { social.load(); loadBoard(); sendOut(); paintWho(); paintBoost(); }
+        var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';
+        drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
+      }
       if (window.__candyTest) window.__candyTest({ G: function () { return G; },
         sticker: function (t, tone, big, top) { sticker(t, tone, big, top); },
         start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
