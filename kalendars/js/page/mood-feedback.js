@@ -989,12 +989,18 @@
         if (k < 2 || pitch * (k - 1) <= hi - lo || size <= 20) break;
         size -= 2;
       }
+      // On the screen's own pixels (the user, on a 1x monitor: the rings round the faces were not smooth). The card may be
+      // scaled (1.25 there): a 34 px disc is then 42.5 px and stood a quarter or half a pixel off, so one side of its
+      // ring was drawn harder than the other and its picture was resampled. The disc gets an even number of screen
+      // pixels and its place a whole one.
+      var Zd = (window.__mkMoodScale || 1) * (window.devicePixelRatio || 1), onPx = function (v) { return Math.round(v * Zd) / Zd; };
+      size = 2 * Math.floor(size * Zd / 2) / Zd; R = ringOut + 11 + size / 2;
       if (k > 1) pitch = Math.min(pitch, (hi - lo) / (k - 1));
       var span = pitch * (k - 1), a0 = Math.max(lo, Math.min(hi - span, -span / 2));   // centred on the level line: two on a side stand exactly one above the other (it was 4 degrees lower and the pair leaned: the user, "nelīdzeni")
       side.forEach(function (person, r) {
         var a = (a0 + r * pitch) * Math.PI / 180;
         person.style.setProperty('--rg-person-size', size + 'px');
-        person.style.transform = 'translate(-50%,-50%) translate(' + Math.round(R * Math.cos(a) * (s ? 1 : -1)) + 'px,' + Math.round(R * Math.sin(a)) + 'px)';   // whole pixels: a disc and its arc keep sharp edges
+        person.style.transform = 'translate(-50%,-50%) translate(' + onPx(R * Math.cos(a) * (s ? 1 : -1)) + 'px,' + onPx(R * Math.sin(a)) + 'px)';   // whole pixels: a disc and its arc keep sharp edges
         person.style.opacity = '';
         mxMoons(person, person.__mxCoffee, size, s);
         // that person's drinks stand beside their own disc, right outside its arc on the side away from the glass:
@@ -1185,6 +1191,7 @@
     var cw = Math.ceil(w) + pad * 2, ch = Math.ceil(h) + pad * 2;
     cv.width = Math.ceil(cw * dpr);
     cv.height = Math.ceil(ch * dpr);
+    cw = cv.width / dpr; ch = cv.height / dpr;              // shown at exactly its own pixels (30 css px of a 38 px canvas at 1.25 was 37.5 on screen: scaled, and soft or jagged)
     ctx.scale(dpr, dpr);
     ctx.font = g.font;                                      // resizing the canvas reset the state
     if (g.spacing !== 'normal' && 'letterSpacing' in ctx) ctx.letterSpacing = g.spacing;
