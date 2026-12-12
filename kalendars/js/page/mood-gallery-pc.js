@@ -816,7 +816,7 @@
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261211cw68'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261212cw73'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
@@ -2378,13 +2378,110 @@
         }).join('');
         var o = sheet('<div class="sw-doorbox">'
           + '<div class="sw-doortools"><button type="button" class="sw-chipb" data-x="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg>Rekordi</button></div>'
-          + '<b class="sw-head">Konfektes?</b>'
+          + '<div class="sw-door-title">'
+            + '<button type="button" class="sw-door-hero" title="Saldumu velniņš" aria-label="Saldumu velniņš"><img src="assets/candy/ui/door-devil-hero.webp?v=1" alt="" draggable="false"></button>'
+            + '<img class="sw-door-logo" src="assets/candy/ui/door-logo-konfektes.webp?v=1" alt="Konfektes?" draggable="false">'
+          + '</div>'
           + (faces ? '<div class="sw-faces" data-rows="' + (duty.length <= 4 ? 1 : 2) + '" style="--n:' + (duty.length <= 4 ? duty.length : Math.ceil(duty.length / 2)) + '">' + faces + '</div>' : '')
           + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i><span>' + esc(player) + '</span></button>' : '')
           + (anon ? '<button type="button" class="sw-anonb' + (anon === player ? ' is-me' : '') + '" data-x="p:' + esc(anon) + '" title="' + esc(anon) + '"><i aria-hidden="true"></i>Anonīmi</button>' : '')
           + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div></div>',
           function (x) { if (x === 'find') findSheet(); else if (x === 'board') boardSheet(); else if (x === 'map') mapSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); }, true);
-        o.querySelector('.sw-card').classList.add('sw-door');
+        var card = o.querySelector('.sw-card');
+        card.classList.add('sw-door');
+        // Playful click wiggle on the Logo Devil Hero!
+        var heroBtn = card.querySelector('.sw-door-hero');
+        if (heroBtn) {
+          heroBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            heroBtn.classList.remove('is-boing');
+            void heroBtn.offsetWidth;
+            heroBtn.classList.add('is-boing');
+            snd('pop', 5, 0.6);
+          });
+        }
+        // Animated Candy Kingdom side life: hopping/peeking clickable fluffy moskīši + REAL Konfektes candies + twinkling stars!
+        var stage = document.createElement('div');
+        stage.className = 'sw-door-bg';
+        var cArt = 'assets/candy/';
+        var cDefs = [
+          // Left side: orange moskītis on sprinkle hill + green peeker behind lollipop hill + pink hopper on left biscuit bank
+          { k: 0, mode: 'hop',  s: 'left:10%;bottom:24%;width:48px;height:48px;', wide: 1 },
+          { k: 2, mode: 'peek', s: 'left:21%;top:51%;width:40px;height:40px;', wide: 1 },
+          { k: 1, mode: 'hop',  s: 'left:22%;bottom:7%;width:42px;height:42px;', wide: 0 },
+          // Right side: pink moskītis on biscuit path + orange peeker right in cupcake doorway + green peeker near bottom-right cream
+          { k: 1, mode: 'hop',  s: 'right:21%;bottom:18%;width:48px;height:48px;', flip: 1, wide: 1 },
+          { k: 0, mode: 'peek', s: 'right:18%;top:55%;width:40px;height:40px;', flip: 1, wide: 1 },
+          { k: 2, mode: 'peek', s: 'right:6%;bottom:8%;width:38px;height:38px;', flip: 1, wide: 0 }
+        ];
+        var fDefs = [
+          { img: 'd/p17.webp',  s: 'left:5%;top:11%;width:36px;height:36px;--dur:5.4s;--del:-1.2s;--dx:7px;--r0:-12deg;--r1:12deg;', wide: 1 },
+          { img: 'd/p15.webp',  s: 'left:20%;top:15%;width:28px;height:28px;--dur:6.2s;--del:-2.8s;--dx:-6px;--r0:8deg;--r1:-10deg;', wide: 1 },
+          { img: 'd/p14.webp',  s: 'left:8%;top:27%;width:24px;height:24px;--dur:5.0s;--del:-0.5s;--dx:5px;--r0:-8deg;--r1:10deg;', wide: 1 },
+          { img: 'd/p17h.webp', s: 'right:5%;top:11%;width:36px;height:36px;--dur:5.8s;--del:-2.1s;--dx:-7px;--r0:12deg;--r1:-12deg;', wide: 1 },
+          { img: 's/berry.webp',s: 'right:22%;top:14%;width:26px;height:26px;--dur:6.5s;--del:-3.5s;--dx:6px;--r0:-9deg;--r1:9deg;', wide: 1 },
+          { img: 'd/p15h.webp', s: 'right:11%;top:25%;width:26px;height:26px;--dur:5.2s;--del:-1.6s;--dx:-5px;--r0:6deg;--r1:-10deg;', wide: 1 }
+        ];
+        var sDefs = [
+          'left:11%;top:22%;--sz:15px;--dur:2.8s;--del:-0.4s;',
+          'left:26%;top:12%;--sz:12px;--dur:3.4s;--del:-1.5s;',
+          'left:14%;bottom:44%;--sz:13px;--dur:3.1s;--del:-2.1s;',
+          'right:12%;top:24%;--sz:16px;--dur:2.9s;--del:-0.9s;',
+          'right:25%;top:11%;--sz:12px;--dur:3.6s;--del:-2.4s;',
+          'right:10%;bottom:38%;--sz:14px;--dur:3.2s;--del:-1.2s;'
+        ];
+        stage.innerHTML =
+          fDefs.map(function (f) { return '<img class="sw-df' + (f.wide ? ' is-wide' : '') + '" src="' + cArt + f.img + '?v=1" alt="" draggable="false" style="' + f.s + '">'; }).join('')
+          + sDefs.map(function (st0) { return '<i class="sw-ds" style="' + st0 + '"></i>'; }).join('')
+          + cDefs.map(function (c, i) {
+              return '<button type="button" class="sw-dc' + (c.wide ? ' is-wide' : '') + (c.flip ? ' is-flip' : '') + (c.mode === 'peek' ? ' is-hide' : '') + '" data-ci="' + i + '" data-kind="' + c.k + '" data-st="' + (c.mode === 'peek' ? 'peek' : 'idle') + '" style="' + c.s + '" aria-label="Pūkainītis"><i class="sw-dc-spr"></i><i class="sw-dc-dust"></i></button>';
+            }).join('');
+        card.insertBefore(stage, card.firstChild);
+        // Staggered organic hop/peek timers (auto-stop the instant door closes!)
+        stage.querySelectorAll('.sw-dc').forEach(function (el, idx) {
+          var def = cDefs[idx], busy = false;
+          function triggerPlay() {
+            if (busy || !stage.isConnected) return;
+            busy = true;
+            el.classList.remove('is-hide', 'is-jump', 'is-dust');
+            el.classList.add('is-peek');
+            el.setAttribute('data-st', 'play');
+            snd('pop', 2 + (idx % 4), 0.55);
+            setTimeout(function () {
+              if (!stage.isConnected) return;
+              busy = false;
+              if (def.mode === 'peek') { el.setAttribute('data-st', 'peek'); el.classList.remove('is-peek'); el.classList.add('is-hide'); }
+              else el.setAttribute('data-st', 'idle');
+            }, 780);
+          }
+          el.addEventListener('click', function (ev) { ev.stopPropagation(); triggerPlay(); });
+          function tick() {
+            if (!stage.isConnected) return;
+            if (!busy) {
+              if (def.mode === 'hop') {
+                busy = true;
+                el.setAttribute('data-st', 'jump'); el.classList.add('is-jump');
+                setTimeout(function () {
+                  if (!stage.isConnected) return;
+                  el.classList.remove('is-jump'); el.setAttribute('data-st', 'land'); el.classList.add('is-dust');
+                  setTimeout(function () {
+                    if (!stage.isConnected) return;
+                    el.setAttribute('data-st', 'idle'); el.classList.remove('is-dust'); busy = false;
+                  }, 220);
+                }, 360);
+              } else {
+                busy = true;
+                el.setAttribute('data-st', 'peek'); el.classList.remove('is-hide'); el.classList.add('is-peek');
+                setTimeout(function () {
+                  if (!stage.isConnected) return;
+                  el.classList.remove('is-peek'); el.classList.add('is-hide'); busy = false;
+                }, 2400);
+              }
+            }
+            setTimeout(tick, 3400 + Math.random() * 4800);
+          }
+          setTimeout(tick, 700 + idx * 950 + Math.random() * 1400);
+        });
         if (sc0 && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(sc0);
         loadBoard();
       }

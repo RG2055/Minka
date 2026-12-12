@@ -61,7 +61,7 @@
       uniforms: { ripplesA: [.3, .36, .72, .68], ripplesB: [.3, .36, .3, .36], ripplesCount: 2, ripplesDecay: 1, ripplesIntensity: 1, ripplesRings: 12 } } },
     { id: 'mines', name: 'Mīnas', note: 'Mīnas noskaņas krāsā, spēlē uzreiz', icon: '💣', game: 'mines' },
     { id: 'candy', name: 'Konfektes', note: 'Konfektes 98 no galerijas, ar līmeņiem', icon: '🍬', game: 'candy' },
-    { id: 'runner', name: 'Skrējiens', note: 'Nogurumiņš lec pāri krūzēm, katrs līmenis citā tonī', icon: '🏃', game: 'runner' },
+    { id: 'runner', name: 'Saldumu Burbuļi', note: '120 līmeņi, dienas spēle un Pro arkāde', icon: '🫧', game: 'runner' },
     { id: 'catnap', name: 'Kaķu miegs', note: 'Miegainus kaķus saliec uz paklāja', icon: '🐈', game: 'catnap' },
     // widgets: plain DOM in the mood's place (see mountWidget)
     { id: 'emoji', name: 'Emoji', note: 'Liels emoji pēc izvēles, ar kustību', icon: '😎', widget: 'emoji' },
@@ -283,8 +283,8 @@
   // the glow and the sparks round it are the button's own (card-layout.css)
   // the sweet in the layered look of the comments' bubble beside it (two wings behind, the body in a pink ramp, a lighter
   // sheet over its top, two white stripes): assets/candy/ico-chat.svg is its pair
-  var CANDY_ICON = '<img class="mk-ios-ico mk-cl-candy-img" src="assets/candy/ui/ico-candy.webp?v=3" alt="" width="34" height="34" draggable="false">';
-  var RUN_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-runner.webp?v=3" alt="" width="34" height="34" draggable="false">';
+  var CANDY_ICON = '<img class="mk-ios-ico mk-cl-candy-img" src="assets/candy/ui/ico-candy.webp?v=5" alt="" width="34" height="34" draggable="false">';
+  var RUN_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-bubble.webp?v=3" alt="" width="34" height="34" draggable="false">';
   var NAP_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-catnap.webp?v=3" alt="" width="34" height="34" draggable="false">';
   var OPT_ICON = '<img class="mk-ios-ico" src="assets/candy/ui/ico-options.webp?v=5" alt="" width="34" height="34" draggable="false">';
   var bar = document.createElement('div');
@@ -294,7 +294,7 @@
   bar.innerHTML = '<span class="mk-cl-quick"></span>' +
     // iOS squircle 3D app icons for all toolbar buttons
     '<button type="button" class="mk-cl-candy" aria-pressed="false" aria-label="Konfektes: spēle noskaņas vietā" title="Konfektes">' + CANDY_ICON + '</button>' +
-    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Skrējiens: spēle noskaņas vietā" title="Skrējiens">' + RUN_ICON + '</button>' +
+    '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Saldumu Burbuļi: spēle noskaņas vietā" title="Saldumu Burbuļi">' + RUN_ICON + '</button>' +
     '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs">' + NAP_ICON + '</button>' +
     '<button type="button" class="mk-cl-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Opcijas un izkārtojums" title="Opcijas un izkārtojums">' + OPT_ICON + '</button>';
   var quick = bar.querySelector('.mk-cl-quick'), btn = bar.querySelector('.mk-cl-more'), quickKey = '';
@@ -543,8 +543,8 @@
   function centreTile(c) {
     var pic = c.fx ? '<canvas width="52" height="38"></canvas>'
       : c.id === 'mines' ? '<span class="mk-cl-cmines">' + '<i></i><i></i><i>1</i><i></i><i></i><i>2</i><i></i><i></i>' + '</span>'
-      : c.id === 'candy' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-candy.webp?v=3" alt="">'
-      : c.id === 'runner' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-runner.webp?v=3" alt="">'
+      : c.id === 'candy' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-candy.webp?v=5" alt="">'
+      : c.id === 'runner' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-bubble.webp?v=3" alt="">'
       : c.id === 'catnap' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-catnap.webp?v=3" alt="">'
       : c.id === 'mines' ? '<img class="mk-cl-cimg" src="assets/candy/ui/ico-mines.webp?v=3" alt="">'
       : c.id === 'mood' ? '' : '<span class="mk-cl-cicon">' + c.icon + '</span>';
@@ -924,8 +924,8 @@
       + '<button type="button" class="mk-gtb mk-gtb-ios" data-gt="chat" title="Komentāri" aria-label="Komentāri"><img src="assets/candy/ui/ico-chat.webp?v=3" alt=""><em class="mk-gt-cnt is-chat" data-gt-chat hidden></em></button>'
       + '</div><i class="mk-gt-sep" aria-hidden="true"></i>'
       + '<div class="mk-gt-grp is-games">'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes"><img src="assets/candy/ui/ico-candy.webp?v=3" alt=""></button>'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Skrējiens" aria-label="Skrējiens"><img src="assets/candy/ui/ico-runner.webp?v=3" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes"><img src="assets/candy/ui/ico-candy.webp?v=5" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Saldumu Burbuļi" aria-label="Saldumu Burbuļi"><img src="assets/candy/ui/ico-bubble.webp?v=3" alt=""></button>'
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs"><img src="assets/candy/ui/ico-catnap.webp?v=3" alt=""></button>'
       + '</div>'
       + '<div class="mk-gt-grp is-right">'
@@ -1071,8 +1071,8 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261211sb92', pcLoad = null, game = null;
-  var RUN_SRC = 'js/page/mk-runner.js?v=20261211rn7', runLoad = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261212sb97', pcLoad = null, game = null;
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261212castle5', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -1084,12 +1084,12 @@
       napLoad.then(function () { if (box.isConnected && !game && centerNow() === 'catnap') game = window.MinkaCatNap.open({ mount: box }); }, function () {});
       return;
     }
-    if (app === 'runner') {   // its own small file, fetched on the first opening; it keeps the mood card's own size
-      if (!runLoad) runLoad = new Promise(function (ok, no) {
-        if (window.MinkaRunner) { ok(); return; }
-        var sc = document.createElement('script'); sc.src = RUN_SRC; sc.onload = ok; sc.onerror = function () { runLoad = null; no(); }; document.head.appendChild(sc);
+    if (app === 'runner') {
+      if (!bubLoad) bubLoad = new Promise(function (ok, no) {
+        if (window.MinkaBubble) { ok(); return; }
+        var sc = document.createElement('script'); sc.src = BUB_SRC; sc.onload = ok; sc.onerror = function () { bubLoad = null; no(); }; document.head.appendChild(sc);
       });
-      runLoad.then(function () { if (box.isConnected && !game && centerNow() === 'runner') window.__mkRunner = game = window.MinkaRunner.open({ mount: box }); }, function () {});
+      bubLoad.then(function () { if (box.isConnected && !game && centerNow() === 'runner') game = window.MinkaBubble.open({ mount: box }); }, function () {});
       return;
     }
     loadPC().then(function () {
@@ -1384,7 +1384,7 @@
     if (gt) {
       var act = gt.dataset.gt, moodCard = list.querySelector('.rg-feedback-card');
       if (act === 'options') { open(); return; }
-      if (act === 'sound') { if (window.__mkCandyCmd) window.__mkCandyCmd.sound(); else if (window.__mkRunnerCmd) window.__mkRunnerCmd.sound(); return; }
+      if (act === 'sound') { if (window.__mkCandyCmd) window.__mkCandyCmd.sound(); else if (window.__mkBubbleCmd) window.__mkBubbleCmd.sound(); return; }
       if (act.indexOf('boost:') === 0) { if (window.__mkCandyCmd) window.__mkCandyCmd.boost(act.slice(6)); return; }
       if (act.indexOf('game:') === 0) { var gid = act.slice(5); setCenter(centerNow() === gid ? 'mood' : gid); return; }
       if (act === 'draw' && moodCard) { var dt = moodCard.querySelector('[data-mx-draw]'); if (dt) dt.click(); return; }
