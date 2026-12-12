@@ -876,15 +876,16 @@
       var cx = 0, cy = 0, n = cv;
       while (n && n !== main) { cx += n.offsetLeft; cy += n.offsetTop; n = n.offsetParent; }
       var W = at ? taps.offsetWidth : 0, Hh = taps.offsetHeight, tl = taps.offsetLeft, tt = taps.offsetTop;
+      var cr = W ? (parseFloat(getComputedStyle(taps).borderBottomRightRadius) || Math.floor(Hh / 2)) : Math.floor(Hh / 2);
       var off = !at || !W || !cv.offsetWidth || n !== main || taps.offsetParent !== main, ch = cv.offsetHeight;
       MkFrame.mutate(function () {
         if (off) { el.classList.remove('is-on'); taps.classList.remove('has-drop', 'has-drop-today'); return; }
-        // The row's ends are round as the dock's (the user): half the row's height at every corner. A top corner is
-        // smaller only where the day's tab stands too near that end for a full one (today's, at the far right).
-        var Rt = 10, Rb = Math.floor(Hh / 2), r = 6;   // the smallest top corner, the bottom corners, the fillet
+        // Match the toolbar's own concentric corner radius (e.g. macOS Dock 16 px = 9 px icon + 7 px pad)
+        // on all four corners; a top corner shrinks only if the day's tab stands closer than that radius.
+        var Rt = 10, Rb = Math.min(Math.floor(Hh / 2), Math.max(Rt, Math.round(cr))), r = 6;
         var T = 26 + Math.max(2, Math.min(12, Math.round(tt - cy - ch)));   // the tab's height over the row
         var c = Math.max(Rt + r + 10, Math.min(W - Rt - r - 10, Math.round(cx + at.x - tl))), B = T + Hh;
-        var RL = Math.min(Hh - Rb, Math.max(Rt, c - 10 - r)), RR = Math.min(Hh - Rb, Math.max(Rt, W - c - 10 - r));
+        var RL = Math.min(Rb, Math.max(Rt, c - 10 - r)), RR = Math.min(Rb, Math.max(Rt, W - c - 10 - r));
         taps.style.setProperty('--rg-tab', 'path("M0 ' + (T + RL) + 'A' + RL + ' ' + RL + ' 0 0 1 ' + RL + ' ' + T + 'H' + (c - 10 - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c - 10) + ' ' + (T - r)
           + 'V10A10 10 0 0 1 ' + (c + 10) + ' 10V' + (T - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (c + 10 + r) + ' ' + T + 'H' + (W - RR) + 'A' + RR + ' ' + RR + ' 0 0 1 ' + W + ' ' + (T + RR)
           + 'V' + (B - Rb) + 'A' + Rb + ' ' + Rb + ' 0 0 1 ' + (W - Rb) + ' ' + B + 'H' + Rb + 'A' + Rb + ' ' + Rb + ' 0 0 1 0 ' + (B - Rb) + 'Z")');

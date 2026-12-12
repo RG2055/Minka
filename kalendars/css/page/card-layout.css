@@ -507,14 +507,14 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     background: var(--tb-seg) !important;
     display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
     column-gap: 5px !important; row-gap: 0 !important;
-    height: 48px !important; min-height: 48px !important; padding: 6px 6px !important; border-radius: 24px !important;
+    height: 47px !important; min-height: 47px !important; padding: 7px 7px !important; border-radius: 16px !important;
   }
   /* Single-row idle toolbar: remove 2nd-story hairline break */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { content: none !important; display: none !important; }
-  /* Compact single-row "Novērtē" pill on the left (tap opens 5-mood + custom "+" picker, drag/wheel still works) */
+  /* Compact single-row "Novērtē" pill on the left: exact 33px height & 9px concentric macOS Dock corner (9 + 7 = 16px) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial {
-    order: 1 !important; flex: 1 1 82px !important; min-width: 78px !important; max-width: 120px !important;
-    height: 34px !important; margin: 0 !important; border-radius: 17px !important; cursor: pointer !important;
+    order: 1 !important; flex: 1 1 80px !important; min-width: 76px !important; max-width: 120px !important;
+    height: 33px !important; margin: 0 !important; border-radius: 9px !important; cursor: pointer !important;
     --rg-dial-tw: 100%;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
@@ -522,16 +522,16 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     inset: 0 !important; width: 100% !important; translate: none !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb {
-    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 30px !important;
-    margin: 0 2px !important; padding: 0 5px !important; gap: 4px !important; border-radius: 15px !important;
+    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 29px !important;
+    margin: 0 2px !important; padding: 0 4px 0 3px !important; gap: 2.5px !important; border-radius: 7px !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg {
-    flex: 0 0 23px !important; width: 23px !important; height: 23px !important;
+    flex: 0 0 20px !important; width: 20px !important; height: 20px !important;
     background: url("../../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb b {
-    font-size: 11px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.02em !important;
+    font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.025em !important;
     overflow: hidden !important; text-overflow: ellipsis !important;
   }
   /* Single-row button ordering: "+" moved inside Novērtē popover; Settings takes slot 2, followed by Paint, Chat, games */

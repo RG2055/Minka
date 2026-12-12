@@ -17,24 +17,34 @@
    ============================================================================ */
 
 :root.mk-mobile-shell.mk-mobile-v2 {
-  --mv2-gutter: 16px;
+  --mv2-gutter: 14px;
   --mv2-ink: #eef4ff;
-  --mv2-dim: rgba(238, 244, 255, .62);
-  --mv2-faint: rgba(238, 244, 255, .38);
-  --mv2-line: rgba(255, 255, 255, .08);
-  --mv2-surface: rgba(255, 255, 255, .06);
-  --mv2-accent: #64d2ff;
-  --mv2-font: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mv2-dim: rgba(238, 244, 255, .68);
+  --mv2-faint: rgba(238, 244, 255, .44);
+  --mv2-accent: var(--hxr-accent, #e7e1b0);
+  --mv2-on-accent: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000);
+  --mv2-line: rgba(255, 255, 255, .14);
+  --mv2-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .035) 50%, rgba(255, 255, 255, .02) 100%), color-mix(in srgb, var(--hxr-surface, #18202c) 54%, rgba(12, 16, 24, .78));
+  --mv2-surface: rgba(255, 255, 255, .07);
+  --mv2-font: var(--font-ui, 'Geist Sans', Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
   --mv2-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Desktop M3 Mood Card theme tokens (zero purple; mirrors desktop --hxr-accent/--hxr-surface) */
+  --rg-ink-0: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 76%, var(--hxr-surface, #2b3436));
+  --rg-ink-1: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 94%, #fff);
+  --rg-ink-b: var(--hxr-accent, #e7e1b0);
+  --md-sys-color-primary: var(--hxr-accent, #e7e1b0);
+  --md-sys-color-on-primary: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000);
+  --md-sys-color-primary-fixed: var(--hxr-accent, #e7e1b0);
+  --md-sys-color-on-primary-fixed: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000);
 }
 
 /* ── Karkass ─────────────────────────────────────────────────────────────── */
 :root.mk-mobile-shell.mk-mobile-v2,
-:root.mk-mobile-shell.mk-mobile-v2 body { height: 100% !important; overflow: hidden !important; background: #070a10 !important; }
+:root.mk-mobile-shell.mk-mobile-v2 body { height: 100% !important; overflow: hidden !important; background: #070a10 !important; border-radius: 0 !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #grafiks-app {
   position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important;
-  overflow-y: auto !important; background: #070a10 !important; font-family: var(--mv2-font) !important;
-  touch-action: pan-y !important;
+  overflow-y: auto !important; background: #070a10 !important; border-radius: 0 !important; clip-path: none !important;
+  font-family: var(--mv2-font) !important; touch-action: pan-y !important;
 }
 :root.mk-mobile-shell.mk-mobile-v2 .main-panel {
   display: block !important; width: 100% !important; max-width: none !important; min-height: 0 !important;
@@ -49,49 +59,63 @@
    laiks jau ir lentē ("atlicis"), Nakts ir dokā. */
 :root.mk-mobile-shell.mk-mobile-v2 .sl-times-strip { display: none !important; }
 
-/* ── 1. Galvene: foto josla, datums vienreiz ─────────────────────────────── */
+/* ── 1. Kompakta, gaisīga Apple Liquid Glass galvene + nedēļas kartīte ───── */
 :root.mk-mobile-shell.mk-mobile-v2 #minkaBarWrap {
-  position: relative !important; width: auto !important; margin: 0 !important;
-  padding: 8px var(--mv2-gutter) 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  position: relative !important; width: auto !important; margin: 6px var(--mv2-gutter) 0 !important;
+  padding: 10px 12px 6px !important; border-radius: 24px 24px 0 0 !important; overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important; border-bottom: 0 !important;
+  background: var(--mv2-glass-bg) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24) !important;
 }
 :root.mk-mobile-shell.mk-mobile-v2 #minkaBar { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner {
   display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; grid-template-rows: auto !important;
-  align-items: center !important; column-gap: 4px !important;
-  height: auto !important; min-height: 74px !important; padding: 10px 4px 10px 12px !important;
-  border: 1px solid var(--mv2-line) !important; border-radius: 20px !important; overflow: hidden !important;
-  background: #101826 !important; box-shadow: none !important;
+  align-items: center !important; column-gap: 8px !important;
+  height: auto !important; min-height: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important; overflow: visible !important;
+  background: transparent !important; box-shadow: none !important;
 }
-:root.mk-mobile-shell.mk-mobile-v2 .mk-header-scenic-bg { inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0 !important; opacity: 1 !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .mk-header-scenic-bg {
+  position: absolute !important; inset: -12px -12px -10px -12px !important; width: auto !important; height: auto !important;
+  border-radius: 0 !important; opacity: .48 !important; filter: blur(2px) saturate(1.15) !important; pointer-events: none !important;
+}
 :root.mk-mobile-shell.mk-mobile-v2 .mk-header-scenic-bg::after {
   content: "" !important; position: absolute !important; inset: 0 !important;
-  background: linear-gradient(90deg, rgba(7, 10, 16, .88) 0%, rgba(7, 10, 16, .66) 58%, rgba(7, 10, 16, .34) 100%) !important;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hxr-surface, #141922) 55%, rgba(8, 12, 20, .44)) 0%,
+    color-mix(in srgb, var(--hxr-surface, #141922) 82%, rgba(8, 12, 20, .82)) 100%) !important;
 }
 :root.mk-mobile-shell.mk-mobile-v2 #mkSearchDate {
-  position: relative !important; z-index: 1 !important; display: flex !important; flex-direction: column !important; gap: 5px !important;
+  position: relative !important; z-index: 1 !important; display: flex !important; flex-direction: column !important; gap: 3px !important;
   width: auto !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important;
 }
-:root.mk-mobile-shell.mk-mobile-v2 .mk-search-date-main { display: flex !important; align-items: baseline !important; gap: 8px !important; width: auto !important; height: auto !important; min-width: 0 !important; overflow: hidden !important; }
-:root.mk-mobile-shell.mk-mobile-v2 #mkSearchDateNum { font: 800 21px/1 var(--mv2-font) !important; letter-spacing: -.02em !important; color: #fff !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
-:root.mk-mobile-shell.mk-mobile-v2 #mkSearchWeekday { font: 600 14px/1 var(--mv2-font) !important; color: var(--mv2-dim) !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .mk-search-date-main { display: flex !important; align-items: baseline !important; gap: 7px !important; width: auto !important; height: auto !important; min-width: 0 !important; overflow: hidden !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkSearchDateNum { font: 800 20px/1.05 var(--mv2-font) !important; letter-spacing: -.025em !important; color: #fff !important; -webkit-text-fill-color: #fff !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkSearchWeekday { font: 600 13px/1 var(--mv2-font) !important; color: rgba(255, 255, 255, .74) !important; text-transform: none !important; letter-spacing: 0 !important; white-space: nowrap !important; }
 :root.mk-mobile-shell.mk-mobile-v2 .mk-search-date-meta {
-  display: flex !important; align-items: center !important; gap: 6px !important;
-  width: auto !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+  display: flex !important; align-items: center !important; flex-wrap: nowrap !important; gap: 6px !important;
+  width: auto !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; overflow: hidden !important;
 }
-:root.mk-mobile-shell.mk-mobile-v2 #mkSearchToday { display: none !important; } /* šodienu rāda dienu lente */
-:root.mk-mobile-shell.mk-mobile-v2 #mkBdayBadge { flex: 0 0 auto !important; height: 20px !important; padding: 0 7px !important; border-radius: 6px !important; font-size: 11px !important; line-height: 20px !important; white-space: nowrap !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkSearchToday { display: none !important; }
+/* Tīra viena meta rinda: bez liekām kastēm/pīlēm, bez garā svinamās dienas teksta */
+:root.mk-mobile-shell.mk-mobile-v2 #mkBdayBadge {
+  flex: 0 0 auto !important; height: auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; font: 500 11.5px/1.2 var(--mv2-font) !important; color: rgba(255, 255, 255, .72) !important; white-space: nowrap !important;
+}
 :root.mk-mobile-shell.mk-mobile-v2 #mkNamedayBar {
-  flex: 1 1 auto !important; height: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important;
-  font: 500 12px/1.2 var(--mv2-font) !important; color: var(--mv2-dim) !important;
+  flex: 0 1 auto !important; height: auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  font: 500 11.5px/1.2 var(--mv2-font) !important; color: rgba(255, 255, 255, .78) !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
 }
-:root.mk-mobile-shell.mk-mobile-v2 #mkMoonChip, :root.mk-mobile-shell.mk-mobile-v2 #mkTempChip { font-size: 11px !important; }
-/* Svinamā / atceres / pasaules diena — trešā rinda datuma kolonnā (data/svinamas-dienas.js) */
-:root.mk-mobile-shell.mk-mobile-v2 #mkDayChip {
-  display: inline-flex !important; align-items: center !important; gap: 5px !important;
-  width: auto !important; max-width: 100% !important; min-width: 0 !important; height: auto !important;
-  margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
-  font: 500 12px/1.2 var(--mv2-font) !important; color: var(--mv2-dim) !important; white-space: nowrap !important; overflow: hidden !important;
+:root.mk-mobile-shell.mk-mobile-v2 #mkMoonChip:empty,
+:root.mk-mobile-shell.mk-mobile-v2 #mkTempChip:empty,
+:root.mk-mobile-shell.mk-mobile-v2 #mkMoonChip { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkTempChip {
+  flex: 0 0 auto !important; font: 700 11px/1.2 var(--mv2-font) !important; color: var(--mv2-accent) !important; -webkit-text-fill-color: var(--mv2-accent) !important;
+  padding: 1px 6px !important; border-radius: 999px !important;
+  background: rgba(255, 255, 255, .09) !important; border: 1px solid rgba(255, 255, 255, .12) !important;
 }
+:root.mk-mobile-shell.mk-mobile-v2 #mkDayChip { display: none !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip { transition: opacity .18s ease !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip.is-swapping { opacity: 0 !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip[hidden] { display: none !important; }
@@ -102,34 +126,58 @@
 :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip .mk-svinama-text { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip[data-kind="sv"], :root.mk-mobile-shell.mk-mobile-v2 #mkDayChip[data-kind="lv"] { color: #f3e9c6 !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner #minkaBarInput { position: absolute !important; top: 0 !important; left: 0 !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
-/* Trīs ikonu pogas bez kastēm (tinte uz foto scrima) */
-:root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions { position: relative !important; z-index: 1 !important; display: flex !important; align-items: center !important; gap: 0 !important; }
-:root.mk-mobile-shell.mk-mobile-v2 #mkSearchLaunch,
-:root.mk-mobile-shell.mk-mobile-v2 #minkaBarMenu,
-:root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner #miniCalBtn {
-  position: relative !important; z-index: 1 !important; width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important;
-  border: 0 !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; color: #fff !important;
-  display: inline-flex !important; align-items: center !important; justify-content: center !important; opacity: .92 !important;
+/* Trīs identiskas apaļas 36px stikla pogas galvenes labajā pusē (uzvar mobile-fixes.css 44px) */
+:root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions {
+  position: relative !important; z-index: 1 !important; display: flex !important; align-items: center !important; gap: 6px !important;
 }
-:root.mk-mobile-shell.mk-mobile-v2 #mkSearchLaunch .material-icons-round,
-:root.mk-mobile-shell.mk-mobile-v2 #minkaBarMenu .material-icons-round,
-:root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner #miniCalBtn .material-icons-round { font-size: 24px !important; width: 24px !important; height: 24px !important; text-shadow: 0 1px 2px rgba(0,0,0,.5) !important; }
+:root.mk-mobile-shell.mk-mobile-v2 body #minkaBarInner .mv2-actions > #miniCalBtn,
+:root.mk-mobile-shell.mk-mobile-v2 body #minkaBarInner .mv2-actions > #mkSearchLaunch,
+:root.mk-mobile-shell.mk-mobile-v2 body #minkaBarInner .mv2-actions > #minkaBarMenu {
+  position: relative !important; z-index: 1 !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; max-width: 36px !important; max-height: 36px !important;
+  margin: 0 !important; padding: 0 !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important; border-radius: 50% !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 10px rgba(0, 0, 0, .24) !important;
+  color: #fff !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; opacity: .96 !important;
+  transition: transform 140ms ease, background-color 140ms ease !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2 body #minkaBarInner .mv2-actions > button:active { transform: scale(.92) !important; background: rgba(255, 255, 255, .24) !important; }
+:root.mk-mobile-shell.mk-mobile-v2 body #minkaBarInner .mv2-actions > button .material-icons-round { font-size: 18px !important; width: 18px !important; height: 18px !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .4) !important; }
 
-/* ── 2. Maiņas lente: josla + viena rinda teksta ─────────────────────────── */
-:root.mk-mobile-shell.mk-mobile-v2 #shift-progress-wrap { position: relative !important; width: auto !important; height: auto !important; min-height: 0 !important; margin: 6px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
+/* ── 2. Kompakta maiņas josla (tikai 24px, bez 5 laiku uzrakstu burzmas) ──── */
+:root.mk-mobile-shell.mk-mobile-v2 #shift-progress-wrap { position: relative !important; z-index: 1 !important; width: auto !important; height: auto !important; min-height: 0 !important; margin: 7px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
 :root.mk-mobile-shell.mk-mobile-v2 #shift-lanes-wrap { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler { position: relative !important; width: auto !important; height: 42px !important; margin: 0 !important; padding: 0 !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-band { top: 0 !important; height: 6px !important; border-radius: 999px !important; overflow: hidden !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-rtick { top: 11px !important; font: 600 10px/1 var(--mv2-mono) !important; color: var(--mv2-faint) !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now {
-  top: 25px !important; left: 0 !important; right: auto !important; transform: none !important; height: auto !important; padding: 0 !important;
-  border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
-  display: inline-flex !important; align-items: baseline !important; gap: 5px !important; white-space: nowrap !important;
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler { position: relative !important; width: auto !important; height: 24px !important; margin: 0 !important; padding: 0 !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-band {
+  top: 0 !important; height: 6px !important; border-radius: 999px !important; overflow: hidden !important;
+  background: rgba(255, 255, 255, .10) !important; border: 0 !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35) !important;
 }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-band :is(.sl-tb-morning, .sl-tb-day, .sl-tb-evening, .sl-tb-night) { opacity: 0 !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-elapsed {
+  top: 0 !important; height: 6px !important; border-radius: 999px !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mv2-accent) 72%, var(--hxr-surface, #1a212c)), var(--mv2-accent)) !important;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mv2-accent) 40%, transparent) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-future,
+:root.mk-mobile-shell.mk-mobile-v2 .sl-rtick { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now {
+  top: 10px !important; left: 0 !important; right: auto !important; transform: none !important; height: auto !important; padding: 0 !important;
+  border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+  display: inline-flex !important; align-items: center !important; gap: 6px !important; white-space: nowrap !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now > svg,
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-rest > svg { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-rest { display: inline-flex !important; align-items: baseline !important; gap: 4px !important; }
 :root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-clock,
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-remaining { font: 800 12px/1 var(--mv2-mono) !important; color: #fff !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-word { font: 500 11px/1 var(--mv2-font) !important; color: var(--mv2-dim) !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-pct { top: 25px !important; right: 0 !important; left: auto !important; transform: none !important; font: 800 12px/1 var(--mv2-mono) !important; color: var(--mv2-accent) !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-remaining { font: 700 11px/1 var(--mv2-mono) !important; color: rgba(255, 255, 255, .92) !important; font-variant-numeric: tabular-nums !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-now .sl-rn-word { font: 500 10.5px/1 var(--mv2-font) !important; color: var(--mv2-dim) !important; }
+:root.mk-mobile-shell.mk-mobile-v2 .sl-ruler-pct {
+  top: 10px !important; right: 0 !important; left: auto !important; transform: none !important;
+  padding: 0 !important; border: 0 !important; background: transparent !important;
+  font: 800 11px/1 var(--mv2-mono) !important; color: var(--mv2-accent) !important; -webkit-text-fill-color: var(--mv2-accent) !important;
+}
 
 /* ── 3. Mēnesis + dienas vienā rindā ─────────────────────────────────────── */
 :root.mk-mobile-shell.mk-mobile-v2 .scroll-row {
@@ -261,10 +309,10 @@
 }
 
 /* ── Telefons, 2026-09-26 ─────────────────────────────────────────────── */
-/* Vārda dienas galvenē: redzamas pilnībā. Rinda ar "pēc N dienām" drīkst
-   pāriet nākamajā rindiņā, nevis nogriezt vārdus aiz pogām. */
-:root.mk-mobile-shell.mk-mobile-v2 .mk-search-date-meta { flex-wrap: wrap !important; white-space: normal !important; overflow: visible !important; row-gap: 3px !important; }
-:root.mk-mobile-shell.mk-mobile-v2 #mkNamedayBar { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; min-width: 0 !important; }
+/* Tīra viena meta rinda: vārda dienas + temperatūra vienā rindā (bez 2–3 saliktām rindām) */
+:root.mk-mobile-shell.mk-mobile-v2 .mk-search-date-meta { flex-wrap: nowrap !important; white-space: nowrap !important; overflow: hidden !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkNamedayBar { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; max-width: none !important; min-width: 0 !important; }
+:root.mk-mobile-shell.mk-mobile-v2 #mkBdayBadge { display: none !important; }
 /* Iestatījumu aizvēršana: pirkstam pietiekami liela poga. */
 :root.mk-mobile-shell.mk-mobile-v2 #tk-panel .tk-close { width: 44px !important; height: 44px !important; min-width: 44px !important; border-radius: 50% !important; font-size: 18px !important; }
 
@@ -349,34 +397,64 @@
    tikai paslēptas; visu mēnesi atver galvenes kalendāra ikona. */
 :root.mk-mobile-shell.mk-mobile-v2 .scroll-row.mv2-has-week > .mk-date-controls,
 :root.mk-mobile-shell.mk-mobile-v2 .scroll-row.mv2-has-week > #grafiks-scroller { display: none !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .scroll-row.mv2-has-week { padding: 0 var(--mv2-gutter) !important; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-head { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 2px; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-month { flex: 1 1 auto; font: 700 14px/1 var(--mv2-font); letter-spacing: -.01em; color: var(--mv2-dim); }
+/* Apakšējā daļa tai pašai vienotajai Apple Liquid Glass galvenes kartītei */
+:root.mk-mobile-shell.mk-mobile-v2 .scroll-row.mv2-has-week {
+  margin: 0 var(--mv2-gutter) 2px !important; padding: 2px 12px 9px !important;
+  border-radius: 0 0 24px 24px !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important; border-top: 0 !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .05)),
+    color-mix(in srgb, var(--hxr-surface, #18202c) 56%, rgba(10, 14, 22, .78)) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .36), inset 0 -1px 0 rgba(255, 255, 255, .10) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-head { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 2px; }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-month { flex: 1 1 auto; font: 700 12.5px/1 var(--mv2-font); letter-spacing: -.01em; color: rgba(255, 255, 255, .78); }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-week-btn {
-  display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 32px; margin: 0; padding: 0 10px; border: 0; border-radius: 999px;
-  background: var(--mv2-surface); color: var(--mv2-ink); font: 700 12px/1 var(--mv2-font); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px; margin: 0; padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px;
+  background: rgba(255, 255, 255, .08); color: #fff; font: 700 11px/1 var(--mv2-font); cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-btn svg { width: 16px; height: 16px; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-today { color: #0b1220; background: var(--mv2-accent); }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-btn svg { width: 14px; height: 14px; }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-today {
+  color: var(--mv2-on-accent); border-color: rgba(255, 255, 255, .36);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mv2-accent) 94%, #fff), var(--mv2-accent));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--mv2-accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-week-today[hidden] { display: none; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-btn:active { filter: brightness(1.25); }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-btn:active { filter: brightness(1.18); transform: scale(.95); }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; margin: 0; padding: 0; border: 0; border-radius: 16px;
-  background: var(--mv2-surface); color: var(--mv2-ink); font: 800 18px/1 var(--mv2-font); font-variant-numeric: tabular-nums;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color 160ms cubic-bezier(.2, 0, 0, 1), color 160ms cubic-bezier(.2, 0, 0, 1);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 42px; margin: 0; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 13px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .035));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  color: var(--mv2-ink); font: 800 15px/1 var(--mv2-font); font-variant-numeric: tabular-nums;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background-color 160ms cubic-bezier(.2, 0, 0, 1), color 160ms cubic-bezier(.2, 0, 0, 1), transform 140ms ease;
 }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-day small { font: 700 10px/1 var(--mv2-font); letter-spacing: .06em; color: var(--mv2-faint); }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-day small { font: 700 9.5px/1 var(--mv2-font); letter-spacing: .06em; color: var(--mv2-faint); }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-weekend,
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-weekend small { color: #ffb08a; }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-holiday,
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-holiday small { color: #ff8a9a; }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-empty { opacity: .38; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-today { box-shadow: inset 0 0 0 1.5px var(--mv2-accent); }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active { background: #fff; color: #0b1220; }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active small { color: rgba(11, 18, 32, .6); }
-:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active.is-today { box-shadow: 0 0 0 2px var(--mv2-accent); }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-today {
+  border-color: color-mix(in srgb, var(--mv2-accent) 75%, #fff);
+  background: color-mix(in srgb, var(--mv2-accent) 18%, rgba(255, 255, 255, .08));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mv2-accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active {
+  border-color: rgba(255, 255, 255, .45);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mv2-accent) 94%, #fff), var(--mv2-accent));
+  color: var(--mv2-on-accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--mv2-accent) 42%, transparent), inset 0 1px 0 rgba(255, 255, 255, .52);
+}
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active small { color: color-mix(in srgb, var(--mv2-on-accent) 76%, transparent); }
+:root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-active.is-today {
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--mv2-accent) 50%, transparent), inset 0 1px 0 rgba(255, 255, 255, .58);
+}
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day:active { transform: scale(.94); }
 :root.mk-mobile-shell.mk-mobile-v2 .mv2-day.is-nope { animation: mv2-nope 260ms cubic-bezier(.2, 0, 0, 1); }
 @keyframes mv2-nope { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
@@ -390,19 +468,228 @@
 :root.mk-mobile-shell.mk-mobile-v2:not(.minka-rad) body #grafiks-app #grafiks-list#grafiks-list.grid-view > .cards-section:has(> .cards-section-label-rg) { order: 1 !important; }
 :root.mk-mobile-shell.mk-mobile-v2:not(.minka-rad) body #grafiks-app #grafiks-list#grafiks-list.grid-view .cards-section-label-rd { order: 2 !important; }
 :root.mk-mobile-shell.mk-mobile-v2:not(.minka-rad) body #grafiks-app #grafiks-list#grafiks-list.grid-view .cards-section-label-rd ~ .cards-subgrid { order: 3 !important; }
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list.grid-view .rg-feedback-card { order: 9 !important; align-self: stretch !important; margin: 8px 0 24px !important; }
+:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list.grid-view .rg-feedback-card {
+  order: 9 !important; align-self: stretch !important;
+  width: auto !important; max-width: none !important;
+  margin: 10px var(--mv2-gutter) 22px !important;
+  border-radius: 26px !important;
+  border: 1px solid rgba(255, 255, 255, .15) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .40), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
 :root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list.grid-view .cards-section:last-child { padding-bottom: 8px !important; }
 
-/* Kartītes nedaudz zemākas (183 → ~155 px pie 375 px platuma), iekšpuse tā pati. */
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list .cards-subgrid { gap: 8px !important; }
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list .cards-subgrid > .card:not(.rg-feedback-card) { aspect-ratio: 1 / .93 !important; min-height: 0 !important; height: auto !important; }
+/* Kartītes nedaudz kompaktākas un gaisīgākas, iekšpuse tieši kā darbvirsmā. */
+:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list .cards-subgrid { gap: 10px !important; padding: 2px 18px 8px !important; }
+:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list#grafiks-list .cards-subgrid > .card:not(.rg-feedback-card) { aspect-ratio: 1 / .89 !important; min-height: 0 !important; height: auto !important; }
 
-/* Noskaņojums kompaktāk: mazāka seja ar burbuļiem, rindas ciešāk, komentāri un
-   "Buy me a coffee" zemākas pogas. Saturs tas pats. */
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list .rg-feedback-card .rg-mood-stage { zoom: .64; }
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list .rg-feedback-card .rg-feedback-card-main { gap: 6px !important; }
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-write { min-height: 44px !important; height: 44px !important; padding-block: 0 !important; }
-:root.mk-mobile-shell.mk-mobile-v2 body #grafiks-app #grafiks-list .rg-feedback-card .rg-bmc-qrblock { zoom: .8; }
+/* Noskaņojums 1:1 kā darbvirsmas M3: Bing foto fons, bez BMC, viena rinda ar
+   "Novērtē" (atver emoji + "+" izvēlni) + 3D Paint + 3D Chat ar sarkano nozīmīti */
+:root.mk-mobile-shell.mk-mobile-v2:not(.mk-m3) body #grafiks-app #grafiks-list .rg-feedback-card .rg-mood-stage { zoom: .64; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card {
+  zoom: 1 !important; overflow: hidden !important; position: relative !important; isolation: isolate !important;
+  padding: 14px 12px 12px !important;
+  background: color-mix(in srgb, var(--hxr-surface, #141922) 32%, #070a0f) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .mk-otd-bg {
+  position: absolute !important; top: 0 !important; left: 0 !important; width: 78% !important; height: 68% !important;
+  z-index: 0 !important; pointer-events: none !important; background-size: cover !important; background-position: center !important;
+  opacity: .34 !important; filter: blur(2px) saturate(1.1) !important;
+  -webkit-mask-image: radial-gradient(ellipse 84% 84% at 14% 12%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 82%) !important;
+  mask-image: radial-gradient(ellipse 84% 84% at 14% 12%, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 82%) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-feedback-card-main { position: relative !important; z-index: 1 !important; gap: 0 !important; }   /* as on the computer: the day strip sits 6 px over the bar, so the day tab lines up with it */
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-bmc-qrblock { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-scape-day.is-today {
+  color: var(--mv2-accent) !important; -webkit-text-fill-color: var(--mv2-accent) !important; font-weight: 800 !important; opacity: 1 !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps {
+  --tb-a: var(--rg-ink-0, #b8ad6b); --tb-b: var(--rg-ink-1, #e7e1b0);
+  --tb-seg: linear-gradient(90deg, var(--tb-a), var(--tb-b));
+  --tb-pill: color-mix(in srgb, var(--tb-b) 88%, #fff);
+  --tb-on-pill: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000);
+  display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
+  column-gap: 8px !important; row-gap: 0 !important;
+  height: 50px !important; min-height: 50px !important; padding: 6px 8px !important;
+  border-radius: 25px !important; background: var(--tb-seg) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .36), 0 6px 18px rgba(0, 0, 0, .28) !important;
+  position: relative !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps::after { content: none !important; display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-own { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial {
+  order: 1 !important; flex: 1 1 auto !important; min-width: 110px !important; max-width: none !important;
+  height: 36px !important; margin: 0 !important; border-radius: 18px !important; cursor: pointer !important;
+  --rg-dial-tw: 100%; --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface: var(--tb-on-pill);
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-run { inset: 0 !important; width: 100% !important; translate: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb {
+  position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 32px !important;
+  margin: 0 2px !important; padding: 0 10px !important; gap: 6px !important; border-radius: 16px !important;
+  background: var(--tb-pill) !important; color: var(--tb-on-pill) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb svg {
+  flex: 0 0 24px !important; width: 24px !important; height: 24px !important;
+  background: url("../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb b {
+  font: 700 13px/1 var(--mv2-font) !important; color: var(--tb-on-pill) !important; -webkit-text-fill-color: var(--tb-on-pill) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap,
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment {
+  position: relative !important; display: grid !important; place-items: center !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; flex: 0 0 36px !important;
+  padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 10px !important;
+  background: transparent !important; box-shadow: none !important; overflow: visible !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap { order: 2 !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment { order: 3 !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap > span:first-child {
+  display: block !important; width: 36px !important; height: 36px !important; margin: 0 !important; padding: 0 !important;
+  translate: none !important; transform: none !important; font-size: 0 !important; color: transparent !important;
+  border-radius: 10px !important; background: url("../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .28) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon {
+  display: block !important; grid-area: auto !important; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+  margin: 0 !important; padding: 0 !important; translate: none !important; transform: none !important;
+  border-radius: 10px !important; background: url("../assets/candy/ui/ico-chat.webp?v=3") center / 100% 100% no-repeat !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .28) !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon::before,
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon::after { content: none !important; display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment > span:not(.rg-comment-icon):not(.rg-feedback-action-count):not(.rg-feedback-new-count) { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps :is(.rg-feedback-action-count, .rg-feedback-new-count, .mx-draw-count) {
+  position: absolute !important; inset: -3.5px -3px auto auto !important; left: auto !important; bottom: auto !important;
+  translate: 0 0 !important; transform: none !important; margin: 0 !important; z-index: 6 !important;
+  min-width: 15px !important; width: auto !important; height: 15px !important; padding: 0 4px !important; box-sizing: border-box !important;
+  border: 0 !important; border-radius: 999px !important;
+  background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%) !important;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .34) !important;
+  font: 700 9.5px/15px -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums !important; text-align: center !important; pointer-events: none !important;
+}
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .rg-pulse-taps :is(.rg-feedback-action-count, .rg-feedback-new-count, .mx-draw-count):empty { display: none !important; }
+:root.mk-mobile-shell.mk-mobile-v2.mk-m3 body #grafiks-app #grafiks-list .rg-feedback-card .mk-dial-pop { left: 10px !important; right: 10px !important; bottom: 64px !important; justify-content: space-between !important; }
+
+/* ── @layer mk-theme (!important uzvar visus @layer mk-mx / mk-fx slāņus) ── */
+@layer mk-theme {
+  /* 3 identiskas 36px apaļas stikla pogas galvenes labajā pusē */
+  :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions > #miniCalBtn,
+  :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions > #mkSearchLaunch,
+  :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions > #minkaBarMenu {
+    width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; max-width: 36px !important; max-height: 36px !important;
+    margin: 0 !important; padding: 0 !important;
+    border: 1px solid rgba(255, 255, 255, .22) !important; border-radius: 50% !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .05)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 10px rgba(0, 0, 0, .24) !important;
+    color: #fff !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2 #minkaBarInner .mv2-actions > button .material-icons-round {
+    font-size: 18px !important; width: 18px !important; height: 18px !important;
+  }
+
+  /* Darbvirsmas M3 Noskaņas kartīte: viena rinda, tēmas krāsas (bez violetā!),
+     spilgts šodienas datums, 3D Paint + 3D Chat ar sarkano macOS nozīmīti */
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card {
+    --rg-ink-0: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 76%, var(--hxr-surface, #2b3436)) !important;
+    --rg-ink-1: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 94%, #fff) !important;
+    --rg-ink-b: var(--hxr-accent, #e7e1b0) !important;
+    --md-sys-color-primary: var(--hxr-accent, #e7e1b0) !important;
+    --md-sys-color-on-primary: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000) !important;
+    --md-sys-color-primary-fixed: var(--hxr-accent, #e7e1b0) !important;
+    --md-sys-color-on-primary-fixed: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-scape-day.is-today {
+    color: var(--hxr-accent, #e7e1b0) !important; -webkit-text-fill-color: var(--hxr-accent, #e7e1b0) !important;
+    font-weight: 800 !important; opacity: 1 !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps {
+    --tb-a: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 76%, var(--hxr-surface, #2b3436)) !important;
+    --tb-b: color-mix(in srgb, var(--hxr-accent, #e7e1b0) 94%, #fff) !important;
+    --tb-seg: linear-gradient(90deg, var(--tb-a), var(--tb-b)) !important;
+    --tb-pill: color-mix(in srgb, var(--tb-b) 88%, #fff) !important;
+    --tb-on-pill: color-mix(in srgb, var(--hxr-surface, #141922) 38%, #000) !important;
+    display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
+    column-gap: 7px !important; row-gap: 0 !important;
+    height: 48px !important; min-height: 48px !important; padding: 7px 7px !important;
+    border-radius: 16px !important; background: var(--tb-seg) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .36), 0 6px 18px rgba(0, 0, 0, .28) !important;
+    position: relative !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop {
+    background: none !important; box-shadow: none !important; z-index: 3 !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop::before {
+    content: '' !important; position: absolute !important; inset: calc(-1 * var(--rg-tab-t, 32px)) 0 0 !important;
+    z-index: -1 !important; pointer-events: none !important; background: var(--tb-seg) !important; clip-path: var(--rg-tab) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps::after { content: none !important; display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-own { display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial {
+    order: 1 !important; flex: 1 1 auto !important; min-width: 110px !important; max-width: none !important;
+    height: 34px !important; margin: 0 !important; border-radius: 9px !important; cursor: pointer !important;
+    background: rgba(0, 0, 0, .14) !important;
+    --rg-dial-tw: 100%; --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface: var(--tb-on-pill);
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-run { inset: 0 !important; width: 100% !important; translate: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb {
+    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 30px !important;
+    margin: 0 2px !important; padding: 0 10px !important; gap: 6px !important; border-radius: 7px !important;
+    background: var(--tb-pill) !important; color: var(--tb-on-pill) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb svg {
+    flex: 0 0 23px !important; width: 23px !important; height: 23px !important;
+    background: url("../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-dial .rg-pulse-dial-thumb b {
+    font: 700 13px/1 var(--mv2-font) !important; color: var(--tb-on-pill) !important; -webkit-text-fill-color: var(--tb-on-pill) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap,
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment {
+    position: relative !important; display: grid !important; place-items: center !important;
+    width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; flex: 0 0 34px !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 9px !important;
+    background: transparent !important; box-shadow: none !important; overflow: visible !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap { order: 2 !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment { order: 3 !important; z-index: 4 !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .mx-draw-tap > span:first-child {
+    display: block !important; width: 34px !important; height: 34px !important; margin: 0 !important; padding: 0 !important;
+    translate: none !important; transform: none !important; font-size: 0 !important; color: transparent !important;
+    border-radius: 9px !important; background: url("../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon {
+    display: block !important; grid-area: auto !important; width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+    margin: 0 !important; padding: 0 !important; translate: none !important; transform: none !important;
+    border-radius: 9px !important; background: url("../assets/candy/ui/ico-chat.webp?v=3") center / 100% 100% no-repeat !important;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::before,
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::after { content: none !important; display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment > span:not(.rg-comment-icon):not(.rg-feedback-badges):not(.rg-feedback-action-count):not(.rg-feedback-new-count) { display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment > .rg-feedback-badges { display: contents !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps :is(.rg-feedback-action-count, .rg-feedback-new-count, .mx-draw-count) {
+    position: absolute !important; inset: -3.5px -2.5px auto auto !important; left: auto !important; bottom: auto !important;
+    translate: 0 0 !important; transform: none !important; margin: 0 !important; z-index: 6 !important;
+    min-width: 14px !important; width: auto !important; height: 14px !important; padding: 0 4px !important; box-sizing: border-box !important;
+    border: 0 !important; border-radius: 999px !important;
+    background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%) !important;
+    color: #fff !important; -webkit-text-fill-color: #fff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .34) !important;
+    font: 700 9.5px/14px -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums !important; text-align: center !important; pointer-events: none !important;
+  }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps :is(.rg-feedback-action-count, .rg-feedback-new-count, .mx-draw-count):empty { display: none !important; }
+  :root.mk-mobile-shell.mk-mobile-v2.mk-m3 #grafiks-list .rg-feedback-card .mk-dial-pop {
+    left: 10px !important; right: 10px !important; bottom: 62px !important; justify-content: space-between !important;
+  }
+}
 
 /* Sadaļas virsraksts paiet malā no kartītes cepures (kaķis u. c. virs kartītes),
    tāpat kā datorā: card-addons.js aprēķina --mk-role-shift, te tikai pielieto. */

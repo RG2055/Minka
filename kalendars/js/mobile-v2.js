@@ -154,7 +154,9 @@
       var today = window.__g_todayStr || toStr(new Date());
       var mon = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - (cur.getDay() + 6) % 7);
       var key = curStr + '|' + today + '|' + toStr(mon);
-      todayBtn.hidden = curStr === today;
+      // only when today's day is not in the strip (there it is the ringed day to tap): a way back, not a label
+      var td = parse(today), wk = td ? Math.round((td - mon) / 864e5) : -1;
+      todayBtn.hidden = wk >= 0 && wk < 7;
       if (key === shown) return;
       shown = key;
       monthEl.textContent = MONTHS[cur.getMonth()] + (cur.getFullYear() !== new Date().getFullYear() ? ' ' + cur.getFullYear() : '');
@@ -228,5 +230,66 @@
     }
     swipe(week, 7, daysEl);
     swipe(list, 1, list);
+  }
+
+  /* 7. Darbvirsmas M3 Noskaņas kartīte telefonā: dienas foto fons (.mk-otd-bg)
+        un "Novērtē" peldošā emoji + "+" izvēlne (.mk-dial-pop), kā card-layout.js. */
+  if (root.classList.contains('mk-m3')) {
+    function paintMobileMoodBg() {
+      var card = list && list.querySelector('.rg-feedback-card');
+      if (!card) return;
+      var img = document.querySelector('#minkaBarWrap .mk-header-scenic-img');
+      var u = img && (img.currentSrc || img.src);
+      if (!u) return;
+      var bg = card.querySelector('.mk-otd-bg');
+      if (!bg) { bg = document.createElement('div'); bg.className = 'mk-otd-bg'; bg.setAttribute('aria-hidden', 'true'); card.insertBefore(bg, card.firstChild); }
+      bg.style.backgroundImage = 'url("' + u + '")';
+    }
+    document.addEventListener('load', function (e) { if (e.target && e.target.classList && e.target.classList.contains('mk-header-scenic-img')) paintMobileMoodBg(); }, true);
+    window.addEventListener('daySelected', function () { setTimeout(paintMobileMoodBg, 40); });
+    setTimeout(paintMobileMoodBg, 120);
+
+    var M_DIAL_OPTS = [['terrible', '😠', 'Ļoti slikti'], ['bad', '😞', 'Slikti'], ['ok', '😐', 'Normāli'], ['good', '🙂', 'Labi'], ['excellent', '😍', 'Lieliski']];
+    var mdDownX = 0, mdDownY = 0, mdDownEl = null;
+    function closeMobileDialPop() { var p = list && list.querySelector('.rg-feedback-card .mk-dial-pop'); if (p) p.hidden = true; }
+    function toggleMobileDialPop(dial) {
+      var c = dial.closest('.rg-feedback-card'), host = c && (c.querySelector('.rg-feedback-card-main') || c);
+      if (!host) return;
+      var pop = host.querySelector('.mk-dial-pop');
+      if (!pop) {
+        pop = document.createElement('div'); pop.className = 'mk-dial-pop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Novērtē maiņu');
+        pop.innerHTML = M_DIAL_OPTS.map(function (o) { return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o[0] + '" title="' + o[2] + '" aria-label="' + o[2] + '">' + o[1] + '</button>'; }).join('')
+          + '<button type="button" class="mk-dial-opt mk-dial-own" data-mk-dial-own="1" title="Savs emoji un pāris vārdi par maiņu" aria-label="Savs emoji un pāris vārdi par maiņu"></button>';
+        pop.addEventListener('click', function (ev) {
+          var own = ev.target.closest && ev.target.closest('[data-mk-dial-own]');
+          if (own) {
+            ev.stopPropagation();
+            closeMobileDialPop();
+            var orig = c && c.querySelector('.rg-pulse-taps > .rg-pulse-own');
+            if (orig) orig.click();
+            return;
+          }
+          var btn = ev.target.closest && ev.target.closest('[data-mk-dial]'); if (!btn) return;
+          ev.stopPropagation();
+          if (window.MinkaMoodDial && window.MinkaMoodDial.vote) window.MinkaMoodDial.vote(btn.getAttribute('data-mk-dial'));
+          closeMobileDialPop();
+        });
+        host.appendChild(pop); pop.hidden = true;
+      }
+      var cur = dial.dataset.mood || '';
+      pop.querySelectorAll('.mk-dial-opt').forEach(function (b) { b.classList.toggle('is-cur', b.getAttribute('data-mk-dial') === cur); });
+      pop.hidden = !pop.hidden;
+    }
+    document.addEventListener('pointerdown', function (e) {
+      var d = e.target.closest && e.target.closest('.rg-feedback-card .rg-pulse-taps > .rg-pulse-dial');
+      if (d && e.button === 0) { mdDownEl = d; mdDownX = e.clientX; mdDownY = e.clientY; }
+      else { mdDownEl = null; if (!e.target.closest || !e.target.closest('.mk-dial-pop')) closeMobileDialPop(); }
+    }, true);
+    document.addEventListener('pointerup', function (e) {
+      if (mdDownEl && Math.abs(e.clientX - mdDownX) < 8 && Math.abs(e.clientY - mdDownY) < 8) {
+        var d = mdDownEl; mdDownEl = null;
+        if (d.getAttribute('aria-disabled') !== 'true') toggleMobileDialPop(d);
+      } else mdDownEl = null;
+    }, true);
   }
 })();

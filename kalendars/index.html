@@ -196,13 +196,14 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
     if (!off) root.classList.add('mk-hx');
   } catch (_e) {}
 })();
-/* The desktop mood card. RG and /rad: Noskaņa M3, drawn as Noskaņa X with two layers over it (mk-mood-b.css,
-   mk-mood-m3.css); /rad alone keeps the old card as a fallback with ?mood=0 (remembered in mkMoodX). The phone keeps
-   the classic card. */
+/* The M3 mood card (Noskaņa M3 = Noskaņa X + mk-mood-b.css + mk-mood-m3.css)
+   now runs on desktop AND mobile v2 so phone matches desktop; /rad keeps ?mood=0 fallback. */
 (function() {
   try {
     var root = document.documentElement;
-    if (root.classList.contains('mk-mobile-shell')) return;
+    if (root.classList.contains('mk-mobile-shell')) {
+      try { if (new URLSearchParams(location.search).get('mv2') === '0') return; } catch (_m) {}
+    }
     if (window.MINKA_APP !== 'rad') { root.classList.add('mk-mx', 'mk-mb', 'mk-m3'); return; }
     var q = null;
     try { q = new URLSearchParams(location.search).get('mood'); } catch (_q) {}
@@ -1737,7 +1738,7 @@ window.addEventListener('message', function(e) {
 
 <script src="js/page/mk-blob.js?v=20261211hq3"></script>
 <script src="js/page/mood-feedback.js?v=20261212pf1"></script>
-<script src="js/page/mood-trend.js?v=20261212pf1" defer></script>
+<script src="js/page/mood-trend.js?v=20261212mb1" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261207ml1">
 
@@ -2014,7 +2015,7 @@ html:root.host-radio-open body #grafiks-list.grid-view .rg-feedback-card.card.mk
    css/mobile-v2.css + js/mobile-v2.js — vizuālais izkārtojums; ?mv2=0 to atslēdz. */
 (function(){
   if (!document.documentElement.classList.contains('mk-mobile-shell')) return;
-  var v = '';
+  var v = '20261212mb1';
   function css(href) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href + '?v=' + v; document.body.appendChild(l); }
   css('css/mobile-fixes.css');
   // Sheets close by dragging down and by the phone's back (with mobile.html).
@@ -2059,7 +2060,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <!-- Noskaņa M3: Noskaņa B Material 3 Expressive veidolā (html.mk-m3, sk. <head>). -->
 <link rel="stylesheet" id="mk-mood-m3" href="css/page/mk-mood-m3.css?v=20261210wk1">
 <link rel="stylesheet" id="mk-corridor" href="css/page/corridor.css?v=20261211hq3">
-<link rel="stylesheet" href="css/page/card-layout.css?v=20261212pf1">
+<link rel="stylesheet" href="css/page/card-layout.css?v=20261212mb1">
 <link rel="stylesheet" href="css/page/face-headneck.css?v=20261201hn5">
 <script src="js/page/card-layout.js?v=20261212pf1" defer></script>
 <script src="js/page/corridor.js?v=20261212pf1" defer></script>

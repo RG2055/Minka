@@ -1203,25 +1203,51 @@ html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:not(:active):not(.is-act
 html:not(.mk-dock-plain):not(.has-wallpaper-bg),html:not(.mk-dock-plain):not(.has-wallpaper-bg) body,html:not(.mk-dock-plain) #mkStatusStrip{background-color:color-mix(in srgb,var(--hxr-surface,#06101f) 24%,#030405)!important}
 </style>
 <style id="mk-dock-glass">
-/* ═══ Glass dock (2026-12-01): the bar is a control layer, so it may be glass:
-   the header picture's tone with a light rim on top, no blur: nothing passes
-   behind the bar, so a backdrop filter would only cost frames. Labels in
-   normal case as on the computer. Five items: Nakts, Bolus, Statistika, RG
-   Music, Plānotājs (settings left the bar).
-   The calendar frame ends ABOVE the bar, as it always did. For three releases
-   (4.7.415-417) the frame ran under the bar so the list scrolled behind the
-   glass, and the bar stepped aside while a sheet was open: on the iPhone the
-   bar's buttons then stopped taking taps (a fixed bar over a scrolling frame).
-   Do not put the bar over the frame again without trying it on a real iPhone. */
-html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 62%,#0d1016)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 10px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05)!important;transition:background-color 400ms cubic-bezier(.2,0,0,1)!important}
-html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{grid-template-columns:minmax(0,1fr) 104px repeat(3,minmax(0,1fr))!important}
-html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn{font:600 10px/1.15 var(--font-ui,'Geist Sans',system-ui,sans-serif)!important;font-size:clamp(10px,2.9vw,11.5px)!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important;white-space:nowrap!important;padding-inline:1px!important;min-width:0!important;transition:background-color 200ms cubic-bezier(.2,0,0,1),transform 160ms cubic-bezier(.23,1,.32,1)!important}
-html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:scale(.96)!important;background:rgba(255,255,255,.14)!important}
-html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn.is-active:not(#bolusDocBtn){background:rgba(255,255,255,.16)!important}
+/* ═══ Apple iOS 26 Liquid Glass dock (2026-12-12):
+   Floating translucent glass capsule with real backdrop-filter refraction,
+   diagonal specular glass rim (::before masked border), subtle theme backlight
+   behind the pill (body::after), and luminous Liquid Glass active/press pills.
+   The calendar frame still ends ABOVE the bar so iPhone taps stay 100% reliable. */
+html:not(.mk-dock-plain) body::after{
+  content:"";position:fixed;left:0;right:0;bottom:0;height:104px;z-index:0;pointer-events:none;
+  background:radial-gradient(88% 95% at 50% 100%,color-mix(in srgb,var(--hxr-accent,#e7e1b0) 24%,transparent) 0%,color-mix(in srgb,var(--hxr-surface,#1a2230) 34%,transparent) 56%,transparent 100%);
+  transition:background 400ms cubic-bezier(.2,0,0,1);
+}
+html:not(.mk-dock-plain) body #dockShelf#dockShelf{
+  isolation:isolate;overflow:visible;
+  border:0!important;border-radius:34px!important;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 34%,rgba(255,255,255,.02) 70%,rgba(255,255,255,.10) 100%),
+    radial-gradient(110% 85% at 50% 0%,color-mix(in srgb,var(--hxr-accent,#e7e1b0) 18%,transparent) 0%,transparent 62%),
+    color-mix(in srgb,var(--hxr-surface,#161d28) 44%,rgba(10,14,22,.56))!important;
+  -webkit-backdrop-filter:blur(28px) saturate(190%) brightness(1.08)!important;
+  backdrop-filter:blur(28px) saturate(190%) brightness(1.08)!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.52),0 4px 12px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 1px rgba(255,255,255,.10)!important;
+  transition:background 400ms cubic-bezier(.2,0,0,1)!important;
+}
+html:not(.mk-dock-plain) body #dockShelf#dockShelf::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(155deg,
+    rgba(255,255,255,.56) 0%,
+    rgba(255,255,255,.18) 26%,
+    rgba(255,255,255,.04) 52%,
+    rgba(255,255,255,.16) 78%,
+    color-mix(in srgb,var(--hxr-accent,#fff) 36%,rgba(255,255,255,.32)) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+html:not(.minka-rad) #dockShelf#dockShelf .mobile-dock-grid{position:relative;z-index:1;grid-template-columns:minmax(0,1fr) 104px repeat(3,minmax(0,1fr))!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn{font:600 10px/1.15 var(--font-ui,'Geist Sans',system-ui,sans-serif)!important;font-size:clamp(10px,2.9vw,11.5px)!important;letter-spacing:0!important;text-transform:none!important;color:rgba(255,255,255,.92)!important;text-shadow:0 1px 2px rgba(0,0,0,.35);white-space:nowrap!important;padding-inline:1px!important;min-width:0!important;transition:background-color 200ms cubic-bezier(.2,0,0,1),box-shadow 200ms cubic-bezier(.2,0,0,1),transform 160ms cubic-bezier(.23,1,.32,1)!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn:active{transform:scale(.95)!important;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.08))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.36)!important}
+html:not(.mk-dock-plain) #dockShelf#dockShelf .dock-btn.is-active:not(#bolusDocBtn){background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.40),inset 0 -1px 0 rgba(255,255,255,.10),0 4px 14px rgba(0,0,0,.22)!important;color:#fff!important}
+@media (prefers-reduced-transparency:reduce){
+  html:not(.mk-dock-plain) body #dockShelf#dockShelf{background:color-mix(in srgb,var(--hxr-surface,#141922) 86%,#090c11)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
 /* Bolus: the computer's item (index.html "Dock M3"). The two rooms' 24 h are the two halves of its outline, GE the
    left in blue, PH the right in green, shrinking and going redder as the hours pass (js/bolus.js sets --bo-ge,
    --bo-philips and the bo-* steps); a room past its 24 h tints the item red. The bottle and the name inside. */
-#bolusDocBtn{position:relative;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:0!important;--br-ge:#5aa9ff;--br-ph:#4fd18b}
+#bolusDocBtn{position:relative;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:0!important;--br-ge:#5aa9ff;--br-ph:#4fd18b;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.20)!important}
 #bolusDocBtn::before,#bolusDocBtn::after{display:none!important}
 #bolusDocBtn .bolus-top{display:flex;line-height:0}
 #bolusDocBtn .bolus-top .dock-px{width:21px;height:24px}
