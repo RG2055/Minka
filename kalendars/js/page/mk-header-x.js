@@ -2249,7 +2249,20 @@
   function syncMoonTuck() {
     var moon = top && top.querySelector('.hx-moon'), center = top && top.querySelector('.hx-center');
     if (!moon || !center) return;
-    moon.classList.toggle('is-tucked', top.classList.contains('is-other-day') && center.clientWidth <= 780);
+    if (!top.classList.contains('is-other-day')) {
+      if (moon.classList.contains('is-tucked')) moon.classList.remove('is-tucked');
+      return;
+    }
+    if (window.MkFrame && window.MkFrame.measure) {
+      window.MkFrame.measure(function () {
+        var tuck = top.classList.contains('is-other-day') && center.clientWidth <= 780;
+        if (moon.classList.contains('is-tucked') !== tuck) {
+          window.MkFrame.mutate(function () { moon.classList.toggle('is-tucked', tuck); });
+        }
+      });
+      return;
+    }
+    moon.classList.toggle('is-tucked', center.clientWidth <= 780);
   }
   window.addEventListener('resize', function () {
     clearTimeout(syncMoonTuck.t);

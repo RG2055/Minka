@@ -499,19 +499,8 @@
     return p;
   }
 
-  /* One shared clock for slow drifts stepped by hand. A running CSS/WAAPI
-     animation makes the compositor draw every refresh (60 a second, measured:
-     steps() does not help) even when it moves a pixel a second; here the
-     animations stay paused and are moved by setting their time, so the page
-     draws one frame per tick, and everything on the clock shares that frame.
-       onAmbientTick(fn)  15 a second: things the eye follows (the mood card's
-                          orbit and sky); a step is ~0.13-0.24 px at their speed.
-       onSlowTick(fn)     every other of the same ticks (the header weather),
-                          so it never adds frames of its own.
-     It stops when nobody listens. Both return an unsubscribe function. */
-  var tickFns = [], ambientFns = [], tickTimer = 0, tickCount = 0;
-  // Its pace: 15 a second, or ?tick=10..30 in the page's (or the shell's)
-  // address to compare; the choice is remembered on this device.
+  /* Shared slow clock: onAmbientTick (15 Hz) and onSlowTick (7.5 Hz, direct when no ambient listeners). */
+  var tickFns = [], ambientFns = [], tickTimer = 0, tickStep = 0, tickCount = 0;
   var TICK_HZ = (function () {
     var q = null;
     try { q = new URLSearchParams(location.search).get('tick'); } catch (_q) {}
@@ -520,21 +509,24 @@
     var hz = Math.round(Number(q));
     return hz >= 10 && hz <= 30 ? hz : 15;
   })();
+  function syncTickTimer() {
+    var w = ambientFns.length ? 1000 / TICK_HZ : (tickFns.length ? 2000 / TICK_HZ : 0);
+    if (w === tickStep) return;
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = 0; }
+    tickStep = w;
+    if (w) tickTimer = setInterval(runTicks, w);
+  }
   function runTicks() {
-    var now = performance.now();
+    var now = performance.now(), call = function (fn) { try { fn(now); } catch (_e) {} };
     tickCount++;
-    ambientFns.slice().forEach(function (fn) { try { fn(now); } catch (_e) {} });
-    if (tickCount % 2 === 0) tickFns.slice().forEach(function (fn) { try { fn(now); } catch (_e) {} });
-    if (!tickFns.length && !ambientFns.length) { clearInterval(tickTimer); tickTimer = 0; }
+    if (ambientFns.length) { ambientFns.slice().forEach(call); if (tickCount % 2 === 0) tickFns.slice().forEach(call); }
+    else if (tickFns.length) tickFns.slice().forEach(call);
+    if (!tickFns.length && !ambientFns.length) syncTickTimer();
   }
   function subscribe(list, fn) {
     if (typeof fn !== 'function') return function () {};
-    list.push(fn);
-    if (!tickTimer) tickTimer = setInterval(runTicks, 1000 / TICK_HZ);
-    return function () {
-      var i = list.indexOf(fn);
-      if (i >= 0) list.splice(i, 1);
-    };
+    list.push(fn); syncTickTimer();
+    return function () { var i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); syncTickTimer(); };
   }
   function onSlowTick(fn) { return subscribe(tickFns, fn); }
   function onAmbientTick(fn) { return subscribe(ambientFns, fn); }

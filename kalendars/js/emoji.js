@@ -645,14 +645,14 @@
     var initials = block.querySelector('.mk-side-initials');
     if (!emoji) {
       if (el) el.remove();
-      if (initials) initials.hidden = false;
+      if (initials && initials.hidden) initials.hidden = false;
       return;
     }
-    if (initials) initials.hidden = true;
+    if (initials && !initials.hidden) initials.hidden = true;
     if (!el) {
       el = document.createElement('span');
       el.className = 'mk-emoji-side';
-      block.style.position = 'relative';
+      if (block.style.position !== 'relative') block.style.position = 'relative';
       var sideIconRail = block.querySelector('.mk-side-icon-rail');
       var sideNameRow = block.querySelector('.mk-side-name-row');
       if (sideIconRail) sideIconRail.insertBefore(el, sideIconRail.firstChild);
@@ -667,7 +667,7 @@
     document.querySelectorAll('.card[data-worker]').forEach(function(card) {
       if (_hookedCards.has(card)) return;
       _hookedCards.add(card);
-      card.style.position = 'relative';
+      if (!card.classList.contains('mk-mid-card')) card.style.position = 'relative';
       var btn = card.querySelector('.mk-emoji-edit-btn');
       /* Vidus kartītēm zīmuļa pogas vairs nav — emoji maina, uzspiežot uz pašas
          emoji joslas ailē (data-mk-emoji-click). */

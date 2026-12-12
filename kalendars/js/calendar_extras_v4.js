@@ -122,6 +122,7 @@
     const container = document.getElementById('grafiks-list');
     if (!container) { setTimeout(startCardObserver, 400); return; }
 
+    // No width hint here: a hint turns off the height-aware column count, and contentRect leaves out the padding clientWidth has.
     const ro = new ResizeObserver(() => autoSizeCards());
     ro.observe(container);
 
@@ -133,11 +134,15 @@
       const needsSizing = Array.from(container.querySelectorAll('.cards-subgrid'))
         .some(grid => !grid.dataset.mkSizeSignature);
       // rAF supplies a timestamp, not the optional container-width hint.
-      if (needsSizing) requestAnimationFrame(() => autoSizeCards());
+      if (needsSizing) {
+        if (window.MkFrame && window.MkFrame.measure) window.MkFrame.measure(() => autoSizeCards());
+        else requestAnimationFrame(() => autoSizeCards());
+      }
       requestAnimationFrame(applyStaffAccents);
     });
 
-    autoSizeCards();
+    if (window.MkFrame && window.MkFrame.measure) window.MkFrame.measure(() => autoSizeCards());
+    else autoSizeCards();
   }
 
 
@@ -179,18 +184,17 @@
   }
 
   // Init
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      fixFullListModal();
-      startCardObserver();
-      setTimeout(applyStaffAccents, 50);
-      setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 10000);
-    });
-  } else {
+  function startExtras() {
     fixFullListModal();
     startCardObserver();
     setTimeout(applyStaffAccents, 50);
-    setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 10000);
+    window.addEventListener('minka:duty-summary', applyStaffAccents);
+    setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 60000);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startExtras);
+  } else {
+    startExtras();
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) applyStaffAccents();

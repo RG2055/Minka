@@ -45,7 +45,9 @@
   const forecastCache = new Map();
   const scenarioCache = new Map();
   const sleepCache = new Map();
+  const habitCache = new Map();
   const seriesCache = new Map();
+  const shiftIvCache = new WeakMap();
   let habitRaw = null;
   let habitParts = null;
   let nightPlanRaw = null;
@@ -61,6 +63,7 @@
     forecastCache.clear();
     scenarioCache.clear();
     sleepCache.clear();
+    habitCache.clear();
     seriesCache.clear();
     cachedGrafiksStore = window.__grafiksStore || null;
     cachedGrafiksStoreRad = window.__grafiksStoreRad || null;
@@ -287,7 +290,7 @@
       // A changed night touches only the people of that night: everyone else
       // (the radiologists above all) keeps their numbers, nothing recomputed.
       const names = first ? null : nightPlanNames(prev, nightPlans);
-      [resultCache, sampleCache, planCache, forecastCache, scenarioCache, sleepCache, seriesCache].forEach(cache => {
+      [resultCache, sampleCache, planCache, forecastCache, scenarioCache, sleepCache, habitCache, seriesCache].forEach(cache => {
         if (!names) { cache.clear(); return; }
         for (const key of Array.from(cache.keys())) {
           if (names.has(String(key).slice(0, String(key).indexOf('|')))) cache.delete(key);
@@ -398,10 +401,13 @@
 
   function getShiftStartEnd(entry) {
     if (!entry || !entry.date) return { start: null, end: null };
+    const hit = shiftIvCache.get(entry);
+    if (hit) return hit;
 
     const start = new Date(entry.date);
     const end = new Date(entry.date);
 
+    let res;
     if (entry.startTime && entry.endTime) {
       const [sh, sm] = String(entry.startTime).split(':').map(Number);
       const [eh, em] = String(entry.endTime).split(':').map(Number);
@@ -410,33 +416,30 @@
       if (end <= start) {
         end.setDate(end.getDate() + 1);
       }
-      return { start, end };
-    }
-
-    const hrs = entry.hours || shiftHours(entry.shift);
-
-    if (hrs >= 24 || String(entry.type || '').toUpperCase() === 'DIENNAKTS') {
-      start.setHours(8, 0, 0, 0);
-      end.setHours(8, 0, 0, 0);
-      end.setDate(end.getDate() + 1);
-      return { start, end };
-    }
-
-    if (hrs === 12) {
-      if (entry.isNight) {
-        start.setHours(20, 0, 0, 0);
+      res = { start, end };
+    } else {
+      const hrs = entry.hours || shiftHours(entry.shift);
+      if (hrs >= 24 || String(entry.type || '').toUpperCase() === 'DIENNAKTS') {
+        start.setHours(8, 0, 0, 0);
         end.setHours(8, 0, 0, 0);
         end.setDate(end.getDate() + 1);
+      } else if (hrs === 12) {
+        if (entry.isNight) {
+          start.setHours(20, 0, 0, 0);
+          end.setHours(8, 0, 0, 0);
+          end.setDate(end.getDate() + 1);
+        } else {
+          start.setHours(8, 0, 0, 0);
+          end.setHours(20, 0, 0, 0);
+        }
       } else {
         start.setHours(8, 0, 0, 0);
-        end.setHours(20, 0, 0, 0);
+        end.setTime(start.getTime() + hrs * 3600000);
       }
-      return { start, end };
+      res = { start, end };
     }
-
-    start.setHours(8, 0, 0, 0);
-    end.setTime(start.getTime() + hrs * 3600000);
-    return { start, end };
+    shiftIvCache.set(entry, res);
+    return res;
   }
 
   /**
@@ -590,7 +593,10 @@
     return Math.max(0, Math.min(+end, +to) - Math.max(+start, +from)) / HOUR;
   }
 
+  const workWinCache = new WeakMap();
   function mergeWorkWindows(history) {
+    const hit = workWinCache.get(history);
+    if (hit) return hit;
     const intervals = history.map(entry => ({...getShiftStartEnd(entry), entry}))
       .filter(iv => iv.start && iv.end && iv.end > iv.start).sort((a,b) => a.start-b.start);
     const out = [];
@@ -599,6 +605,7 @@
       if (prev && iv.start < prev.end) { if (iv.end > prev.end) prev.end = iv.end; }
       else out.push({...iv});
     }
+    workWinCache.set(history, out);
     return out;
   }
 
@@ -680,31 +687,38 @@
   // Four whole-history alternatives preserve nonlinear sleep dynamics. They
   // represent sensitivity scenarios, not statistically calibrated intervals.
   function habitHistory(history,workerName){
+    const hKey=workerName+'|'+history.length+'|'+new Date().toDateString()+'|'+(new Date().getHours()>=8);
+    if(habitCache.has(hKey))return habitCache.get(hKey);
     let counts;
     counts=habitParts?.[workerName];
-    if(!Array.isArray(counts)||counts.length!==4)return null;
+    if(!Array.isArray(counts)||counts.length!==4){habitCache.set(hKey,null);return null;}
     counts=counts.map(n=>Number.isFinite(Number(n))?Math.min(1000000,Math.max(0,Number(n))):0);
-    if(counts.reduce((a,b)=>a+b,0)<4)return null;
+    if(counts.reduce((a,b)=>a+b,0)<4){habitCache.set(hKey,null);return null;}
     const cutoff=new Date();cutoff.setHours(8,0,0,0);if(Date.now()<+cutoff)cutoff.setDate(cutoff.getDate()-1);
+    const cutoffMs=+cutoff,minCut=cutoffMs-42*24*HOUR;
     const plans={};
     for(const entry of history){
       const iv=getShiftStartEnd(entry);
-      if(+iv.end>+cutoff||+iv.end<+cutoff-42*24*HOUR||nightPlans[entry.dateStr])continue;
+      if(+iv.end>cutoffMs||+iv.end<minCut||nightPlans[entry.dateStr])continue;
       const team=new Set();
+      const a=new Date(entry.date);a.setDate(a.getDate()+1);a.setHours(0,0,0,0);
+      const b=new Date(a);b.setHours(7,20,0,0);
+      const aMs=+a,bMs=+b;
       for(const w of workersOn(entry.dateStr)){
         const hours=shiftHours(w.shift);
+        if(hours<12)continue;
         const candidate=getShiftStartEnd({...w,date:entry.date,hours,isNight:isNightShift(w.type,w.shift,w.startTime)});
-        const a=new Date(entry.date);a.setDate(a.getDate()+1);a.setHours(0,0,0,0);
-        const b=new Date(a);b.setHours(7,20,0,0);
-        if(hours>=12&&candidate.start<=a&&candidate.end>=b)team.add(w.name);
+        if(+candidate.start<=aMs&&+candidate.end>=bMs)team.add(w.name);
       }
       if(![3,4].includes(team.size)||!team.has(workerName))continue;
       const order=[...team].sort();
       if(savedNightWindow(entry,workerName,{order,sh:0,ei:0}))plans[entry.dateStr]={order,sh:0,ei:0};
     }
-    if(!Object.keys(plans).length)return null;
+    if(!Object.keys(plans).length){habitCache.set(hKey,null);return null;}
     const total=counts.reduce((a,b)=>a+b,0)+4;
-    return {plans,weights:counts.map(n=>(n+1)/total)};
+    const out={plans,weights:counts.map(n=>(n+1)/total)};
+    habitCache.set(hKey,out);
+    return out;
   }
   /* A person's own correction ("I am more, or less, tired than the schedule says"): their look's "fa" part, the
      points and the minute of their first press (minka-skins.js), so everyone sees it on every device. It is their
@@ -729,111 +743,54 @@
       return d?{...v,modelScore:v.score,score:Math.max(0,Math.min(100,Math.round(v.score+d)))}:v;
     }};
   }
-  function sleepTimelineModel(history,workerName,now,overrides,scenario){
-    const settings={...sleepAssumptions(workerName),...overrides};
-    const work=mergeWorkWindows(history);
-    const start=new Date(Math.min(+(work[0]?.start||now),+now));start.setDate(start.getDate()-21);start.setHours(7,0,0,0);
-    const end=new Date(Math.max(+now,+work.at(-1)?.end||+now));end.setDate(end.getDate()+2);end.setHours(8,0,0,0);
-    const recoveryEnsemble=settings.recoveryVariant===undefined&&overrides?.homeHours===undefined&&overrides?.recoveryHours===undefined;
-    const key=workerName+'|'+(+start)+'|'+(+end)+'|'+recoveryEnsemble+'|'+JSON.stringify(settings)+'|'+JSON.stringify(scenario)+'|'+new Date().toDateString()+'|'+(new Date().getHours()>=8);
-    if(sleepCache.has(key))return sleepCache.get(key);
-    // Unknown post-call sleep must not silently select the longest opportunity.
-    // Equal-weight sensitivity scenarios, NOT measured sleep probabilities or
-    // a published population calibration. Normal nights remain 8h opportunities;
-    // only the first home night after an overnight duty varies (6/7/8h).
-    // Explicit sleep overrides continue to select a single reproducible scenario.
-    if(recoveryEnsemble){
-      const variants=[{home:6,nap:2},{home:7,nap:3},{home:8,nap:4}].map((v,recoveryVariant)=>
-        sleepTimelineModel(history,workerName,now,{...settings,recoveryVariant,recoveryHomeHours:v.home,recoveryHours:v.nap},scenario));
-      const result={...variants[1],at(t){
-        const values=variants.map(v=>v.at(t));
-        const mean=key=>values.reduce((sum,v)=>sum+v[key],0)/values.length;
-        const bounds=values.flatMap(v=>v.historyRange||[v.score]);
-        return {...values[1],score:Math.round(mean('score')),umpScore:mean('umpScore'),dutyLoad:mean('dutyLoad'),lapses:mean('lapses'),homeostaticLapses:mean('homeostaticLapses'),circadianLapses:mean('circadianLapses'),recoveryRange:[Math.min(...bounds),Math.max(...bounds)]};
-      }};
-      sleepCache.set(key,result);if(sleepCache.size>80)sleepCache.delete(sleepCache.keys().next().value);
-      return result;
-    }
-    const inferred=settings.habitVariant===undefined?habitHistory(history,workerName):null;
-    if(inferred){
-      const variants=inferred.weights.map((weight,habitVariant)=>({weight,model:sleepTimelineModel(history,workerName,now,{...settings,habitVariant,habitPlans:inferred.plans},scenario)}));
-      const exemplar=variants[0].model;
-      // Plan end times once, not per sample (month curves sample hundreds of times).
-      const planEnds=Object.keys(inferred.plans).map(date=>+getShiftStartEnd(history.find(e=>e.dateStr===date)).end);
-      const result={...exemplar,comparisonVariants:variants,at(t){
-        const values=variants.map(v=>({...v.model.at(t),weight:v.weight}));
-        const mean=key=>values.reduce((sum,v)=>sum+v[key]*v.weight,0);
-        return {...values[0],score:Math.round(mean('score')),umpScore:mean('umpScore'),dutyLoad:mean('dutyLoad'),lapses:mean('lapses'),homeostaticLapses:mean('homeostaticLapses'),circadianLapses:mean('circadianLapses'),estimatedHistoryNights:planEnds.filter(end=>end<=t).length,historyRange:[Math.min(...values.map(v=>v.score)),Math.max(...values.map(v=>v.score))]};
-      }};
-      sleepCache.set(key,result);if(sleepCache.size>80)sleepCache.delete(sleepCache.keys().next().value);
-      return result;
-    }
-    const timelineScenario={...scenario,habitVariant:settings.habitVariant,habitPlans:settings.habitPlans};
+  const HYBRID_PARAMS = Object.freeze({ceiling:50,workTauHours:24,dutyRestTauHours:48,offDutySleepTauHours:16,offDutyAwakeTauHours:96,carryTauHours:36,carryFree:.14,carryGain:6,carrySlowRecovery:2});
+  function buildSingleTimeline(shared,workerName,nowMs,settings,piecesByWork){
+    const {startMs,endMs,work,overnightSet,days,debts}=shared;
+    const homeH=settings.homeHours,recH=settings.recoveryHomeHours??homeH,recNap=settings.recoveryHours;
     const opportunities=[],offDuty=[];
-    const overnightEnds=work.filter(iv=>{
-      const night=new Date(iv.start);night.setHours(2,0,0,0);
-      while(night<iv.end){const stop=new Date(night);stop.setHours(6,0,0,0);if(overlapHours(iv.start,iv.end,night,stop)>0)return true;night.setDate(night.getDate()+1);}
-      return false;
-    }).map(iv=>+iv.end);
-    const day=new Date(start);day.setDate(day.getDate()-1);day.setHours(23,0,0,0);
-    // Shared home-sleep assumption, clipped around actual duties.
-    while(day<end){
-      const postCall=overnightEnds.some(t=>t<=+day&&+day-t<24*HOUR);
-      const hours=postCall?(settings.recoveryHomeHours??settings.homeHours):settings.homeHours;
-      const stop=new Date(day);stop.setHours(stop.getHours()+hours);offDuty.push({start:+day,end:+stop});day.setDate(day.getDate()+1);
+    for(let i=0;i<days.length;i++){
+      const d=days[i],h=d.postCall?recH:homeH;
+      let stopMs=d.ends[h];
+      if(stopMs===undefined){const s=new Date(d.start);s.setHours(s.getHours()+h);stopMs=d.ends[h]=+s;}
+      offDuty.push({start:d.start,end:stopMs});
     }
     const knownDates=new Set();
-    for(const iv of work){
-      const pieces=dutyPieces(iv,workerName,+iv.start,+iv.end,timelineScenario);
-      for(const p of pieces){if(p.rest&&settings.noSleepDutyDate!==iv.entry.dateStr)opportunities.push(p);if(p.inNight&&p.start<+now)knownDates.add(iv.entry.dateStr);}
-      // A recovery opportunity starts one hour after a duty covering 02–06.
-      // This is a shared modelling assumption, never a recorded sleep.
-      const overnight=overnightEnds.includes(+iv.end);
-      if(overnight&&settings.recoveryHours>0)offDuty.push({start:+iv.end+HOUR,end:+iv.end+(1+settings.recoveryHours)*HOUR});
+    for(let i=0;i<work.length;i++){
+      const iv=work[i],pieces=piecesByWork[i];
+      for(let j=0;j<pieces.length;j++){
+        const p=pieces[j];
+        if(p.rest&&settings.noSleepDutyDate!==iv.entry.dateStr)opportunities.push(p);
+        if(p.inNight&&p.start<nowMs)knownDates.add(iv.entry.dateStr);
+      }
+      if(overnightSet.has(+iv.end)&&recNap>0)offDuty.push({start:+iv.end+HOUR,end:+iv.end+(1+recNap)*HOUR});
     }
-    for(const p of offDuty){
-      let cursor=Math.max(+start,p.start),stop=Math.min(+end,p.end);
-      for(const iv of work){
+    for(let i=0;i<offDuty.length;i++){
+      const p=offDuty[i];
+      let cursor=Math.max(startMs,p.start),stop=Math.min(endMs,p.end);
+      for(let j=0;j<work.length;j++){
+        const iv=work[j];
         if(+iv.end<=cursor)continue;if(+iv.start>=stop)break;
         if(+iv.start>cursor)opportunities.push({start:cursor,end:Math.min(stop,+iv.start)});
         cursor=Math.max(cursor,+iv.end);if(cursor>=stop)break;
       }
       if(cursor<stop)opportunities.push({start:cursor,end:stop});
     }
-    const result=window.MinkaSleepModel.timeline(+start,+end,opportunities,settings.latencyMinutes);
-    // Product heuristic, NOT a validated UMP/HSE extension. A separate bounded
-    // duty-load reservoir prevents sleep opportunity from erasing duty exposure.
-    // Parameters are explicit for later calibration against reported fatigue.
-    // Recovery is sleep-dependent, not a countdown since clocking out. These
-    // conservative product defaults are NOT coefficients from a clinical study.
-    // Sleep/awake separation follows the recovery principle, not a claim that
-    // everyone recovers after a fixed number of nights. UMP remains unchanged.
-    // Recovery debt: every finished duty leaves a debt that fades slowly
-    // (carryTauHours; overnight duties weigh hours/24, day duties hours/96).
-    // While it is unpaid, new duty load builds towards a higher ceiling and
-    // recovers more slowly, so a 24h after a 24h (or nights in a row) keeps
-    // climbing and the days after stay heavy. The debt never raises the load
-    // of the duty that created it, so one duty ends where it did before.
-    // Calibrated to the team's experience (24h, one day off, 24h ends near
-    // Kritisks, a third reaches the top), NOT to a clinical study.
-    const hybrid={ceiling:50,workTauHours:24,dutyRestTauHours:48,offDutySleepTauHours:16,offDutyAwakeTauHours:96,carryTauHours:36,carryFree:.14,carryGain:6,carrySlowRecovery:2};
-    const debts=work.map(iv=>({end:+iv.end,weight:(overnightEnds.includes(+iv.end)?24:96)>0?((+iv.end-+iv.start)/HOUR)/(overnightEnds.includes(+iv.end)?24:96):0}));
-    const carryAt=t=>{let c=0;for(const d of debts){if(d.end>t)break;const age=(t-d.end)/HOUR;if(age<10*hybrid.carryTauHours)c+=d.weight*Math.exp(-age/hybrid.carryTauHours);}return c;};
-    const exposure=[];let cursor=+start,burden=0;
+    const result=window.MinkaSleepModel.timeline(startMs,endMs,opportunities,settings.latencyMinutes);
+    const hybrid=HYBRID_PARAMS;
+    const carryAt=t=>{let c=0;for(let i=0;i<debts.length;i++){const d=debts[i];if(d.end>t)break;const age=(t-d.end)/HOUR;if(age<10*hybrid.carryTauHours)c+=d.weight*Math.exp(-age/hybrid.carryTauHours);}return c;};
+    const exposure=[];let cursor=startMs,burden=0;
     const append=(a,b,mode)=>{
       if(b<=a)return;
-      // Debt left after about three free days (carryFree) costs nothing;
-      // above it, new duty load climbs higher and faster, and rest works slower.
       const carry=carryAt(a),excess=Math.max(0,carry-hybrid.carryFree),amp=1+hybrid.carryGain*excess,slow=1+hybrid.carrySlowRecovery*excess;
       const target=mode==='work'?Math.min(100,hybrid.ceiling*amp):0;
       const tau=mode==='work'?hybrid.workTauHours/amp:(mode==='rest'?hybrid.dutyRestTauHours:mode==='sleep'?hybrid.offDutySleepTauHours:hybrid.offDutyAwakeTauHours)*slow;
       exposure.push({start:a,end:b,initial:burden,target,tau});
       burden=target+(burden-target)*Math.exp(-(b-a)/HOUR/tau);
     };
+    const sleepSpans=result.sleep;
     const appendOffDuty=(a,b)=>{
-      // Reuse the exact merged, latency-adjusted sleep spans used by UMP.
-      // Never credit future sleep or count overlapping opportunities twice.
-      for(const span of result.sleep){
+      for(let i=0;i<sleepSpans.length;i++){
+        const span=sleepSpans[i];
         if(span.end<=a)continue;
         if(span.start>=b)break;
         append(a,Math.min(b,span.start),'off');
@@ -842,29 +799,124 @@
       }
       append(a,b,'off');
     };
-    for(const iv of work){
+    for(let i=0;i<work.length;i++){
+      const iv=work[i],pieces=piecesByWork[i];
       appendOffDuty(cursor,+iv.start);
-      for(const piece of dutyPieces(iv,workerName,+iv.start,+iv.end,timelineScenario))
+      for(let j=0;j<pieces.length;j++){
+        const piece=pieces[j];
         append(piece.start,piece.end,piece.rest&&settings.noSleepDutyDate!==iv.entry.dateStr?'rest':'work');
+      }
       cursor=+iv.end;
     }
-    appendOffDuty(cursor,+end);
+    appendOffDuty(cursor,endMs);
     const sleepAt=result.at.bind(result);
+    let lastExp=0;
     result.at=t=>{
       const base=sleepAt(t);
-      // Pieces are appended in time order and never overlap: binary search
-      // (month curves sample this hundreds of times per person).
-      let lo=0,hi=exposure.length-1;
-      while(lo<hi){const mid=(lo+hi+1)>>1;if(exposure[mid].start<=t)lo=mid;else hi=mid-1;}
+      let lo=lastExp;
+      const cur=exposure[lo];
+      if(!cur||t<cur.start||t>=cur.end){
+        if(lo+1<exposure.length&&t>=exposure[lo+1].start&&t<exposure[lo+1].end){
+          lo++;
+        } else {
+          lo=0;let hi=exposure.length-1;
+          while(lo<hi){const mid=(lo+hi+1)>>1;if(exposure[mid].start<=t)lo=mid;else hi=mid-1;}
+        }
+        lastExp=lo;
+      }
       const hit=exposure[lo];
-      const piece=hit&&t>=hit.start&&t<hit.end?hit:(+t===+end?exposure.at(-1):null);
+      const piece=hit&&t>=hit.start&&t<hit.end?hit:(+t===endMs?exposure[exposure.length-1]:null);
       const dutyLoad=piece?piece.target+(piece.initial-piece.target)*Math.exp(-(+t-piece.start)/HOUR/piece.tau):0;
       const score=Math.max(0,Math.min(100,Math.round(base.score+(100-base.score)*dutyLoad/100)));
       return {...base,umpScore:base.score,dutyLoad,score};
     };
     result.hybridParameters=hybrid;
     result.assumptions=settings;result.knownPlanNights=knownDates.size;
-    sleepCache.set(key,result);if(sleepCache.size>80)sleepCache.delete(sleepCache.keys().next().value);
+    return result;
+  }
+  function sleepTimelineModel(history,workerName,now,overrides,scenario){
+    const settings={...sleepAssumptions(workerName),...overrides};
+    const work=mergeWorkWindows(history);
+    const nowMs=+now;
+    const start=new Date(Math.min(+(work[0]?.start||now),nowMs));start.setDate(start.getDate()-21);start.setHours(7,0,0,0);
+    const end=new Date(Math.max(nowMs,+work.at(-1)?.end||nowMs));end.setDate(end.getDate()+2);end.setHours(8,0,0,0);
+    const startMs=+start,endMs=+end;
+    const recoveryEnsemble=settings.recoveryVariant===undefined&&overrides?.homeHours===undefined&&overrides?.recoveryHours===undefined;
+    const key=workerName+'|'+startMs+'|'+endMs+'|'+recoveryEnsemble+'|'+JSON.stringify(settings)+'|'+JSON.stringify(scenario)+'|'+new Date().toDateString()+'|'+(new Date().getHours()>=8);
+    if(sleepCache.has(key))return sleepCache.get(key);
+
+    // Precompute schedule-only structures ONCE for this worker (reused across all recovery/habit variants).
+    const overnightEnds=[];
+    for(let i=0;i<work.length;i++){
+      const iv=work[i],night=new Date(iv.start);night.setHours(2,0,0,0);
+      while(night<iv.end){const stop=new Date(night);stop.setHours(6,0,0,0);if(overlapHours(iv.start,iv.end,night,stop)>0){overnightEnds.push(+iv.end);break;}night.setDate(night.getDate()+1);}
+    }
+    const overnightSet=new Set(overnightEnds);
+    const days=[];
+    const day=new Date(start);day.setDate(day.getDate()-1);day.setHours(23,0,0,0);
+    while(day<end){
+      const dMs=+day;
+      let postCall=false;
+      for(let i=0;i<overnightEnds.length;i++){const t=overnightEnds[i];if(t<=dMs&&dMs-t<24*HOUR){postCall=true;break;}}
+      days.push({start:dMs,postCall,ends:Object.create(null)});
+      day.setDate(day.getDate()+1);
+    }
+    const debts=work.map(iv=>({end:+iv.end,weight:((+iv.end-+iv.start)/HOUR)/(overnightSet.has(+iv.end)?24:96)}));
+    const shared={startMs,endMs,work,overnightSet,days,debts};
+
+    const inferred=settings.habitVariant===undefined?habitHistory(history,workerName):null;
+    const planEnds=inferred?Object.keys(inferred.plans).map(date=>+getShiftStartEnd(history.find(e=>e.dateStr===date)).end):null;
+    // Duty pieces depend on habitVariant, NOT recoveryVariant: compute each habit variant's pieces ONCE.
+    const piecesByHabit=inferred
+      ? inferred.weights.map((_,habitVariant)=>{
+          const ts={...scenario,habitVariant,habitPlans:inferred.plans};
+          return work.map(iv=>dutyPieces(iv,workerName,+iv.start,+iv.end,ts));
+        })
+      : [work.map(iv=>dutyPieces(iv,workerName,+iv.start,+iv.end,{...scenario,habitVariant:settings.habitVariant,habitPlans:settings.habitPlans}))];
+
+    function buildWithHabits(s){
+      if(!inferred) return buildSingleTimeline(shared,workerName,nowMs,s,piecesByHabit[0]);
+      const variants=inferred.weights.map((weight,habitVariant)=>({
+        weight,
+        model:buildSingleTimeline(shared,workerName,nowMs,{...s,habitVariant,habitPlans:inferred.plans},piecesByHabit[habitVariant])
+      }));
+      const exemplar=variants[0].model;
+      return {...exemplar,comparisonVariants:variants,at(t){
+        let first=null,score=0,umpScore=0,dutyLoad=0,lapses=0,homeostaticLapses=0,circadianLapses=0,lo=Infinity,hi=-Infinity;
+        for(let i=0;i<variants.length;i++){
+          const w=variants[i].weight,v=variants[i].model.at(t);
+          if(!first)first=v;
+          score+=v.score*w;umpScore+=v.umpScore*w;dutyLoad+=v.dutyLoad*w;lapses+=v.lapses*w;
+          homeostaticLapses+=v.homeostaticLapses*w;circadianLapses+=v.circadianLapses*w;
+          if(v.score<lo)lo=v.score;if(v.score>hi)hi=v.score;
+        }
+        let est=0;for(let i=0;i<planEnds.length;i++)if(planEnds[i]<=t)est++;
+        return {...first,score:Math.round(score),umpScore,dutyLoad,lapses,homeostaticLapses,circadianLapses,estimatedHistoryNights:est,historyRange:[lo,hi]};
+      }};
+    }
+
+    let result;
+    if(recoveryEnsemble){
+      const variants=[{home:6,nap:2},{home:7,nap:3},{home:8,nap:4}].map((v,recoveryVariant)=>
+        buildWithHabits({...settings,recoveryVariant,recoveryHomeHours:v.home,recoveryHours:v.nap}));
+      const inv=1/variants.length;
+      result={...variants[1],at(t){
+        let mid=null,score=0,umpScore=0,dutyLoad=0,lapses=0,homeostaticLapses=0,circadianLapses=0,lo=Infinity,hi=-Infinity;
+        for(let i=0;i<variants.length;i++){
+          const v=variants[i].at(t);
+          if(i===1)mid=v;
+          score+=v.score;umpScore+=v.umpScore;dutyLoad+=v.dutyLoad;lapses+=v.lapses;
+          homeostaticLapses+=v.homeostaticLapses;circadianLapses+=v.circadianLapses;
+          const r=v.historyRange;
+          if(r){if(r[0]<lo)lo=r[0];if(r[1]>hi)hi=r[1];}
+          else{if(v.score<lo)lo=v.score;if(v.score>hi)hi=v.score;}
+        }
+        return {...mid,score:Math.round(score*inv),umpScore:umpScore*inv,dutyLoad:dutyLoad*inv,lapses:lapses*inv,homeostaticLapses:homeostaticLapses*inv,circadianLapses:circadianLapses*inv,recoveryRange:[lo,hi]};
+      }};
+    } else {
+      result=buildWithHabits(settings);
+    }
+    sleepCache.set(key,result);if(sleepCache.size>240)sleepCache.delete(sleepCache.keys().next().value);
     return result;
   }
   function planTimeline(entry, workerName) {

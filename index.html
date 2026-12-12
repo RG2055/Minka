@@ -1017,7 +1017,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
 </style>
 <link rel="stylesheet" href="css/geist-ui.css?v=20261201cf1">
 <link rel="stylesheet" href="css/mk-sys.css?v=20260926sp1">
-<script src="js/mk-motion.js?v=20261207mo1"></script>
+<script src="js/mk-motion.js?v=20261212pf1"></script>
 <!-- Station picker in M3 on the system tokens above; must follow every older picker sheet. -->
 <link rel="stylesheet" href="css/radio-picker-m3.css?v=20261206rd11">
 <script src="js/image-palette.js?v=20260919palette2"></script>
@@ -3667,7 +3667,7 @@ html #dockShelf#dockShelf #bottomBtnBar>button:not(#bolusDocBtn){--dk-item-w:56p
       <span style="display:flex;align-items:center;gap:8px;"><span>🐻‍❄️</span><span>Lācītis</span><span style="opacity:.75;">♫</span></span>
       <button type="button" onclick="closeLacitisSheet()" aria-label="Aizvērt Lācīti" style="width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.24);color:#f7f7f7;font:900 18px/1 system-ui;cursor:pointer;">×</button>
     </div>
-    <iframe id="lacitisSheetFrame" title="Lācītis dežūra" style="display:block;width:100%;height:calc(100% - 38px);border:0;background:#202020;" referrerpolicy="no-referrer"></iframe>
+    <!-- lacitisSheetFrame created on first open -->
   </section>
 </div>
 
@@ -3698,7 +3698,7 @@ html.mk-rgm-full #dockShelf{translate:0 calc(100% + 16px);opacity:0;pointer-even
       <span class="mk-sheet-title">Plānotājs</span>
       <button type="button" class="mk-sheet-x" onclick="closePlanotajsSheet()" aria-label="Aizvērt plānotāju" title="Aizvērt (Esc)"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4.47 4.47a.75.75 0 0 1 1.06 0L10 8.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L11.06 10l4.47 4.47a.75.75 0 1 1-1.06 1.06L10 11.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L8.94 10 4.47 5.53a.75.75 0 0 1 0-1.06Z"/></svg><span>Aizvērt</span></button>
     </div>
-    <iframe id="planotajsSheetFrame" title="Grafika plānotājs" style="display:block;width:100%;height:calc(100% - 72px);border:0;background:#141019;" referrerpolicy="no-referrer"></iframe>
+    <!-- planotajsSheetFrame created on first warm/open -->
   </section>
 </div>
 
@@ -4148,7 +4148,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
       <span>rgpool</span>
       <button type="button" onclick="closeRgpoolSheet()" aria-label="Aizvērt rgpool" style="width:32px;height:32px;border-radius:16px;border:0;background:rgba(255,255,255,.08);color:#f2f2f7;font:500 18px/1 system-ui;cursor:pointer;">×</button>
     </div>
-    <iframe id="rgpoolSheetFrame" title="rgpool" style="display:block;width:100%;height:calc(100% - 40px);border:0;background:#121318;"></iframe>
+    <!-- rgpoolSheetFrame created on first open -->
   </section>
 </div>
 
@@ -4158,7 +4158,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
   <section id="pusdienasSheetPanel" class="mk-frame-sheet" role="dialog" aria-label="Pusdienas" style="background:#0E1828;">
     <!-- no close of our own: the page (pusdieninas.pages.dev, loaded with ?rg=1) shows its own "Aizvērt" pill
          and asks for the close with {type: 'pusdienas-close'} -->
-    <iframe id="pusdienasSheetFrame" title="Pusdienas" style="display:block;width:100%;height:100%;border:0;background:#0E1828;" referrerpolicy="no-referrer"></iframe>
+    <!-- pusdienasSheetFrame created on first open -->
   </section>
 </div>
 
@@ -4176,7 +4176,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
         <button type="button" onclick="closeLacitisFull()" aria-label="Aizvērt Lācīti" style="width:32px;height:32px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f7f7f7;font:900 20px/1 system-ui;cursor:pointer;">×</button>
       </span>
     </div>
-    <iframe id="lacitisFullFrame" title="Lācītis pilns skats" style="display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#050609;" referrerpolicy="no-referrer"></iframe>
+    <!-- lacitisFullFrame created on first open -->
   </div>
   <button id="lacitisMinChip" type="button" onclick="restoreLacitisFull()" title="Atvērt Lācīti" style="display:none;position:absolute;right:24px;bottom:92px;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:14px;border:1px solid rgba(245,158,11,.45);background:rgba(20,16,10,.92);color:#ffe9c5;font:900 12px/1 'Space Grotesk',system-ui;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 14px 38px rgba(0,0,0,.55);cursor:pointer;pointer-events:auto;">
     <img src="https://lacitis.pages.dev/lacitis-bear.png" alt="" style="width:24px;height:20px;object-fit:contain;image-rendering:pixelated;">
@@ -4556,10 +4556,18 @@ window.addEventListener('message', function(e) {
     updateBuddyUiSuppression();
   };
 
+  window.__mkEnsureFrame = function (pId, id, t, css, rp) {
+    var f = document.getElementById(id), p = !f && document.getElementById(pId);
+    if (f || !p) return f;
+    f = document.createElement('iframe'); f.id = id; f.title = t; f.style.cssText = css;
+    if (rp) f.referrerPolicy = rp;
+    return p.appendChild(f);
+  };
+
   window.openLacitisFull = function openLacitisFull(href) {
     var full = document.getElementById('lacitisFull');
-    var frame = document.getElementById('lacitisFullFrame');
     var panel = document.getElementById('lacitisFullPanel');
+    var frame = __mkEnsureFrame('lacitisFullPanel', 'lacitisFullFrame', 'Lācītis pilns skats', 'display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#050609;', 'no-referrer');
     var phoneBtn = document.getElementById('lacitisPhoneBtn');
     if (!full || !frame || !panel) {
       window.location.href = href;
@@ -4703,8 +4711,9 @@ function mkSheetClose(sheet, panel, key, btn, done) {
   // is only unloaded after a few idle minutes.
   var PLANOTAJS_IDLE_MS = 5 * 60 * 1000;
   var planotajsUnloadTimer = 0;
+  function ensurePlanotajsFrame() { return __mkEnsureFrame('planotajsSheetPanel', 'planotajsSheetFrame', 'Grafika plānotājs', 'display:block;width:100%;height:calc(100% - 72px);border:0;background:#141019;', 'no-referrer'); }
   function loadPlanotajs() {
-    var frame = document.getElementById('planotajsSheetFrame');
+    var frame = ensurePlanotajsFrame();
     clearTimeout(planotajsUnloadTimer);
     if (frame && frame.src !== PLANOTAJS_URL) {
       frame.removeAttribute('srcdoc');
@@ -4730,7 +4739,7 @@ function mkSheetClose(sheet, panel, key, btn, done) {
 
   window.openPlanotajsLauncher = function openPlanotajsLauncher() {
     var sheet = document.getElementById('planotajsSheet');
-    var frame = document.getElementById('planotajsSheetFrame');
+    var frame = ensurePlanotajsFrame();
     var btn = document.getElementById('planotajsDockBtn');
     if (!sheet || !frame) {
       window.open(PLANOTAJS_URL, 'planotajs', 'popup=yes,width=1180,height=800,resizable=yes,scrollbars=yes,toolbar=no,location=no,menubar=no,status=no');
@@ -5576,7 +5585,7 @@ window.__mkMiniDock = (function () {
   var IDLE_MS = 5 * 60 * 1000, unloadTimer = 0, origin = null, lastFocus = null;
   window.openRgpoolSheet = function openRgpoolSheet(from) {
     var sheet = document.getElementById('rgpoolSheet');
-    var frame = document.getElementById('rgpoolSheetFrame');
+    var frame = __mkEnsureFrame('rgpoolSheetPanel', 'rgpoolSheetFrame', 'rgpool', 'display:block;width:100%;height:calc(100% - 40px);border:0;background:#121318;');
     if (!sheet || !frame) { window.open(URL_POOL, '_blank', 'noopener'); return; }
     origin = from || null;
     if (sheet.dataset.closing !== '1') lastFocus = document.activeElement;
@@ -5692,7 +5701,7 @@ window.addEventListener('message', function(e) {
     var mode = pill ? pill.dataset.mode : '';
     if (isOpen() && !mode) { closePusdienasSheet(); return; }
     var sheet = document.getElementById('pusdienasSheet');
-    var frame = document.getElementById('pusdienasSheetFrame');
+    var frame = __mkEnsureFrame('pusdienasSheetPanel', 'pusdienasSheetFrame', 'Pusdienas', 'display:block;width:100%;height:100%;border:0;background:#0E1828;', 'no-referrer');
     var btn = document.getElementById('pusdienasDockBtn');
     var url = ORIGIN + '/?rg=1' + (mode ? '#' + mode : ''); // rg=1: the page shows its close button
     if (!sheet || !frame) { window.open(url, 'pusdienas'); return; }

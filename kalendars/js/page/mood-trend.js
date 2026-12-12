@@ -842,7 +842,8 @@
   var inkMemo = null, inkKey = '';
   function todayInk() {
     var hw = document.getElementById('minkaBarWrap'), de = document.documentElement, bd = document.body, tv = document.getElementById('mkThemeVars');
-    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + x.value; }).join('|') + '#' + (tv && tv.sheet && tv.sheet.cssRules[0] ? tv.sheet.cssRules[0].cssText : '') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
+    // Ignore transient day-switch class mk-day-vt on <html> so switching days never busts the ink memo and forces layout.
+    var key = hw ? [].map.call(de.attributes, function (x) { return x.name + '=' + (x.name === 'class' ? x.value.replace(/\bmk-day-vt\b/g, '').trim() : x.value); }).join('|') + '#' + (tv && tv.sheet && tv.sheet.cssRules[0] ? tv.sheet.cssRules[0].cssText : '') + '#' + (bd ? bd.className + (bd.getAttribute('data-theme') || '') + (bd.getAttribute('style') || '') : '') + '#' + hw.className + (hw.getAttribute('data-hx-now') || '') : '';
     if (inkMemo && key === inkKey) return inkMemo;
     var cs = hw ? getComputedStyle(hw) : null, get = function (k) { return cs ? cs.getPropertyValue(k).trim() : ''; };
     var a = get('--hxf-a0'), b = get('--hxf-t0');
@@ -915,7 +916,7 @@
       if (n) { ctx.textBaseline = 'middle'; ctx.font = '800 ' + (n > 9 ? 10 : 11.5) + FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), p.x, p.y + .6); }
       ctx.textBaseline = 'alphabetic';
       // today's pill; the day being rated is the drop over the strip (dropSync), with these same words
-      var wk = d.toLocaleDateString('lv', { weekday: 'narrow' }).toUpperCase(), c1 = today ? 'rgba(14,18,32,.88)' : red ? '#ffb4a8' : '#d8e3ee', c2 = today ? '#101526' : red ? '#ff9b8e' : '#ffffff';
+      var wk = ['S', 'P', 'O', 'T', 'C', 'P', 'S'][dow], c1 = today ? 'rgba(14,18,32,.88)' : red ? '#ffb4a8' : '#d8e3ee', c2 = today ? '#101526' : red ? '#ff9b8e' : '#ffffff';
       if (day === selected && !RAD) { dropAt = { x: p.x, l: wk, n: String(+day.slice(8)), red: red, today: today }; return; }   // (/rad: no tab, its rating row has no layout switch to grow one from: the day is written here as the others)
       if (today) {
         var g = ctx.createLinearGradient(p.x - 10, 0, p.x + 10, 0); g.addColorStop(0, ea); g.addColorStop(1, eb);

@@ -1773,10 +1773,15 @@ function filterFullList(btn) {
       // the next frame, where the layout has to be produced anyway.
       requestAnimationFrame(() => {
         if (!p.classList.contains('active')) return;   // a newer click won
+        const isHx = document.documentElement.classList.contains('mk-hx');
+        if (isHx && p.parentElement) {
+          const s = p.parentElement.getBoundingClientRect(), r = p.getBoundingClientRect();
+          if (r.left >= s.left && r.right <= s.right && r.width > 0) return;
+        }
         p.scrollIntoView({
           // Galvene X: the strip only moves when the day would leave the view,
           // so the pill that was clicked stays under the pointer.
-          inline: document.documentElement.classList.contains('mk-hx') ? 'nearest' : 'center',
+          inline: isHx ? 'nearest' : 'center',
           behavior: document.documentElement.classList.contains('mk-low-spec') ? 'auto' : 'smooth',
           block: 'nearest'
         });
@@ -3431,6 +3436,12 @@ function filterFullList(btn) {
         sideFace = ` data-sf="${sideSf[1]}"${sideSf[2] ? ` data-sfp="${sideSf[2]}"` : ''} data-sf-first="${mkEscAttr(firstName)}" data-sf-last="${mkEscAttr(surname)}"`
           + `${uiState.shiftHours ? ` data-sf-chip="${mkEscAttr(uiState.shiftHours + 'H')}"` : ''}${next ? ` data-sf-next="${mkEscAttr(next)}"` : ''}`;
       }
+      const e3dHtml = personEmoji && window.MinkaEmoji3D && window.MinkaEmoji3D.html ? window.MinkaEmoji3D.html(personEmoji) : null;
+      const sideEmojiMarkup = personEmoji
+        ? (e3dHtml
+            ? `<span class="mk-emoji-side" data-mk-emoji-click="1" data-mk-emoji="${mkEscAttr(personEmoji)}">${e3dHtml}</span>`
+            : `<span class="mk-emoji-side" data-mk-emoji-click="1">${mkEscAttr(personEmoji)}</span>`)
+        : '';
       const card = fatigue => {
         const shown = shownFatigue(fatigue.score, fatigue.key, fatigue.label);
         const sideVars = `--mk-side-fat:${shown.num}%;--mk-side-fat-color:${fatigue.color};`;
@@ -3438,7 +3449,7 @@ function filterFullList(btn) {
         <article class="duty-block mk-side-card ${options.roleClass}${iconHtml ? ' has-shift-icon' : ''}${isDone ? ' duty-done' : ''}${sideSf ? ' mk-has-ticks' : ''}" style="${sideVars}"${fatigue.caf ? ` data-cf="${mkEscAttr(sideCafAttr(fatigue.caf))}"` : ''} data-fat-score="${mkEscAttr(fatigue.score)}" data-fat-label="${mkEscAttr(fatigue.label || '')}"${sideFace} data-worker="${workerAttr}" data-shift="${shiftAttr}" data-type="${typeAttr}" data-fatigue="${fatigue.key}">
           <div class="mk-side-card-main">
             <div class="mk-side-icon-rail">
-              ${personEmoji ? `<span class="mk-emoji-side" data-mk-emoji-click="1">${mkEscAttr(personEmoji)}</span>` : ''}
+              ${sideEmojiMarkup}
               <span class="mk-side-initials" aria-hidden="true"${personEmoji ? ' hidden' : ''}>${mkEscAttr(initials)}</span>
             </div>${sideSf ? '' : `
             <div class="mk-side-card-body">
@@ -8644,7 +8655,22 @@ function showModalView(view) {
     const toggleSkin = document.getElementById('toggle-skin');
     if (skinView) skinView.classList.remove('hide');
     if (toggleSkin) toggleSkin.classList.add('active');
-    if (typeof window.mkRenderSkinPicker === 'function') window.mkRenderSkinPicker(skinView);
+    if (typeof window.mkRenderSkinPicker === 'function') {
+      if (!window.mkRenderSkinPicker.__bld && window.__mkLoadScript) {
+        window.__mkLoadScript('js/skin-organize.js?v=20261010hd1')
+          .then(() => window.__mkLoadScript('js/skin-builder.js?v=20261010ec1'))
+          .then(() => {
+            if (skinView && !skinView.classList.contains('hide') && typeof window.mkRenderSkinPicker === 'function') {
+              window.mkRenderSkinPicker(skinView);
+            }
+          })
+          .catch(() => {
+            if (skinView && !skinView.classList.contains('hide')) window.mkRenderSkinPicker(skinView);
+          });
+      } else {
+        window.mkRenderSkinPicker(skinView);
+      }
+    }
   }
   // Motion only for a switch inside an open window; opening has its own.
   const _nextBtn = _wm ? _wm.querySelector('.view-toggle .toggle-btn.active') : null;

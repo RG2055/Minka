@@ -199,9 +199,13 @@
      animation:none, applied while the node is still in the page, does. */
   function releaseAnims(el){
     try{
-      if(!el || !el.getAnimations) return;
+      if(!el || !el.getAnimations || !el.childElementCount) return;
+      // A panel never unparked (night-overlay.js sets __nsStyled on open and on the hover warm-up) was never
+      // styled, so it has no paused animations to release: skipping saves ~155 ms (x4) of forced style at startup.
+      if(!window.__nsStyled) return;
       var targets=[];
       el.getAnimations({subtree:true}).forEach(function(a){ var t=a.effect && a.effect.target; if(t && t.style && targets.indexOf(t)<0) targets.push(t); });
+      if(!targets.length) return;
       targets.forEach(function(t){ t.style.setProperty('animation','none','important'); });
       targets.forEach(function(t){ void getComputedStyle(t).animationName; });   // applied now, before the node goes
     }catch(_e){}

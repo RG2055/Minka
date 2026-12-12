@@ -1333,17 +1333,20 @@
     var ry = Math.round(Math.max(d / 2 + small / 2 + 6, rx * .6));
     var geo = { faceY: MX_FACE_Y, faceD: d, stageH: MX_FACE_Y + MX_BELOW, rx: rx, ry: ry, cyRing: 4, groundGap: 6 };  // the curve's floor; "Novērtē maiņu" follows right under it
     card.__mx = geo;
-    card.style.setProperty('--mx-face-y', geo.faceY + 'px');
-    card.style.setProperty('--mx-stage-h', geo.stageH + 'px');
+    var fy = geo.faceY + 'px', sh = geo.stageH + 'px';
+    if (card.style.getPropertyValue('--mx-face-y') !== fy) card.style.setProperty('--mx-face-y', fy);
+    if (card.style.getPropertyValue('--mx-stage-h') !== sh) card.style.setProperty('--mx-stage-h', sh);
     var step = n ? 360 / n : 0, phase = 90 + step / 2;  // nobody sits right at the bottom
     people.forEach(function (person) {
-      person.hidden = false;
+      if (person.hidden) person.hidden = false;
       // no hover tooltips on the stage; the name stays for screen readers
       if (person.title) { person.setAttribute('aria-label', person.title); person.removeAttribute('title'); }
-      person.style.setProperty('--rg-person-size', big + 'px');     // depth is the scale
-      person.style.setProperty('--rg-person-z', '9');
-      person.style.setProperty('--rg-bubble-roll', '0deg');
-      mxMoons(person, person.__mxCoffee, big);
+      if (person.style.getPropertyValue('--rg-person-z') !== '9') person.style.setProperty('--rg-person-z', '9');
+      if (person.style.getPropertyValue('--rg-bubble-roll') !== '0deg') person.style.setProperty('--rg-bubble-roll', '0deg');
+      if (!MB) {
+        if (person.style.getPropertyValue('--rg-person-size') !== big + 'px') person.style.setProperty('--rg-person-size', big + 'px');
+        mxMoons(person, person.__mxCoffee, big);
+      }
     });
     if (MB) mbColumns(people, W, big, d);   // (first: it may make the glass smaller, and the letters follow its size)
     mxGlyphs(people);
@@ -2518,21 +2521,25 @@
   }
   function clearMoodSectionLayout(section, grid) {
     if (section) {
-      section.classList.remove('rg-mood-pullup');
-      section.style.removeProperty('--rg-mood-pullup');
+      if (section.classList.contains('rg-mood-pullup')) section.classList.remove('rg-mood-pullup');
+      if (section.style.getPropertyValue('--rg-mood-pullup')) section.style.removeProperty('--rg-mood-pullup');
     }
     if (grid) {
       [].slice.call(grid.children).forEach(function (card) {
-        card.style.removeProperty('grid-row');
-        card.style.removeProperty('grid-column');
-        card.style.removeProperty('margin-bottom');
+        if (card.style.gridRow) card.style.removeProperty('grid-row');
+        if (card.style.gridColumn) card.style.removeProperty('grid-column');
+        if (card.style.marginBottom) card.style.removeProperty('margin-bottom');
       });
     }
   }
   function setMoodLift(mood, px) {
     if (!mood) return;
-    if (px > 0) mood.style.setProperty('--rg-mood-lift', px + 'px');
-    else mood.style.removeProperty('--rg-mood-lift');
+    if (px > 0) {
+      var v = px + 'px';
+      if (mood.style.getPropertyValue('--rg-mood-lift') !== v) mood.style.setProperty('--rg-mood-lift', v);
+    } else if (mood.style.getPropertyValue('--rg-mood-lift')) {
+      mood.style.removeProperty('--rg-mood-lift');
+    }
   }
   function layoutMoodSections() {
     var mood = list.querySelector('.rg-feedback-card');
@@ -2808,8 +2815,14 @@
       card.classList.add('mx-month-sides');
     }
     if (MB) mbEnhance(card);
-    requestAnimationFrame(function () { mxCenterFaces(card); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) mxCenterFaces(card); });
+    var centerFaces = function () { if (card.isConnected) mxCenterFaces(card); };
+    if (window.MkFrame && window.MkFrame.measure) window.MkFrame.measure(centerFaces);
+    else requestAnimationFrame(centerFaces);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+      if (!card.isConnected) return;
+      if (window.MkFrame && window.MkFrame.measure) window.MkFrame.measure(centerFaces);
+      else mxCenterFaces(card);
+    });
   }
   /* RG's M3 card: the blob in the glass's place (mbBlob); the team's number stands in it (paintMoodCoffee). */
   function mbEnhance(card) {
@@ -2874,10 +2887,8 @@
      (a bolt for energy, a crescent for fatigue) and the percent after them are each placed from the digits'
      box: neither can push the digits. */
   var MB_NUM_FONT = "700 56px 'M3 Digits', 'Geist Sans', system-ui, sans-serif", MB_SIGN = [['M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z', 11.5, 12], ['M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z', 12, 12]];
-  function mbNumber(card, num, energy, color) {
-    var cv = card.querySelector('.mb-num'), px = Math.round(184 * moodDpr()), key = [num, energy, color, px, card.__mbFont || 0].join('|');
-    if (!cv || cv.__key === key) return;
-    cv.__key = key;
+  function mbNumberDraw(cv, num, energy, color, px) {
+    if (!cv || !cv.isConnected) return;
     if (cv.width !== px) cv.width = cv.height = px;
     var c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
@@ -2893,6 +2904,23 @@
     var sign = MB_SIGN[energy ? 0 : 1];   // 18 px, its own middle on the digits' middle line, 5 px before them
     c.translate(-half - 5 - 9 - sign[1] * .75, -sign[2] * .75); c.scale(.75, .75); c.fill(new Path2D(sign[0]));
   }
+  function mbNumber(card, num, energy, color) {
+    var cv = card.querySelector('.mb-num'), px = Math.round(184 * moodDpr()), key = [num, energy, color, px, card.__mbFont || 0].join('|');
+    if (!cv || cv.__key === key) return;
+    cv.__key = key;
+    cv.__mbPend = [num, energy, color, px];
+    if (window.MkFrame && window.MkFrame.measure) {
+      if (cv.__mbScheduled) return;
+      cv.__mbScheduled = 1;
+      window.MkFrame.measure(function () {
+        cv.__mbScheduled = 0;
+        var a = cv.__mbPend;
+        if (a) mbNumberDraw(cv, a[0], a[1], a[2], a[3]);
+      });
+    } else {
+      mbNumberDraw(cv, num, energy, color, px);
+    }
+  }
   // the accent of the whole card: green while rested, orange tired, red very tired (the fatigue pill's own bands)
   function mbAccent(score) { return score > 70 ? '#ff6b5f' : score > 20 ? '#f7a43a' : '#3ad07a'; }
   /* The faces sit in round glass, so each is centred by its drawn picture,
@@ -2902,7 +2930,7 @@
      translate on the glyph, nothing else moves. */
   var mxInkCtx = null;
   function mxCenterFaces(card) {
-    var spans = card && card.querySelectorAll('.rg-pulse-tap:not(.rg-pulse-own) > span:first-child');
+    var spans = card && card.querySelectorAll('.rg-pulse-tap:not(.rg-pulse-own):not(.mx-draw-tap) > span:first-child');
     if (!spans || !spans.length || !spans[0].offsetWidth) return;
     var cs = getComputedStyle(spans[0]);
     var font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
@@ -3920,9 +3948,12 @@
     var day = shiftDayKey();
     if (!taps || document.hidden || mxReduced() || futureDay(day)) return;
     if (force !== true && (orbit.offscreen || day !== liveShiftDayKey() || pulseCounts()._last)) return;
-    taps.classList.remove('mx-invite');
-    void taps.offsetWidth;
-    taps.classList.add('mx-invite');
+    if (taps.classList.contains('mx-invite')) {
+      taps.classList.remove('mx-invite');
+      requestAnimationFrame(function () { if (taps.isConnected) taps.classList.add('mx-invite'); });
+    } else {
+      taps.classList.add('mx-invite');
+    }
     setTimeout(function () { taps.classList.remove('mx-invite'); }, 1400);
   }
   if (MX) mxInviteTimer = setTimeout(mxInvite, 6000);
@@ -5805,7 +5836,9 @@
       event.preventDefault();
       event.stopPropagation();
       if (ownMood.getAttribute('aria-disabled') === 'true') { paintRateState(); return; }
-      openTopicEmojiPicker('', ownMood, 'mood');
+      var ownAnchor = ownMood.getBoundingClientRect().width > 0 ? ownMood
+        : (ownMood.closest('.rg-feedback-card') && ownMood.closest('.rg-feedback-card').querySelector('.rg-pulse-dial')) || ownMood;
+      openTopicEmojiPicker('', ownAnchor, 'mood');
       return;
     }
     var tap = event.target.closest('[data-rg-pulse]');

@@ -104,7 +104,7 @@
     if(_nsOpen){
       _nsOrigin=(opts && opts.origin) || (MM && MM.recentLauncher()) || null;
       if(overlay.classList.contains('ns-parked')){
-        overlay.classList.remove('ns-parked');
+        window.__nsStyled=true; overlay.classList.remove('ns-parked');
         // Only CSS transitions need the closed styles computed first; under MinkaMotion they are off
         // (css/page/m3-surfaces.css), and this read was one more style pass of the whole panel per open.
         if(!document.documentElement.matches('[data-motion]:not(.mk-no-motion)')) void overlay.offsetWidth;
@@ -144,7 +144,13 @@
     }
     window.__nsOverlayOpen = _nsOpen;
     // the rooms' cats wake up once the panel has settled (and again if it was slow)
-    if(_nsOpen && window.NaktsPets){ setTimeout(function(){ if(_nsOpen) window.NaktsPets.sync(); }, 700); setTimeout(function(){ if(_nsOpen) window.NaktsPets.sync(); }, 2200); }
+    if(_nsOpen){
+      ensureNaktsPets().then(function(){
+        if(!_nsOpen || !window.NaktsPets) return;
+        setTimeout(function(){ if(_nsOpen && window.NaktsPets) window.NaktsPets.sync(); }, 700);
+        setTimeout(function(){ if(_nsOpen && window.NaktsPets) window.NaktsPets.sync(); }, 2200);
+      });
+    }
     if(_nsOpen && window.__ns) {
       // Rooms, beds and the history column are fitted from measured boxes:
       // measure the panel at its final size, not mid-growth.
@@ -194,16 +200,26 @@
     }catch(_e){}
   }
 
+  var _nsPetsLoading = null;
+  function ensureNaktsPets() {
+    if (window.NaktsPets) return Promise.resolve();
+    if (_nsPetsLoading) return _nsPetsLoading;
+    if (!window.__mkLoadScript) return Promise.resolve();
+    _nsPetsLoading = window.__mkLoadScript('js/nakts-pets.js?v=20261127np6').catch(function(){});
+    return _nsPetsLoading;
+  }
+
   // Listen for postMessage from parent
   window.addEventListener('message', function(e) {
     if(e.origin !== window.location.origin || e.source !== window.parent) return;
     if(e.data && e.data.type==='nsWarm') {
+      ensureNaktsPets();
       // Pre-open warm-up (parent hover): let the parked panel compute its
       // style/layout and decode its pictures now, off the click. It re-parks
       // on its own if the click does not follow.
       try { if(window.__ns && typeof window.__ns.warmStale==='function') window.__ns.warmStale(); } catch(_e) {}
       if(!_nsOpen && overlay.classList.contains('ns-parked')){
-        overlay.classList.remove('ns-parked');
+        window.__nsStyled=true; overlay.classList.remove('ns-parked');
         clearTimeout(_nsParkTimer);
         _nsParkTimer=setTimeout(function(){ if(!_nsOpen) overlay.classList.add('ns-parked'); }, 5000);
       }
@@ -228,7 +244,7 @@
   // keeps that once it is parked again, so the click finds it ready. Also after nightsplit rebuilds it while idle.
   function warmLayout(){
     if(_nsOpen || !overlay.classList.contains('ns-parked')) return false;
-    overlay.classList.remove('ns-parked');
+    window.__nsStyled=true; overlay.classList.remove('ns-parked');
     clearTimeout(_nsParkTimer);
     _nsParkTimer=setTimeout(function(){ if(!_nsOpen) overlay.classList.add('ns-parked'); }, 1500);
     return true;

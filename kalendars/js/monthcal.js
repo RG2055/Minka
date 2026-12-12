@@ -730,7 +730,7 @@
   function fitAll(){
     var grid = _overlay && _overlay.querySelector('.mcal-grid');
     if (!grid) return;
-    grid.style.removeProperty('--mcal-fs');
+    if (grid.style.getPropertyValue('--mcal-fs')) grid.style.removeProperty('--mcal-fs');
     if (_viewMode === 'week') return;
     // Paddings and gaps do not scale with the text, so a second pass settles it.
     var fs = 14.5;
@@ -753,13 +753,21 @@
   function titleWidth(year){
     if (_titleW[year]) return _titleW[year];
     try {
-      var probe = document.createElement('div');
-      probe.className = 'mcal-title';
-      probe.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;white-space:nowrap;';
-      _overlay.appendChild(probe);
+      // Mount all 12 titles at once so Chrome does 1 layout pass instead of 12 forced layouts in a loop.
+      var host = document.createElement('div');
+      host.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;pointer-events:none;';
+      var probes = MONTH_LOWER.map(function(m){
+        var d = document.createElement('div');
+        d.className = 'mcal-title';
+        d.style.cssText = 'display:inline-block;white-space:nowrap;';
+        d.textContent = titleCase(m) + ' ' + year;
+        host.appendChild(d);
+        return d;
+      });
+      _overlay.appendChild(host);
       var w = 0;
-      MONTH_LOWER.forEach(function(m){ probe.textContent = titleCase(m) + ' ' + year; w = Math.max(w, probe.offsetWidth + 1); }); // layout width: unaffected by the open animation's scale
-      probe.remove();
+      for (var i = 0; i < probes.length; i++) w = Math.max(w, probes[i].offsetWidth + 1);
+      host.remove();
       // Measured before the web font arrived: do not keep that number.
       if (w && (!document.fonts || document.fonts.status === 'loaded')) _titleW[year] = Math.ceil(w);
       return Math.ceil(w);

@@ -506,15 +506,15 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     --tb-on-pill: oklch(from var(--tb-a) .2 calc(c * .5) h);
     background: var(--tb-seg) !important;
     display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
-    column-gap: 3px !important; row-gap: 0 !important;
-    height: 44px !important; min-height: 44px !important; padding: 6px 6px !important; border-radius: 22px !important;
+    column-gap: 5px !important; row-gap: 0 !important;
+    height: 48px !important; min-height: 48px !important; padding: 6px 6px !important; border-radius: 24px !important;
   }
   /* Single-row idle toolbar: remove 2nd-story hairline break */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked)::after { content: none !important; display: none !important; }
-  /* Compact single-row "Novērtē" pill on the left (tap opens 5-mood picker, drag/wheel still works) */
+  /* Compact single-row "Novērtē" pill on the left (tap opens 5-mood + custom "+" picker, drag/wheel still works) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial {
-    order: 1 !important; flex: 1 1 80px !important; min-width: 72px !important; max-width: 128px !important;
-    height: 30px !important; margin: 0 !important; border-radius: 15px !important; cursor: pointer !important;
+    order: 1 !important; flex: 1 1 82px !important; min-width: 78px !important; max-width: 120px !important;
+    height: 34px !important; margin: 0 !important; border-radius: 17px !important; cursor: pointer !important;
     --rg-dial-tw: 100%;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
@@ -522,26 +522,26 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     inset: 0 !important; width: 100% !important; translate: none !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb {
-    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 26px !important;
-    margin: 0 2px !important; padding: 0 4px !important; gap: 3px !important; border-radius: 13px !important;
+    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 30px !important;
+    margin: 0 2px !important; padding: 0 5px !important; gap: 4px !important; border-radius: 15px !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg {
-    flex: 0 0 21px !important; width: 21px !important; height: 21px !important;
+    flex: 0 0 23px !important; width: 23px !important; height: 23px !important;
     background: url("../../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb b {
-    font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.02em !important;
+    font-size: 11px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.02em !important;
     overflow: hidden !important; text-overflow: ellipsis !important;
   }
-  /* Single-row button ordering matching in-game toolbar (minus in-game-only boosters/volume) */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { order: 2 !important; }
+  /* Single-row button ordering: "+" moved inside Novērtē popover; Settings takes slot 2, followed by Paint, Chat, games */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more { order: 2 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap { order: 3 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-write--comment { order: 4 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy { order: 5 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap) { order: 6 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 7 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more { order: 8 !important; }
   /* the layout switch: one pill */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run) {
     --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
@@ -552,12 +552,12 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop:has(> .mk-cl-bar.is-docked)::before { content: ''; position: absolute; inset: calc(-1 * var(--rg-tab-t)) 0 0; z-index: -1; pointer-events: none; background: var(--tb-seg); clip-path: var(--rg-tab); }
   :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps.has-drop-today:has(> .mk-cl-bar.is-docked)::before { background: radial-gradient(15px 19px at var(--rg-tab-x) 13px, var(--rg-ink-b), transparent), var(--tb-seg); }
   :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-pulse-taps.is-drop-ready::before { transition: clip-path 280ms cubic-bezier(.2, .8, .2, 1); }
-  /* iOS Squircle App-Icon buttons in M3 single-row toolbar: uniform rounded squares, 27 px in a 30 px place: 6 px between
-     two icons, so a badge on one icon's corner stands clear of the next (the user: as the Mac's dock keeps them apart) */
+  /* iOS Squircle App-Icon buttons in M3 single-row toolbar: uniform 33x33 px squircles (41.25 px at 1.25x zoom),
+     zero per-button margin so column-gap keeps macOS-dock uniform spacing across all 6 icons */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):is(*, :hover, :active, [aria-pressed="true"], [aria-expanded="true"]) {
     display: grid !important; place-items: center !important;
-    width: 27px !important; min-width: 27px !important; height: 27px !important; flex: 0 0 27px !important; padding: 0 !important; margin: 0 1.5px !important;
-    background: transparent !important; border-radius: 8px !important; box-shadow: none !important; overflow: visible !important;
+    width: 33px !important; min-width: 33px !important; height: 33px !important; flex: 0 0 33px !important; padding: 0 !important; margin: 0 !important;
+    background: transparent !important; border-radius: 9px !important; box-shadow: none !important; overflow: visible !important;
     transition: transform 120ms cubic-bezier(.2, 0, 0, 1), filter 120ms linear !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):hover {
@@ -569,34 +569,32 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ios-ico {
     box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .35) !important;
   }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own:is(*, :hover, :active) {
-    width: 27px !important; min-width: 27px !important; height: 27px !important; flex: 0 0 27px !important; margin: 0 1.5px !important;
-    border-radius: 8px !important; background: var(--tb-pill) !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own > span:first-child::before { background: linear-gradient(var(--tb-on-pill) 0 0) center / 100% 3px no-repeat, linear-gradient(var(--tb-on-pill) 0 0) center / 3px 100% no-repeat !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { display: none !important; }
-  /* Paint button (🎨) -> glossy 3D iOS squircle ico-paint.webp */
+  /* Paint button (🎨) -> glossy 3D iOS squircle ico-paint.webp, exact 33x33 with translate reset */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mx-draw-tap > span:first-child {
-    display: block !important; width: 27px !important; height: 27px !important; font-size: 0 !important; color: transparent !important;
-    border-radius: 8px !important; background: url("../../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
+    display: block !important; width: 33px !important; height: 33px !important; margin: 0 !important; padding: 0 !important;
+    translate: none !important; transform: none !important; font-size: 0 !important; color: transparent !important;
+    border-radius: 9px !important; background: url("../../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
     box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
   }
-  /* Chat button (💬) -> glossy 3D iOS squircle ico-chat.webp */
+  /* Chat button (💬) -> glossy 3D iOS squircle ico-chat.webp, exact 33x33 with translate reset */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon {
-    width: 27px !important; height: 27px !important; padding: 0 !important; margin: 0 !important; border-radius: 8px !important;
+    display: block !important; width: 33px !important; height: 33px !important; padding: 0 !important; margin: 0 !important;
+    translate: none !important; transform: none !important; border-radius: 9px !important;
     background: url("../../assets/candy/ui/ico-chat.webp?v=3") center / 100% 100% no-repeat !important;
     box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::before, :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::after { content: none !important; display: none !important; }
-  /* Candy, Runner, CatNap, Options -> full-bleed 30x30 iOS squircle (override mk-mood-m3 22px max-width!) */
+  /* Candy, Runner, CatNap, Options -> full-bleed 33x33 iOS squircle (override mk-mood-m3 22px max-width!) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-ios-ico {
-    width: 27px !important; height: 27px !important; min-width: 27px !important; max-width: 27px !important; max-height: 27px !important;
-    border-radius: 8px !important; object-fit: cover !important; display: block !important;
+    width: 33px !important; height: 33px !important; min-width: 33px !important; max-width: 33px !important; max-height: 33px !important;
+    margin: 0 !important; translate: none !important;
+    border-radius: 9px !important; object-fit: cover !important; display: block !important;
     box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
   }
-  /* Floating 5-mood quick-picker popover when clicking compact "Novērtē" pill */
+  /* Floating 5-mood + custom "+" quick-picker popover when clicking compact "Novērtē" pill */
   .mk-dial-pop {
-    position: absolute !important; left: 8px !important; bottom: 54px !important; z-index: 30 !important;
+    position: absolute !important; left: 8px !important; bottom: 58px !important; z-index: 30 !important;
     display: inline-flex !important; align-items: center !important; gap: 6px !important;
     height: auto !important; padding: 6px 8px !important; border-radius: 999px !important;
     box-sizing: border-box !important; overflow: visible !important;
@@ -607,30 +605,36 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   .mk-dial-pop[hidden] { display: none !important; }
   .mk-dial-opt {
     display: inline-grid !important; place-items: center !important; flex: none !important;
-    width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+    width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
     padding: 0 0 1px !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important;
     box-sizing: border-box !important; background: rgba(255, 255, 255, .28) !important;
-    font: 400 22px/1 'Fluent Emoji Gaps', 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
+    font: 400 23px/1 'Fluent Emoji Gaps', 'Fluent Emoji Color', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important;
     cursor: pointer !important;
     transition: transform 110ms cubic-bezier(.2, 0, 0, 1), background-color 110ms linear !important;
+  }
+  .mk-dial-opt.mk-dial-own {
+    padding: 0 !important; background: rgba(0, 0, 0, .18) !important; color: #111 !important;
+    font: 700 24px/1 system-ui, sans-serif !important;
+  }
+  .mk-dial-opt.mk-dial-own::before {
+    content: '' !important; width: 16px !important; height: 16px !important; display: block !important;
+    background: linear-gradient(currentColor 0 0) center / 100% 2.8px no-repeat, linear-gradient(currentColor 0 0) center / 2.8px 100% no-repeat !important;
   }
   .mk-dial-opt:hover { background: rgba(255, 255, 255, .65) !important; transform: translateY(-2px) scale(1.14) !important; }
   .mk-dial-opt.is-cur { background: rgba(255, 255, 255, .86) !important; box-shadow: 0 0 0 2px rgba(0, 0, 0, .22) !important; }
   @keyframes mk-dial-pop-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  /* The icons stand 3 px apart and a badge reaches past its icon's corner: the icon that carries one stands over its
-     neighbours, or the next icon covered the badge's side (the user: "notification ir aiz"). */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment, .mx-draw-tap, .mk-cl-bar.is-docked .mk-cl-candy):is(*, #_#_) { z-index: 4 !important; }
-  /* Authentic iOS Home Screen red notification badges (#FF3B30) on ALL M3 toolbar squircles (Chat, Paint, Candy) */
+  /* macOS Dock red notification badges (#FF3B30): tucked cleanly into each squircle's top-right corner
+     so they stay inside the toolbar pill and never collide with neighbouring icons */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment, .mx-draw-tap, .mk-cl-bar.is-docked .mk-cl-candy, .mk-cl-bar.is-docked .mk-cl-run):is(*, #_#_) { z-index: 4 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment .rg-feedback-action-count, .rg-pulse-write--comment .rg-feedback-new-count, .mx-draw-tap .mx-draw-count, .mk-cl-bar.is-docked .mk-cl-candy-n):is(*, #_#_) {
-    /* (over the icon's corner, not on the icon: its middle stands at the corner, as on a phone's home screen: the user) */
-    position: absolute !important; inset: -8px -5px auto auto !important; left: auto !important; bottom: auto !important;
+    position: absolute !important; inset: -3.5px -2.5px auto auto !important; left: auto !important; bottom: auto !important;
     translate: 0 0 !important; transform: none !important; margin: 0 !important; z-index: 6 !important;
-    min-width: 17px !important; width: auto !important; height: 17px !important; padding: 0 4.5px !important; box-sizing: border-box !important;
+    min-width: 14px !important; width: auto !important; height: 14px !important; padding: 0 3.5px !important; box-sizing: border-box !important;
     border: 0 !important; border-radius: 999px !important;
     background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%) !important;
     color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important;
-    box-shadow: 0 1.5px 4px rgba(0, 0, 0, .38) !important;
-    font: 700 10.5px/17px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .34) !important;
+    font: 700 9.5px/14px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Google Sans', Inter, system-ui, sans-serif !important;
     letter-spacing: -.01em !important; font-variant-numeric: tabular-nums !important; text-align: center !important;
     pointer-events: none !important;
   }

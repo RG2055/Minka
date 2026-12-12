@@ -1598,8 +1598,17 @@
     var pop = host.querySelector('.mk-dial-pop');
     if (!pop) {
       pop = document.createElement('div'); pop.className = 'mk-dial-pop'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Novērtē maiņu');
-      pop.innerHTML = DIAL_OPTS.map(function (o) { return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o[0] + '" title="' + o[2] + '" aria-label="' + o[2] + '">' + o[1] + '</button>'; }).join('');
+      pop.innerHTML = DIAL_OPTS.map(function (o) { return '<button type="button" class="mk-dial-opt" data-mk-dial="' + o[0] + '" title="' + o[2] + '" aria-label="' + o[2] + '">' + o[1] + '</button>'; }).join('')
+        + '<button type="button" class="mk-dial-opt mk-dial-own" data-mk-dial-own="1" title="Savs emoji un pāris vārdi par maiņu" aria-label="Savs emoji un pāris vārdi par maiņu"></button>';
       pop.addEventListener('click', function (ev) {
+        var own = ev.target.closest && ev.target.closest('[data-mk-dial-own]');
+        if (own) {
+          ev.stopPropagation();
+          closeDialPop();
+          var orig = c && c.querySelector('.rg-pulse-taps > .rg-pulse-own');
+          if (orig) orig.click();
+          return;
+        }
         var btn = ev.target.closest && ev.target.closest('[data-mk-dial]'); if (!btn) return;
         ev.stopPropagation();
         if (window.MinkaMoodDial && window.MinkaMoodDial.vote) window.MinkaMoodDial.vote(btn.getAttribute('data-mk-dial'));

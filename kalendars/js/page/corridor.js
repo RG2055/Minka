@@ -25,10 +25,12 @@
     return section ? [].slice.call(section.querySelectorAll('.card.mk-mid-card:not(.rg-feedback-card)')) : [];
   }
   var tooSmallAt = '', NAT = 140;
+  function setProp(el, k, v) { if (el && el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); }
+  function remProp(el, k) { if (el && el.style.getPropertyValue(k)) el.style.removeProperty(k); }
   function clear() {
     root.classList.remove('mk-corridor');
     list.querySelectorAll('.card.mk-mid-card').forEach(function (c) {
-      ['--cs', '--cs-nat', '--csk', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
+      ['--cs', '--cs-nat', '--csk', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', '--cor-mty', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
     });
     list.querySelectorAll('.cards-section-label').forEach(function (l) { l.style.removeProperty('--lx'); l.style.removeProperty('--ly'); });
   }
@@ -38,11 +40,8 @@
   var geo = null;
   // its height settles after the switch (the note, the counts): placed again, measured afresh
   var moodSeen = null, moodH0 = 0, moodRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
-    // A day's content made the mood card taller or shorter: its top edge stays where it is (--cor-mty) until place()
-    // runs; the centre kept here follows the new height (it was centred by -50 % and jumped by half the change).
     var e = entries[entries.length - 1], box = e.borderBoxSize && e.borderBoxSize[0], h = box ? box.blockSize : e.contentRect.height;
-    var cy = parseFloat(list.style.getPropertyValue('--cor-mcy'));
-    if (moodH0 && h && cy) list.style.setProperty('--cor-mcy', (cy + (h - moodH0) / 2).toFixed(2) + 'px');
+    if (moodH0 && Math.abs(h - moodH0) < 0.5) return;
     moodH0 = h;
     geo = null; schedule();
   }) : null;
@@ -90,7 +89,7 @@
     }
     var vis = g.vis, w = g.w, base = g.base, LABEL = g.LABEL;
     var cy = base + vis / 2;
-    list.style.setProperty('--cor-cy', cy.toFixed(1) + 'px');
+    setProp(list, '--cor-cy', cy.toFixed(1) + 'px');
     // The mood card keeps its own size (scaling it upsets its own layout of the pills and the
     // orbit); a card taller than the strip starts at the strip's top instead of being centred.
     // the mood card is taller on a day still to come (its "rate it later" note): its height as last
@@ -112,13 +111,14 @@
     var moodH = g.moods[kind] * (grow || ms), moodHalf = g.moodHalf * ms;
     // on whole pixels (the user: it looked blurry): the card is its own layer, centred by -50 % of an odd height
     var mcy = base + moodH / 2 + 4, mh = Math.round(g.moods[kind] || 0);   // (the height as kept for this kind of day: steady while the card is being redrawn)
-    list.style.setProperty('--cor-mcy', (Math.round(mcy - mh * (ms || 1) / 2) + mh * (ms || 1) / 2).toFixed(2) + 'px');
     // Its top edge, a whole pixel (corridor.css places the card by it and by no transform: inside the corridor's
     // perspective a transformed card is a layer of its own, drawn through the 3D pipeline, and with half of 423.8 px
     // as its shift every letter, icon and line in it fell between the screen's pixels: soft and faded on a 1x monitor,
     // the user's "fuzzy, blurry". Placed plainly it is painted with the page, on the pixels.)
     var dp = window.devicePixelRatio || 1;   // (a whole pixel of the screen: at 125 % Windows scaling that is 0.8 px)
-    list.style.setProperty('--cor-mty', (Math.round((mcy - mh * (ms || 1) / 2) * dp) / dp).toFixed(3) + 'px');
+    var mty = (Math.round((mcy - mh * (ms || 1) / 2) * dp) / dp).toFixed(3) + 'px';
+    if (mood) setProp(mood, '--cor-mty', mty);
+    else setProp(list, '--cor-mty', mty);
     // The wall runs from beside the mood card to the list's edge. Its nearest (outer) card stands
     // at the screen's depth and the others go back into it, so the wall's width is exactly what it
     // takes on screen: cards as large as the usual grid's fit beside the mood card.
@@ -237,7 +237,7 @@
     // the corridor's end lies a dock's height (and the lift of a card under the pointer) below the
     // lowest card, so the last row scrolls fully above the dock instead of staying cut under it
     var end = Math.max(wallTop + tallest, moodH > vis ? base + moodH + 8 : 0) + g.below + 24;
-    list.style.setProperty('--cor-end', end.toFixed(0) + 'px');
+    setProp(list, '--cor-end', end.toFixed(0) + 'px');
     walls.forEach(function (wall) {
       var cards = wall.cards, s = wall.s, label = wall.label, rows = wall.rows, cols = wall.cols, size = wall.size, span = wall.span, start = wall.start;
       cards.forEach(function (card, i) {

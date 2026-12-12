@@ -222,8 +222,14 @@
 
   // Single canonical form for matching a person across data sources (schedule,
   // coffee counts, bolus history). Latvian-aware lowercasing, collapsed spaces.
+  var _nameKeyCache = Object.create(null), _nameKeySize = 0;
   function _nameKey(name) {
-    return String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('lv-LV');
+    var raw = String(name || '');
+    var hit = _nameKeyCache[raw];
+    if (hit !== undefined) return hit;
+    var v = raw.trim().replace(/\s+/g, ' ').toLocaleLowerCase('lv-LV');
+    if (_nameKeySize < 500) { _nameKeyCache[raw] = v; _nameKeySize++; }
+    return v;
   }
   function _workerKey(name, isRad) {
     return (isRad ? 'RD|' : 'RG|') + _nameKey(name);

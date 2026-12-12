@@ -641,6 +641,7 @@
     var toppers = Array.prototype.slice.call(list.querySelectorAll(
       '.cards-section > .cards-subgrid > .card > .mk-card-addon[data-addon-group="topper"]'
     ));
+    if (!toppers.length && !list.style.getPropertyValue('--mk-addon-top-clearance')) return;
     var style = getComputedStyle(list);
     var current = parseFloat(style.getPropertyValue('--mk-addon-top-clearance')) || 72;
     var desired = 72;
@@ -655,13 +656,19 @@
       desired = Math.max(72, Math.min(desired, current + listRect.top - panelTop - 4));
     }
     if (Math.abs(current - desired) >= 1) {
-      list.style.setProperty('--mk-addon-top-clearance', desired + 'px');
+      if (window.MkFrame && window.MkFrame.mutate) {
+        window.MkFrame.mutate(function() { list.style.setProperty('--mk-addon-top-clearance', desired + 'px'); });
+      } else {
+        list.style.setProperty('--mk-addon-top-clearance', desired + 'px');
+      }
     }
   }
 
   function scheduleTopperClearance() {
     if (topperClearanceFrame) return;
-    topperClearanceFrame = requestAnimationFrame(syncTopperClearance);
+    topperClearanceFrame = 1;
+    if (window.MkFrame && window.MkFrame.measure) window.MkFrame.measure(syncTopperClearance);
+    else topperClearanceFrame = requestAnimationFrame(syncTopperClearance);
   }
 
   function applyToCard(card, value) {

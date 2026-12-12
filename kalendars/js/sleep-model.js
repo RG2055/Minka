@@ -23,9 +23,14 @@
     if(hours>h)S=floor+(S-floor)*Math.exp(-(hours-h)/sleepTau);
     return {S,L};
   }
+  let _circT=NaN,_circV=0;
   function circadian(time){
-    const d=new Date(time),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
-    return [0.97,0.22,0.07,0.03,0.001].reduce((s,a,i)=>s+a*Math.sin(2*Math.PI*(i+1)*(h+parameters.phase)/24),0);
+    const t=+time;
+    if(t===_circT)return _circV;
+    const d=new Date(t),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
+    const w=(Math.PI/12)*(h+parameters.phase);
+    _circT=t;
+    return (_circV=0.97*Math.sin(w)+0.22*Math.sin(2*w)+0.07*Math.sin(3*w)+0.03*Math.sin(4*w)+0.001*Math.sin(5*w));
   }
   function observation(state,time){
     const circadianLapses=parameters.kappa*circadian(time),lapses=state.S+circadianLapses;
@@ -56,10 +61,20 @@
       const asleep=!!sleep[si]&&sleep[si].start<=a&&sleep[si].end>=b;
       segments.push({start:a,end:b,asleep,state});state=advance(state,(b-a)/HOUR,asleep);
     }
+    let lastSeg=0;
     return {start,end,sleep,segments,at(time){
       if(time<start||time>end)throw new Error('Sample outside sleep timeline');
-      let lo=0,hi=segments.length-1;
-      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(segments[mid].start<=time)lo=mid;else hi=mid-1;}
+      let lo=lastSeg;
+      const cur=segments[lo];
+      if(!cur||time<cur.start||(lo+1<segments.length&&time>=segments[lo+1].start)){
+        if(lo+1<segments.length&&time>=segments[lo+1].start&&(lo+2>=segments.length||time<segments[lo+2].start)){
+          lo++;
+        } else {
+          lo=0;let hi=segments.length-1;
+          while(lo<hi){const mid=(lo+hi+1)>>1;if(segments[mid].start<=time)lo=mid;else hi=mid-1;}
+        }
+        lastSeg=lo;
+      }
       const p=segments[lo],s=advance(p.state,(time-p.start)/HOUR,p.asleep);
       return {...observation(s,time),asleep:p.asleep&&time<p.end};
     }};
