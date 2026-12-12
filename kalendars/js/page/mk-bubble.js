@@ -1,9 +1,9 @@
-/* Saldumu Burbuļi • 120 levels on a 20-column hex grid. */
+/* Saldumu Burbuļi - 60 kampaņas līmeņi ar 5 bosiem + Casual režīms */
 (function () {
   'use strict';
 
   var ART = new URL('assets/bubble/', location.href).href;
-  var BUB_CSS = 'css/page/mk-bubble.css?v=20261212castle5';
+  var BUB_CSS = 'css/page/mk-bubble.css?v=20261213bs1';
   var LEVELS_URL = ART + 'levels.json?v=2';
   function ensureCss() {
     if (document.querySelector('link[data-mk-bub-css]')) return;
@@ -31,8 +31,45 @@
   var COL_HEX = {
     red: '#FF3B4E', green: '#38D44E', blue: '#2AA2FF',
     yellow: '#FFD028', pink: '#FF5AA8', purple: '#A84BFF',
-    star: '#FFE058', bomb: '#6B3418', stripe: '#FF8A24', mint: '#FF4F64', caramel: '#F4AE38', ice: '#8EE4FF'
+    star: '#FFE058', bomb: '#6B3418', stripe: '#FF8A24', mint: '#FF4F64', caramel: '#F4AE38', ice: '#8EE4FF',
+    rocket: '#FFD648', key: '#FFE26A', timer: '#78F0FF', vortex: '#6A3820', spiky: '#C87228', rock: '#988272',
+    banana: '#FFE048', bunch: '#FFB824'
   };
+  var BOSS_BEHAVIOR = {
+    scaleMultiplier: 1.3,
+    laughCooldownMs: 22000,
+    laughDurationMs: 700,
+    addBubbleEveryNShots: 3,
+    addBubbleCountMin: 2,
+    addBubbleCountMax: 3,
+    delayAttackOnComboSize: 8,
+    disableAttackBelowShots: 3,
+    safeBottomRows: 3
+  };
+  var CHAPTERS = [
+    { id: 1, from: 1,  to: 10, bossLv: 10, miniLvs: [5],      bossKey: 'espresso', name: 'Espreso Milzis',    acc: 'Espreso Milzi',     fem: false, zone: 'Vafeļu Priekšpilsēta',          img: 'boss-espresso', maxHp: 16000, ability: 'rock',  intro: 'Espreso Milzis ir nobloķējis Vafeļu vārtus!' },
+    { id: 2, from: 11, to: 25, bossLv: 25, miniLvs: [15, 20], bossKey: 'jelly',    name: 'Želejas Karaliene', acc: 'Želejas Karalieni', fem: true,  zone: 'Želejas Purvi',                 img: 'boss-jelly',    maxHp: 22000, ability: 'jelly', intro: 'Želejas Karaliene ieslēdz Mošķīšus savā želejā!' },
+    { id: 3, from: 26, to: 40, bossLv: 40, miniLvs: [30, 35], bossKey: 'dragon',   name: 'Karameļu Pūķēns',   acc: 'Karameļu Pūķēnu',   fem: false, zone: 'Karameļu Krāteri',              img: 'boss-dragon',   maxHp: 28000, ability: 'fire',  intro: 'Karameļu Pūķēns sargā zelta saldumu kalnu!' },
+    { id: 4, from: 41, to: 50, bossLv: 50, miniLvs: [45],     bossKey: 'ice',      name: 'Ledus Karalis',     acc: 'Ledus Karali',      fem: false, zone: 'Piparmētru Virsotnes',          img: 'boss-ice',      maxHp: 34000, ability: 'chain', intro: 'Ledus Karalis grib iesaldēt visu karalisti!' },
+    { id: 5, from: 51, to: 60, bossLv: 60, miniLvs: [55],     bossKey: 'kong',     name: 'Kong Strong',       acc: 'Kong Strong',       fem: false, zone: 'Šokolādes un Banānu Cietoksnis', img: 'boss-kong',    maxHp: 42000, ability: 'kong',  intro: 'Kong Strong ir nolaupījis pēdējos 6 Mošķīšus!' }
+  ];
+  var MINI_BOSSES = {
+    1: { key: 'mini-waffle',  name: 'Vafeļu Kapteinis',   acc: 'Vafeļu Kapteini',   fem: false, img: 'mini-waffle',  maxHp: 8500,  ability: 'toss',   laughKey: 'espresso' },
+    2: { key: 'mini-jelly',   name: 'Želejas Bruņinieks', acc: 'Želejas Bruņinieku', fem: false, img: 'mini-jelly',   maxHp: 11000, ability: 'jelly',  laughKey: 'jelly' },
+    3: { key: 'mini-caramel', name: 'Karameļu Pūķītis',   acc: 'Karameļu Pūķīti',   fem: false, img: 'mini-caramel', maxHp: 13000, ability: 'fire',   laughKey: 'dragon' },
+    4: { key: 'mini-mint',    name: 'Piparmētru Sargs',   acc: 'Piparmētru Sargu',  fem: false, img: 'mini-mint',    maxHp: 15000, ability: 'chain',  laughKey: 'ice' },
+    5: { key: 'mini-banana',  name: 'Banānu Komandieris', acc: 'Banānu Komandieri', fem: false, img: 'mini-banana',  maxHp: 17000, ability: 'banana', laughKey: 'kong' }
+  };
+  function chapterOf(lvId) {
+    var n = Math.max(1, lvId || 1);
+    for (var i = 0; i < CHAPTERS.length; i++) if (n >= CHAPTERS[i].from && n <= CHAPTERS[i].to) return CHAPTERS[i];
+    return CHAPTERS[CHAPTERS.length - 1];
+  }
+  function miniBossOf(lvId) {
+    var ch = chapterOf(lvId);
+    if (ch.miniLvs && ch.miniLvs.indexOf(lvId) >= 0) return MINI_BOSSES[ch.id] || null;
+    return null;
+  }
 
   // Candy sounds. Bake short mono samples lazily, then reuse one buffer per timbre.
   var Sound = (function () {
@@ -166,7 +203,35 @@
       playRescue:function(){if(!ac() || (last.rescue!=null && ctx.currentTime-last.rescue<.26))return;
         last.rescue=ctx.currentTime;motif([4,7,12],.073,.65);},
       playWin:function(){stop();motif([-5,0,4,7,14,12],.092,.84);play('chime',0,.52,.46,true);},
-      playLose:function(){stop();motif([4,2,-3,-5],.125,.64);}
+      playLose:function(){stop();motif([4,2,-3,-5],.125,.64);},
+      playBossLaugh:function(bossKey){
+        // Low, rhythmic, tasteful Web Audio boss chuckle (0.65-0.85s, never high cartoon spam)
+        if(!ac()) return;
+        var k = bossKey || 'espresso';
+        if (k === 'ice') {
+          play('frost', -6, .52, 0, true); play('frost', -9, .46, .18, true); play('frost', -12, .42, .36, true);
+        } else if (k === 'jelly') {
+          play('jelly', -5, .64, 0, true); play('jelly', -2, .60, .17, true); play('jelly', -7, .54, .34, true);
+        } else if (k === 'dragon') {
+          play('fire', -8, .56, 0, true); play('row', -4, .58, .16, true); play('row', -7, .52, .34, true);
+        } else {
+          // Kong Strong & Espresso Giant: deep resonant rhythmic bass "hoh-hoh-hoh"
+          play('row', -5, .72, 0, true); play('row', -8, .68, .19, true); play('row', -11, .64, .38, true);
+          play('boom', -7, .42, .05, true);
+        }
+      },
+      playThunder:function(){
+        if(!ac()) return;
+        play('boom', -9, .62, 0, true);
+        play('row', -12, .56, .16, true);
+        play('row', -15, .42, .38, true);
+      },
+      playWeatherAmb:function(kind){
+        if(!ac()) return;
+        if (kind === 'rain') { play('fire', 7, .16, 0, true); }
+        else if (kind === 'snow') { play('frost', 5, .24, 0, true); }
+        else if (kind === 'wind') { play('launch', -6, .28, 0, true); }
+      }
     };
   })();
 
@@ -384,10 +449,16 @@
   var SPRITE_KEYS = [
     'b-red', 'b-green', 'b-blue', 'b-yellow', 'b-pink', 'b-purple',
     'sp-caramel', 'sp-stripe', 'sp-mint', 'sp-star', 'sp-bomb',
+    'sp-rocket', 'sp-key', 'sp-timer', 'sp-vortex', 'sp-spiky',
+    'sp-banana', 'sp-bunch', 'fx-crate', 'fx-barrel', 'fx-banana-boom',
+    'sp-cage-locked', 'sp-cage-open', 'sp-fire', 'sp-jelly', 'sp-chain', 'obs-rock',
+    'fx-meteor', 'fx-jellysplat', 'fx-icicle', 'fx-chocosplat',
     'pet-orange', 'pet-pink', 'pet-green', 'obs-ice',
     'fx-splash-red', 'fx-stars', 'fx-confetti', 'fx-splash-pink', 'fx-arrow',
     'cannon-barrel', 'cannon-base', 'devil-aim', 'devil-joy', 'devil-star',
-    'hud-star'
+    'hud-star', 'help-squad', 'mini-balloon',
+    'wx-splash', 'wx-bolt-blue', 'wx-bolt-gold', 'wx-snow-swirl', 'wx-snow-flakes', 'wx-cloud', 'wx-wind-leaves',
+    'hz-pod', 'hz-anchor', 'hz-ember', 'hz-prism', 'hz-crate'
   ];
   function loadSprites(onReady) {
     var map = {}, left = SPRITE_KEYS.length, done = false;
@@ -397,7 +468,7 @@
       img.decoding = 'async';
       img.onload = tick;
       img.onerror = tick;
-      img.src = ART + k + '.webp?v=1';
+      img.src = ART + k + '.webp?v=2';
       map[k] = img;
     });
     setTimeout(function () { if (!done) { done = true; onReady(map); } }, 1800);
@@ -427,6 +498,9 @@
     root.innerHTML =
       '<div class="mk-bub-cab"><div class="mk-bub-war" aria-hidden="true"><div class="b-left"><i class="b-fort"><i class="b-cracks"></i><i class="b-melt"></i><i class="b-fire"></i><i class="b-smoke"></i><i class="b-alarm"></i></i><i class="b-king"></i><i class="b-flee"></i><i class="b-minion"></i><i class="b-launch"></i></div><div class="b-right"><i class="b-gate"></i><i class="b-cat"></i><i class="b-crew"></i><i class="b-shield"></i><div class="b-troops"></div></div></div>'
       + '<div class="mk-bub-top">'
+        + '<button type="button" class="mk-bub-home" data-act="home" title="Sākuma izvēlne (Kampaņa / Casual)" aria-label="Sākuma izvēlne">'
+          + '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 3 10.5h2.5V20h5.5v-5.5h2V20h5.5v-9.5H21z"/></svg>'
+        + '</button>'
         + '<div class="mk-bub-pbar">'
           + '<div class="mk-bub-pbar-track"><i class="mk-bub-pbar-fill"></i></div>'
           + '<div class="mk-bub-pstars">'
@@ -437,18 +511,17 @@
         + '</div>'
         + '<div class="mk-bub-mid">'
           + '<div class="mk-bub-mode" role="group" aria-label="Spēles režīms">'
-            + '<button type="button" class="is-on" data-mode="levels" title="120 līmeņi">Līmeņi</button>'
-            + '<button type="button" data-mode="pro" title="Bezgalīgā Pro Arkāde ar rekordiem!">Pro</button>'
+            + '<button type="button" class="is-on" data-mode="levels" title="Kampaņa: 60 līmeņi un 5 Bosi">Kampaņa</button>'
+            + '<button type="button" data-mode="pro" title="Casual: mierīga bezgalīgā spēle bez bosa!">Casual</button>'
           + '</div>'
+          + '<button type="button" class="mk-bub-lv" title="Kampaņas karte (1–60)">'
+            + '<span><b>1</b><small>. līm.</small></span><svg class="mk-bub-lv-arr" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>'
+          + '</button>'
           + '<span class="mk-bub-score">0</span>'
-          + '<span class="mk-bub-goal" title="Līmeņa mērķis"><img src="' + ART + 'b-pink.webp?v=1" alt=""><b>0</b></span>'
+          + '<span class="mk-bub-goal" title="Līmeņa mērķis"><img src="' + ART + 'b-pink.webp?v=2" alt=""><b>0</b></span>'
           + '<button type="button" class="mk-bub-who" title="Spēlētājs / Mainīt vārdu"><i>?</i><span>Vārds</span></button>'
         + '</div>'
         + '<div class="mk-bub-right">'
-          + '<button type="button" class="mk-bub-lv" title="Izvēlēties līmeni (1–120)">'
-            + ''
-            + '<img alt="" src="' + ART + 'hud-shield.webp?v=1"><span><small>Līm.</small><b>1</b></span>'
-          + '</button>'
           + '<button type="button" class="mk-bub-ibtn" data-act="board" title="Rekordi pa vārdiem" aria-label="Rekordi">'
             + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0z M6 6H2q0 7 5 7 M18 6h4q0 7-5 7 M12 15v5 M8 21h8"/></svg>'
           + '</button>'
@@ -458,12 +531,33 @@
           + '<button type="button" class="mk-bub-ibtn" data-act="mute" title="Skaņa" aria-label="Skaņa"></button>'
         + '</div>'
       + '</div>'
-      + '<div class="mk-bub-stage"><div class="mk-bub-field"><canvas class="mk-bub-grid" aria-hidden="true"></canvas><canvas class="mk-bub-cv" tabindex="0" aria-label="Tēmē ar bulttaustiņiem. Enter šauj, S maina burbuli."></canvas><div class="mk-bub-banner"></div></div></div>'
+      + '<div class="mk-bub-stage">'
+        + '<canvas class="mk-bub-wx" aria-hidden="true"></canvas>'
+        + '<button type="button" class="mk-bub-wxtag" hidden title="Mainīt laikapstākļus (W)"></button>'
+        + '<div class="mk-bub-bosshud" hidden>'
+          + '<div class="mk-bub-bossname"><img class="mk-bub-bosshp-ico" src="' + ART + 'boss-skull.webp?v=1" alt=""><span class="mk-bub-bosshp-name"></span></div>'
+          + '<div class="mk-bub-bosshp">'
+            + '<div class="mk-bub-bosshp-body"><i class="mk-bub-bosshp-trail"></i><i class="mk-bub-bosshp-fill"></i><span class="mk-bub-bosshp-txt"></span></div>'
+          + '</div>'
+          + '<div class="mk-bub-bosshp-foot">'
+            + '<div class="mk-bub-bosshp-meter" hidden><i></i></div>'
+            + '<span class="mk-bub-bosshp-cd" title="Bosa stāvoklis"></span>'
+          + '</div>'
+        + '</div>'
+        + '<div class="mk-bub-field"><canvas class="mk-bub-grid" aria-hidden="true"></canvas><canvas class="mk-bub-cv" tabindex="0" aria-label="Tēmē ar bulttaustiņiem. Enter šauj, S maina burbuli."></canvas><div class="mk-bub-banner"></div></div>'
+      + '</div>'
       + '<div class="mk-bub-bot">'
         + '<div class="mk-bub-boosts">'
           + '<button type="button" class="mk-bub-b" data-boost="bomb" title="Zelta zvaigžņu bumba (3×3 sprādziens + ledus)"><img alt="" src="' + ART + 'btn-bomb.webp?v=1"><em>2</em></button>'
           + '<button type="button" class="mk-bub-b" data-boost="flame" title="Ugunslode (iziet cauri visam taisnā līnijā!)"><img alt="" src="' + ART + 'btn-flame.webp?v=1"><em>2</em></button>'
           + '<button type="button" class="mk-bub-b" data-boost="aim" title="Precīzais tēmēklis rāda kombinācijas un divus rikošetus 3 šāvieniem"><img alt="" src="' + ART + 'btn-aim.webp?v=1"><em>2</em></button>'
+        + '</div>'
+        + '<div class="mk-bub-squad" hidden title="Mošķīšu Taktiskā Komanda">'
+          + '<span class="mk-bub-sq-en" title="Komandas enerģija"><i></i><b>0</b></span>'
+          + '<button type="button" class="mk-bub-sq-btn" data-sq="orange" title="Kaltuves Mošķītis (Q): Zelta Zvaigzne + avārijas šāvieni"><img alt="" src="' + ART + 'pet-orange.webp?v=2"><em>40</em></button>'
+          + '<button type="button" class="mk-bub-sq-btn" data-sq="pink" title="Attīrītājs (E): Noņem bosa šķēršļus un nodara bojājumus"><img alt="" src="' + ART + 'pet-pink.webp?v=2"><em>35</em></button>'
+          + '<button type="button" class="mk-bub-sq-btn" data-sq="green" title="Katapultas Šāvējs (C): Tiešs šāviens (×2 uzlādē vai apmulsumā!)"><img alt="" src="' + ART + 'pet-green.webp?v=2"><em>45</em></button>'
+          + '<button type="button" class="mk-bub-sq-btn" data-sq="blue" title="Taktiķis (X): 2 gājieni dubultrikošeta tēmēklis"><img alt="" src="' + ART + 'btn-aim.webp?v=1"><em>30</em></button>'
         + '</div>'
         + '<button class="mk-bub-bank" type="button" aria-label="Rikošetu uzdevums" title="Rikošetu uzdevums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V2 M20 20 5 13l14-9 M13 3l7 1-2 7"/></svg><b class="mk-bub-quest"></b></button><div class="mk-bub-ctrls">'
           + '<span class="mk-bub-streak" title="4 trāpījumi pēc kārtas dod ugunslodi"><img alt="" src="' + ART + 'btn-flame.webp?v=1"><b>×1</b></span>'
@@ -472,6 +566,7 @@
           + '<button type="button" class="mk-bub-swap" title="Samainīt burbuļus (Space)"><img alt="" src="' + ART + 'btn-swap.webp?v=1"></button>'
         + '</div>'
       + '</div>'
+      + '<div class="mk-bub-menu" hidden></div>'
       + '<div class="mk-bub-ov" hidden></div>'
       + '</div>';
 
@@ -515,6 +610,26 @@
       aim: root.querySelector('[data-boost="aim"]')
     };
     var ovEl = root.querySelector('.mk-bub-ov');
+    var menuEl = root.querySelector('.mk-bub-menu');
+    var homeBtn = root.querySelector('[data-act="home"]');
+    var bossHudEl = root.querySelector('.mk-bub-bosshud');
+    var bossBarEl = root.querySelector('.mk-bub-bosshp');
+    var bossNameEl = bossHudEl.querySelector('.mk-bub-bosshp-name');
+    var bossFillEl = bossBarEl.querySelector('.mk-bub-bosshp-fill');
+    var bossTrailEl = bossBarEl.querySelector('.mk-bub-bosshp-trail');
+    var bossTxtEl = bossBarEl.querySelector('.mk-bub-bosshp-txt');
+    var bossCdEl = bossHudEl.querySelector('.mk-bub-bosshp-cd');
+    var bossMeterEl = bossHudEl.querySelector('.mk-bub-bosshp-meter');
+    var bossMeterFill = bossMeterEl.querySelector('i');
+    var squadEl = root.querySelector('.mk-bub-squad');
+    var squadEnFill = squadEl.querySelector('.mk-bub-sq-en i');
+    var squadEnTxt = squadEl.querySelector('.mk-bub-sq-en b');
+    var squadBtns = {
+      orange: squadEl.querySelector('[data-sq="orange"]'),
+      pink: squadEl.querySelector('[data-sq="pink"]'),
+      green: squadEl.querySelector('[data-sq="green"]'),
+      blue: squadEl.querySelector('[data-sq="blue"]')
+    };
     var bannerT = 0;
 
     // The siege is a presentation layer. Animation timing never controls the turn.
@@ -540,7 +655,7 @@
       movingBits.forEach(function (el) { el.remove(); });
       movingBits.clear();
       troops.replaceChildren();
-      arena.classList.remove('has-won','is-open');
+      arena.classList.remove('has-won','is-open','is-fled');
       arena.dataset.damage = '0';
       freed = 0;
     }
@@ -590,8 +705,11 @@
     }
     function victory() {
       arena.classList.add('has-won','is-open');
-      motion(arena.querySelector('.b-flee'),[{transform:'translate(40%,50%)'},{transform:'translate(-15%,0)'},{transform:'translate(-85%,55%)'},{transform:'translate(-210%,50%)'}],1400);
-      motion(fort,[{transform:'none',opacity:1},{transform:'rotate(7deg) scaleY(.9)'},{transform:'scaleY(.08)',opacity:0}],990);
+      arena.classList.remove('is-fled');
+      var fleeEl = arena.querySelector('.b-flee');
+      motion(fleeEl,[{transform:'translate(40%,50%)',opacity:1},{transform:'translate(-15%,0)',opacity:1},{transform:'translate(-85%,55%)',opacity:1},{transform:'translate(-210%,50%)',opacity:0}],1400,0,function(){ arena.classList.add('is-fled'); });
+      // Crumple cleanly into smoking war-fort-ruin.webp (NEVER vanish & pop back!)
+      motion(fort,[{transform:'scale(1.08, .90) rotate(-4deg)'},{transform:'scale(.95, .86) rotate(4deg)'},{transform:'scale(1.04, 1.04) rotate(0deg)'}],560);
       motion(crew,[{transform:'none'},{transform:'translateY(-53%)'},{transform:'none'},{transform:'translateY(-72%)'},{transform:'none'}],1040);
       for(var i=0;i<5;i++) burst('b-party',arenaWidth*.94,arenaHeight*.66,(i-2)*27,65,arenaHeight*.34,880,i*60);
     }
@@ -608,12 +726,14 @@
       if (bankBtn && bankBtn.classList) bankBtn.classList.toggle('is-done', st.banks === 2);
     }
     function counter() {
+      // Casual mode has NO boss counter-attacks!
+      if (st.mode === 'pro') return;
       // Only a coloured cell is chilled. No goal or piece can be destroyed by retaliation.
       var slot;
       for(var r=MAX_ROWS-1; r>=0 && !slot; r--) {
         for(var c=0;c<st.grid[r].length;c++) {
           var cell=st.grid[r][c];
-          if (cell && cell.kind==='color') {slot=[r,c]; break;}
+          if (cell && cell.kind==='color' && !cell.frozen && !cell.chain) {slot=[r,c]; break;}
         }
       }
       if (!slot) return;
@@ -625,6 +745,947 @@
       motion(crew,[{transform:'none'},{transform:'translateY(45%) scale(.78)'},{transform:'translateY(45%) scale(.78)'},{transform:'none'}],740);
       motion(arena.querySelector('.b-shield'),[{opacity:0},{opacity:1},{opacity:1},{opacity:0}],790);
       Sound.playIce();
+    }
+    var lastLaughAt = 0, bossPoseT = 0;
+    function flashBossPose(cls, ms) {
+      arena.classList.remove('is-tossing', 'is-angry');
+      arena.classList.add(cls);
+      clearTimeout(bossPoseT);
+      bossPoseT = setTimeout(function () { arena.classList.remove('is-tossing', 'is-angry'); }, ms || 880);
+    }
+    function bossLaugh(force) {
+      if (!st.boss || st.mode === 'pro' || st.boss.hp <= 0) return;
+      var now = performance.now();
+      if (!force && now - lastLaughAt < BOSS_BEHAVIOR.laughCooldownMs) return;
+      lastLaughAt = now;
+      Sound.playBossLaugh(st.boss.laughKey || st.boss.key);
+      flashBossPose('is-angry', 840);
+      motion(king, [
+        { transform: 'scale(1)' },
+        { transform: 'rotate(-8deg) translateY(-6%) scale(1.06)' },
+        { transform: 'rotate(-5deg) translateY(0) scale(1.03)' },
+        { transform: 'rotate(-9deg) translateY(-7%) scale(1.07)' },
+        { transform: 'scale(1)' }
+      ], 540);
+      bossBarEl.classList.remove('is-hit'); void bossBarEl.offsetWidth; bossBarEl.classList.add('is-hit');
+      burst('b-flare', arenaWidth * .09, arenaHeight * .48, 22, -16, 18, 420, 60);
+    }
+    function syncSquadHUD() {
+      if (!st.boss || !st.boss.isEngine3 || !st.squad || st.mode === 'pro') {
+        squadEl.hidden = true;
+        return;
+      }
+      squadEl.hidden = false;
+      var en = Math.round(st.squad.energy || 0);
+      squadEnFill.style.width = Math.min(100, en) + '%';
+      squadEnTxt.textContent = String(en);
+      var BE = window.MinkaBossEngine;
+      var brain = st.bossBrain;
+      var primeGreen = brain && (brain.state === BE.BOSS_STATES.TELEGRAPH_WINDUP || brain.state === BE.BOSS_STATES.STAGGER || brain.state === BE.BOSS_STATES.FINISHER_VULNERABLE);
+      ['orange', 'pink', 'green', 'blue'].forEach(function (cid) {
+        var btn = squadBtns[cid];
+        if (!btn) return;
+        var def = BE.CREATURE_DEFS[cid];
+        var cd = st.squad.cooldowns[cid] || 0;
+        var ok = st.phase === 'play' && !st.proj && st.squad.canUse(cid);
+        btn.disabled = !ok;
+        btn.classList.toggle('is-ready', ok);
+        btn.classList.toggle('is-prime', ok && cid === 'green' && !!primeGreen);
+        btn.querySelector('em').textContent = cd > 0 ? ('⏱' + cd) : String(def.cost);
+      });
+    }
+
+    function syncBossHUD() {
+      if (!st.boss || st.mode === 'pro') {
+        bossHudEl.hidden = true;
+        squadEl.hidden = true;
+        arena.classList.remove('is-telegraph', 'is-enraged', 'is-stagger', 'is-recovery', 'is-poise', 'is-phase', 'is-finisher');
+        return;
+      }
+      bossHudEl.hidden = false;
+      bossHudEl.classList.toggle('is-mini', !!st.boss.isMini);
+      var ico = bossHudEl.querySelector('.mk-bub-bosshp-ico');
+      var wantIco = st.boss.isMini ? (st.boss.img + '.webp?v=2') : (st.boss.key === 'kong' ? 'boss-kong-medal.webp?v=1' : 'boss-skull.webp?v=1');
+      if (ico && ico.dataset.s !== wantIco) { ico.dataset.s = wantIco; ico.src = ART + wantIco; }
+      bossNameEl.textContent = st.boss.name;
+
+      if (st.boss.isEngine3 && st.bossBrain) {
+        var BE = window.MinkaBossEngine;
+        var b = st.bossBrain;
+        st.boss.hp = b.hp;
+        st.boss.maxHp = b.maxHp;
+        var pct3 = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
+        bossFillEl.style.width = pct3 + '%';
+        bossTrailEl.style.width = pct3 + '%';
+        bossTxtEl.textContent = Math.max(0, Math.round(b.hp)).toLocaleString('lv') + ' / ' + b.maxHp.toLocaleString('lv');
+
+        bossMeterEl.hidden = false;
+        bossMeterFill.style.width = Math.max(0, Math.min(100, b.meter || 0)) + '%';
+        bossMeterEl.classList.toggle('is-phase', b.phaseActiveTurns > 0);
+        bossMeterEl.title = (b.def.meterLabel || 'Fāze') + ': ' + Math.round(b.meter || 0) + '%';
+
+        var stName = b.state;
+        var isWind = stName === BE.BOSS_STATES.TELEGRAPH_WINDUP;
+        var isStag = stName === BE.BOSS_STATES.STAGGER;
+        var isRec = stName === BE.BOSS_STATES.RECOVERY;
+        var isFin = stName === BE.BOSS_STATES.FINISHER_VULNERABLE;
+        var isPhase = b.phaseActiveTurns > 0 || stName === BE.BOSS_STATES.PHASE_TRANSITION;
+        var isPoise = b.turn <= b.poiseImmuneUntil;
+
+        bossCdEl.textContent = isFin ? 'FINIŠS!'
+          : isStag ? ('×1.5 (' + b.stateTurnsLeft + ')')
+          : isRec ? '×1.25'
+          : isWind ? ('⚡ ' + b.stateTurnsLeft)
+          : isPhase ? '×1.4'
+          : '●';
+        bossCdEl.classList.toggle('is-warn', isWind);
+        bossCdEl.classList.toggle('is-stagger', isStag);
+        bossCdEl.classList.toggle('is-recovery', isRec);
+        bossCdEl.classList.toggle('is-finisher', isFin);
+
+        arena.classList.toggle('is-telegraph', isWind && !isStag);
+        arena.classList.toggle('is-stagger', isStag);
+        arena.classList.toggle('is-recovery', isRec);
+        arena.classList.toggle('is-poise', isPoise && !isStag);
+        arena.classList.toggle('is-phase', isPhase && !isStag);
+        arena.classList.toggle('is-finisher', isFin);
+        arena.classList.toggle('is-enraged', isPhase && !isStag);
+        syncSquadHUD();
+        return;
+      }
+
+      // Lightweight Mini-Boss HUD
+      bossMeterEl.hidden = true;
+      squadEl.hidden = true;
+      var pct = Math.max(0, Math.min(100, (st.boss.hp / st.boss.maxHp) * 100));
+      bossFillEl.style.width = pct + '%';
+      bossTrailEl.style.width = pct + '%';
+      bossTxtEl.textContent = Math.max(0, Math.round(st.boss.hp)).toLocaleString('lv') + ' / ' + st.boss.maxHp.toLocaleString('lv');
+      var warn = st.boss.cd <= 1 && st.shots > BOSS_BEHAVIOR.disableAttackBelowShots;
+      bossCdEl.textContent = st.shots <= BOSS_BEHAVIOR.disableAttackBelowShots ? 'Miers' : (warn ? '⚡' : ('⚡ ' + st.boss.cd));
+      bossCdEl.classList.toggle('is-warn', warn);
+      bossCdEl.classList.remove('is-stagger', 'is-recovery', 'is-finisher');
+      arena.classList.toggle('is-telegraph', warn);
+      arena.classList.toggle('is-enraged', !!(st.boss.phaseHalf && st.boss.hp > 0));
+      arena.classList.remove('is-stagger', 'is-recovery', 'is-poise', 'is-phase', 'is-finisher');
+    }
+
+    function buildBoardSnapshot() {
+      var colorCells = [], exposedColorCells = [], lowestRow = 0;
+      var activePods = 0, activeAnchors = 0, activeEmbers = 0, activePrisms = 0, activeCrates = 0;
+      for (var r = 0; r < MAX_ROWS; r++) {
+        if (!st.grid[r]) continue;
+        var cols = rowColsNow(r);
+        for (var c = 0; c < cols; c++) {
+          var cell = st.grid[r][c];
+          if (!cell) continue;
+          if (r > lowestRow) lowestRow = r;
+          if (cell.pod) activePods++;
+          if (cell.anchor) activeAnchors++;
+          if (cell.ember) activeEmbers++;
+          if (cell.kind === 'prism') activePrisms++;
+          if (cell.crate) activeCrates++;
+          if (cell.kind === 'color') {
+            var hasHazard = !!(cell.pod || cell.anchor || cell.ember || cell.jelly || cell.chain || cell.choco || cell.crate);
+            var entry = { r: r, c: c, color: cell.color, hasHazard: hasHazard };
+            colorCells.push(entry);
+            var nbs = hexNeighbors(r, c), open = false;
+            for (var i = 0; i < nbs.length; i++) {
+              if (nbs[i][0] >= r && !st.grid[nbs[i][0]][nbs[i][1]]) { open = true; break; }
+            }
+            if (open) exposedColorCells.push(entry);
+          }
+        }
+      }
+      var dangerY = cannonY - Math.max(UI_S * 2.2, R * 3.0);
+      var effDangerRow = Math.floor((dangerY + st.scrollY - (padTop + 24) - R) / ROW_H);
+      return {
+        cols: COLS, lowestRow: lowestRow, dangerRow: effDangerRow,
+        shotsLeft: st.shots, maxShots: st.maxShots || 24,
+        colorCells: colorCells, exposedColorCells: exposedColorCells,
+        activePods: activePods, activeAnchors: activeAnchors, activeEmbers: activeEmbers,
+        activePrisms: activePrisms, activeCrates: activeCrates
+      };
+    }
+
+    function applyBoss30Mutation(mutation) {
+      if (!mutation || !st.boss) return;
+      flashBossPose('is-tossing', 920);
+      motion(king, [{ transform: 'none' }, { transform: 'scale(1.13) translateY(-7%)' }, { transform: 'scale(.96)' }, { transform: 'none' }], 440);
+      triggerShake();
+      function launchArc(r, c, cls, splashKey) {
+        var px = cellX(r, c), py = cellY(r);
+        burst(cls || 'b-shot', arenaWidth * .11, arenaHeight * .52, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .52, arenaHeight * .22, 340, 0);
+        if (splashKey) addSplash(px, py, splashKey, R * 3.4);
+        addRing(px, py, '#FFE468', R * 2.6);
+      }
+      switch (mutation.action) {
+        case 'SPAWN_POD':
+          Sound.playBomb();
+          (mutation.targets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.pod = mutation.fuseTurns || 2; cl.podDmg = mutation.reflectDamage || 2400; launchArc(t.r, t.c, 'b-shot', 'fx-chocosplat'); }
+          });
+          break;
+        case 'SPAWN_POD_AND_ROCK':
+          Sound.playBomb();
+          (mutation.podTargets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.pod = mutation.fuseTurns || 2; cl.podDmg = mutation.reflectDamage || 2400; launchArc(t.r, t.c, 'b-shot', 'fx-chocosplat'); }
+          });
+          (mutation.rockTargets || []).forEach(function (t) {
+            if (st.grid[t.r]) { st.grid[t.r][t.c] = { kind: 'rock' }; launchArc(t.r, t.c, 'b-shot', 'fx-chocosplat'); }
+          });
+          break;
+        case 'ROCK_AND_TOSS':
+          Sound.playBomb();
+          (mutation.rockTargets || []).forEach(function (t) {
+            if (st.grid[t.r]) { st.grid[t.r][t.c] = { kind: 'rock' }; launchArc(t.r, t.c, 'b-shot', 'fx-chocosplat'); }
+          });
+          bossTossBubbles(mutation.tossCount || 2);
+          break;
+        case 'TOSS_FAIR_BUBBLES':
+          bossTossBubbles(mutation.tossCount || 2);
+          break;
+        case 'SPAWN_JELLY_WEB':
+          Sound.playStick();
+          (mutation.anchorTargets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.anchor = true; cl.anchorDmg = mutation.reflectDamage || 2400; launchArc(t.r, t.c, 'b-shot', 'fx-jellysplat'); }
+          });
+          (mutation.jellyTargets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.jelly = true; launchArc(t.r, t.c, 'b-shot', 'fx-jellysplat'); }
+          });
+          break;
+        case 'SPAWN_EMBERS':
+          Sound.playFlame();
+          (mutation.targets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.ember = mutation.fuseTurns || 2; cl.emberFresh = true; cl.emberDmg = mutation.reflectDamage || 2400; launchArc(t.r, t.c, 'b-shot', 'fx-meteor'); }
+          });
+          if (mutation.tossCount) bossTossBubbles(mutation.tossCount);
+          break;
+        case 'SPAWN_PRISMS':
+          Sound.playIce();
+          (mutation.targets || []).forEach(function (t) {
+            if (st.grid[t.r]) { st.grid[t.r][t.c] = { kind: 'prism', hp: 2 }; launchArc(t.r, t.c, 'b-frost', 'fx-icicle'); }
+          });
+          if (mutation.chillTurns) {
+            st.chillAimTurns = mutation.chillTurns;
+            addFloat(W * 0.5, cannonY - UI_S * 3.0, 'SALS! ATSTARO PRET PRIZMU!', '#82E8FF', true);
+          }
+          if (mutation.tossCount) bossTossBubbles(mutation.tossCount);
+          break;
+        case 'SPAWN_CHAINS':
+          Sound.playIce();
+          (mutation.targets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.chain = 1; launchArc(t.r, t.c, 'b-frost', 'fx-icicle'); }
+          });
+          if (mutation.tossCount) bossTossBubbles(mutation.tossCount);
+          break;
+        case 'SPAWN_BANANA_CRATES':
+          Sound.playBomb();
+          (mutation.crateTargets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.crate = mutation.fuseTurns || 2; cl.crateDmg = mutation.reflectDamage || 2800; launchArc(t.r, t.c, 'b-shot', 'fx-crate'); }
+          });
+          (mutation.chocoTargets || []).forEach(function (t) {
+            var cl = st.grid[t.r] && st.grid[t.r][t.c];
+            if (cl && cl.kind === 'color') { cl.choco = 2; launchArc(t.r, t.c, 'b-shot', 'fx-barrel'); }
+          });
+          if (mutation.tossCount) bossTossBubbles(mutation.tossCount);
+          break;
+      }
+      if (mutation.callout) addFloat(W * 0.5, padTop + R * 3.4, mutation.callout, '#FFE46B', true);
+      st.gridVer++; st.aimCache = null; refreshArt();
+    }
+
+    function tickBoss30Hazards() {
+      var boomPush = false, extraToss = 0;
+      for (var r = 0; r < MAX_ROWS; r++) {
+        if (!st.grid[r]) continue;
+        for (var c = 0; c < rowColsNow(r); c++) {
+          var cl = st.grid[r][c];
+          if (!cl) continue;
+          if (cl.pod) {
+            cl.pod--;
+            if (cl.pod <= 0) {
+              delete cl.pod;
+              st.grid[r][c] = { kind: 'rock' };
+              addSplash(cellX(r, c), cellY(r), 'fx-chocosplat', R * 3.8);
+              extraToss++;
+            }
+          }
+          if (cl.ember) {
+            if (cl.emberFresh) cl.emberFresh = false;
+            else {
+              cl.ember--;
+              if (cl.ember <= 0) {
+                delete cl.ember;
+                addSplash(cellX(r, c), cellY(r), 'fx-meteor', R * 4.2);
+                boomPush = true;
+              }
+            }
+          }
+          if (cl.crate) {
+            cl.crate--;
+            if (cl.crate <= 0) {
+              delete cl.crate;
+              cl.choco = 2;
+              addSplash(cellX(r, c), cellY(r), 'fx-barrel', R * 3.8);
+              extraToss++;
+            }
+          }
+        }
+      }
+      if (extraToss > 0) bossTossBubbles(1);
+      if (boomPush) {
+        Sound.playBomb();
+        pushCeilingRow();
+        addFloat(W * 0.5, padTop + R * 3.6, 'OGLES SPRĀDZIENS! ↓', '#FF6438', true);
+      }
+      if (extraToss > 0 || boomPush) { st.gridVer++; st.aimCache = null; refreshArt(); }
+    }
+
+    function processBoss30Events(events) {
+      if (!events || !events.length || !st.boss) return false;
+      var bossAttacked = false;
+      for (var i = 0; i < events.length; i++) {
+        var ev = events[i];
+        if (ev.type === 'BOSS_DAMAGED') {
+          bossBarEl.classList.remove('is-hit'); void bossBarEl.offsetWidth; bossBarEl.classList.add('is-hit');
+          king.classList.add('is-hit'); setTimeout(function () { king.classList.remove('is-hit'); }, 180);
+          if (ev.damage >= 900) addFloat(W * 0.5, padTop + R * 2.4, '-' + ev.damage + ' HP' + (ev.mult > 1.05 ? (' ×' + ev.mult.toFixed(2)) : '!'), ev.mult > 1.2 ? '#78F0FF' : '#FFE46B', true);
+        } else if (ev.type === 'BOSS_ATTACK_EXECUTED') {
+          bossAttacked = true;
+          applyBoss30Mutation(ev.mutation);
+        } else if (ev.type === 'BOSS_STAGGERED') {
+          Sound.playRescue();
+          triggerShake();
+          rally(true, true);
+          addRing(W * 0.5, padTop + R * 3.2, '#78F0FF', R * 5.8);
+          addFloat(W * 0.5, padTop + R * 3.8, 'PRETUZBRUKUMS! BOSS APMULSIS ×1.5!', '#78F0FF', true);
+        } else if (ev.type === 'BOSS_POISE_RESIST') {
+          addFloat(W * 0.5, padTop + R * 3.6, 'BOSA LĪDZSVARS!', '#FFE058', true);
+        } else if (ev.type === 'BOSS_RECOVERY_OPEN') {
+          addFloat(W * 0.5, padTop + R * 3.2, 'BOSS ATVĒRTS ×1.25!', '#FFD658', true);
+        } else if (ev.type === 'BOSS_PHASE_TRIGGERED') {
+          bossLaugh(true);
+          triggerShake();
+          addRing(W * 0.5, padTop + R * 3.6, '#FF8848', R * 6.0);
+          addFloat(W * 0.5, padTop + R * 4.0, (ev.phaseName || 'FĀZE') + '!', '#FFAE48', true);
+        } else if (ev.type === 'BOSS_FINISHER_READY') {
+          Sound.playRescue();
+          addRing(W * 0.5, padTop + R * 3.2, '#FF5AA8', R * 6.0);
+          addFloat(W * 0.5, padTop + R * 3.8, 'PĒDĒJAIS SITIENS GATAVS!', '#FF8AC4', true);
+        } else if (ev.type === 'BOSS_FINISHER_TRIGGERED') {
+          Sound.playBomb();
+          triggerShake();
+          rally(true, true);
+          setTimeout(function () { if (!closed) rally(true, true); }, 220);
+          addSplash(W * 0.5, H * 0.42, 'fx-confetti', R * 7.5);
+          addFloat(W * 0.5, padTop + R * 4.0, 'IZŠĶIROŠAIS TRIECIENS!', '#FFE45C', true);
+        }
+      }
+      syncBossHUD();
+      refreshArt();
+      return bossAttacked;
+    }
+
+    function activateSquadCreature(cid) {
+      if (!st.boss || !st.boss.isEngine3 || !st.squad || !st.bossBrain || st.phase !== 'play' || st.proj) return;
+      if (!st.squad.canUse(cid)) return;
+      var res = st.squad.activate(cid, { shotsLeft: st.shots, maxShots: st.maxShots || 24 });
+      if (!res) return;
+      Sound.playRescue();
+      if (res.ability === 'FORGE_WILD') {
+        st.activeWild = true;
+        if (res.bonusShots > 0) {
+          st.shots += res.bonusShots;
+          addFloat(cannonX, cannonY - UI_S * 3.0, 'ZELTA ZVAIGZNE UN +' + res.bonusShots + ' ŠĀVIENI!', '#FFE45C', true);
+        } else {
+          addFloat(cannonX, cannonY - UI_S * 3.0, 'ZELTA ZVAIGZNE IELĀDĒTA!', '#FFE45C', true);
+        }
+        setDevil('star', 1200);
+      } else if (res.ability === 'HAZARD_CLEANSE') {
+        var stripped = 0;
+        for (var r = 0; r < MAX_ROWS && stripped < res.maxStrip; r++) {
+          for (var c = 0; c < rowColsNow(r) && stripped < res.maxStrip; c++) {
+            var cl = st.grid[r][c];
+            if (cl && (cl.pod || cl.anchor || cl.jelly || cl.ember || cl.chain || cl.choco || cl.crate)) {
+              delete cl.pod; delete cl.anchor; delete cl.jelly; delete cl.ember; delete cl.chain; delete cl.choco; delete cl.crate;
+              addRing(cellX(r, c), cellY(r), '#FF78C4', R * 3.0);
+              addSplash(cellX(r, c), cellY(r), 'fx-stars', R * 3.2);
+              stripped++;
+            }
+          }
+        }
+        if (stripped > 0) {
+          st.gridVer++; st.aimCache = null;
+          addFloat(W * 0.5, padTop + R * 3.4, 'ATTĪRĪTI ' + stripped + ' ŠĶĒRŠĻI!', '#FF9AD0', true);
+          var evsC = st.bossBrain.onGameplayEvent({ type: 'CREATURE_ABILITY', ability: 'HAZARD_CLEANSE', cleansedDamage: stripped * res.dmgPerHazard }, buildBoardSnapshot());
+          processBoss30Events(evsC);
+          dropFloating();
+        } else {
+          addFloat(W * 0.5, padTop + R * 3.4, 'MOŠĶĪŠU SPĒKS! +550 HP', '#FF9AD0', true);
+          var evsC2 = st.bossBrain.onGameplayEvent({ type: 'CREATURE_ABILITY', ability: 'HAZARD_CLEANSE', cleansedDamage: 550 }, buildBoardSnapshot());
+          processBoss30Events(evsC2);
+        }
+      } else if (res.ability === 'CATAPULT_VOLLEY') {
+        rally(true, true);
+        Sound.playBomb();
+        triggerShake();
+        var evsV = st.bossBrain.onGameplayEvent({ type: 'CREATURE_ABILITY', ability: 'CATAPULT_VOLLEY', baseDamage: res.baseDamage, interruptsWindup: true }, buildBoardSnapshot());
+        processBoss30Events(evsV);
+      } else if (res.ability === 'TACTICIAN_AIM') {
+        st.superAimShots += res.turns || 2;
+        st.chillAimTurns = 0;
+        addFloat(cannonX, cannonY - UI_S * 3.0, 'TAKTIĶIS: SUPER-MĒRĶIS ×2!', '#7CE8FF', true);
+      }
+      syncBossHUD();
+      syncHUD();
+      checkWinLose();
+      refreshArt();
+    }
+
+    function damageBoss(dmg, big, src) {
+      if (!st.boss || st.boss.hp <= 0 || st.mode === 'pro') return;
+      if (st.boss.isEngine3 && st.turnBossDmg) {
+        var k = src || 'match';
+        st.turnBossDmg[k] = (st.turnBossDmg[k] || 0) + dmg;
+        return;
+      }
+      if (st.boss.isEngine3 && st.bossBrain) {
+        var evDirect = st.bossBrain.onGameplayEvent({ type: 'CREATURE_ABILITY', ability: 'HAZARD_CLEANSE', cleansedDamage: dmg }, buildBoardSnapshot());
+        processBoss30Events(evDirect);
+        return;
+      }
+      var prevHp = st.boss.hp;
+      st.boss.hp = Math.max(0, st.boss.hp - dmg);
+      if (!st.boss.phaseHalf && prevHp > st.boss.maxHp * 0.5 && st.boss.hp <= st.boss.maxHp * 0.5 && st.boss.hp > 0) {
+        st.boss.phaseHalf = true;
+        bossLaugh(true);
+      }
+      syncBossHUD();
+      bossBarEl.classList.remove('is-hit'); void bossBarEl.offsetWidth; bossBarEl.classList.add('is-hit');
+      king.classList.add('is-hit'); setTimeout(function () { king.classList.remove('is-hit'); }, 180);
+      if (big) rally(true, dmg >= 1500);
+      if (dmg >= 600) addFloat(W * 0.5, padTop + R * 2.2, '-' + dmg + ' HP!', '#FFE46B', true);
+    }
+    function pickRandomColorCells(count) {
+      var pool = [];
+      for (var r = 1; r < MAX_ROWS; r++) {
+        for (var c = 0; c < rowColsNow(r); c++) {
+          var cell = st.grid[r] && st.grid[r][c];
+          if (cell && cell.kind === 'color' && !cell.jelly && !cell.chain && !cell.burn && !cell.choco) pool.push([r, c]);
+        }
+      }
+      var picked = [];
+      while (picked.length < count && pool.length) {
+        var idx = Math.max(0, pool.length - 1 - ((Math.random() * Math.min(pool.length, 14)) | 0));
+        picked.push(pool.splice(idx, 1)[0]);
+      }
+      return picked;
+    }
+    // Fair boss bubble toss: 1-3 bubbles of ONLY existing board colors, never in bottom 3 danger rows, disabled when shots <= 5
+    function bossTossBubbles(count) {
+      if (!st.boss || st.boss.hp <= 0 || st.shots <= BOSS_BEHAVIOR.disableAttackBelowShots) return 0;
+      var pal = activeColorsOnBoard();
+      if (!pal.length) return 0;
+      var dangerY = cannonY - Math.max(UI_S * 2.2, R * 3.0);
+      var safeMaxY = dangerY - ROW_H * BOSS_BEHAVIOR.safeBottomRows;
+      if (snapVersion !== st.gridVer) rebuildFrontier();
+      var safeSlots = snapSlots.filter(function (sl) { return cellY(sl[0]) <= safeMaxY; });
+      if (!safeSlots.length) return 0;
+      var placed = 0;
+      for (var i = 0; i < count && safeSlots.length; i++) {
+        var idx = (Math.random() * safeSlots.length) | 0;
+        var sl = safeSlots.splice(idx, 1)[0];
+        if (st.grid[sl[0]][sl[1]]) continue;
+        var col = pal[(Math.random() * pal.length) | 0];
+        st.grid[sl[0]][sl[1]] = { kind: 'color', color: col };
+        var px = cellX(sl[0], sl[1]), py = cellY(sl[0]);
+        burst('b-shot', arenaWidth * .11, arenaHeight * .56, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .56, arenaHeight * .22, 360, i * 90);
+        triggerImpactWobble(sl[0], sl[1], 1.1, 0.4, 0.2);
+        addRing(px, py, COL_HEX[col] || '#FFE468', R * 2.2);
+        placed++;
+      }
+      if (placed) { st.gridVer++; st.aimCache = null; refreshArt(); Sound.playStick(); }
+      return placed;
+    }
+    function bossCounterAttack() {
+      if (!st.boss || st.boss.hp <= 0 || st.phase !== 'play' || st.shots <= BOSS_BEHAVIOR.disableAttackBelowShots) return;
+      var ab = st.boss.ability;
+      flashBossPose('is-tossing', 980);
+      motion(king, [{ transform: 'none' }, { transform: 'scale(1.14) translateY(-8%)' }, { transform: 'scale(.96)' }, { transform: 'none' }], 480);
+      triggerShake();
+      if (ab === 'kong') {
+        if (st.boss.hp > st.boss.maxHp * 0.65) {
+          Sound.playBomb();
+          pickRandomColorCells(2).forEach(function (pos, i) {
+            st.grid[pos[0]][pos[1]] = { kind: 'special', sp: 'bomb' };
+            var px = cellX(pos[0], pos[1]), py = cellY(pos[0]);
+            burst('b-shot', arenaWidth * .11, arenaHeight * .52, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .52, arenaHeight * .22, 340, i * 80);
+            addSplash(px, py, 'fx-crate', R * 4.0);
+          });
+          bossTossBubbles(3);
+          addFloat(W * 0.5, padTop + R * 3.2, 'BANĀNU KASTE!', '#FFD858', true);
+        } else if (st.boss.hp > st.boss.maxHp * 0.3) {
+          Sound.playStick();
+          pickRandomColorCells(4).forEach(function (pos, i) {
+            var cl = st.grid[pos[0]][pos[1]]; if (cl) cl.choco = 2;
+            var px = cellX(pos[0], pos[1]), py = cellY(pos[0]);
+            burst('b-shot', arenaWidth * .11, arenaHeight * .52, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .52, arenaHeight * .20, 340, i * 70);
+            addSplash(px, py, 'fx-barrel', R * 3.8);
+          });
+          bossTossBubbles(2);
+          addFloat(W * 0.5, padTop + R * 3.2, 'ŠOKOLĀDES MUCA!', '#D48A4C', true);
+        } else {
+          Sound.playBomb();
+          pickRandomColorCells(2).forEach(function (pos, i) {
+            st.grid[pos[0]][pos[1]] = { kind: 'spiky' };
+            var px = cellX(pos[0], pos[1]), py = cellY(pos[0]);
+            burst('b-shot', arenaWidth * .11, arenaHeight * .52, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .52, arenaHeight * .22, 340, i * 90);
+            addSplash(px, py, 'fx-chocosplat', R * 3.8);
+          });
+          bossTossBubbles(2);
+          addFloat(W * 0.5, padTop + R * 3.2, 'DZELOŅAINĀS BUMBAS!', '#FF7A48', true);
+        }
+        st.gridVer++; st.aimCache = null; refreshArt();
+        return;
+      }
+      // Chapter 1-4 Bosses & Mini-Bosses: punchy visible attacks + flying projectiles!
+      var nTarg = st.boss.isMini ? (ab === 'fire' ? 1 : 2) : (ab === 'fire' ? 2 : 3);
+      var targets = pickRandomColorCells(nTarg);
+      function fireAt(pos, cls) {
+        var px = cellX(pos[0], pos[1]), py = cellY(pos[0]);
+        burst(cls || 'b-shot', arenaWidth * .11, arenaHeight * .52, arenaLeft + px * boardScale - arenaWidth * .11, arenaTop + py * boardScale - arenaHeight * .52, arenaHeight * .22, 340, 0);
+      }
+      if (ab === 'toss') {
+        bossTossBubbles(3);
+        addFloat(W * 0.5, padTop + R * 3.2, 'VAFEĻU ZALVE!', '#FFD858', true);
+      } else if (ab === 'banana') {
+        targets.slice(0, 2).forEach(function (pos) {
+          fireAt(pos, 'b-shot');
+          st.grid[pos[0]][pos[1]] = { kind: 'special', sp: 'banana' };
+          addSplash(cellX(pos[0], pos[1]), cellY(pos[0]), 'fx-banana-boom', R * 3.6);
+        });
+        bossTossBubbles(2);
+        addFloat(W * 0.5, padTop + R * 3.2, 'BANĀNU SŪTĪJUMS!', '#FFE048', true);
+      } else if (ab === 'rock') {
+        Sound.playBomb();
+        targets.slice(0, 2).forEach(function (pos) {
+          fireAt(pos, 'b-shot');
+          st.grid[pos[0]][pos[1]] = { kind: 'rock' };
+          addSplash(cellX(pos[0], pos[1]), cellY(pos[0]), 'fx-chocosplat', R * 3.6);
+        });
+        bossTossBubbles(2);
+        addFloat(W * 0.5, padTop + R * 3.2, 'ŠOKOLĀDES METEORS!', '#FFAA58', true);
+      } else if (ab === 'jelly') {
+        Sound.playStick();
+        targets.forEach(function (pos) {
+          fireAt(pos, 'b-shot');
+          var cl = st.grid[pos[0]][pos[1]]; if (cl) cl.jelly = true;
+          addSplash(cellX(pos[0], pos[1]), cellY(pos[0]), 'fx-jellysplat', R * 3.6);
+        });
+        bossTossBubbles(2);
+        addFloat(W * 0.5, padTop + R * 3.2, 'LIPĪGĀ ŽELEJA!', '#FF78C4', true);
+      } else if (ab === 'fire') {
+        Sound.playFlame();
+        targets.forEach(function (pos) {
+          fireAt(pos, 'b-shot');
+          var cl = st.grid[pos[0]][pos[1]]; if (cl) cl.burn = st.boss.isMini ? 3 : 2;
+          addSplash(cellX(pos[0], pos[1]), cellY(pos[0]), 'fx-meteor', R * 3.8);
+        });
+        bossTossBubbles(2);
+        addFloat(W * 0.5, padTop + R * 3.2, 'UGUNS ŠĀVIENS!', '#FF7A38', true);
+      } else if (ab === 'chain') {
+        Sound.playIce();
+        targets.forEach(function (pos) {
+          fireAt(pos, 'b-frost');
+          var cl = st.grid[pos[0]][pos[1]]; if (cl) cl.chain = 1;
+          addSplash(cellX(pos[0], pos[1]), cellY(pos[0]), 'fx-icicle', R * 3.6);
+        });
+        bossTossBubbles(2);
+        addFloat(W * 0.5, padTop + R * 3.2, 'SASALUMA VILNIS!', '#82E8FF', true);
+      }
+      st.gridVer++; st.aimCache = null; refreshArt();
+    }
+    function unlockAllCages() {
+      var unlockedAny = false;
+      for (var r = 0; r < MAX_ROWS; r++) {
+        for (var c = 0; c < rowColsNow(r); c++) {
+          var cell = st.grid[r] && st.grid[r][c];
+          if (cell && cell.kind === 'pet' && cell.locked) {
+            cell.locked = false;
+            unlockedAny = true;
+            var px = cellX(r, c), py = cellY(r);
+            addSplash(px, py, 'sp-cage-open', R * 3.6);
+            addRing(px, py, '#FFE46B', R * 3.4);
+          }
+        }
+      }
+      if (unlockedAny) {
+        Sound.playRescue();
+        addFloat(W * 0.5, padTop + R * 3, 'ATSLĒGA! BŪRIS ATVĒRTS!', '#FFE46B', true);
+        st.gridVer++; refreshArt();
+      }
+    }
+    function tickBurningCells() {
+      var boom = false;
+      for (var r = 0; r < MAX_ROWS; r++) {
+        for (var c = 0; c < rowColsNow(r); c++) {
+          var cell = st.grid[r] && st.grid[r][c];
+          if (cell && cell.burn) {
+            cell.burn--;
+            if (cell.burn <= 0) {
+              delete cell.burn;
+              addSplash(cellX(r, c), cellY(r), 'fx-meteor', R * 4.2);
+              boom = true;
+            }
+          }
+        }
+      }
+      if (boom) {
+        Sound.playBomb();
+        pushCeilingRow();
+        addFloat(W * 0.5, padTop + R * 3.6, 'UGUNS SPRĀDZIENS! ↓', '#FF6438', true);
+      }
+    }
+    /* ── Full-Stage Atmospheric Weather Engine (Rain, Thunder, Snow, Wind across 100% width!) ── */
+    var cabEl = root.querySelector('.mk-bub-cab');
+    var wxCv = root.querySelector('.mk-bub-wx');
+    var wxCtx = wxCv.getContext('2d');
+    var wxW = 960, wxH = 440, wxDpr = 1;
+    var wxTagEl = root.querySelector('.mk-bub-wxtag');
+    var WX_LABELS = { rain: '🌧️ Lietus', thunder: '⚡ Negaiss', snow: '❄️ Sniegs', wind: '🌪️ Vējš' };
+    var wx = {
+      kind: 'clear', timer: 0, nextCheck: 10 + Math.random() * 6, duration: 0, totalDur: 22,
+      alpha: 0, flash: 0, boltT: 0, boltX: 0.5, boltKind: 'wx-bolt-blue', boltNext: 0,
+      parts: [], splashes: [], gusts: [], goldDrop: null, hadFirst: false
+    };
+    function resizeWx() {
+      var sw = stageEl.clientWidth || 640, sh = stageEl.clientHeight || 360;
+      wxW = sw; wxH = sh;
+      wxDpr = lowSpec ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+      var pw = Math.max(1, Math.round(sw * wxDpr)), ph = Math.max(1, Math.round(sh * wxDpr));
+      if (wxCv.width !== pw || wxCv.height !== ph) { wxCv.width = pw; wxCv.height = ph; }
+    }
+    function spawnWxParticle(kind, randomPos) {
+      var ww = wxW || 900, wh = wxH || 420;
+      if (kind === 'rain' || kind === 'thunder') {
+        var near = Math.random() < 0.38;
+        return {
+          x: randomPos ? Math.random() * (ww + 140) : Math.random() * (ww + 180) - 20,
+          y: randomPos ? Math.random() * wh : -20 - Math.random() * 60,
+          vx: (near ? -155 : -95) - Math.random() * 45,
+          vy: (near ? 660 : 440) + Math.random() * 180,
+          len: near ? (22 + Math.random() * 14) : (12 + Math.random() * 8),
+          w: near ? 1.55 : 0.95,
+          a: near ? (0.48 + Math.random() * 0.28) : (0.22 + Math.random() * 0.22),
+          near: near
+        };
+      }
+      if (kind === 'snow') {
+        var big = Math.random() < 0.26;
+        return {
+          x: Math.random() * ww, y: randomPos ? Math.random() * wh : -12 - Math.random() * 40,
+          vx: -18 + Math.random() * 36, vy: big ? (52 + Math.random() * 34) : (26 + Math.random() * 28),
+          r: big ? (4.2 + Math.random() * 3.2) : (1.8 + Math.random() * 2.2),
+          ph: Math.random() * 6.28, amp: 16 + Math.random() * 26,
+          a: big ? (0.55 + Math.random() * 0.32) : (0.42 + Math.random() * 0.42),
+          big: big
+        };
+      }
+      // wind: soft translucent sakura/candy petals + curved ribbon gusts
+      var cols = ['#ffadd2', '#ffe48c', '#b4f4a8', '#ffd09c', '#fff4e6'];
+      return {
+        x: randomPos ? Math.random() * ww : -24 - Math.random() * 80,
+        y: Math.random() * wh,
+        vx: 260 + Math.random() * 220, vy: -24 + Math.random() * 52,
+        r: 3.2 + Math.random() * 3.0, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 7,
+        ph: Math.random() * 6.28, col: cols[(Math.random() * cols.length) | 0],
+        a: 0.50 + Math.random() * 0.35
+      };
+    }
+    function spawnWindGust(randomPos) {
+      var ww = wxW || 900, wh = wxH || 420;
+      return {
+        x: randomPos ? Math.random() * ww : -180 - Math.random() * 140,
+        y: wh * (0.14 + Math.random() * 0.72),
+        len: 120 + Math.random() * 130,
+        amp: 12 + Math.random() * 18,
+        vx: 380 + Math.random() * 220,
+        a: 0.22 + Math.random() * 0.22,
+        ph: Math.random() * 6.28
+      };
+    }
+    function strikeLightning() {
+      wx.flash = 0.36;
+      wx.boltT = 0.42;
+      // Strike strictly in the left or right valley sky (NEVER over the center bubble board!)
+      wx.boltX = Math.random() < 0.5 ? (wxW || 900) * 0.11 : (wxW || 900) * 0.89;
+      wx.boltKind = Math.random() < 0.55 ? 'wx-bolt-blue' : 'wx-bolt-gold';
+      wx.boltNext = 4.4 + Math.random() * 3.2;
+      cabEl.classList.add('is-flash');
+      setTimeout(function () { cabEl.classList.remove('is-flash'); }, 125);
+      Sound.playThunder();
+      triggerShake();
+      if (st.boss && st.boss.hp > 0 && st.phase === 'play') {
+        st.boss.cd = Math.min(st.boss.cdMax + 1, st.boss.cd + 1);
+        syncBossHUD();
+        king.classList.add('is-hit'); setTimeout(function () { king.classList.remove('is-hit'); }, 320);
+        motion(king, [{ transform: 'none' }, { transform: 'translateX(-12%) rotate(-12deg) scale(.92)' }, { transform: 'none' }], 520);
+        addFloat(W * 0.5, padTop + R * 3.2, 'ZIBENS! BOSS APMULSA!', '#A8E8FF', true);
+      }
+    }
+    function setWeather(kind) {
+      resizeWx();
+      if (!kind || kind === 'clear') {
+        wx.kind = 'clear'; wx.duration = 0; wx.alpha = 0; wx.flash = 0; wx.boltT = 0;
+        wx.parts = []; wx.splashes = []; wx.gusts = []; wx.goldDrop = null; wx.timer = 0;
+        wx.nextCheck = 22 + Math.random() * 12;
+        cabEl.removeAttribute('data-wx');
+        if (wxTagEl) wxTagEl.hidden = true;
+        wxCtx.clearRect(0, 0, wxCv.width, wxCv.height);
+        return;
+      }
+      wx.kind = kind;
+      wx.hadFirst = true;
+      wx.totalDur = 18 + Math.random() * 8;
+      wx.duration = wx.totalDur;
+      wx.alpha = 0.15;
+      wx.parts = []; wx.splashes = []; wx.gusts = []; wx.goldDrop = null;
+      cabEl.dataset.wx = kind;
+      if (wxTagEl) { wxTagEl.textContent = WX_LABELS[kind] || kind; wxTagEl.hidden = false; }
+      var cnt = lowSpec
+        ? (kind === 'snow' ? 36 : kind === 'wind' ? 22 : 52)
+        : (kind === 'snow' ? 84 : kind === 'wind' ? 42 : 115);
+      for (var i = 0; i < cnt; i++) wx.parts.push(spawnWxParticle(kind, true));
+      if (kind === 'wind') {
+        for (var g = 0; g < (lowSpec ? 5 : 9); g++) wx.gusts.push(spawnWindGust(true));
+      }
+      if (kind === 'thunder') strikeLightning();
+      else Sound.playWeatherAmb(kind);
+      wake();
+    }
+    function cycleWeather() {
+      var order = ['clear', 'rain', 'thunder', 'snow', 'wind'];
+      var idx = order.indexOf(wx.kind);
+      setWeather(order[(idx + 1) % order.length]);
+    }
+    if (wxTagEl) wxTagEl.addEventListener('click', function () { Sound.playClick(); cycleWeather(); });
+    function updateWeather(dt) {
+      if (reduced || !ovEl.hidden || !menuEl.hidden || st.phase !== 'play') return;
+      if (wx.flash > 0) wx.flash = Math.max(0, wx.flash - dt * 4.2);
+      if (wx.boltT > 0) wx.boltT = Math.max(0, wx.boltT - dt);
+      if (wx.kind === 'clear') {
+        wx.timer += dt;
+        if (wx.timer >= wx.nextCheck) {
+          wx.timer = 0;
+          wx.nextCheck = 20 + Math.random() * 12;
+          if (Math.random() < (wx.hadFirst ? 0.65 : 0.88)) {
+            var pool = ['rain', 'thunder', 'snow', 'wind'];
+            if (st.chapter && st.chapter.id === 4 && Math.random() < 0.5) setWeather('snow');
+            else setWeather(pool[(Math.random() * pool.length) | 0]);
+          }
+        }
+        return;
+      }
+      wx.duration -= dt;
+      if (wx.duration <= 0) { setWeather('clear'); return; }
+      var fadeIn = Math.min(1, (wx.totalDur - wx.duration) / 1.1);
+      var fadeOut = Math.min(1, wx.duration / 1.8);
+      wx.alpha = Math.min(fadeIn, fadeOut);
+      var ww = wxW || 900, wh = wxH || 420;
+      if (wx.kind === 'thunder') {
+        wx.boltNext -= dt;
+        if (wx.boltNext <= 0 && wx.duration > 2.2) strikeLightning();
+      }
+      if (wx.kind === 'rain' && !wx.goldDrop && Math.random() < dt * 0.25) {
+        wx.goldDrop = { x: padX + R * 3 + Math.random() * (W - padX * 2 - R * 6), y: padTop + R * 2, vy: 56, life: 1 };
+      }
+      if (wx.goldDrop) {
+        wx.goldDrop.y += wx.goldDrop.vy * dt;
+        if (st.proj && Math.hypot(st.proj.x - wx.goldDrop.x, st.proj.y - wx.goldDrop.y) < R * 2.8) {
+          st.score += 50;
+          Sound.playDrop(4);
+          addRing(wx.goldDrop.x, wx.goldDrop.y, '#FFE45C', R * 3.0);
+          addFloat(wx.goldDrop.x, wx.goldDrop.y, '+50 ZELTA PILIENS!', '#FFE46B', true);
+          wx.goldDrop = null; syncHUD();
+        } else if (wx.goldDrop.y > cannonY + 12) wx.goldDrop = null;
+      }
+      for (var i = 0; i < wx.parts.length; i++) {
+        var pt = wx.parts[i];
+        if (wx.kind === 'snow') {
+          pt.ph += dt * 1.9;
+          pt.x += (pt.vx + Math.sin(pt.ph) * pt.amp) * dt;
+          pt.y += pt.vy * dt;
+          if (pt.y > wh + 14 || pt.x < -20 || pt.x > ww + 20) wx.parts[i] = spawnWxParticle('snow', false);
+        } else if (wx.kind === 'wind') {
+          pt.ph += dt * 4.2;
+          pt.x += pt.vx * dt; pt.y += (pt.vy + Math.sin(pt.ph) * 42) * dt; pt.rot += pt.vr * dt;
+          if (pt.x > ww + 34) wx.parts[i] = spawnWxParticle('wind', false);
+        } else {
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          if (pt.y > wh - 18) {
+            if (pt.near && wx.splashes.length < (lowSpec ? 7 : 16) && Math.random() < 0.28) {
+              wx.splashes.push({ x: Math.max(12, Math.min(ww - 12, pt.x)), y: wh - 8 - Math.random() * 26, life: 1 });
+            }
+            wx.parts[i] = spawnWxParticle(wx.kind, false);
+          }
+        }
+      }
+      for (var g = 0; g < wx.gusts.length; g++) {
+        wx.gusts[g].x += wx.gusts[g].vx * dt;
+        wx.gusts[g].ph += dt * 5;
+        if (wx.gusts[g].x > ww + 120) wx.gusts[g] = spawnWindGust(false);
+      }
+      for (var si = wx.splashes.length - 1; si >= 0; si--) {
+        wx.splashes[si].life -= dt * 3.0;
+        if (wx.splashes[si].life <= 0) wx.splashes.splice(si, 1);
+      }
+    }
+    function drawWeatherFull() {
+      wxCtx.clearRect(0, 0, wxCv.width, wxCv.height);
+      if (wx.kind === 'clear' && wx.flash <= 0) return;
+      var ctx = wxCtx, ww = wxW, wh = wxH;
+      ctx.save();
+      ctx.scale(wxDpr, wxDpr);
+      if (wx.kind === 'rain' || wx.kind === 'thunder') {
+        // Layered tapered rain streaks across 100% of screen width (castles + board + cliffs!)
+        ctx.lineCap = 'round';
+        for (var i = 0; i < wx.parts.length; i++) {
+          var p = wx.parts[i];
+          var dx = p.vx * 0.032, dy = p.len;
+          var grd = ctx.createLinearGradient(p.x, p.y, p.x + dx, p.y + dy);
+          grd.addColorStop(0, 'rgba(186, 228, 255, 0)');
+          grd.addColorStop(1, 'rgba(220, 244, 255,' + (p.a * wx.alpha).toFixed(3) + ')');
+          ctx.strokeStyle = grd;
+          ctx.lineWidth = p.w;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + dx, p.y + dy);
+          ctx.stroke();
+        }
+        for (var si = 0; si < wx.splashes.length; si++) {
+          var sp = wx.splashes[si];
+          ctx.globalAlpha = Math.max(0, sp.life * wx.alpha * 0.85);
+          drawSprite('wx-splash', sp.x, sp.y, 44 * (1.25 - sp.life * 0.35), 18, ctx);
+        }
+        if (wx.kind === 'thunder') {
+          ctx.globalAlpha = wx.alpha * 0.88;
+          // Storm clouds ONLY in left & right side sky wings — NEVER over center bubbles!
+          drawSprite('wx-cloud', ww * 0.09, 26, 150, 52, ctx);
+          drawSprite('wx-cloud', ww * 0.91, 28, 155, 54, ctx);
+          if (wx.boltT > 0) {
+            ctx.globalAlpha = Math.min(1, wx.boltT * 4.5);
+            drawSprite(wx.boltKind, wx.boltX, 148, 190, 240, ctx);
+          }
+        }
+      } else if (wx.kind === 'snow') {
+        // Soft glowing bokeh snowflakes + real crystal flake clusters edge-to-edge!
+        ctx.globalAlpha = wx.alpha * 0.65;
+        drawSprite('wx-snow-swirl', ww * 0.14, wh * 0.30, 170, 58, ctx);
+        drawSprite('wx-snow-flakes', ww * 0.86, wh * 0.24, 118, 58, ctx);
+        drawSprite('wx-snow-flakes', ww * 0.22, wh * 0.62, 92, 46, ctx);
+        for (var s2 = 0; s2 < wx.parts.length; s2++) {
+          var f = wx.parts[s2];
+          var fa = f.a * wx.alpha;
+          var sg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+          sg.addColorStop(0, 'rgba(255, 255, 255,' + fa.toFixed(3) + ')');
+          sg.addColorStop(0.55, 'rgba(224, 246, 255,' + (fa * 0.68).toFixed(3) + ')');
+          sg.addColorStop(1, 'rgba(210, 240, 255, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (wx.kind === 'wind') {
+        // Graceful curved translucent wind ribbons + drifting sprite gusts & blossom petals!
+        ctx.lineCap = 'round';
+        for (var g = 0; g < wx.gusts.length; g++) {
+          var gu = wx.gusts[g];
+          var gg = ctx.createLinearGradient(gu.x - gu.len, gu.y, gu.x, gu.y);
+          gg.addColorStop(0, 'rgba(255, 248, 232, 0)');
+          gg.addColorStop(0.5, 'rgba(255, 248, 232,' + (gu.a * wx.alpha).toFixed(3) + ')');
+          gg.addColorStop(1, 'rgba(255, 248, 232, 0)');
+          ctx.strokeStyle = gg;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(gu.x - gu.len, gu.y + Math.sin(gu.ph) * gu.amp * 0.5);
+          ctx.bezierCurveTo(
+            gu.x - gu.len * 0.65, gu.y - gu.amp,
+            gu.x - gu.len * 0.30, gu.y + gu.amp,
+            gu.x, gu.y - Math.sin(gu.ph) * gu.amp * 0.4
+          );
+          ctx.stroke();
+        }
+        ctx.globalAlpha = wx.alpha * 0.52;
+        // Keep wind-leaves & snow-swirls purely in the sky background behind bubbles!
+        drawSprite('wx-wind-leaves', (st.time * 165) % (ww + 240) - 120, wh * 0.82, 165, 52, ctx);
+        for (var w2 = 0; w2 < wx.parts.length; w2++) {
+          var wp = wx.parts[w2];
+          ctx.save();
+          ctx.globalAlpha = wp.a * wx.alpha;
+          ctx.translate(wp.x, wp.y);
+          ctx.rotate(wp.rot);
+          ctx.fillStyle = wp.col;
+          ctx.beginPath();
+          ctx.moveTo(-wp.r, 0);
+          ctx.quadraticCurveTo(0, -wp.r * 0.9, wp.r, 0);
+          ctx.quadraticCurveTo(0, wp.r * 0.75, -wp.r, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      if (wx.flash > 0) {
+        ctx.globalAlpha = Math.min(0.28, wx.flash);
+        ctx.fillStyle = '#E8F6FF';
+        ctx.fillRect(0, 0, ww, wh);
+      }
+      ctx.restore();
+    }
+
+    function openStartMenu() {
+      bannerEl.classList.remove('is-in');
+      ovEl.classList.remove('is-entry');
+      ovEl.hidden = true;
+      whoMode = 'menu';
+      var unl = Math.min(60, Math.max(1, prog.unlocked || 1));
+      var curLv = Math.min(60, Math.max(1, prog.lastLevel || unl));
+      var casRec = prog.proBest ? ('Rekords: ' + prog.proBest.toLocaleString('lv')) : 'ATSLĀBINOŠI';
+      menuEl.innerHTML =
+        '<img class="mk-bub-mascot is-l" src="' + ART + 'menu-devil.webp?v=1" alt="">'
+        + '<img class="mk-bub-mascot is-r" src="' + ART + 'menu-pinky.webp?v=1" alt="">'
+        + '<div class="mk-bub-mhead">'
+          + '<button type="button" class="mk-bub-mwho" data-menu="who" title="Mainīt spēlētāju"><i>' + faceHtml(player) + '</i><span>' + esc(player ? shortName(player) : 'Spēlētājs') + '</span></button>'
+          + '<div class="mk-bub-mlogo"><span>BUBBLE BLASTER</span></div>'
+        + '</div>'
+        + '<div class="mk-bub-mcards">'
+          + '<div class="mk-bub-mcard is-camp" data-menu="campaign" role="button" tabindex="0">'
+            + '<div class="mk-bub-mcard-title">KAMPAŅA</div>'
+            + '<div class="mk-bub-mcard-art"><img class="mk-bub-mprev" src="' + ART + 'menu-prev-camp.webp?v=1" alt=""><span class="mk-bub-mcard-badge">' + curLv + ' / 60</span><img class="mk-bub-mcard-stars" src="' + ART + 'menu-stars.webp?v=1" alt=""></div>'
+            + '<div class="mk-bub-mcard-rib"><span>Stāsts un 5 Bosi</span></div>'
+            + '<span class="mk-bub-mplay">SPĒLĒT ▶</span>'
+          + '</div>'
+          + '<div class="mk-bub-mcard is-casual" data-menu="casual" role="button" tabindex="0">'
+            + '<div class="mk-bub-mcard-title">CASUAL</div>'
+            + '<div class="mk-bub-mcard-art"><img class="mk-bub-mprev" src="' + ART + 'menu-prev-casual.webp?v=1" alt=""><span class="mk-bub-mcard-badge">' + esc(casRec) + '</span></div>'
+            + '<div class="mk-bub-mcard-rib"><span>Spēle bez stresa</span></div>'
+            + '<span class="mk-bub-mplay">SPĒLĒT ▶</span>'
+          + '</div>'
+        + '</div>'
+        + '<div class="mk-bub-mfoot">'
+          + '<button type="button" class="mk-bub-mpill" data-menu="map" title="Kampaņas karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg><span>Karte</span></button>'
+          + '<button type="button" class="mk-bub-mpill" data-menu="board" title="Rekordi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0z M6 6H2q0 7 5 7 M18 6h4q0 7-5 7 M12 15v5 M8 21h8"/></svg><span>Rekordi</span></button>'
+          + '<button type="button" class="mk-bub-mpill' + (Sound.isMuted() ? ' is-muted' : '') + '" data-menu="sound" title="Skaņa"><svg viewBox="0 0 24 24" fill="currentColor">' + (Sound.isMuted() ? '<path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a9 9 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/>' : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>') + '</svg><span>' + (Sound.isMuted() ? 'Klusums' : 'Skaņa') + '</span></button>'
+        + '</div>';
+      menuEl.hidden = false;
+    }
+    function closeStartMenu() {
+      menuEl.hidden = true;
+      if (whoMode === 'menu') whoMode = null;
     }
     function thaw() {
       if (!st.chill) return;
@@ -720,12 +1781,18 @@
       }
       updateScrollTarget(false);
       refreshCvRect();
+      resizeWx();
       refreshArt();
     }
 
     function rowColsNow(r) { return ((r + st.rowShift) & 1) ? COLS - 1 : COLS; }
     function cellX(r, c) { return padX + R + c * (2 * R) + (((r + st.rowShift) & 1) ? R : 0); }
-    function cellY(r) { return padTop + R + r * ROW_H - st.scrollY; }
+    function dropYOff() {
+      if (!st.dropAnim) return 0;
+      var u = 1 - st.dropAnim;
+      return -ROW_H * Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 2.2;
+    }
+    function cellY(r) { return padTop + R + r * ROW_H - st.scrollY + dropYOff(); }
 
     /* ── Game State ── */
     var st = {
@@ -774,10 +1841,17 @@
       phase: 'play',
       bonusTimer: 0,
       missCount: 0,
-      missLimit: 4,
+      missLimit: 6,
+      missLeft: 6,
+      dropAnim: 0,
+      flyer: null,
+      flyerNext: 6,
       rowShift: 0,
       time: 0
     };
+    function casualMaxMisses() {
+      return st.score >= 30000 ? 4 : st.score >= 10000 ? 5 : 6;
+    }
 
     function hexNeighbors(r, c) {
       var out = [];
@@ -838,8 +1912,9 @@
       return pool;
     }
 
-    // Keep cosmetic randomness (sparks, audio, etc.) out of the daily puzzle.
+    // Keep cosmetic randomness (sparks, audio, etc.) out of the daily puzzle & boss fights.
     function gameRandom() {
+      if (st.queueRng) return st.queueRng();
       if (!st.daily) return Math.random();
       st.seed = (Math.imul(st.seed,1664525) + 1013904223) >>> 0;
       return st.seed / 4294967296;
@@ -871,6 +1946,7 @@
     }
 
     function missionSummary(def) {
+      if (st.boss) return { icon: st.boss.isMini ? (st.boss.img + '.webp') : (st.boss.key === 'kong' ? 'boss-kong-medal.webp' : 'boss-skull.webp'), title: 'Sakauj ' + (st.boss.acc || st.boss.name) + '!', short: st.boss.isMini ? 'Mini-Boss' : 'Boss' };
       if (def.goalType === 'rescue') return { icon: 'pet-green.webp', title: 'Izglāb ' + def.goalTarget + ' mošķīšus!', short: 'Mošķīši' };
       if (def.goalType === 'ice') return { icon: 'obs-ice.webp', title: 'Sagrauj ' + def.goalTarget + ' ledus blokus!', short: 'Ledus' };
       if (def.goalType === 'color') return { icon: 'b-' + (def.goalColor || 'red') + '.webp', title: 'Savāc ' + def.goalTarget + ' ' + (COL_LV[def.goalColor] || '') + '!', short: 'Krāsa' };
@@ -879,15 +1955,13 @@
     }
 
     function showBanner(def) {
+      // Zero popup clutter over bubbles on level start (top HUD + left-wing Boss Plaque show everything cleanly!)
       clearTimeout(bannerT);
-      var m = missionSummary(def);
-      var tag = def.hard ? '<span class="mk-bub-tag">GRŪTS LĪMENIS</span>' : def.breather ? '<span class="mk-bub-tag is-easy">ATELPAS LĪMENIS</span>' : '';
-      bannerEl.innerHTML = tag + '<b>' + (st.daily ? 'Dienas spēle' : 'Līmenis ' + def.id) + ': ' + esc(m.title) + '</b><small>' + esc(def.shapeName || '') + ', ' + st.shots + ' šāvieni</small>';
-      bannerEl.classList.add('is-in');
-      bannerT = setTimeout(function () { bannerEl.classList.remove('is-in'); }, 1850);
+      bannerEl.classList.remove('is-in');
     }
 
     function currentGoalText() {
+      if (st.boss) return Math.ceil((st.boss.hp / st.boss.maxHp) * 100) + '%';
       var gt = st.lvDef.goalType;
       if (gt === 'clear') return String(countRemainingBubbles());
       if (gt === 'top') {
@@ -898,6 +1972,7 @@
     }
 
     function isGoalMet() {
+      if (st.boss) return st.boss.hp <= 0;
       var gt = st.lvDef.goalType;
       if (gt === 'clear') return countRemainingBubbles() === 0;
       if (gt === 'top') return (st.topInitial - countTopOccupied()) >= st.goalTotal;
@@ -923,8 +1998,8 @@
         goalNum.textContent = currentGoalText();
         goalEl.title = m.title;
         goalEl.classList.toggle('is-hard', !!st.lvDef.hard);
-        lvNum.textContent = st.daily ? 'D' : String(st.lvDef.id);
-        lvBtn.title = st.daily ? 'Dienas spēle: izvēlēties citu līmeni' : 'Izvēlēties līmeni';
+        lvNum.textContent = st.daily ? 'Dienas' : String(st.lvDef.id);
+        lvBtn.title = st.daily ? 'Dienas spēle: izvēlēties citu līmeni' : 'Atvērt Kampaņas karti (1–60)';
         lvBtn.querySelector('small').hidden = !!st.daily;
         shotsNum.textContent = String(st.shots);
         shotsEl.classList.toggle('is-low', st.shots <= 5 && st.phase === 'play');
@@ -938,12 +2013,26 @@
       }
       root.classList.toggle('is-onfire', st.streak >= 3 || st.freeFlame);
       if (missEl) {
-        var dots = missEl.querySelectorAll('i');
-        for (var mi2 = 0; mi2 < dots.length; mi2++) {
-          dots[mi2].classList.toggle('is-on', mi2 < st.streak);
+        if (st.mode === 'pro') {
+          var wantDots = st.missLimit || 6;
+          if (missEl.children.length !== wantDots) {
+            missEl.innerHTML = '<i></i>'.repeat(wantDots);
+          }
+          var dotsP = missEl.querySelectorAll('i');
+          for (var mp = 0; mp < dotsP.length; mp++) {
+            dotsP[mp].classList.toggle('is-on', mp < st.missLeft);
+          }
+          missEl.title = 'Atlikušas ' + st.missLeft + ' kļūdas līdz jaunai rindai';
+          missEl.classList.toggle('is-warn', st.missLeft <= 1);
+        } else {
+          if (missEl.children.length !== 4) missEl.innerHTML = '<i></i><i></i><i></i><i></i>';
+          var dots = missEl.querySelectorAll('i');
+          for (var mi2 = 0; mi2 < dots.length; mi2++) {
+            dots[mi2].classList.toggle('is-on', mi2 < st.streak);
+          }
+          missEl.title = 'Četri trāpījumi pēc kārtas uzlādē ugunslodi';
+          missEl.classList.remove('is-warn');
         }
-        missEl.title=st.missCount ? 'Līdz jaunai rindai atlikušas '+(st.missLimit-st.missCount)+' kļūdas' : 'Četri trāpījumi uzlādē ugunslodi';
-        missEl.classList.toggle('is-warn', st.missCount >= st.missLimit - 1);
       }
 
       var th = st.mode === 'pro' ? [5000, 15000, 35000] : (st.lvDef.stars || [2500, 4000, 5500]);
@@ -1010,16 +2099,64 @@
       return result;
     }
     function startLevel(lvNumIn,day) {
-      clearBattle();st.chill=null;
+      clearBattle();st.chill=null; closeStartMenu(); ovEl.classList.remove('is-entry');
       st.daily = day || 0;
       st.seed = Math.imul(st.daily,2654435761) >>> 0;
       var id = Math.max(1, Math.min(levels.length, lvNumIn || 1));
       var def = levels[id - 1] || FALLBACK_LEVEL;
+      var ch = chapterOf(id);
+      var mini = !st.daily ? miniBossOf(id) : null;
+      var isBossLv = !st.daily && id === ch.bossLv;
       st.lvDef = def;
+      st.chapter = ch;
+      st.bossBrain = null;
+      st.squad = null;
+      st.queueRng = null;
+      st.turnBossDmg = null;
+      st.turnCounter = null;
+      st.activeWild = false;
+      st.chillAimTurns = 0;
+      var BE = window.MinkaBossEngine;
+      if (isBossLv && BE && BE.BOSS_DEFS && BE.BOSS_DEFS[ch.bossKey]) {
+        var bDef = BE.BOSS_DEFS[ch.bossKey];
+        var bSeed = (id * 2654435761 ^ (st.seed || 42)) >>> 0;
+        st.bossBrain = new BE.BossBrain(bDef, BE.createRng(bSeed));
+        st.squad = new BE.SquadDirector();
+        st.queueRng = BE.createRng((id * 1597334677 ^ 0x85ebca6b) >>> 0);
+        st.boss = {
+          key: ch.bossKey, img: ch.img, name: bDef.name, acc: bDef.acc, fem: !!bDef.fem,
+          hp: bDef.maxHp, maxHp: bDef.maxHp, shieldHp: 0,
+          cd: 0, cdMax: 0, ability: ch.ability, laughKey: ch.bossKey,
+          isMini: false, isEngine3: true, phaseHalf: false, phaseRage: false
+        };
+        // Preload boss stagger pose softly so first stagger has zero decode flicker
+        var stunPre = new Image(); stunPre.src = ART + 'boss-' + ch.bossKey + '-stun.webp?v=1';
+      } else if (isBossLv) {
+        st.boss = {
+          key: ch.bossKey, img: ch.img, name: ch.name, acc: ch.acc, fem: !!ch.fem,
+          hp: ch.maxHp, maxHp: ch.maxHp, shieldHp: 0,
+          cd: BOSS_BEHAVIOR.addBubbleEveryNShots, cdMax: BOSS_BEHAVIOR.addBubbleEveryNShots,
+          ability: ch.ability, laughKey: ch.bossKey, isMini: false, isEngine3: false, phaseHalf: false, phaseRage: false
+        };
+      } else if (mini) {
+        st.boss = {
+          key: mini.key, img: mini.img, name: mini.name, acc: mini.acc, fem: !!mini.fem,
+          hp: mini.maxHp, maxHp: mini.maxHp, shieldHp: 0,
+          cd: 4, cdMax: 4, ability: mini.ability, laughKey: mini.laughKey, isMini: true, isEngine3: false, phaseHalf: false, phaseRage: false
+        };
+      } else {
+        st.boss = null;
+      }
+      arena.dataset.boss = st.boss ? st.boss.key : ch.bossKey;
+      arena.classList.toggle('is-boss-lv', !!st.boss);
+      root.querySelector('.mk-bub-cab').dataset.ch = String(ch.id);
+      st.flyer = null;
+      st.flyerNext = st.boss ? 18 : (5 + Math.random() * 4);
+
       st.rowShift = 0;
       st.grid = [];
       for (var r = 0; r < MAX_ROWS; r++) st.grid.push(new Array(rowColsNow(r)).fill(null));
-      var pets = 0, ices = 0;
+      var pets = 0, ices = 0, petCoords = [], colorCoords = [];
       var petTypes = ['pet-orange', 'pet-pink', 'pet-green'];
 
       var rows=mobile ? mobileRows(def.rows) : def.rows;
@@ -1027,22 +2164,57 @@
         var str = rows[row];
         var cols = rowColsNow(row);
         for (var col = 0; col < cols && col < str.length; col++) {
-          var ch = str[col];
-          if (ch === '.' || ch === ' ') continue;
-          if (ch === 'P') { st.grid[row][col] = { kind: 'pet', pet: petTypes[pets % 3], wobble: (row + col) * 0.9 }; pets++; }
-          else if (ch === 'I') { st.grid[row][col] = { kind: 'ice', hp: 2 }; ices++; }
-          else if (ch === 'S') st.grid[row][col] = { kind: 'special', sp: 'stripe' };
-          else if (ch === 'M') st.grid[row][col] = { kind: 'special', sp: 'mint' };
-          else if (ch === 'B') st.grid[row][col] = { kind: 'special', sp: 'bomb' };
-          else if (ch === 'W') st.grid[row][col] = { kind: 'special', sp: 'star' };
-          else if (ch === 'C') st.grid[row][col] = { kind: 'special', sp: 'caramel' };
-          else if (ch >= '0' && ch <= '5') st.grid[row][col] = { kind: 'color', color: COLORS[+ch] };
+          var ch2 = str[col];
+          if (ch2 === '.' || ch2 === ' ') continue;
+          if (ch2 === 'P') { st.grid[row][col] = { kind: 'pet', pet: petTypes[pets % 3], wobble: (row + col) * 0.9 }; petCoords.push([row, col]); pets++; }
+          else if (ch2 === 'I') { st.grid[row][col] = { kind: 'ice', hp: 2 }; ices++; }
+          else if (ch2 === 'S') st.grid[row][col] = { kind: 'special', sp: 'stripe' };
+          else if (ch2 === 'M') st.grid[row][col] = { kind: 'special', sp: 'mint' };
+          else if (ch2 === 'B') st.grid[row][col] = { kind: 'special', sp: 'bomb' };
+          else if (ch2 === 'W') st.grid[row][col] = { kind: 'special', sp: 'star' };
+          else if (ch2 === 'C') st.grid[row][col] = { kind: 'special', sp: 'caramel' };
+          else if (ch2 >= '0' && ch2 <= '5') { st.grid[row][col] = { kind: 'color', color: COLORS[+ch2] }; if (row >= 1) colorCoords.push([row, col]); }
         }
+      }
+
+      // Deterministically sprinkle new Campaign special bubbles (Rocket, +5 Timer, Key+Cage, Vortex, Spiky Mine, Ice Chains, Bananas in Ch. 5!)
+      var spSeed = (id * 2654435761) >>> 0;
+      function pickSpSlot(fromFrac, toFrac) {
+        if (!colorCoords.length) return null;
+        spSeed = (Math.imul(spSeed ^ (spSeed >>> 15), 2246822519) + 1) >>> 0;
+        var lo = Math.floor(colorCoords.length * fromFrac), hi = Math.max(lo + 1, Math.floor(colorCoords.length * toFrac));
+        var idx = lo + (spSeed % Math.max(1, hi - lo));
+        return colorCoords.splice(Math.min(idx, colorCoords.length - 1), 1)[0];
+      }
+      if (id >= 2) { var rk = pickSpSlot(0.35, 0.78); if (rk) st.grid[rk[0]][rk[1]] = { kind: 'special', sp: 'rocket' }; }
+      if (id >= 4) { var tm = pickSpSlot(0.25, 0.65); if (tm) st.grid[tm[0]][tm[1]] = { kind: 'special', sp: 'timer' }; }
+      if (id >= 6 && petCoords.length >= 2 && (id % 3 === 0 || id === 6)) {
+        var lkPet = petCoords[0];
+        st.grid[lkPet[0]][lkPet[1]].locked = true;
+        var ky = pickSpSlot(0.55, 0.92);
+        if (ky) st.grid[ky[0]][ky[1]] = { kind: 'special', sp: 'key' };
+      }
+      if (id >= 8 && (id % 2 === 0 || isBossLv)) { var vx = pickSpSlot(0.4, 0.8); if (vx) st.grid[vx[0]][vx[1]] = { kind: 'special', sp: 'vortex' }; }
+      if (id >= 12 && (id % 3 === 0 || isBossLv)) {
+        var spk = pickSpSlot(0.55, 0.88);
+        if (spk) st.grid[spk[0]][spk[1]] = { kind: 'spiky' };
+      }
+      if (id >= 15 && (ch.id === 4 || id % 4 === 0)) {
+        for (var ci = 0; ci < (ch.id === 4 ? 3 : 2); ci++) {
+          var chs = pickSpSlot(0.2, 0.7);
+          if (chs && st.grid[chs[0]][chs[1]] && st.grid[chs[0]][chs[1]].kind === 'color') st.grid[chs[0]][chs[1]].chain = 1;
+        }
+      }
+      if (ch.id === 5) {
+        for (var bi2 = 0; bi2 < 3; bi2++) { var bn = pickSpSlot(0.25, 0.85); if (bn) st.grid[bn[0]][bn[1]] = { kind: 'special', sp: 'banana' }; }
+        for (var bu = 0; bu < (isBossLv ? 2 : 1); bu++) { var bnc = pickSpSlot(0.3, 0.8); if (bnc) st.grid[bnc[0]][bnc[1]] = { kind: 'special', sp: 'bunch' }; }
+        if (isBossLv) { var rk2 = pickSpSlot(0.3, 0.75); if (rk2) st.grid[rk2[0]][rk2[1]] = { kind: 'special', sp: 'rocket' }; }
       }
 
       st.score = 0;
       st.originalCount=countRemainingBubbles();
-      st.shots=def.shots + (mobile ? 5 : 2);
+      st.shots = (isBossLv ? (st.bossBrain ? Math.max(st.bossBrain.def.shotsTarget + 6, def.shots + 4) : Math.max(32, def.shots + 8)) : def.shots) + (mobile ? 5 : 2);
+      st.maxShots = st.shots;
       st.banks = 0;
       st.goalProg = 0;
       st.topInitial = countTopOccupied();
@@ -1069,10 +2241,12 @@
       st.aimCache = null;
       st.mode = 'levels';
       st.superAimShots = 0;
-      st.inv = { bomb: def.hard ? 2 : 1, flame: def.hard ? 2 : 1, aim: 2 };
+      st.inv = { bomb: isBossLv || def.hard ? 2 : 1, flame: isBossLv || def.hard ? 2 : 1, aim: 2 };
       st.phase = 'play';
       st.missCount = 0;
-      st.missLimit = def.hard ? 4 : 5;
+      st.missLimit = 5;
+      st.missLeft = 5;
+      st.dropAnim = 0;
       st.aiming = false;
       st.cancelled = false;
       st.angle = 0;
@@ -1089,31 +2263,49 @@
         saveProg(player, prog);
       }
       ovEl.hidden = true;
+      if (st.bossBrain) {
+        var initEvs = st.bossBrain.onEncounterStart(buildBoardSnapshot());
+        processBoss30Events(initEvs);
+      }
+      syncBossHUD();
       syncHUD();
       showBanner(def);
+      if (st.boss) setTimeout(function () { if (!closed && st.boss && st.phase === 'play') bossLaugh(true); }, 320);
     }
 
     function startProMode() {
-      clearBattle();st.chill=null;
+      clearBattle();st.chill=null; closeStartMenu(); ovEl.classList.remove('is-entry');
       st.daily = 0;
+      st.boss = null;
+      st.bossBrain = null;
+      st.squad = null;
+      st.queueRng = null;
+      st.turnBossDmg = null;
+      st.turnCounter = null;
+      st.activeWild = false;
+      st.chillAimTurns = 0;
+      st.chapter = CHAPTERS[0];
+      st.flyer = null;
+      st.flyerNext = 6 + Math.random() * 4;
+      arena.classList.remove('is-boss-lv', 'is-telegraph', 'is-enraged');
+      root.querySelector('.mk-bub-cab').dataset.ch = 'casual';
       st.mode = 'pro';
-      st.lvDef = { id: 0, shape: 'full', shapeName: 'Pro Arkāde', colors: 5, shots: 999, goalType: 'pro', stars: [5000, 15000, 35000] };
+      st.lvDef = { id: 0, shape: 'full', shapeName: 'Casual', colors: 5, shots: 999, goalType: 'pro', stars: [5000, 15000, 35000] };
       st.rowShift = 0;
       st.grid = [];
       for (var r = 0; r < MAX_ROWS; r++) st.grid.push(new Array(rowColsNow(r)).fill(null));
       var pal = COLORS.slice(0, 5);
-      for (var row = 0; row < 9; row++) {
+      for (var row = 0; row < 8; row++) {
         var cols = rowColsNow(row);
         for (var col = 0; col < cols; col++) {
           var cPick = pal[(Math.random() * pal.length) | 0];
-          if (col > 0 && st.grid[row][col - 1] && Math.random() < 0.60) cPick = st.grid[row][col - 1].color;
+          if (col > 0 && st.grid[row][col - 1] && Math.random() < 0.62) cPick = st.grid[row][col - 1].color;
           else if (row > 0 && st.grid[row - 1][Math.min(col, rowColsNow(row - 1) - 1)] && Math.random() < 0.45) cPick = st.grid[row - 1][Math.min(col, rowColsNow(row - 1) - 1)].color;
           st.grid[row][col] = { kind: 'color', color: cPick };
         }
       }
-      // Sprinkle 3 fun specials into Pro starting wall
       st.grid[3][5] = { kind: 'special', sp: 'stripe' };
-      st.grid[5][mobile?6:10] = { kind: 'special', sp: 'bomb' };
+      st.grid[5][mobile?6:10] = { kind: 'special', sp: 'rocket' };
       st.grid[4][mobile?8:14] = { kind: 'special', sp: 'star' };
       st.score = 0;
       st.shots = 999; st.banks = 0;
@@ -1138,8 +2330,10 @@
       st.inv = { bomb: 2, flame: 2, aim: 2 };
       st.phase = 'play';
       st.missCount = 0;
-      st.missLimit = 4;
-      st.proDropTimer = 16;
+      st.missLimit = 6;
+      st.missLeft = 6;
+      st.dropAnim = 0;
+      st.proDropTimer = 99999;
       st.aiming = false;
       st.cancelled = false;
       st.angle = 0;
@@ -1152,11 +2346,10 @@
       updateScrollTarget(true);
       st.scrollY = st.targetScrollY;
       ovEl.hidden = true;
+      syncBossHUD();
       syncHUD();
       clearTimeout(bannerT);
-      bannerEl.innerHTML = '<span class="mk-bub-tag">PRO ARKĀDE</span><b>Četri trāpījumi dod ugunslodi</b><small>Sērijas reizinātājs līdz ×4, tīrs laukums = +2500</small>';
-      bannerEl.classList.add('is-in');
-      bannerT = setTimeout(function () { bannerEl.classList.remove('is-in'); }, 1850);
+      bannerEl.classList.remove('is-in');
     }
 
     /* ── Lightweight Modern VFX & Elastic Jelly Wobble Helpers ── */
@@ -1229,28 +2422,95 @@
 
     function rescuePetAt(r, c, cell) {
       var px = cellX(r, c), py = cellY(r);
+      if (cell.locked) {
+        Sound.playIce();
+        addRing(px, py, '#FFE26A', R * 2.5);
+        addFloat(px, py - 8, 'VAJAG ATSLĒGU!', '#FFE26A', true);
+        return false;
+      }
       st.grid[r][c] = null;
       if (st.lvDef.goalType === 'rescue') { st.goalProg++; pulseGoal(); }
       st.score += 400;
+      if (st.boss) damageBoss(600, true);
       Sound.playRescue();
       setDevil('joy', 850);
       addSplash(px, py, 'fx-stars', R * 3.4);
       addFloat(px, py - 8, 'IZGLĀBTS! +400', '#FFE46B', true);
       releaseFriend(cell.pet,px,py);
       syncHUD();
+      return true;
     }
 
-    function popCell(r, c, popIdx, mult) {
+    function popCell(r, c, popIdx, mult, dmgSrc) {
       var cell = st.grid[r] && st.grid[r][c];
       if (!cell) return;
       var px = cellX(r, c), py = cellY(r);
-      if (cell.kind === 'pet') { rescuePetAt(r, c, cell); return; }
+      if (cell.kind === 'pet') {
+        if (st.turnCounter) st.turnCounter.rescuedPet = true;
+        rescuePetAt(r, c, cell);
+        return;
+      }
+      // Boss Engine 3.0: Check telegraph weak node & exploitable hazard redirects!
+      if (st.boss && st.boss.isEngine3 && st.bossBrain && st.turnCounter) {
+        var b3 = st.bossBrain;
+        if (!st.turnCounter.triggered && b3.state === 'TELEGRAPH_WINDUP' && b3.activeIntent && b3.activeIntent.weakNodes) {
+          for (var wi3 = 0; wi3 < b3.activeIntent.weakNodes.length; wi3++) {
+            var wn = b3.activeIntent.weakNodes[wi3];
+            if (wn.r === r && wn.c === c) {
+              st.turnCounter.triggered = true;
+              st.turnCounter.data = { reflectDamage: b3.activeIntent.reflectDamage || 2200, source: b3.activeIntent.counterplayType || 'WEAK_INTERRUPT' };
+              addRing(px, py, '#78F0FF', R * 4.5);
+              break;
+            }
+          }
+        }
+        if (cell.pod) {
+          st.turnCounter.triggered = true;
+          st.turnCounter.data = { reflectDamage: cell.podDmg || 2400, source: 'FOAM_REDIRECT' };
+          addSplash(px, py, 'fx-chocosplat', R * 4.2);
+          addFloat(px, py - 10, 'PUTU ATSITIENS!', '#78F0FF', true);
+        } else if (cell.anchor) {
+          st.turnCounter.triggered = true;
+          st.turnCounter.data = { reflectDamage: cell.anchorDmg || 2400, source: 'ELASTIC_SNAPBACK' };
+          addSplash(px, py, 'fx-jellysplat', R * 4.5);
+          addFloat(px, py - 10, 'ENKURS PĀRRAUTS!', '#FF8AD8', true);
+          for (var jr2 = 0; jr2 < MAX_ROWS; jr2++) {
+            for (var jc2 = 0; jc2 < rowColsNow(jr2); jc2++) {
+              if (st.grid[jr2] && st.grid[jr2][jc2] && st.grid[jr2][jc2].jelly) delete st.grid[jr2][jc2].jelly;
+            }
+          }
+        } else if (cell.ember) {
+          st.turnCounter.triggered = true;
+          st.turnCounter.data = { reflectDamage: cell.emberDmg || 2400, source: 'THERMAL_DETONATION' };
+          addSplash(px, py, 'fx-meteor', R * 4.5);
+          addFloat(px, py - 10, 'LIESMA ATSTAROTA!', '#FFAE48', true);
+        } else if (cell.crate) {
+          st.turnCounter.triggered = true;
+          st.turnCounter.data = { reflectDamage: cell.crateDmg || 2800, source: 'MUNITIONS_HIJACK' };
+          addSplash(px, py, 'fx-banana-boom', R * 4.8);
+          addFloat(px, py - 10, 'BANĀNI NOLAUZTI KATAPULTAI!', '#FFE45C', true);
+        }
+      }
       st.grid[r][c] = null;
       if (cell.kind === 'ice' && st.lvDef.goalType === 'ice') { st.goalProg++; pulseGoal(); }
       if (cell.kind === 'color' && st.lvDef.goalType === 'color' && cell.color === st.lvDef.goalColor) { st.goalProg++; pulseGoal(); }
       if (r === 0 && st.lvDef.goalType === 'top') pulseGoal();
-      var pts = (cell.kind === 'special' && cell.sp === 'caramel' ? 300 : cell.kind === 'ice' ? 150 : 100) * (mult || 1);
+      if (cell.kind === 'special') {
+        if (cell.sp === 'key') unlockAllCages();
+        else if (cell.sp === 'timer') {
+          st.shots += 5;
+          Sound.playRescue();
+          addFloat(px, py - 8, '+5 ŠĀVIENI!', '#78F0FF', true);
+        } else if (cell.sp === 'banana') {
+          st.streak = Math.min(4, st.streak + 1);
+          damageBoss(500, false, 'special');
+          addSplash(px, py, 'fx-banana-boom', R * 3.2);
+          addFloat(px, py - 8, 'BANĀNS! +500', '#FFE048', true);
+        }
+      }
+      var pts = (cell.kind === 'special' && (cell.sp === 'caramel' || cell.sp === 'banana' || cell.sp === 'bunch') ? 300 : cell.kind === 'ice' ? 150 : 100) * (mult || 1);
       st.score += pts;
+      if (st.boss) damageBoss(st.boss.isEngine3 ? 115 : 150, false, dmgSrc || (cell.kind === 'special' ? 'special' : 'match'));
       Sound.playPop(popIdx || 0);
       var colHex = COL_HEX[cell.color || cell.sp || cell.kind] || '#FF84B8';
       var delay = Math.min(0.11, (popIdx || 0) * 0.018);
@@ -1277,6 +2537,38 @@
           if (t.kind === 'special' && cc !== c) triggerSpecial(r, cc, t.sp, visited);
           else popCell(r, cc, cc % 7, 1);
         }
+        if (st.boss) damageBoss(1200, true);
+      } else if (sp === 'rocket') {
+        Sound.playFlame();
+        triggerShake();
+        st.beams.push({ x1: px, y1: padTop, x2: px, y2: H - pedH, col: '#FFE048', life: 1.15 });
+        addSplash(px, py, 'fx-stars', R * 4.2);
+        addFloat(px, py - 10, 'ZELTA RAĶETE!', '#FFE46B', true);
+        for (var rr0 = 0; rr0 < MAX_ROWS; rr0++) {
+          for (var cc0 = 0; cc0 < rowColsNow(rr0); cc0++) {
+            var tc0 = st.grid[rr0] && st.grid[rr0][cc0];
+            if (!tc0) continue;
+            if (Math.abs(cellX(rr0, cc0) - px) <= R * 1.38) {
+              if (tc0.kind === 'special' && !(rr0 === r && cc0 === c)) triggerSpecial(rr0, cc0, tc0.sp, visited);
+              else popCell(rr0, cc0, rr0 % 7, 1);
+            }
+          }
+        }
+        if (st.boss) damageBoss(st.boss.key === 'kong' ? 2000 : 1500, true);
+      } else if (sp === 'bunch') {
+        Sound.playBomb();
+        triggerShake();
+        addSplash(px, py, 'fx-banana-boom', R * 5.2);
+        addFloat(px, py - 10, 'BANĀNU ZALVE! -1200', '#FFE048', true);
+        popCell(r, c, 0, 2);
+        hexNeighbors(r, c).forEach(function (nb, ni) {
+          var q = st.grid[nb[0]][nb[1]];
+          if (!q) return;
+          if (q.kind === 'special') triggerSpecial(nb[0], nb[1], q.sp, visited);
+          else popCell(nb[0], nb[1], ni % 7, 1);
+        });
+        rally(true, true);
+        if (st.boss) damageBoss(1200, true);
       } else if (sp === 'mint' || sp === 'bomb') {
         Sound.playBomb();
         triggerShake();
@@ -1293,18 +2585,19 @@
             }
           }
         }
-      } else if (sp === 'caramel' || sp === 'star') {
-        popCell(r,c,0,1);
-        addSplash(px, py, 'fx-stars', R * 3.4);
+        if (st.boss) damageBoss(1500, true);
+      } else if (sp === 'key' || sp === 'timer' || sp === 'banana' || sp === 'vortex' || sp === 'caramel' || sp === 'star') {
+        popCell(r, c, 0, 1);
+        addSplash(px, py, sp === 'vortex' ? 'fx-chocosplat' : 'fx-stars', R * 3.4);
       }
     }
 
     function dropFloating() {
-      // Free isolated pets (even on row 0!)
+      // Free isolated unlocked pets (even on row 0!)
       for (var pr = 0; pr < MAX_ROWS; pr++) {
         for (var pc = 0; pc < rowColsNow(pr); pc++) {
           var pcell = st.grid[pr][pc];
-          if (!pcell || pcell.kind !== 'pet') continue;
+          if (!pcell || pcell.kind !== 'pet' || pcell.locked) continue;
           var hasAnchor = false;
           var pnbs = hexNeighbors(pr, pc);
           for (var pi = 0; pi < pnbs.length; pi++) {
@@ -1318,6 +2611,16 @@
       var q = [];
       for (var c = 0; c < rowColsNow(0); c++) {
         if (st.grid[0][c]) { attached['0,' + c] = 1; q.push([0, c]); }
+      }
+      // Sticky jelly bubbles & anchors stay glued in place until severed or popped!
+      for (var jr = 1; jr < MAX_ROWS; jr++) {
+        for (var jc = 0; jc < rowColsNow(jr); jc++) {
+          var jcell = st.grid[jr] && st.grid[jr][jc];
+          if (jcell && (jcell.jelly || jcell.anchor) && !attached[jr + ',' + jc]) {
+            attached[jr + ',' + jc] = 1;
+            q.push([jr, jc]);
+          }
+        }
       }
       var qi = 0;
       while (qi < q.length) {
@@ -1333,9 +2636,21 @@
         for (var c2 = 0; c2 < rowColsNow(r); c2++) {
           var cell = st.grid[r][c2];
           if (!cell || attached[r + ',' + c2]) continue;
-          if (cell.kind === 'pet') { rescuePetAt(r, c2, cell); dropped++; continue; }
+          if (cell.kind === 'pet') {
+            if (cell.locked) continue;
+            rescuePetAt(r, c2, cell); dropped++; continue;
+          }
           var px = cellX(r, c2), py = cellY(r);
           st.grid[r][c2] = null;
+          if (cell.kind === 'special') {
+            if (cell.sp === 'key') unlockAllCages();
+            else if (cell.sp === 'timer') { st.shots += 5; Sound.playRescue(); addFloat(px, py, '+5 ŠĀVIENI!', '#78F0FF', true); }
+            else if (cell.sp === 'banana') damageBoss(500, false, 'special');
+          }
+          if (st.turnCounter && (cell.pod || cell.anchor || cell.crate)) {
+            st.turnCounter.triggered = true;
+            st.turnCounter.data = { reflectDamage: cell.podDmg || cell.anchorDmg || cell.crateDmg || 2200, source: 'DROP_COUNTERPLAY' };
+          }
           if (cell.kind === 'ice' && st.lvDef.goalType === 'ice') { st.goalProg++; pulseGoal(); }
           if (cell.kind === 'color' && st.lvDef.goalType === 'color' && cell.color === st.lvDef.goalColor) { st.goalProg++; pulseGoal(); }
           // Resolve points at detachment. Later shots cannot change a falling group's multiplier.
@@ -1344,6 +2659,13 @@
           st.falling.push({ cell: cell, mult:mult, x: px, y: py, vx: (Math.random() - 0.5) * 180, vy: -110 - Math.random() * 80 });
           dropped++;
         }
+      }
+      if (st.boss && dropped > 0) {
+        // Cap single-wave drop damage so a lucky cluster drop can't one-shot a Boss!
+        var dropMult = st.superAimShots > 0 ? 1.25 : 1.0;
+        var dropDmg = st.boss.isEngine3 ? Math.min(1650, Math.round(dropped * 110 * dropMult)) : Math.min(2800, dropped * 180);
+        damageBoss(dropDmg, dropped >= 5, 'drop');
+        if (!st.boss.isEngine3 && dropped >= 10) st.boss.cd = Math.min(st.boss.cdMax, st.boss.cd + 1);
       }
       if (dropped >= 5) {
         triggerShake();
@@ -1355,7 +2677,8 @@
     function pushCeilingRow() {
       st.rowShift = (st.rowShift + 1) & 1;
       st.grid.pop();
-      var pal = st.mode === 'pro' ? COLORS.slice(0,st.lvDef.colors) : activeColorsOnBoard();
+      // Only spawn colors that still exist on the board (never re-add a cleared color!)
+      var pal = activeColorsOnBoard();
       var topCols = rowColsNow(0);
       var topRow = new Array(topCols).fill(null);
       for (var tc = 0; tc < topCols; tc++) {
@@ -1364,6 +2687,7 @@
         topRow[tc] = { kind: 'color', color: col };
       }
       st.grid.unshift(topRow);
+      st.dropAnim = reduced ? 0 : 1;
       st.gridVer++;
       st.aimCache = null;
       if (st.lvDef.goalType === 'top') st.topInitial = Math.max(st.topInitial, countTopOccupied());
@@ -1440,17 +2764,21 @@
         + [1, 2, 3].map(function (i) {
           return '<img class="' + (stars >= i ? 'is-on' : '') + '" src="' + ART + 'hud-star.webp?v=1" alt="">';
         }).join('') + '</div>';
+      var bossDefeatedWord = (st.boss && st.boss.fem) ? 'sakauta!' : 'sakauts!';
+      var bossWinHtml = (won && st.boss)
+        ? '<div class="mk-bub-bosswin"><img class="mk-bub-bosswin-ava" src="' + ART + (st.boss.img || chapterOf(id).img) + '.webp?v=1" alt=""><span>' + esc(st.boss.name) + ' ' + bossDefeatedWord + '</span></div>' : '';
       var nextBtn = won && !st.daily && id < levels.length
         ? '<button type="button" class="mk-bub-btn" data-m="next">Nākamais</button>' : '';
       ovEl.innerHTML =
         '<div class="mk-bub-card">'
-        + '<h3>' + (st.daily ? 'Dienas spēle' + (won ? ' pabeigta!' : '') : 'Līmenis ' + id + (won ? ' pabeigts!' : '')) + '</h3>'
+        + '<h3>' + (st.daily ? 'Dienas spēle' + (won ? ' pabeigta!' : '') : (won && st.boss ? (st.boss.fem ? 'Bosa cīņa uzvarēta!' : 'Boss sakauts!') : 'Līmenis ' + id + (won ? ' pabeigts!' : ''))) + '</h3>'
+        + bossWinHtml
         + (won ? starsHtml : '<p>' + esc(reason || 'Mēģini vēlreiz!') + '</p>')
         + '<div class="mk-bub-scorebox">' + st.score.toLocaleString('lv')
           + (record ? '<small>' + (player ? esc(shortName(player)) + ', rekords: ' : 'Rekords: ') + record.toLocaleString('lv') + '</small>' : '') + '</div>'
         + '<div class="mk-bub-acts">'
-          + '<button type="button" class="mk-bub-btn is-sec" data-m="board">Rekordi</button>'
-          + '<button type="button" class="mk-bub-btn is-sec" data-m="levels">Līmeņi</button>'
+          + '<button type="button" class="mk-bub-btn is-sec" data-m="menu">Izvēlne</button>'
+          + '<button type="button" class="mk-bub-btn is-sec" data-m="levels">Karte</button>'
           + '<button type="button" class="mk-bub-btn' + (won ? ' is-sec' : '') + '" data-m="retry">Atkārtot</button>'
           + nextBtn
         + '</div></div>';
@@ -1468,6 +2796,7 @@
 
     function openWhoPicker(firstTime) {
       bannerEl.classList.remove('is-in');
+      ovEl.classList.toggle('is-entry', !!(firstTime || !menuEl.hidden || !player));
       whoMode = 'door';
       var ros = getRoster();
       var anList = animalsList(), day = myAnimal();
@@ -1573,11 +2902,12 @@
       syncHUD();
       ovEl.innerHTML =
         '<div class="mk-bub-card">'
-        + '<h3>' + (isRec ? 'JAUNS PRO REKORDS!' : 'PRO ARKĀDE BEIGUSIES') + '</h3>'
+        + '<h3>' + (isRec ? 'JAUNS CASUAL REKORDS!' : 'CASUAL SPĒLE BEIGUSIES') + '</h3>'
         + '<div class="mk-bub-scorebox">' + st.score.toLocaleString('lv')
-          + '<small>' + (player ? esc(shortName(player)) + ', labākais Pro: ' : 'Labākais Pro: ') + Math.max(st.score, prog.proBest || 0).toLocaleString('lv') + '</small></div>'
+          + '<small>' + (player ? esc(shortName(player)) + ', labākais Casual: ' : 'Labākais Casual: ') + Math.max(st.score, prog.proBest || 0).toLocaleString('lv') + '</small></div>'
         + '<div class="mk-bub-acts">'
-          + '<button type="button" class="mk-bub-btn is-sec" data-m="boardpro">Pro Rekordi</button>'
+          + '<button type="button" class="mk-bub-btn is-sec" data-m="menu">Izvēlne</button>'
+          + '<button type="button" class="mk-bub-btn is-sec" data-m="boardpro">Rekordi</button>'
           + '<button type="button" class="mk-bub-btn" data-m="retrypro">Spēlēt vēlreiz</button>'
         + '</div></div>';
       ovEl.hidden = false;
@@ -1602,7 +2932,7 @@
           + '<b>' + (idx + 1) + '</b>'
           + '<i>' + faceHtml(r.name) + '</i>'
           + '<span title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span>'
-          + '<em>' + (mode === 'pro' ? 'Pro Arkāde' : ('Līm. ' + r.level + ', ★' + r.stars)) + '</em>'
+          + '<em>' + (mode === 'pro' ? 'Casual' : ('Līm. ' + r.level + ', ★' + r.stars)) + '</em>'
           + '<strong>' + (mode === 'pro' ? r.proBest : r.points).toLocaleString('lv') + '</strong>'
           + '</li>';
       }).join('') : '<li class="mk-bub-lb-empty">Vēl nav ierakstu. Esi pirmais!</li>';
@@ -1611,41 +2941,64 @@
         + '<button type="button" class="mk-bub-x" data-m="close" aria-label="Aizvērt">✕</button>'
         + '<h3>Rekordi</h3>'
         + '<div class="mk-bub-tabs">'
-          + '<button type="button" class="' + (mode === 'levels' ? 'is-on' : '') + '" data-m="board">Līmeņi</button>'
-          + '<button type="button" class="' + (mode === 'pro' ? 'is-on' : '') + '" data-m="boardpro">Pro Arkāde</button>'
+          + '<button type="button" class="' + (mode === 'levels' ? 'is-on' : '') + '" data-m="board">Kampaņa</button>'
+          + '<button type="button" class="' + (mode === 'pro' ? 'is-on' : '') + '" data-m="boardpro">Casual</button>'
         + '</div>'
         + '<ol class="mk-bub-lb" data-tab="' + mode + '">' + rowsHtml + '</ol>'
         + '<div class="mk-bub-acts">'
           + '<button type="button" class="mk-bub-btn is-sec" data-m="who">Mainīt vārdu</button>'
-          + '<button type="button" class="mk-bub-btn" data-m="close">Spēlēt</button>'
+          + '<button type="button" class="mk-bub-btn" data-m="close">Turpināt</button>'
         + '</div></div>';
       ovEl.hidden = false;
     }
 
     function openLevelPicker() {
-      whoMode=null;
+      whoMode = null;
       Sound.playClick();
-      var gridHtml = levels.map(function (lv) {
-        var unl = lv.id <= prog.unlocked;
-        var s = prog.stars[lv.id] || 0;
-        return '<button type="button" class="mk-bub-lvb' + (lv.id === st.lvDef.id ? ' is-now' : '') + (lv.hard ? ' is-hard' : '') + '" data-pick="' + lv.id + '"' + (unl ? '' : ' disabled') + '>'
-          + '<span>' + lv.id + '</span>'
-          + '<small>' + (unl ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : '—') + '</small>'
-          + '</button>';
+      var totalCampaign = Math.min(60, levels.length);
+      var chaptersHtml = CHAPTERS.map(function (ch) {
+        var slice = levels.filter(function (lv) { return lv.id >= ch.from && lv.id <= ch.to; });
+        if (!slice.length) return '';
+        var btns = slice.map(function (lv) {
+          var unl = lv.id <= prog.unlocked;
+          var s = prog.stars[lv.id] || 0;
+          var isBoss = lv.id === ch.bossLv;
+          var miniDef = miniBossOf(lv.id);
+          return '<button type="button" class="mk-bub-lvb' + (lv.id === st.lvDef.id ? ' is-now' : '') + (isBoss ? ' is-boss' : miniDef ? ' is-mini' : (lv.hard ? ' is-hard' : '')) + '" data-pick="' + lv.id + '"' + (unl ? '' : ' disabled') + ' title="' + (isBoss ? ('Boss: ' + ch.name) : miniDef ? ('Mini-Boss: ' + miniDef.name) : ('Līmenis ' + lv.id)) + '">'
+            + '<span>' + (isBoss ? '👑 ' : miniDef ? '⚔️ ' : '') + lv.id + '</span>'
+            + '<small>' + (unl ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : '—') + '</small>'
+            + '</button>';
+        }).join('');
+        return '<div class="mk-bub-ch">'
+          + '<div class="mk-bub-ch-hd">'
+            + '<img src="' + ART + ch.img + '.webp?v=1" alt="">'
+            + '<div><b>' + ch.id + '. ' + esc(ch.zone) + '</b><small>Boss: ' + esc(ch.name) + ' (' + ch.from + '–' + ch.to + ')</small></div>'
+          + '</div>'
+          + '<div class="mk-bub-lvs">' + btns + '</div>'
+        + '</div>';
       }).join('');
+      if (prog.unlocked > 60 && levels.length > 60) {
+        var extraBtns = levels.slice(60).map(function (lv) {
+          var unl = lv.id <= prog.unlocked;
+          var s = prog.stars[lv.id] || 0;
+          return '<button type="button" class="mk-bub-lvb' + (lv.id === st.lvDef.id ? ' is-now' : '') + (lv.hard ? ' is-hard' : '') + '" data-pick="' + lv.id + '"' + (unl ? '' : ' disabled') + '>'
+            + '<span>' + lv.id + '</span><small>' + (unl ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : '—') + '</small></button>';
+        }).join('');
+        chaptersHtml += '<div class="mk-bub-ch"><div class="mk-bub-ch-hd"><img src="' + ART + 'boss-kong-medal.webp?v=1" alt=""><div><b>Meistaru izaicinājums</b><small>Papildu līmeņi (61–' + levels.length + ')</small></div></div><div class="mk-bub-lvs">' + extraBtns + '</div></div>';
+      }
       ovEl.innerHTML =
-        '<div class="mk-bub-card">'
+        '<div class="mk-bub-card mk-bub-mapcard">'
         + '<button type="button" class="mk-bub-x" data-m="close" aria-label="Aizvērt">✕</button>'
-        + '<h3>Izvēlies līmeni (1–' + levels.length + ')</h3>'
-        + '<p>Atbloķēti: ' + prog.unlocked + '/' + levels.length + ', ' + esc(st.lvDef.shapeName || '') + '</p>'
+        + '<h3>Kampaņas karte (5 Bosi)</h3>'
+        + '<p>Atbloķēti: ' + Math.min(prog.unlocked, totalCampaign) + '/' + totalCampaign + ' līmeņi</p>'
         + (levels.length > 1 ? '<button type="button" class="mk-bub-btn" data-m="daily">Dienas spēle' + (dailyRecord(today()) ? ': ' + dailyRecord(today()).toLocaleString('lv') : '') + '</button>' : '')
-        + '<div class="mk-bub-lvs">' + gridHtml + '</div>'
+        + '<div class="mk-bub-chs">' + chaptersHtml + '</div>'
         + '</div>';
       ovEl.hidden = false;
       var cur = ovEl.querySelector('.mk-bub-lvb.is-now');
-      if (cur) {
-        var list = cur.parentNode;
-        list.scrollTop = Math.max(0,cur.offsetTop - list.clientHeight/2);
+      var scrollWrap = ovEl.querySelector('.mk-bub-chs');
+      if (cur && scrollWrap) {
+        scrollWrap.scrollTop = Math.max(0, cur.offsetTop - scrollWrap.clientHeight / 2);
       }
     }
 
@@ -1663,7 +3016,7 @@
           if (seen[k]) continue;
           var cell = st.grid[nr][nc];
           if (!cell) continue;
-          if ((cell.kind === 'color' && !cell.frozen && cell.color === matchCol) || (cell.kind === 'special' && cell.sp === 'star')) {
+          if ((cell.kind === 'color' && !cell.frozen && !cell.chain && !cell.choco && cell.color === matchCol) || (cell.kind === 'special' && cell.sp === 'star')) {
             seen[k] = 1; matched.push([nr, nc]);
           }
         }
@@ -1672,19 +3025,57 @@
       return { cells: matched, seen: seen };
     }
 
-    function resolveSnap(r, c, isStarBomb, ivx, ivy, banked) {
+    function resolveSnap(r, c, isStarBomb, ivx, ivy, banked, extraShot) {
+      extraShot = extraShot || {};
       var visited = {}, didPop = false, beforeDrops=st.falling.length;
+      st.turnBossDmg = (st.boss && st.boss.isEngine3) ? { match: 0, drop: 0, special: 0, booster: 0, counterplay: 0 } : null;
+      st.turnCounter = (st.boss && st.boss.isEngine3) ? { triggered: false, data: null, rescuedPet: false } : null;
+      if (extraShot.prismHit && st.turnCounter) {
+        st.turnCounter.triggered = true;
+        st.turnCounter.data = { reflectDamage: 2450, source: 'PRISM_BANK_SHOT' };
+        st.chillAimTurns = 0;
+        Sound.playIce();
+        addRing(cellX(r, c), cellY(r), '#78F0FF', R * 5.0);
+        addFloat(cellX(r, c), cellY(r) - 10, 'LEDUS ŠĶĒPS! PRIZMAS RIKOŠETS!', '#78F0FF', true);
+      }
       st.gridVer++;
       st.aimCache = null;
       var ix = cellX(r, c), iy = cellY(r);
+      function finalizeBoss30Turn(matchedLen, dropDeltaVal, usedBoosterFlag) {
+        if (!st.boss || !st.boss.isEngine3 || !st.bossBrain) { st.turnBossDmg = null; st.turnCounter = null; return; }
+        var bd = st.turnBossDmg || { match: 0, drop: 0, special: 0, booster: 0, counterplay: 0 };
+        var tc = st.turnCounter || { triggered: false, data: null, rescuedPet: false };
+        st.turnBossDmg = null;
+        st.turnCounter = null;
+        if (st.chillAimTurns > 0) st.chillAimTurns--;
+        if (st.squad) st.squad.onTurn({ matchedCount: matchedLen, droppedCount: dropDeltaVal, counterplayTriggered: tc.triggered, rescuedPet: tc.rescuedPet });
+        var evs = st.bossBrain.onGameplayEvent({
+          type: 'SHOT_RESOLVED',
+          matchedCount: matchedLen,
+          droppedCount: dropDeltaVal,
+          usedBankShot: !!banked,
+          usedBooster: !!usedBoosterFlag,
+          damageBreakdown: bd,
+          counterplayTriggered: tc.triggered,
+          counterplayData: tc.data
+        }, buildBoardSnapshot());
+        var bossAttacked = processBoss30Events(evs);
+        if (!bossAttacked && st.bossBrain.state !== 'DEFEATED') tickBoss30Hazards();
+        if (countRemainingBubbles() === 0 && st.bossBrain.state !== 'DEFEATED') {
+          for (var rw = 0; rw < 4; rw++) pushCeilingRow();
+        }
+        syncBossHUD();
+      }
       if (isStarBomb) {
         st.missCount = 0;
         st.grid[r][c] = null;
         triggerSpecial(r, c, 'bomb', visited);
+        if (st.turnBossDmg) st.turnBossDmg.booster += 600;
         thaw();rally(true,false);
         triggerImpactWobble(r, c, 1.5, ivx, ivy);
         addRing(ix, iy, '#FFE45C', R * 5.2);
         dropFloating();
+        finalizeBoss30Turn(5, st.falling.length - beforeDrops, true);
         updateScrollTarget();
         ensureAmmoSmart();
         syncHUD();
@@ -1693,15 +3084,57 @@
       }
 
       var placed = st.grid[r][c];
-      if (!placed) return;
+      if (!placed) { st.turnBossDmg = null; st.turnCounter = null; return; }
       var nb0 = hexNeighbors(r, c);
       var matchCol = placed.color;
-      var group = matchGroup(r,c,matchCol), matched = group.cells;
-      if (matched.length >= 3) {
+      var isWildShot = !!extraShot.isWild;
+
+      // Chocolate Vortex: absorbs the incoming shot and recolors its color neighbors to matchCol!
+      for (var vi = 0; vi < nb0.length; vi++) {
+        var vCell = st.grid[nb0[vi][0]][nb0[vi][1]];
+        if (vCell && vCell.kind === 'special' && vCell.sp === 'vortex') {
+          var vr = nb0[vi][0], vc = nb0[vi][1];
+          st.grid[r][c] = null;
+          st.grid[vr][vc] = null;
+          hexNeighbors(vr, vc).forEach(function (vn) {
+            var ncl = st.grid[vn[0]][vn[1]];
+            if (ncl && ncl.kind === 'color' && !ncl.chain && !ncl.choco) ncl.color = matchCol;
+          });
+          Sound.playBomb();
+          addSplash(cellX(vr, vc), cellY(vr), 'fx-chocosplat', R * 3.8);
+          addFloat(cellX(vr, vc), cellY(vr) - 8, 'VIRPULIS!', '#FFD882', true);
+          st.missCount = 0;
+          st.gridVer++; st.aimCache = null;
+          dropFloating(); updateScrollTarget(); ensureAmmoSmart(); syncHUD(); checkWinLose(); drainQueue();
+          return;
+        }
+      }
+
+      var group, matched;
+      if (isWildShot) {
+        var bestWild = { cells: [[r, c]], seen: {} };
+        bestWild.seen[r + ',' + c] = 1;
+        var triedW = {};
+        for (var wi0 = 0; wi0 < nb0.length; wi0++) {
+          var wnb = st.grid[nb0[wi0][0]][nb0[wi0][1]];
+          if (wnb && wnb.kind === 'color' && !triedW[wnb.color]) {
+            triedW[wnb.color] = 1;
+            var wg = matchGroup(r, c, wnb.color);
+            if (wg.cells.length > bestWild.cells.length) bestWild = wg;
+          }
+        }
+        group = bestWild;
+        matched = group.cells;
+      } else {
+        group = matchGroup(r,c,matchCol);
+        matched = group.cells;
+      }
+      if (matched.length >= 3 || (isWildShot && matched.length >= 2)) {
         st.streak=st.streak%4+1;
         didPop = true;
         if (matched.length >= 5) { triggerShake(); setDevil('joy', 800); }
-        var adjSpecials = [], adjIce = {}, adjPets = [], adjKeys = {};
+        if (st.boss && !st.boss.isEngine3 && matched.length >= BOSS_BEHAVIOR.delayAttackOnComboSize) st.boss.cd = Math.min(st.boss.cdMax, st.boss.cd + 1);
+        var adjSpecials = [], adjIce = {}, adjPets = [], adjArmored = {}, adjKeys = {};
         matched.forEach(function (pos) {
           hexNeighbors(pos[0], pos[1]).forEach(function (n) {
             var nk = n[0] + ',' + n[1];
@@ -1709,23 +3142,39 @@
             adjKeys[nk] = 1;
             var nc = st.grid[n[0]][n[1]];
             if (!nc) return;
-            if (nc.kind === 'ice') adjIce[nk] = n;
+            if (nc.kind === 'ice' || nc.kind === 'prism') adjIce[nk] = n;
+            else if (nc.kind === 'color' && (nc.chain || nc.choco)) adjArmored[nk] = n;
             else if (nc.kind === 'special') adjSpecials.push([n[0], n[1], nc.sp]);
             else if (nc.kind === 'pet') adjPets.push([n[0], n[1], nc]);
           });
         });
 
-        matched.forEach(function (pos, idx) { popCell(pos[0], pos[1], idx, st.streak); });
+        matched.forEach(function (pos, idx) { popCell(pos[0], pos[1], idx, st.streak, 'match'); });
         adjPets.forEach(function (ap) {
           if (st.grid[ap[0]][ap[1]] && st.grid[ap[0]][ap[1]].kind === 'pet') rescuePetAt(ap[0], ap[1], st.grid[ap[0]][ap[1]]);
         });
         Object.keys(adjIce).forEach(function (ik) {
           var p = adjIce[ik], ic = st.grid[p[0]][p[1]];
-          if (!ic || ic.kind !== 'ice') return;
+          if (!ic || (ic.kind !== 'ice' && ic.kind !== 'prism')) return;
           ic.hp--;
           Sound.playIce();
-          if (ic.hp <= 0) popCell(p[0], p[1], 2, 1);
+          if (ic.hp <= 0) popCell(p[0], p[1], 2, 1, 'match');
           else addRing(cellX(p[0], p[1]), cellY(p[0]), '#8EE4FF', R * 2.4);
+        });
+        Object.keys(adjArmored).forEach(function (ak) {
+          var p = adjArmored[ak], ac = st.grid[p[0]][p[1]];
+          if (!ac) return;
+          if (ac.chain) {
+            ac.chain--;
+            if (ac.chain <= 0) delete ac.chain;
+            Sound.playIce();
+            addRing(cellX(p[0], p[1]), cellY(p[0]), '#8EE4FF', R * 2.4);
+          } else if (ac.choco) {
+            ac.choco--;
+            if (ac.choco <= 0) delete ac.choco;
+            Sound.playStick();
+            addSplash(cellX(p[0], p[1]), cellY(p[0]), 'fx-chocosplat', R * 2.4);
+          }
         });
         adjSpecials.forEach(function (sp) { triggerSpecial(sp[0], sp[1], sp[2], visited); });
         triggerImpactWobble(r, c, 1.35, ivx, ivy);
@@ -1752,12 +3201,32 @@
       }
 
       thaw();
+      if (st.mode === 'pro') {
+        st.missLimit = casualMaxMisses();
+        if (st.missLeft > st.missLimit) st.missLeft = st.missLimit;
+      }
       if (didPop) {
         st.missCount = 0;
+        var dropDelta = st.falling.length - beforeDrops;
+        if (st.mode === 'pro' && (matched.length >= 6 || dropDelta >= 4) && st.missLeft < st.missLimit) {
+          st.missLeft++;
+          addFloat(W * 0.5, cannonY - UI_S * 2.3, '+1 AIZSARDZĪBA!', '#98F5B8', true);
+        }
         var full=st.streak===4;
-        rally(full || matched.length>=5 || st.falling.length>beforeDrops,full);
+        rally(full || matched.length>=5 || dropDelta>0,full);
         if (banked) creditBank();
         if (st.streak >= 3) addFloat(W * 0.5, cannonY - UI_S * 3.1, 'SĒRIJA ×' + st.streak + '!', '#FFB838', true);
+        if (st.streak === 3 && !st.boss && st.mode === 'levels') {
+          // Friendly Helper Gift on regular levels: turns 1 color bubble into a Golden Star or Rocket!
+          var giftSlots = pickRandomColorCells(1);
+          if (giftSlots.length) {
+            var gp = giftSlots[0], gsp = Math.random() < 0.5 ? 'star' : 'rocket';
+            st.grid[gp[0]][gp[1]] = { kind: 'special', sp: gsp };
+            addRing(cellX(gp[0], gp[1]), cellY(gp[0]), '#FFE45C', R * 3.2);
+            addSplash(cellX(gp[0], gp[1]), cellY(gp[0]), 'fx-stars', R * 3.2);
+            addFloat(cellX(gp[0], gp[1]), cellY(gp[0]) - 8, 'DRAUGU DĀVANA!', '#FFE46B', true);
+          }
+        }
         if (full && !st.freeFlame) {
           st.freeFlame = true;
           st.boost = 'flame';
@@ -1767,11 +3236,42 @@
         }
       } else {
         st.streak = 0;
-        st.missCount++;
-        if (st.missCount === 2) counter();
-        if (st.missCount >= st.missLimit) {
-          st.missCount = 0;
-          pushCeilingRow();
+        if (st.mode === 'pro') {
+          // CASUAL: classic Miss Counter (6 -> 5 -> 4). Drops 1 smooth row only when last dot extinguishes!
+          st.missLeft--;
+          if (st.missLeft <= 0) {
+            pushCeilingRow();
+            st.missLimit = casualMaxMisses();
+            st.missLeft = st.missLimit;
+          }
+        } else {
+          // CAMPAIGN: NEVER drops full ceiling rows on misses! Boss Engine 3.0 handles boss turns deterministically.
+          st.missCount++;
+          if (st.missCount >= 2) {
+            st.missCount = 0;
+            if (st.boss && !st.boss.isEngine3) {
+              bossLaugh(false);
+              if (st.shots > BOSS_BEHAVIOR.disableAttackBelowShots) bossTossBubbles(2);
+            } else if (!st.boss) {
+              counter();
+            }
+          }
+        }
+      }
+
+      if (st.phase === 'play' && st.mode !== 'pro') {
+        if (st.boss && st.boss.isEngine3) {
+          finalizeBoss30Turn(didPop ? matched.length : 0, st.falling.length - beforeDrops, false);
+        } else {
+          tickBurningCells();
+          if (st.boss && st.boss.hp > 0 && st.shots > BOSS_BEHAVIOR.disableAttackBelowShots) {
+            st.boss.cd--;
+            if (st.boss.cd <= 0) {
+              bossCounterAttack();
+              st.boss.cd = (st.boss.key === 'kong' && st.boss.phaseRage) ? 2 : st.boss.cdMax;
+            }
+            syncBossHUD();
+          }
         }
       }
 
@@ -1824,30 +3324,38 @@
     function getAimCached(angle) {
       var c = st.aimCache;
       if (c && c.angle === angle && c.ver === st.gridVer && c.boost === st.boost &&
-          c.sup === st.superAimShots && c.color === st.active && c.sy === st.scrollY) return c.res;
+          c.sup === st.superAimShots && c.color === st.active && c.sy === st.scrollY && c.ch === st.chillAimTurns) return c.res;
       var ux = Math.sin(angle), uy = -Math.cos(angle);
       var x = cannonX + ux * UI_S * 1.736, y = cannonY + uy * UI_S * 1.736;
       var route = [[x,y]], radius = R * HIT_RAD, ceiling = cellY(0);
-      var flame = st.boost === 'flame';
-      for (;;) {
+      var flame = st.boost === 'flame', prismHit = false;
+      for (var stepN = 0; stepN < 5; stepN++) {
         var wall = ux === 0 ? Infinity : ((ux < 0 ? padX + R : W - padX - R) - x) / ux;
         var distance = (ceiling - y) / uy;
+        var hitPrism = false;
         if (!flame) {
           for (var r = 0; r < MAX_ROWS; r++) {
             var dy = cellY(r) - y;
             if (dy > radius || dy < uy * Math.min(distance,wall) - radius) continue;
             for (var col = 0; col < st.grid[r].length; col++) {
-              if (!st.grid[r][col]) continue;
+              var gcell = st.grid[r][col];
+              if (!gcell) continue;
               var dx = cellX(r, col) - x, along = ux * dx + uy * dy;
               var cross = ux * dy - uy * dx;
               if (along < 0 || Math.abs(cross) > radius) continue;
-              distance = Math.min(distance, Math.max(0, along - Math.sqrt(radius*radius - cross*cross)));
+              var cand = Math.max(0, along - Math.sqrt(radius*radius - cross*cross));
+              if (cand < distance) { distance = cand; hitPrism = gcell.kind === 'prism'; }
             }
           }
         }
         var length = Math.min(distance,wall);
         x += ux * length; y += uy * length;
         route.push([x,y]);
+        if (hitPrism && !prismHit && distance <= wall) {
+          prismHit = true;
+          ux = -ux;
+          continue;
+        }
         if (distance <= wall) break;
         ux = -ux;
       }
@@ -1855,9 +3363,9 @@
       var pts = route.slice(0,limit+2);
       var hit = flame ? null : findBestSnapCell(x,y);
       var res = { route:route, snap:hit, pts:pts, bouncePts:route.slice(1,Math.min(limit+1,route.length-1)),
-        hitCell:pts.length === route.length ? hit : null };
+        hitCell:pts.length === route.length ? hit : null, prismHit: prismHit };
       if (st.superAimShots && !st.boost && res.hitCell) res.group = matchGroup(hit[0], hit[1], st.active).cells;
-      st.aimCache = {angle:angle,ver:st.gridVer,boost:st.boost,sup:st.superAimShots,color:st.active,sy:st.scrollY,res:res};
+      st.aimCache = {angle:angle,ver:st.gridVer,boost:st.boost,sup:st.superAimShots,color:st.active,sy:st.scrollY,ch:st.chillAimTurns,res:res};
       return res;
     }
 
@@ -1874,8 +3382,33 @@
           st.proj = null;
           var slot = p.path.snap;
           if (!slot) { checkWinLose(); return; }
-          st.grid[slot[0]][slot[1]] = {kind:'color', color:p.color};
-          resolveSnap(slot[0],slot[1],p.mode === 'bomb',p.vx,p.vy,p.segment>2);
+          // Spiky Mine check: direct hit by a normal shot pops the shot without sticking!
+          if (p.mode !== 'bomb') {
+            var nbsSpk = hexNeighbors(slot[0], slot[1]), hitSpk = null, bestSpkD = Infinity;
+            for (var si = 0; si < nbsSpk.length; si++) {
+              var sc = st.grid[nbsSpk[si][0]][nbsSpk[si][1]];
+              if (!sc) continue;
+              var sd = Math.hypot(cellX(nbsSpk[si][0], nbsSpk[si][1]) - p.x, cellY(nbsSpk[si][0]) - p.y);
+              if (sd < bestSpkD) { bestSpkD = sd; hitSpk = sc; }
+            }
+            if (hitSpk && hitSpk.kind === 'spiky') {
+              Sound.playIce();
+              addRing(p.x, p.y, '#FF7A48', R * 2.8);
+              addCandySparks(p.x, p.y, '#FF9B48', 6);
+              addFloat(p.x, p.y - 8, 'DZELOŅI!', '#FF7A48', true);
+              st.streak = 0;
+              if (st.mode === 'pro') {
+                st.missLeft--;
+                if (st.missLeft <= 0) { pushCeilingRow(); st.missLeft = casualMaxMisses(); }
+              } else {
+                st.missCount++;
+              }
+              syncHUD(); checkWinLose(); drainQueue();
+              return;
+            }
+          }
+          st.grid[slot[0]][slot[1]] = p.isWild ? {kind:'special', sp:'star'} : {kind:'color', color:p.color};
+          resolveSnap(slot[0],slot[1],p.mode === 'bomb',p.vx,p.vy,p.segment>2,{ isWild: !!p.isWild, prismHit: !!(p.path && p.path.prismHit) });
           return;
         }
         p.vx = -p.vx; p.bounceSquash = 1;
@@ -1902,12 +3435,15 @@
       st.recoil = 1;
       if (mode === 'flame') Sound.playFlame(); else Sound.playShoot();
 
+      var isWildShot = !!st.activeWild;
+      st.activeWild = false;
       st.proj = {
         x: path.route[0][0], y: path.route[0][1], path: path, segment: 1,
         vx: Math.sin(ang) * SPEED,
         vy: -Math.cos(ang) * SPEED,
         color: st.active,
         mode: mode,
+        isWild: isWildShot,
         age: 0,
         bounceSquash: 0,
         trail: []
@@ -1949,7 +3485,7 @@
       return dx * dx + dy * dy <= (UI_S * 1.25) * (UI_S * 1.25);
     }
     function onPointerDown(e) {
-      if (st.phase !== 'play' || !ovEl.hidden) return;
+      if (st.phase !== 'play' || !ovEl.hidden || !menuEl.hidden) return;
       if (!ready || e.isPrimary === false || e.button !== 0 || e.target !== cv) return;
       wake();
       bannerEl.classList.remove('is-in');
@@ -1973,7 +3509,7 @@
       if (cv.setPointerCapture) cv.setPointerCapture(touchId);
     }
     function onPointerMove(e) {
-      if (!ready || st.phase !== 'play' || !ovEl.hidden || e.isPrimary === false) return;
+      if (!ready || st.phase !== 'play' || !ovEl.hidden || !menuEl.hidden || e.isPrimary === false) return;
       if (st.aiming && e.pointerId === touchId) updateAim(pointFromEvent(e));
       else if (e.pointerType === 'mouse') {
         var inside = e.target === cv;
@@ -2019,6 +3555,10 @@
     function onKeyDown(e) {
       if (closed || !root.isConnected) return;
       if (document.activeElement && document.activeElement.tagName === 'INPUT' && e.key !== 'Escape') return;
+      if (!menuEl.hidden) {
+        if (e.key === 'Escape' && ready) closeStartMenu();
+        return;
+      }
       if (!ovEl.hidden) {
         if (e.key === 'Escape' && st.phase === 'play') {
           if (whoMode === 'records' || whoMode === 'find') openWhoPicker(!player);
@@ -2039,8 +3579,13 @@
       else if (e.key === '1') toggleBoost('bomb');
       else if (e.key === '2') toggleBoost('flame');
       else if (e.key === '3') toggleBoost('aim');
+      else if (e.key === 'q' || e.key === 'Q') activateSquadCreature('orange');
+      else if (e.key === 'e' || e.key === 'E') activateSquadCreature('pink');
+      else if (e.key === 'c' || e.key === 'C') activateSquadCreature('green');
+      else if (e.key === 'x' || e.key === 'X') activateSquadCreature('blue');
       else if (e.key === 'r' || e.key === 'R') restartRound();
       else if (e.key === 'm' || e.key === 'M') { Sound.toggle(); syncMuteIcon(); }
+      else if (e.key === 'w' || e.key === 'W') { Sound.playClick(); cycleWeather(); }
     }
     window.addEventListener('keydown', onKeyDown);
 
@@ -2070,6 +3615,9 @@
       });
     });
     Object.keys(boostBtns).forEach(function (k) { boostBtns[k].addEventListener('click', function () { toggleBoost(k); }); });
+    Object.keys(squadBtns).forEach(function (cid) {
+      if (squadBtns[cid]) squadBtns[cid].addEventListener('click', function () { activateSquadCreature(cid); });
+    });
     root.querySelector('.mk-bub-bank').addEventListener('click',function () {
       clearTimeout(bannerT);
       bannerEl.innerHTML = '<b>Atbrīvo draugu no ledus</b><small>Divreiz saspridzini burbuļu grupu ar atsitienu pret sienu. Balva ir viena ugunslode.</small>';
@@ -2077,11 +3625,34 @@
       bannerT = setTimeout(function () { bannerEl.classList.remove('is-in'); }, 3600);
     });
     swapBtn.addEventListener('click', swapAmmo);
+    homeBtn.addEventListener('click', function () { Sound.playClick(); openStartMenu(); });
     lvBtn.addEventListener('click', openLevelPicker);
     whoBtn.addEventListener('click', function () { Sound.playClick(); openWhoPicker(false); });
     boardBtn.addEventListener('click', function () { openLeaderboard(st.mode === 'pro' ? 'pro' : 'levels'); });
     restartBtn.addEventListener('click', function () { Sound.playClick(); restartRound(); });
     muteBtn.addEventListener('click', function () { Sound.toggle(); syncMuteIcon(); });
+
+    function runMenuAct(act) {
+      Sound.playClick();
+      if (act === 'campaign') startLevel(prog.lastLevel || prog.unlocked || 1);
+      else if (act === 'casual') startProMode();
+      else if (act === 'who') openWhoPicker(false);
+      else if (act === 'board') { closeStartMenu(); openLeaderboard('levels'); }
+      else if (act === 'sound') { Sound.toggle(); syncMuteIcon(); openStartMenu(); }
+      else if (act === 'map') { closeStartMenu(); openLevelPicker(); }
+    }
+    menuEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-menu]');
+      if (!btn) return;
+      runMenuAct(btn.dataset.menu);
+    });
+    menuEl.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.code !== 'Space') return;
+      var card = e.target.closest('[data-menu]');
+      if (!card || card.tagName === 'BUTTON') return;
+      e.preventDefault();
+      runMenuAct(card.dataset.menu);
+    });
 
     ovEl.addEventListener('click', function (e) {
       var btn = e.target.closest('button');
@@ -2092,15 +3663,16 @@
         player = niceName(btn.dataset.who);
         prog = loadProg(player);
         syncWhoBtn();
-        if (st.mode === 'pro') startProMode();
-        else startLevel(prog.lastLevel || 1);
+        openStartMenu();
         return;
       }
       if (btn.dataset.pick) { Sound.playClick(); whoMode = null; startLevel(+btn.dataset.pick); return; }
       var m = btn.dataset.m;
       if (m === 'close' && whoMode === 'records') { openWhoPicker(!player); return; }
       if (m === 'close' && st.phase === 'over') { whoMode = null; restartRound(); return; }
-      if (m === 'close' || m === 'guest') { Sound.playClick(); whoMode = null; ovEl.hidden = true; }
+      if (m === 'close') { Sound.playClick(); whoMode = null; ovEl.hidden = true; }
+      else if (m === 'guest') { Sound.playClick(); whoMode = null; openStartMenu(); }
+      else if (m === 'menu') { Sound.playClick(); whoMode = null; openStartMenu(); }
       else if (m === 'daily') {
         var day = today();
         whoMode = null;
@@ -2119,6 +3691,7 @@
     /* ── Simulation Step ── */
     function step(dt) {
       st.time += dt;
+      if (st.dropAnim > 0) { st.dropAnim = Math.max(0, st.dropAnim - dt / 0.26); st.aimCache = null; }
       if (st.recoil > 0) st.recoil = Math.max(0, st.recoil - dt / 0.12);
       if (st.swapAnim > 0) st.swapAnim = Math.max(0, st.swapAnim - dt / 0.20);
       if (st.devilUntil > 0 && st.time >= st.devilUntil) { st.devilPose = st.boost === 'bomb' ? 'star' : 'aim'; st.devilUntil = 0; }
@@ -2158,7 +3731,20 @@
                 }
               }
               if (p.y < cellY(0) - R * 2) {
-                st.proj = null; snapped = true; thaw();rally(true,false);st.missCount = 0; st.gridVer++; st.aimCache = null;
+                st.proj = null; snapped = true; thaw(); rally(true, false);
+                if (st.boss && st.boss.isEngine3 && st.bossBrain) {
+                  if (st.squad) st.squad.onTurn({ matchedCount: 6, droppedCount: 0, counterplayTriggered: false, rescuedPet: false });
+                  var fEvs = st.bossBrain.onGameplayEvent({
+                    type: 'SHOT_RESOLVED', matchedCount: 6, droppedCount: 0, usedBankShot: false, usedBooster: true,
+                    damageBreakdown: { match: 0, drop: 0, special: 0, booster: 1200, counterplay: 0 },
+                    counterplayTriggered: false, counterplayData: null
+                  }, buildBoardSnapshot());
+                  var bAtk = processBoss30Events(fEvs);
+                  if (!bAtk && st.bossBrain.state !== 'DEFEATED') tickBoss30Hazards();
+                } else if (st.boss) {
+                  damageBoss(1500, true, 'booster');
+                }
+                st.missCount = 0; st.gridVer++; st.aimCache = null;
                 dropFloating(); updateScrollTarget(); ensureAmmoSmart(); syncHUD(); checkWinLose(); drainQueue();
               }
           }
@@ -2186,15 +3772,7 @@
         if (st.popFx[pxi].t > 0.13) st.popFx.splice(pxi, 1);
       }
 
-      if (st.mode === 'pro' && st.phase === 'play' && ovEl.hidden && !st.proj) {
-        st.proDropTimer -= dt;
-        if (st.proDropTimer <= 0) {
-          st.proDropTimer = Math.max(10, 16 - Math.floor(st.score / 10000));
-          pushCeilingRow();
-          updateScrollTarget(false);
-          checkWinLose();
-        }
-      }
+      // Casual mode is stress-free: rows only descend gently after 6 consecutive misses (no countdown timer!).
 
       for (var fi = st.falling.length - 1; fi >= 0; fi--) {
         var f = st.falling[fi];
@@ -2243,6 +3821,47 @@
       for (var si = st.splashes.length - 1; si >= 0; si--) { st.splashes[si].life -= dt * 2.6; if (st.splashes[si].life <= 0) st.splashes.splice(si, 1); }
       for (var ti = st.floats.length - 1; ti >= 0; ti--) { st.floats[ti].y -= 42 * dt; st.floats[ti].life -= dt * 1.3; if (st.floats[ti].life <= 0) st.floats.splice(ti, 1); }
       for (var mi = st.beams.length - 1; mi >= 0; mi--) { st.beams[mi].life -= dt * 3.0; if (st.beams[mi].life <= 0) st.beams.splice(mi, 1); }
+      // Mid-level Live Action: Flying Golden Candy Star Balloon across open sky!
+      if (st.phase === 'play' && ovEl.hidden && menuEl.hidden) {
+        if (!st.flyer) {
+          st.flyerNext -= dt;
+          if (st.flyerNext <= 0) {
+            var dir = Math.random() < 0.5 ? 1 : -1;
+            st.flyer = {
+              x: dir > 0 ? padX - 24 : W - padX + 24,
+              baseY: Math.max(padTop + R * 9, cannonY - 76 - Math.random() * 24),
+              vx: dir * (44 + Math.random() * 18), ph: 0
+            };
+          }
+        } else {
+          st.flyer.ph += dt * 3.2;
+          st.flyer.x += st.flyer.vx * dt;
+          var fy = st.flyer.baseY + Math.sin(st.flyer.ph) * 9;
+          if (st.proj && Math.hypot(st.proj.x - st.flyer.x, st.proj.y - fy) < R * 2.75) {
+            var bx = st.flyer.x;
+            st.flyer = null;
+            st.flyerNext = 16 + Math.random() * 10;
+            st.score += 500;
+            if (st.mode === 'pro') {
+              st.missLeft = Math.min(st.missLimit, st.missLeft + 1);
+              addFloat(bx, fy - 6, '+500 BONUSS!', '#FFE46B', true);
+            } else {
+              st.shots += 2;
+              addFloat(bx, fy - 6, '+500 UN +2 ŠĀVIENI!', '#FFE46B', true);
+            }
+            if (st.boss) damageBoss(800, true);
+            Sound.playRescue();
+            rally(true, false);
+            addSplash(bx, fy, 'fx-stars', R * 5.2);
+            addSplash(bx, fy, 'fx-confetti', R * 5.5);
+            syncHUD();
+          } else if ((st.flyer.vx > 0 && st.flyer.x > W - padX + 34) || (st.flyer.vx < 0 && st.flyer.x < padX - 34)) {
+            st.flyer = null;
+            st.flyerNext = 14 + Math.random() * 10;
+          }
+        }
+      }
+      updateWeather(dt);
     }
 
     /* ── Canvas Render Loop ── */
@@ -2300,10 +3919,81 @@
         if (cell.frozen) {
           ctx.save(); ctx.globalAlpha = .78; drawSprite('obs-ice', cx, cy, d, d, ctx); ctx.restore();
         }
+        if (cell.jelly) {
+          ctx.save(); ctx.globalAlpha = .86; drawSprite('sp-jelly', cx, cy, d * 1.12, d * 1.12, ctx); ctx.restore();
+        }
+        if (cell.chain) {
+          drawSprite('sp-chain', cx, cy, d * 1.12, d * 1.12, ctx);
+        }
+        if (cell.burn) {
+          drawSprite('sp-fire', cx, cy, d * 1.18, d * 1.18, ctx);
+          ctx.save();
+          ctx.font = '900 ' + Math.max(9, Math.round(rad * 0.95)) + 'px Allo, Fredoka, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(72, 12, 8, 0.9)';
+          ctx.strokeText(String(cell.burn), cx, cy + 1);
+          ctx.fillStyle = '#FFF5B8'; ctx.fillText(String(cell.burn), cx, cy + 1);
+          ctx.restore();
+        }
+        if (cell.choco) {
+          ctx.save();
+          ctx.fillStyle = cell.choco >= 2 ? 'rgba(76, 36, 16, 0.88)' : 'rgba(98, 52, 24, 0.72)';
+          ctx.beginPath(); ctx.arc(cx, cy, rad * 0.96, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#d48a4c'; ctx.lineWidth = 1.6; ctx.stroke();
+          if (cell.choco === 1) {
+            ctx.strokeStyle = 'rgba(255, 228, 178, 0.92)'; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - rad * 0.48, cy - rad * 0.35); ctx.lineTo(cx, cy + rad * 0.05); ctx.lineTo(cx + rad * 0.42, cy - rad * 0.2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // Boss Engine 3.0 Tactical Hazard Nodes (Nano Banana 3 sprites!)
+        if (cell.pod) {
+          drawSprite('hz-pod', cx, cy, d * 1.14, d * 1.14, ctx);
+          ctx.save();
+          ctx.font = '900 ' + Math.max(9, Math.round(rad * 0.92)) + 'px Allo, Fredoka, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(18, 36, 12, 0.95)';
+          ctx.strokeText(String(cell.pod), cx, cy + 1);
+          ctx.fillStyle = '#B8FF78'; ctx.fillText(String(cell.pod), cx, cy + 1);
+          ctx.restore();
+        } else if (cell.anchor) {
+          drawSprite('hz-anchor', cx, cy, d * 1.18, d * 1.18, ctx);
+        } else if (cell.ember) {
+          drawSprite('hz-ember', cx, cy, d * 1.16, d * 1.16, ctx);
+          ctx.save();
+          ctx.font = '900 ' + Math.max(9, Math.round(rad * 0.92)) + 'px Allo, Fredoka, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(72, 12, 8, 0.95)';
+          ctx.strokeText(String(cell.ember), cx, cy + 1);
+          ctx.fillStyle = '#FFF5B8'; ctx.fillText(String(cell.ember), cx, cy + 1);
+          ctx.restore();
+        } else if (cell.crate) {
+          drawSprite('hz-crate', cx, cy, d * 1.16, d * 1.16, ctx);
+          ctx.save();
+          ctx.font = '900 ' + Math.max(9, Math.round(rad * 0.92)) + 'px Allo, Fredoka, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(54, 26, 6, 0.95)';
+          ctx.strokeText(String(cell.crate), cx, cy + 1);
+          ctx.fillStyle = '#FFE878'; ctx.fillText(String(cell.crate), cx, cy + 1);
+          ctx.restore();
+        }
+      } else if (cell.kind === 'prism') {
+        drawSprite('hz-prism', cx, cy, d * 1.16, d * 1.16, ctx);
+        if (cell.hp === 1) {
+          ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(cx - rad * 0.45, cy - rad * 0.35); ctx.lineTo(cx + rad * 0.35, cy + rad * 0.4); ctx.stroke();
+          ctx.restore();
+        }
       } else if (cell.kind === 'special') {
-        drawSprite('sp-' + cell.sp, cx, cy, d * 1.06, d * 1.06, ctx);
+        drawSprite('sp-' + cell.sp, cx, cy, d * 1.1, d * 1.1, ctx);
       } else if (cell.kind === 'pet') {
-        drawSprite(cell.pet, cx, cy, d * 1.08, d * 1.08, ctx);
+        drawSprite(cell.locked ? 'sp-cage-locked' : cell.pet, cx, cy, d * 1.12, d * 1.12, ctx);
+      } else if (cell.kind === 'rock') {
+        drawSprite('obs-rock', cx, cy, d * 1.08, d * 1.08, ctx);
+      } else if (cell.kind === 'spiky') {
+        drawSprite('sp-spiky', cx, cy, d * 1.14, d * 1.14, ctx);
       } else if (cell.kind === 'ice') {
         drawSprite('obs-ice', cx, cy, d * 1.08, d * 1.08, ctx);
         if (cell.hp === 1) {
@@ -2318,7 +4008,8 @@
 
     // The full grid lives on a separate, persistent surface. Aiming never repaints it.
     function drawGrid(ctx) {
-      var moving = st.wobbles.length || (st.proj && st.proj.mode === 'flame');
+      var warnShake = st.mode === 'pro' && st.missLeft === 1 && !reduced && st.phase === 'play';
+      var moving = st.wobbles.length || st.dropAnim > 0 || warnShake || (st.proj && st.proj.mode === 'flame');
       var offset = Math.round(st.scrollY*dpr);
       if (!moving && boardVersion === st.gridVer && boardOffset === offset) return;
       boardVersion = moving ? -1 : st.gridVer;
@@ -2364,6 +4055,10 @@
           if (cell) {
             var bx = cellX(r, c);
             var wItem = wobMap ? wobMap[r + ',' + c] : null;
+            if (warnShake && r === 0 && !wItem) {
+              bx += Math.sin(st.time * 38 + c * 1.3) * 1.15;
+              cy = cellY(r) + Math.cos(st.time * 32 + c) * 0.75;
+            }
             if (wItem) {
               var env = Math.exp(-wItem.t * 9.5);
               var osc = Math.sin(wItem.t * 36) * env * wItem.amp;
@@ -2382,6 +4077,28 @@
             drawSprite('hud-star', cellX(0, c), cy, R * 1.25, R * 1.25, ctx);
           }
         }
+      }
+
+      // Pink Jelly Web tether lines connecting Anchors to adjacent jelly bubbles!
+      if (st.boss && st.boss.key === 'jelly') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 114, 198, 0.75)';
+        ctx.lineWidth = 2.4;
+        for (var ar = 0; ar < MAX_ROWS; ar++) {
+          if (!st.grid[ar]) continue;
+          for (var ac = 0; ac < rowColsNow(ar); ac++) {
+            var acell = st.grid[ar][ac];
+            if (!acell || !acell.anchor) continue;
+            var ax = cellX(ar, ac), ay = cellY(ar);
+            hexNeighbors(ar, ac).forEach(function (nb) {
+              var ncl = st.grid[nb[0]] && st.grid[nb[0]][nb[1]];
+              if (ncl) {
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(cellX(nb[0], nb[1]), cellY(nb[0])); ctx.stroke();
+              }
+            });
+          }
+        }
+        ctx.restore();
       }
 
       ctx.restore();
@@ -2454,8 +4171,9 @@
           var x1 = pts[i][0], y1 = pts[i][1], x2 = pts[i + 1][0], y2 = pts[i + 1][1];
           var segLen = Math.hypot(x2 - x1, y2 - y1);
           if (segLen < 1) continue;
+          var endCut = (i === pts.length - 2 && aim.hitCell && !st.cancelled && st.boost !== 'flame') ? R * 1.32 : 0;
           var ux = (x2 - x1) / segLen, uy = (y2 - y1) / segLen;
-          for (var d = phaseOff; d < segLen; d += spacing) {
+          for (var d = phaseOff; d < segLen - endCut; d += spacing) {
             var dx = x1 + ux * d, dy = y1 + uy * d;
             if (!lowSpec) {
               ctx.fillStyle = 'rgba(13,35,87,.45)'; ctx.beginPath(); ctx.arc(dx,dy,Math.max(3,R*.34),0,Math.PI*2); ctx.fill();
@@ -2480,13 +4198,42 @@
             }
           }
           var gx = cellX(aim.hitCell[0], aim.hitCell[1]), gy = cellY(aim.hitCell[0]);
-          ctx.globalAlpha=.72;
-          if(st.boost==='bomb') drawSprite('sp-star',gx,gy,R*2,R*2);
-          else drawBubbleObj({kind:'color',color:st.active},gx,gy,R*.93);
-          ctx.globalAlpha=1;
-          ctx.strokeStyle = dotCol; ctx.lineWidth = st.superAimShots > 0 ? 2.2 : 1.6;
+          ctx.globalAlpha = .68;
+          if (st.boost === 'bomb') drawSprite('sp-star', gx, gy, R * 2.02, R * 2.02);
+          else drawBubbleObj({ kind: 'color', color: st.active }, gx, gy, R * 0.96);
+          ctx.globalAlpha = .9;
+          ctx.strokeStyle = dotCol; ctx.lineWidth = st.superAimShots > 0 ? 1.9 : 1.45;
+          ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.arc(cellX(aim.hitCell[0], aim.hitCell[1]), cellY(aim.hitCell[0]), R * (1.01 + (reduced ? 0 : Math.sin(st.time * 9) * 0.06)), 0, Math.PI * 2);
+          ctx.arc(gx, gy, R * 1.04, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      // Boss Engine 3.0 Telegraph Weak-Node Target Rings (readable counterplay markers!)
+      if (st.boss && st.boss.isEngine3 && st.bossBrain && st.bossBrain.state === 'TELEGRAPH_WINDUP' && st.bossBrain.activeIntent && st.bossBrain.activeIntent.weakNodes) {
+        var wNodes = st.bossBrain.activeIntent.weakNodes;
+        var pulseW = reduced ? 1 : (0.94 + 0.14 * Math.sin(st.time * 7.5));
+        ctx.save();
+        for (var wni = 0; wni < wNodes.length; wni++) {
+          var wn2 = wNodes[wni];
+          if (!st.grid[wn2.r] || !st.grid[wn2.r][wn2.c]) continue;
+          var wx2 = cellX(wn2.r, wn2.c), wy2 = cellY(wn2.r);
+          ctx.strokeStyle = '#78F0FF';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(wx2, wy2, R * 1.24 * pulseW, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#FFE468';
+          ctx.lineWidth = 1.6;
+          var cr = R * 1.52 * pulseW;
+          ctx.beginPath();
+          ctx.moveTo(wx2 - cr, wy2); ctx.lineTo(wx2 - R * 0.9, wy2);
+          ctx.moveTo(wx2 + R * 0.9, wy2); ctx.lineTo(wx2 + cr, wy2);
+          ctx.moveTo(wx2, wy2 - cr); ctx.lineTo(wx2, wy2 - R * 0.9);
+          ctx.moveTo(wx2, wy2 + R * 0.9); ctx.lineTo(wx2, wy2 + cr);
           ctx.stroke();
         }
         ctx.restore();
@@ -2517,7 +4264,7 @@
         ctx.translate(p.x, p.y);
         ctx.rotate(flyAng);
         ctx.scale(0.90 + jWob + bSq, 1.13 - jWob - bSq * 0.75);
-        if (p.mode === 'bomb') drawSprite('sp-star', 0, 0, R * 2.5, R * 2.5);
+        if (p.mode === 'bomb' || p.isWild) drawSprite('sp-star', 0, 0, R * 2.5, R * 2.5);
         else if (p.mode === 'flame') drawSprite('btn-flame', 0, 0, R * 2.45, R * 2.45);
         else drawBubbleObj({ kind: 'color', color: p.color }, 0, 0, R);
         ctx.restore();
@@ -2560,7 +4307,7 @@
       drawSprite('cannon-barrel', 0, -barH * 0.16, barW, barH);
       if (!st.proj && st.phase === 'play') {
         var my = -barH * 0.56;
-        if (st.boost === 'bomb') drawSprite('sp-star', 0, my, R * 2.25, R * 2.25);
+        if (st.boost === 'bomb' || st.activeWild) drawSprite('sp-star', 0, my, R * 2.25, R * 2.25);
         else if (st.boost === 'flame') drawSprite('btn-flame', 0, my, R * 2.2, R * 2.2);
         else {
           ctx.fillStyle='#fff3c4'; ctx.beginPath(); ctx.arc(0,my,R*1.24,0,Math.PI*2); ctx.fill();
@@ -2590,7 +4337,27 @@
         ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillStyle = ft.col; ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
+      // Flying Golden Candy Star Balloon bonus target
+      if (st.flyer && st.phase === 'play') {
+        var fy2 = st.flyer.baseY + Math.sin(st.flyer.ph) * 9;
+        var fw = R * 3.4, fh = fw * 1.55;
+        ctx.save();
+        ctx.translate(st.flyer.x, fy2);
+        ctx.rotate(Math.sin(st.flyer.ph * 0.8) * 0.1);
+        drawSprite('mini-balloon', 0, 0, fw, fh);
+        ctx.restore();
+      }
+      // Golden raindrop collectible inside playfield
+      if (wx.kind === 'rain' && wx.goldDrop) {
+        ctx.save();
+        ctx.globalAlpha = wx.alpha;
+        ctx.fillStyle = '#FFE45C';
+        ctx.beginPath(); ctx.arc(wx.goldDrop.x, wx.goldDrop.y, R * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFDF4'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.restore();
+      }
       ctx.restore();
+      drawWeatherFull();
     }
 
     function loop(ts) {
@@ -2602,19 +4369,49 @@
       var active = st.proj || st.phase==='bonus' || st.falling.length || st.rescues.length ||
         st.splashes.length || st.rings.length || st.sparks.length || st.popFx.length || st.wobbles.length ||
         st.floats.length || st.beams.length || st.bonusStars.length || st.recoil || st.swapAnim || st.devilUntil ||
+        st.dropAnim > 0 || st.flyer || (st.mode === 'pro' && st.missLeft === 1 && !reduced) ||
+        wx.kind !== 'clear' || wx.flash > 0 ||
         Math.abs(st.angle-st.drawAngle)>.0005 || Math.abs(st.targetScrollY-st.scrollY)>.02;
-      var aiming = ovEl.hidden && st.phase==='play' && (st.hoverAim || st.aiming || st.superAimShots>0) && !st.cancelled;
-      var timed = st.mode==='pro' && st.phase==='play' && ovEl.hidden;
-      // Preserve full physics rate in Pro. Limit only the stationary aim animation.
+      var aiming = ovEl.hidden && menuEl.hidden && st.phase==='play' && (st.hoverAim || st.aiming || st.superAimShots>0) && !st.cancelled;
+      var pulsingTelegraph = !reduced && ovEl.hidden && menuEl.hidden && st.phase==='play' && st.boss && st.boss.isEngine3 && st.bossBrain && st.bossBrain.state === 'TELEGRAPH_WINDUP';
+      // Zero idle GPU waste: do NOT run 60 FPS RAF when completely stationary!
+      // Weather & bonus balloon timers advance on a lightweight 1Hz idleTimer when not animating.
       if (active || !lastPaint || boardVersion !== st.gridVer ||
-          (aiming && !reduced && ts-lastPaint >= (lowSpec ? 48 : 30)) || previousMotion) {
+          ((aiming || pulsingTelegraph) && !reduced && ts-lastPaint >= (lowSpec ? 48 : 34)) || previousMotion) {
         draw();
         lastPaint=ts;
       }
       previousMotion=!!active;
-      if (active || (aiming && !reduced) || timed) wake();
+      if (active || ((aiming || pulsingTelegraph) && !reduced)) wake();
       else lastT=lastPaint=0;
     }
+    var idleTimer = setInterval(function () {
+      if (closed || document.hidden || !visible || !ready || rafId) return;
+      if (!ovEl.hidden || !menuEl.hidden || st.phase !== 'play') return;
+      if (!st.flyer) {
+        st.flyerNext -= 1;
+        if (st.flyerNext <= 0) {
+          var dir = Math.random() < 0.5 ? 1 : -1;
+          st.flyer = {
+            x: dir > 0 ? padX - 24 : W - padX + 24,
+            baseY: Math.max(padTop + R * 9, cannonY - 76 - Math.random() * 24),
+            vx: dir * (44 + Math.random() * 18), ph: 0
+          };
+          wake();
+        }
+      }
+      if (wx.kind === 'clear') {
+        wx.nextCheck -= 1;
+        if (wx.nextCheck <= 0) {
+          wx.nextCheck = 26 + Math.random() * 18;
+          if (Math.random() < 0.35) {
+            var kinds = ['rain', 'thunder', 'snow', 'wind'];
+            setWeather(kinds[(Math.random() * kinds.length) | 0]);
+            wake();
+          }
+        }
+      }
+    }, 1000);
 
     function resume() {
       lastT=lastPaint=0;
@@ -2624,12 +4421,14 @@
       } else wake();
     }
     var panels = new MutationObserver(function () {
-      if (ovEl.hidden) cv.focus({preventScroll:true});
-      root.querySelector('.mk-bub-top').inert = !ovEl.hidden;
-      root.querySelector('.mk-bub-bot').inert = !ovEl.hidden;
+      var blocked = !ovEl.hidden || !menuEl.hidden;
+      if (!blocked) cv.focus({preventScroll:true});
+      root.querySelector('.mk-bub-top').inert = blocked;
+      root.querySelector('.mk-bub-bot').inert = blocked;
       resume();
     });
     panels.observe(ovEl,{attributes:true,attributeFilter:['hidden']});
+    panels.observe(menuEl,{attributes:true,attributeFilter:['hidden']});
     document.addEventListener('visibilitychange',resume);
     var view = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (entries) {
       visible=entries[entries.length-1].isIntersecting; resume();
@@ -2648,18 +4447,56 @@
     loadLevelsJson().then(function (list) {
       if (closed) return;
       levels = list; ready = true;
-      startLevel(initLv);
       var ros = getRoster();
-      if (!player && (ros.duty.length || ros.all.length)) openWhoPicker(true);
+      if (!player && (ros.duty.length || ros.all.length)) {
+        openWhoPicker(true);
+      } else {
+        openStartMenu();
+      }
     });
     window.__mkBubbleCmd = {
       sound: function () { Sound.toggle(); syncMuteIcon(); },
-      muted: function () { return Sound.isMuted(); }
+      muted: function () { return Sound.isMuted(); },
+      openMenu: function () { openStartMenu(); },
+      openMap: function () { closeStartMenu(); openLevelPicker(); },
+      openLevel: function (n) { startLevel(n); },
+      startCasual: function () { startProMode(); },
+      openWho: function () { openWhoPicker(false); },
+      setWeather: function (k) { setWeather(k); draw(); },
+      spawnFlyer: function () { st.flyer = { x: W * 0.62, baseY: cannonY - 82, vx: -48, ph: 0 }; draw(); },
+      activateCreature: function (cid) { activateSquadCreature(cid); },
+      shootAt: function (ang, boost) {
+        if (boost) { st.boost = boost; }
+        st.angle = ang; st.drawAngle = ang; st.cancelled = false;
+        shoot(); wake();
+      },
+      bossState: function () {
+        if (!st.bossBrain) return null;
+        return {
+          id: st.bossBrain.def.id,
+          state: st.bossBrain.state,
+          hp: st.bossBrain.hp,
+          maxHp: st.bossBrain.maxHp,
+          meter: st.bossBrain.meter,
+          phaseActiveTurns: st.bossBrain.phaseActiveTurns,
+          stateTurnsLeft: st.bossBrain.stateTurnsLeft,
+          weakNodes: (st.bossBrain.activeIntent && st.bossBrain.activeIntent.weakNodes) || [],
+          shots: st.shots,
+          squadEnergy: st.squad ? st.squad.energy : 0,
+          activeColor: st.active,
+          nextColor: st.next,
+          projActive: !!st.proj,
+          phase: st.phase,
+          cellPos: function (r, c) { return [cellX(r, c), cellY(r)]; },
+          cannonPos: [cannonX, cannonY]
+        };
+      }
     };
 
     function close() {
       if (closed) return;
       closed = true;
+      clearInterval(idleTimer);
       clearBattle();
       Sound.close();
       clearTimeout(bannerT);

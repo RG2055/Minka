@@ -1079,7 +1079,8 @@
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
   var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261212sb97', pcLoad = null, game = null;
-  var BUB_SRC = 'js/page/mk-bubble.js?v=20261212bn1', bubLoad = null;
+  var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261213bs1', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261212cn7', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
@@ -1093,8 +1094,13 @@
     }
     if (app === 'runner') {
       if (!bubLoad) bubLoad = new Promise(function (ok, no) {
-        if (window.MinkaBubble) { ok(); return; }
-        var sc = document.createElement('script'); sc.src = BUB_SRC; sc.onload = ok; sc.onerror = function () { bubLoad = null; no(); }; document.head.appendChild(sc);
+        if (window.MinkaBubble && window.MinkaBossEngine) { ok(); return; }
+        function loadBub() {
+          if (window.MinkaBubble) { ok(); return; }
+          var sc = document.createElement('script'); sc.src = BUB_SRC; sc.onload = ok; sc.onerror = function () { bubLoad = null; no(); }; document.head.appendChild(sc);
+        }
+        if (window.MinkaBossEngine) { loadBub(); return; }
+        var be = document.createElement('script'); be.src = BOSS_ENG_SRC; be.onload = loadBub; be.onerror = loadBub; document.head.appendChild(be);
       });
       bubLoad.then(function () { if (box.isConnected && !game && centerNow() === 'runner') game = window.MinkaBubble.open({ mount: box }); }, function () {});
       return;
