@@ -295,11 +295,39 @@
     try { localStorage.setItem(progKey(who), JSON.stringify(p)); } catch (_e) {}
     if (who) updateBoard(who, p);
   }
+  /* Everyone's records from minka-api (/api/bubble/players), merged with this computer's: each number at its highest.
+     Fetched when the records are opened; this computer's totals are sent after each save (the server keeps the
+     highest, so a lost send is made good by the next one). */
+  var serverBoard = {};
+  function api() {
+    function ready(a) { return a && typeof a.apiFetch === 'function' && a.getToken && a.getToken(); }
+    try { if (ready(window.MinkaApi)) return window.MinkaApi; } catch (_e) {}
+    try { if (window.parent !== window && ready(window.parent.MinkaApi)) return window.parent.MinkaApi; } catch (_e) {}
+    return null;
+  }
+  function pullBoard(done) {
+    var a = api();
+    if (!a) return;
+    a.apiFetch('/api/bubble/players').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) return;
+      serverBoard = {};
+      (d.players || []).forEach(function (p) { serverBoard[p.name] = p; });
+      done();
+    }).catch(function () {});
+  }
+  function pushBoard(who, r) {
+    var a = api();
+    if (a && (r.points || r.proBest)) a.apiFetch('/api/bubble/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: who, level: r.level, stars: r.stars, points: r.points, proBest: r.proBest }) }).catch(function () {});
+  }
   function loadBoard(mode) {
     try {
       var raw = JSON.parse(localStorage.getItem(BOARD_KEY) || '{}') || {};
-      var arr = Object.keys(raw).map(function (name) {
-        var r = raw[name] || {};
+      var all = {}, k;
+      for (k in serverBoard) all[k] = serverBoard[k];
+      for (k in raw) all[k] = all[k] ? { level: Math.max(+all[k].level || 1, +raw[k].level || 1), stars: Math.max(+all[k].stars || 0, +raw[k].stars || 0),
+        points: Math.max(+all[k].points || 0, +raw[k].points || 0), proBest: Math.max(+all[k].proBest || 0, +raw[k].proBest || 0) } : raw[k];
+      var arr = Object.keys(all).map(function (name) {
+        var r = all[name] || {};
         return { name: name, level: +r.level || 1, stars: +r.stars || 0, points: +r.points || 0, proBest: +r.proBest || 0 };
       });
       if (mode === 'pro') {
@@ -321,7 +349,9 @@
         proBest: Math.max(cur.proBest || 0, p.proBest || 0)
       };
       localStorage.setItem(BOARD_KEY, JSON.stringify(raw));
+      pushBoard(who, raw[who]);
     } catch (_e) {}
+    try { window.dispatchEvent(new CustomEvent('minkaBubblePlayed')); } catch (_e) {}   // the count on the toolbar button (card-layout.js)
   }
 
   /* ── Levels Cache (loads 120 solver-verified levels from static JSON) ── */
@@ -1553,11 +1583,20 @@
       ovEl.hidden = false;
     }
 
-    function openLeaderboard(tab) {
+    function openLeaderboard(tab, fresh) {
       whoMode = whoMode === 'door' || whoMode === 'records' ? 'records' : null;
-      Sound.playClick();
+      if (!fresh) {
+        Sound.playClick();
+        pullBoard(function () { if (!ovEl.hidden && ovEl.querySelector('.mk-bub-lb[data-tab="' + (tab === 'pro' ? 'pro' : 'levels') + '"]')) openLeaderboard(tab, true); });
+      }
       var mode = tab === 'pro' ? 'pro' : 'levels';
       var list = loadBoard(mode);
+      // what was shown is no longer news on the toolbar button (card-layout.js reads minkaBubbleSeenV1)
+      try {
+        var seen = {}; loadBoard('levels').forEach(function (r) { seen[r.name] = r.points + r.proBest; });
+        localStorage.setItem('minkaBubbleSeenV1', JSON.stringify(seen));
+        window.dispatchEvent(new CustomEvent('minkaBubblePlayed'));
+      } catch (_e) {}
       var rowsHtml = list.length ? list.slice(0, 30).map(function (r, idx) {
         return '<li' + (r.name === player ? ' class="is-me"' : '') + '>'
           + '<b>' + (idx + 1) + '</b>'
@@ -1575,7 +1614,7 @@
           + '<button type="button" class="' + (mode === 'levels' ? 'is-on' : '') + '" data-m="board">Līmeņi</button>'
           + '<button type="button" class="' + (mode === 'pro' ? 'is-on' : '') + '" data-m="boardpro">Pro Arkāde</button>'
         + '</div>'
-        + '<ol class="mk-bub-lb">' + rowsHtml + '</ol>'
+        + '<ol class="mk-bub-lb" data-tab="' + mode + '">' + rowsHtml + '</ol>'
         + '<div class="mk-bub-acts">'
           + '<button type="button" class="mk-bub-btn is-sec" data-m="who">Mainīt vārdu</button>'
           + '<button type="button" class="mk-bub-btn" data-m="close">Spēlēt</button>'

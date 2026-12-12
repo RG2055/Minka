@@ -301,41 +301,44 @@
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
   candyBtn.addEventListener('click', function () { setCenter(centerNow() === 'candy' ? 'mood' : 'candy'); });
-  /* News on the sweet's corner, as a notification (the user: not a count of games): how many players have a result
-     this computer has not seen yet. "Seen" is what the records showed when they were last opened here
-     (minkaCandySeenV1: each name's points, written by the game's Rekordi); a player whose points are higher than that,
-     or who is not in it, is news. Opening Rekordi clears it. This computer's own records count at once, everyone's
-     when the server has answered: one request when the bar is made, and again on coming back to the tab after ten
-     minutes. Nothing runs in between. */
-  var candyN = document.createElement('small'), candyServer = {}, candyPlayers = [], candyAt = 0;
-  candyN.className = 'mk-cl-candy-n'; candyN.hidden = true; candyBtn.appendChild(candyN);
-  function candyCount() {
-    var by = {}, seen = {}, k, n = 0;
-    for (k in candyServer) by[k] = candyServer[k];
-    try { var loc = JSON.parse(localStorage.getItem('minkaCandyBoardV1') || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, +(loc[k] && loc[k].points) || 0); } catch (_e) {}
-    try { seen = JSON.parse(localStorage.getItem('minkaCandySeenV1') || '{}') || {}; } catch (_e) {}
-    for (k in by) if (by[k] > (+seen[k] || 0)) n++;
-    candyN.textContent = n > 99 ? '99+' : n; candyN.hidden = !n;
-    candyBtn.setAttribute('aria-label', 'Konfektes: spēle noskaņas vietā' + (n ? ', jauni rezultāti: ' + n : ''));
-    if (typeof paintOnThisDay === 'function') paintOnThisDay();
-  }
-  function candyFetch() {
-    candyAt = Date.now();
-    try {
-      var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
-      if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.ok) return;
-        candyServer = {}; candyPlayers = (d.players || []).slice();
-        candyPlayers.forEach(function (pl) { candyServer[pl.name] = +pl.points || 0; });
-        candyCount();
-      }).catch(function () {});
-    } catch (_e) {}
-  }
-  window.addEventListener('minkaCandyPlayed', candyCount);   // (the game: a level made, or the records looked at)
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - candyAt > 600000) candyFetch(); });
-  candyCount(); candyFetch();
   var runBtn = bar.querySelector('.mk-cl-run');
   runBtn.addEventListener('click', function () { setCenter(centerNow() === 'runner' ? 'mood' : 'runner'); });
+  /* News on a game's button, as a notification (the user: not a count of games): how many players have a result
+     this computer has not seen yet. "Seen" is what the game's Rekordi showed when last opened here (each name's
+     points, written by the game); a player whose points are higher than that, or who is not in it, is news. This
+     computer's own records count at once, everyone's when the server has answered: one request when the bar is made,
+     and again on coming back to the tab after ten minutes. Nothing runs in between. Konfektes: mood-gallery-pc.js;
+     Saldumu Burbuļi (points of the levels and Pro added): mk-bubble.js. */
+  function newsBadge(b, label, boardKey, seenKey, path, evt, pts) {
+    var el = document.createElement('small'), server = {}, at = 0;
+    el.className = 'mk-cl-candy-n'; el.hidden = true; b.appendChild(el);
+    function count() {
+      var by = {}, seen = {}, k, n = 0;
+      for (k in server) by[k] = server[k];
+      try { var loc = JSON.parse(localStorage.getItem(boardKey) || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, loc[k] ? pts(loc[k]) : 0); } catch (_e) {}
+      try { seen = JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch (_e) {}
+      for (k in by) if (by[k] > (+seen[k] || 0)) n++;
+      el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+      b.setAttribute('aria-label', label + (n ? ', jauni rezultāti: ' + n : ''));
+      if (typeof paintOnThisDay === 'function') paintOnThisDay();
+    }
+    function newsPull() {
+      at = Date.now();
+      try {
+        var capi = window.MinkaApi && window.MinkaApi.apiFetch ? window.MinkaApi : window.parent !== window && window.parent.MinkaApi;
+        if (capi && capi.apiFetch && capi.getToken && capi.getToken()) capi.apiFetch(path).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok) return;
+          server = {}; (d.players || []).forEach(function (pl) { server[pl.name] = pts(pl); });
+          count();
+        }).catch(function () {});
+      } catch (_e) {}
+    }
+    window.addEventListener(evt, count);   // (the game: a level made, or the records looked at)
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - at > 600000) newsPull(); });
+    count(); newsPull();
+  }
+  newsBadge(candyBtn, 'Konfektes: spēle noskaņas vietā', 'minkaCandyBoardV1', 'minkaCandySeenV1', '/api/candy/players', 'minkaCandyPlayed', function (r) { return +r.points || 0; });
+  newsBadge(runBtn, 'Saldumu Burbuļi: spēle noskaņas vietā', 'minka_bubble_board_v1', 'minkaBubbleSeenV1', '/api/bubble/players', 'minkaBubblePlayed', function (r) { return (+r.points || 0) + (+r.proBest || 0); });
   var napBtn = bar.querySelector('.mk-cl-nap');
   napBtn.addEventListener('click', function () { setCenter(centerNow() === 'catnap' ? 'mood' : 'catnap'); });
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
@@ -1072,7 +1075,7 @@
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
   var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261212sb97', pcLoad = null, game = null;
-  var BUB_SRC = 'js/page/mk-bubble.js?v=20261212castle5', bubLoad = null;
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261212bn1', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');

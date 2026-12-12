@@ -1370,6 +1370,26 @@ async function route(request, env, ctx) {
       return json(request, { ok: true });
     }
 
+    // Saldumu Burbuļi's records (the bubble shooter in the calendar's middle): GET the list; POST
+    // { name, level, stars, points, proBest } after a save: the player's totals, each kept at its highest
+    if (url.pathname === "/api/bubble/players" && (method === "GET" || method === "POST")) {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      if (method === "GET") {
+        const rows = await env.DB.prepare("SELECT name, level, stars, points, pro_best FROM bubble_players ORDER BY level DESC, stars DESC, points DESC LIMIT 200").all();
+        return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, level: Number(r.level) || 1, stars: Number(r.stars) || 0, points: Number(r.points) || 0, proBest: Number(r.pro_best) || 0 })) });
+      }
+      const body = await readJson(request);
+      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const n = (v, max) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x >= 0 && x <= max ? x : -1; };
+      const level = n(body?.level, 1000), stars = n(body?.stars, 3000), points = n(body?.points, 100000000), proBest = n(body?.proBest, 10000000);
+      if (!name) return json(request, { ok: false, error: "name required" }, 400);
+      if (level < 1 || stars < 0 || points < 0 || proBest < 0) return json(request, { ok: false, error: "bad numbers" }, 400);
+      await env.DB.prepare(`INSERT INTO bubble_players (name, level, stars, points, pro_best, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        ON CONFLICT(name) DO UPDATE SET level = MAX(bubble_players.level, excluded.level), stars = MAX(bubble_players.stars, excluded.stars),
+        points = MAX(bubble_players.points, excluded.points), pro_best = MAX(bubble_players.pro_best, excluded.pro_best), updated_at = excluded.updated_at`).bind(name, level, stars, points, proBest, Date.now()).run();
+      return json(request, { ok: true });
+    }
+
     // Konfektes' week cup: the days of this Riga week (Mon-Sun), each name's three best daily scores added up, so
     // colleagues on different shifts can still count; ?week=YYYY-MM-DD (any day of the week) for another week.
     if (url.pathname === "/api/candy/week" && method === "GET") {
