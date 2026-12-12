@@ -79,7 +79,7 @@
   function petKind(d) { return KINDS.indexOf(d.sfp) >= 0 ? d.sfp : kindOf(d.who); }
   // A drink in its paw (the card's data-cf: calendar.js __minkaCaffeineNow), for as long as the caffeine works: the
   // creature's picture is then the one where it holds its paw up (<kind>-hold-low: green, for the two lighter
-  // steps of fatigue; <kind>-hold-crit: red, for the heavier ones), and the drink itself is laid over the paw
+  // steps of fatigue; <kind>-hold-high: orange, for high, as its card; <kind>-hold-crit: red, for critical), and the drink itself is laid over the paw
   // (dz-<drink>: the whole drink, one picture for every pose). Another drink logged is another picture on top;
   // when the caffeine is gone the card is drawn without both.
   // (Since 2026-12-09 the creatures are the user's translucent "Jelly" ones; the fluffy ones before them had a
@@ -88,8 +88,8 @@
   function held(d, kind) { return d.cf && KIND_DZ[kind] && DRINKS.indexOf(d.cf.src) >= 0 ? d.cf : null; }
   // The pictures' addresses carry a version: the service worker keeps a picture for good under its address (sw.js),
   // and these stand under the names the fluffy ones had. Changed pictures need a new one.
-  var ART = '.webp?v=gb8';
-  function holdSrc(kind, d) { return 'assets/butnes/' + kind + '-hold-' + (d.level === 'low' || d.level === 'mid' ? 'low' : 'crit') + ART; }
+  var ART = '.webp?v=gb12';
+  function holdSrc(kind, d) { return 'assets/butnes/' + kind + '-hold-' + (d.level === 'low' || d.level === 'mid' ? 'low' : d.level === 'high' ? 'high' : 'crit') + ART; }
   /* Seja (kind 'emoji'): the face of the energy the card shows, one of the user's twenty (mk-outline.js energyFace,
      the same pictures as the team's face in the mood card). One still picture per band of energy; no drink in
      hand and no film (the set has none: before 2026-12-09 it was an older set of four coloured rows with those). */
