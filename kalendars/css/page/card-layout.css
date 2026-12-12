@@ -350,8 +350,10 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps:is(*, #_#_)::after { content: none !important; display: none !important; }   /* (the break between the two rows) */
   :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps .mk-cl-quick { margin-left: 10px !important; }
 }
-/* the other games keep their top right free for the three buttons */
-.mk-cl-game[data-c="catnap"] .cn-bar { right: 96px !important; }
+/* Kaķu miegs: full-width warm parchment top bar wraps behind the 3 window discs; center the discs vertically inside the bar */
+.mk-cl-game[data-c="catnap"] .cn-bar { right: 5px !important; }
+.mk-cl-game.is-big[data-c="catnap"] > .mk-cl-wctl:is(*, #_) { --wb: 20px; right: 18px; top: 22px; gap: 5px; }
+.mk-cl-game:not(.is-big)[data-c="catnap"] > .mk-cl-wctl:is(*, #_) { --wb: 18px; right: 26px; top: 31px; gap: 5px; }
 /* large: the middle cards and their headings step out of sight, the side cards stay */
 html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-cl-game-max body #grafiks-app #grafiks-list .cards-section-label { visibility: hidden !important; }
 @keyframes mk-cl-mend { from { opacity: 0; scale: .96; } }

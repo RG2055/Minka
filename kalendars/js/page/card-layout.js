@@ -309,16 +309,18 @@
      computer's own records count at once, everyone's when the server has answered: one request when the bar is made,
      and again on coming back to the tab after ten minutes. Nothing runs in between. Konfektes: mood-gallery-pc.js;
      Saldumu Burbuļi (points of the levels and Pro added): mk-bubble.js. */
-  function newsBadge(b, label, boardKey, seenKey, path, evt, pts) {
+  var gameNews = {};   // a game's news count, also on its button in the games' toolbar (gameToolbarHtml)
+  function newsBadge(id, b, label, boardKey, seenKey, path, evt, pts) {
     var el = document.createElement('small'), server = {}, at = 0;
     el.className = 'mk-cl-candy-n'; el.hidden = true; b.appendChild(el);
     function count() {
       var by = {}, seen = {}, k, n = 0;
       for (k in server) by[k] = server[k];
-      try { var loc = JSON.parse(localStorage.getItem(boardKey) || '{}'); for (k in loc) by[k] = Math.max(by[k] || 0, loc[k] ? pts(loc[k]) : 0); } catch (_e) {}
+      try { var loc = boardKey ? JSON.parse(localStorage.getItem(boardKey) || '{}') : {}; for (k in loc) by[k] = Math.max(by[k] || 0, loc[k] ? pts(loc[k]) : 0); } catch (_e) {}
       try { seen = JSON.parse(localStorage.getItem(seenKey) || '{}') || {}; } catch (_e) {}
       for (k in by) if (by[k] > (+seen[k] || 0)) n++;
-      el.textContent = n > 99 ? '99+' : n; el.hidden = !n;
+      el.textContent = gameNews[id] = n > 99 ? '99+' : n; el.hidden = !n;
+      document.querySelectorAll('[data-gt-news="' + id + '"]').forEach(function (e) { e.textContent = n ? gameNews[id] : ''; e.hidden = !n; });
       b.setAttribute('aria-label', label + (n ? ', jauni rezultāti: ' + n : ''));
       if (typeof paintOnThisDay === 'function') paintOnThisDay();
     }
@@ -337,10 +339,11 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - at > 600000) newsPull(); });
     count(); newsPull();
   }
-  newsBadge(candyBtn, 'Konfektes: spēle noskaņas vietā', 'minkaCandyBoardV1', 'minkaCandySeenV1', '/api/candy/players', 'minkaCandyPlayed', function (r) { return +r.points || 0; });
-  newsBadge(runBtn, 'Saldumu Burbuļi: spēle noskaņas vietā', 'minka_bubble_board_v1', 'minkaBubbleSeenV1', '/api/bubble/players', 'minkaBubblePlayed', function (r) { return (+r.points || 0) + (+r.proBest || 0); });
+  newsBadge('candy', candyBtn, 'Konfektes: spēle noskaņas vietā', 'minkaCandyBoardV1', 'minkaCandySeenV1', '/api/candy/players', 'minkaCandyPlayed', function (r) { return +r.points || 0; });
+  newsBadge('runner', runBtn, 'Saldumu Burbuļi: spēle noskaņas vietā', 'minka_bubble_board_v1', 'minkaBubbleSeenV1', '/api/bubble/players', 'minkaBubblePlayed', function (r) { return (+r.points || 0) + (+r.proBest || 0); });
   var napBtn = bar.querySelector('.mk-cl-nap');
   napBtn.addEventListener('click', function () { setCenter(centerNow() === 'catnap' ? 'mood' : 'catnap'); });
+  newsBadge('catnap', napBtn, 'Kaķu miegs: spēle noskaņas vietā', null, 'minkaCatNapSeenV1', '/api/catnap/players', 'minkaCatNapPlayed', function (r) { return +r.level || 0; });
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
   // while the app idled): three breaths when the bar appears, when another day is opened and under the pointer;
   // the CSS animation itself is as it was (card-layout.css), only its class comes and goes. No timer.
@@ -911,6 +914,7 @@
     return 'classic';
   }
   var curGameTheme = 'classic';
+  function gtNews(id) { var n = gameNews[id]; return '<em class="mk-gt-cnt" data-gt-news="' + id + '"' + (n ? '>' + n : ' hidden>') + '</em>'; }
   function gameToolbarHtml(id) {
     var gt = gameThemeMap(curGameTheme, id), isC = id === 'candy';
     // the helpers' pictures are the game's own (mood-gallery-pc.js, the rg-arcade sprite: the same three as in its tray). They
@@ -927,9 +931,9 @@
       + '<button type="button" class="mk-gtb mk-gtb-ios" data-gt="chat" title="Komentāri" aria-label="Komentāri"><img src="assets/candy/ui/ico-chat.webp?v=3" alt=""><em class="mk-gt-cnt is-chat" data-gt-chat hidden></em></button>'
       + '</div><i class="mk-gt-sep" aria-hidden="true"></i>'
       + '<div class="mk-gt-grp is-games">'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes"><img src="assets/candy/ui/ico-candy.webp?v=5" alt=""></button>'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Saldumu Burbuļi" aria-label="Saldumu Burbuļi"><img src="assets/candy/ui/ico-bubble.webp?v=3" alt=""></button>'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs"><img src="assets/candy/ui/ico-catnap.webp?v=3" alt=""></button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes"><img src="assets/candy/ui/ico-candy.webp?v=5" alt="">' + gtNews('candy') + '</button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Saldumu Burbuļi" aria-label="Saldumu Burbuļi"><img src="assets/candy/ui/ico-bubble.webp?v=3" alt="">' + gtNews('runner') + '</button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs"><img src="assets/candy/ui/ico-catnap.webp?v=3" alt="">' + gtNews('catnap') + '</button>'
       + '</div>'
       + '<div class="mk-gt-grp is-right">'
       + '<button type="button" class="mk-gtb-ico is-vol" data-gt="sound" title="Skaņa" aria-label="Skaņa" aria-pressed="true"></button>'
@@ -1076,7 +1080,7 @@
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
   var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261212sb97', pcLoad = null, game = null;
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261212bn1', bubLoad = null;
-  var NAP_SRC = 'js/page/mk-catnap.js?v=20261207dr1', napLoad = null;
+  var NAP_SRC = 'js/page/mk-catnap.js?v=20261212cn7', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
     if (app === 'catnap') {   // its own file and pictures, fetched on the first opening
