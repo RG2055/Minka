@@ -1093,11 +1093,10 @@
 
   /* ── 2b. SEPARATE COFFEE WORLD LEADERBOARD MODAL ── */
   function openCoffeeRecords(ctx, mapShell) {
-    var rows = getLeaderboard();
     var me = ctx.player || '';
     var ov = document.createElement('div');
     ov.className = 'cw-portal-ov';
-    var listHtml = rows.length ? rows.slice(0, 30).map(function (r, idx) {
+    var listOf = function () { var rows = getLeaderboard(); return rows.length ? rows.slice(0, 30).map(function (r, idx) {
       var disp = r.name.split(' ')[0];
       return '<li class="cw-lb-row' + (r.name === me ? ' is-me' : '') + '">'
         + '<b>' + (idx + 1) + '</b>'
@@ -1107,15 +1106,17 @@
         + (r.cups > 0 ? '<img src="' + ASSET + 'ico-goldcup.webp?v=1" alt="">' + r.cups + ' ' : '')
         + '<img src="' + ASSET + 'ico-goldbean.webp?v=1" alt="">' + r.beans
         + '</strong></li>';
-    }).join('') : '<li class="cw-lb-empty">Vēl neviens nav sācis Kafijas pasauli. Esi pirmais! ☕</li>';
+    }).join('') : '<li class="cw-lb-empty">Vēl neviens nav sācis Kafijas pasauli. Esi pirmais! ☕</li>'; };
 
     ov.innerHTML = '<div class="cw-portal-card" style="gap:10px">'
       + '<h3>☕ Kafijas pasaules reitings</h3>'
       + '<p style="font-size:11.5px;opacity:.9">Atsevišķs reitings pēc Zelta kausiem un Zelta pupiņām (neietekmē Saldumu pasaules reitingu).</p>'
-      + '<ol class="cw-lb-list">' + listHtml + '</ol>'
+      + '<ol class="cw-lb-list">' + listOf() + '</ol>'
       + '<button type="button" class="cw-back" data-a="close" style="height:36px;padding:0 18px">Aizvērt</button>'
       + '</div>';
     mapShell.appendChild(ov);
+    // colleagues who played on other computers come from the server, then the list is drawn again
+    if (ctx.pullBoard) ctx.pullBoard().then(function () { var ol = ov.isConnected && ov.querySelector('.cw-lb-list'); if (ol) ol.innerHTML = listOf(); });
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('[data-a="close"]')) { sfx('playClick'); ov.remove(); }
     });

@@ -36,6 +36,7 @@ const DB = {
       return { meta: { changes: 1 } };
     };
     st.all = async () => st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
+      : st.sql.includes("FROM candy_progress") ? ({ results: [...progress].filter(([, d]) => d.includes('"cw"')).map(([name, data]) => ({ name, data })) })
       : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => b.level - a.level || b.points - a.points) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
     st.first = async () => st.sql.includes("FROM candy_level_best") ? (bests.get(st.v[0] + "|" + st.v[1]) || null)
       : st.sql.includes("FROM candy_progress") ? (progress.has(st.v[0]) ? { data: progress.get(st.v[0]) } : null) : null;
@@ -104,6 +105,13 @@ test("progress merges: stars keep the highest, collection only grows, junk dropp
   const g = await (await call("GET", "/api/candy/progress?name=" + encodeURIComponent("Gamma Tests"))).json();
   assert.deepEqual(g.data.st, { 1: 3, 2: 2 });
   assert.equal((await call("GET", "/api/candy/progress")).status, 400);
+});
+test("Kafijas pasaule progress is kept at its highest and listed for the records", async () => {
+  await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 9, beans: 40, cups: 2, stars: { 1: 3, 500: 3 } } } });
+  const r = await (await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 4, beans: 55, cups: 1, bestScore: 900 } } })).json();
+  assert.deepEqual(r.data.cw, { unlocked: 9, beans: 55, cups: 2, bestScore: 900, stars: { 1: 3 } });
+  const d = await (await call("GET", "/api/candy/progress?coffee=1")).json();
+  assert.deepEqual(d.players.map((p) => [p.name, p.cw.beans]), [["Delta Tests", 55]]);
 });
 test("week cup: three best days per name", async () => {
   const d = await (await call("GET", "/api/candy/week")).json();

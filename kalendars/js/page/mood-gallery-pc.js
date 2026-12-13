@@ -826,7 +826,7 @@
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261211cw67'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261213cw68'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -2271,7 +2271,16 @@
           if (more) keep(STARS_KEY + '|' + name, st);
           if ((d.data.lv || 1) > mine.lv) keep(LV_KEY + '|' + name, { level: Math.min(MAX_LV, d.data.lv) });
           if (d.data.cw && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.mergeRemoteProg(name, d.data.cw);
-          if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1)) outbox({ k: 'prog', name: name, at: Date.now() });
+          var c = mine.cw, sc = d.data.cw || {};
+          var cwMore = c && (c.unlocked > (sc.unlocked || 1) || c.beans > (sc.beans || 0) || c.cups > (sc.cups || 0) || (c.bestScore || 0) > (sc.bestScore || 0));
+          if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1) || cwMore) outbox({ k: 'prog', name: name, at: Date.now() });
+        }).catch(function () {});
+      }
+      // every colleague's Kafijas pasaule progress into this computer's store (highest wins), for the coffee records
+      function cwPullAll() {
+        var a = api(), CW = window.MinkaCoffeeWorld; if (!a || !CW) return Promise.resolve();
+        return a.apiFetch('/api/candy/progress?coffee=1').then(function (r) { return r.json(); }).then(function (d) {
+          (d && d.ok && d.players || []).forEach(function (p) { if (p && p.name && p.cw) CW.mergeRemoteProg(p.name, p.cw); });
         }).catch(function () {});
       }
       function recordPlay(add, stars) {
@@ -2335,6 +2344,7 @@
               mapSheet(tab, false, true);
             },
             enterSweet: function (done) { enterSweet(null, done); },
+            pullBoard: cwPullAll,
             onProgress: function () {
               // Keep Coffee World completely separate from Saldumu pasaule rating/scores!
               if (!player) return;
@@ -2837,6 +2847,7 @@
           if (recMode === 'week') { weekCup(body); return; }
           if (recMode === 'coffee') {
             var olC = body.querySelector('.sw-board'); if (!olC) return;
+            var paintC = function () {
             var cwRows = window.MinkaCoffeeWorld && window.MinkaCoffeeWorld.getLeaderboard ? window.MinkaCoffeeWorld.getLeaderboard() : [];
             var lvUnit = function (n, s, p) { return (n % 10 === 1 && n % 100 !== 11) ? s : p; };
             olC.innerHTML = cwRows.length ? cwRows.slice(0, 50).map(function (r, i) {
@@ -2847,6 +2858,9 @@
               return '<li' + (r.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(r.name)) + '</i><span title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span><em>Līmenis ' + r.level + '</em><strong>' + badge + '</strong></li>';
             }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
             var meC = olC.querySelector('.is-me'); if (meC) meC.scrollIntoView({ block: 'nearest' });
+            };
+            paintC();
+            cwPullAll().then(function () { if (olC.isConnected && recMode === 'coffee') paintC(); });
             return;
           }
           loadBoard().then(function (list) {

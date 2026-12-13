@@ -645,6 +645,21 @@ function candyMerge(a, b) {
   }
   out.col = [...new Set([...ids(a?.col), ...ids(b?.col)])].slice(0, 400);
   out.badge = [...new Set([...ids(a?.badge), ...ids(b?.badge)])].slice(0, 400);
+  // Kafijas pasaule (cw): the same rule, every number keeps its highest
+  if (a?.cw || b?.cw) {
+    const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+    const cw = { unlocked: 1, beans: 0, cups: 0, bestScore: 0, stars: {} };
+    for (const s of [a?.cw, b?.cw]) {
+      if (!s || typeof s !== "object") continue;
+      cw.unlocked = Math.max(cw.unlocked, n(s.unlocked, 100)); cw.beans = Math.max(cw.beans, n(s.beans, 1e7));
+      cw.cups = Math.max(cw.cups, n(s.cups, 1e5)); cw.bestScore = Math.max(cw.bestScore, n(s.bestScore, 1e8));
+      for (const [k, v] of Object.entries(s.stars && typeof s.stars === "object" ? s.stars : {})) {
+        const lv = Math.floor(Number(k)), st = n(v, 3);
+        if (lv >= 1 && lv <= 100 && st >= 1) cw.stars[lv] = Math.max(cw.stars[lv] || 0, st);
+      }
+    }
+    out.cw = cw;
+  }
   return out;
 }
 
@@ -1334,6 +1349,11 @@ async function route(request, env, ctx) {
       const nameOf = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const parse = (t) => { try { const o = JSON.parse(t); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
       if (method === "GET") {
+        // ?coffee=1: every player's Kafijas pasaule progress, for its records
+        if (url.searchParams.get("coffee") === "1") {
+          const rows = await env.DB.prepare("SELECT name, data FROM candy_progress WHERE data LIKE '%\"cw\"%' ORDER BY updated_at DESC LIMIT 300").all();
+          return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, cw: candyMerge({}, parse(r.data)).cw })).filter((p) => p.cw) });
+        }
         const name = nameOf(url.searchParams.get("name"));
         if (!name) return json(request, { ok: false, error: "name required" }, 400);
         const row = await env.DB.prepare("SELECT data FROM candy_progress WHERE name = ?1").bind(name).first();
