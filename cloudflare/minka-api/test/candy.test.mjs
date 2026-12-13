@@ -37,7 +37,7 @@ const DB = {
     };
     st.all = async () => st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
       : st.sql.includes("FROM candy_progress") ? ({ results: [...progress].filter(([, d]) => d.includes('"cw"')).map(([name, data]) => ({ name, data })) })
-      : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => b.level - a.level || b.points - a.points) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
+      : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => (st.sql.includes("ORDER BY points") ? b.points - a.points || b.level - a.level : b.level - a.level || b.points - a.points)) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
     st.first = async () => st.sql.includes("FROM candy_level_best") ? (bests.get(st.v[0] + "|" + st.v[1]) || null)
       : st.sql.includes("FROM candy_progress") ? (progress.has(st.v[0]) ? { data: progress.get(st.v[0]) } : null) : null;
     return st;
@@ -74,12 +74,12 @@ test("records: two names on one computer are two rows of the day", async () => {
   const mine = d.top.filter((e) => e.me);
   assert.equal(mine.length, 1); assert.equal(mine[0].name, "Beta Tests");
 });
-test("records: the level kept at its highest, the points added up, ranked by level", async () => {
+test("records: the level kept at its highest, the points added up, ranked by points", async () => {
   assert.equal((await call("POST", "/api/candy/players", { name: "Alfa Tests", level: 3, add: 1500 })).status, 200);
   assert.equal((await call("POST", "/api/candy/players", { name: "Alfa Tests", level: 2, add: 500 })).status, 200);
   assert.equal((await call("POST", "/api/candy/players", { name: "Anonīmā lapsa", level: 5, add: 100 })).status, 200);
   const d = await (await call("GET", "/api/candy/players")).json();
-  assert.deepEqual(d.players.map((p) => [p.name, p.level, p.points, p.games]), [["Anonīmā lapsa", 5, 100, 1], ["Alfa Tests", 3, 2000, 2]]);
+  assert.deepEqual(d.players.map((p) => [p.name, p.level, p.points, p.games]), [["Alfa Tests", 3, 2000, 2], ["Anonīmā lapsa", 5, 100, 1]]);
 });
 test("records: refuse no name, a silly level or points, and no login", async () => {
   assert.equal((await call("POST", "/api/candy/players", { name: "", level: 2, add: 1 })).status, 400);

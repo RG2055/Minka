@@ -670,8 +670,8 @@
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more:not([aria-expanded="true"]):is(*, :hover, :active) { background: color-mix(in srgb, var(--md-sys-color-surface-container) 62%, #000) !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more:is(*, :hover, :active) { flex: 0 0 28px !important; width: 28px !important; min-width: 28px !important; height: 32px !important; margin: 0 auto 0 0 !important; border-radius: 4px 16px 16px 4px !important; }
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"]:is(*, :hover, :active) { border-radius: 16px !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more svg { width: 20px !important; height: 20px !important; transition: rotate var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)) !important; }
-:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] svg { rotate: 180deg !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more svg:not(.mk-ai-opt-svg) { width: 20px !important; height: 20px !important; transition: rotate var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1)) !important; }
+:root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] svg:not(.mk-ai-opt-svg) { rotate: 180deg !important; }
 :root.mk-mx.mk-mb.mk-m3 #grafiks-list .rg-feedback-card .rg-pulse-taps > .rg-pulse-write--comment:is(*, :hover),
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run):is(*, :hover, :active) { margin-left: 3px !important; }   /* 5 px apart with the gap: room for the fourth game, the cats */
 :root.mk-m3 :is(.rg-feedback-card, .mk-cl-moodrow) .mk-cl-bar.is-docked .mk-cl-q svg { width: 20px !important; height: 20px !important; }

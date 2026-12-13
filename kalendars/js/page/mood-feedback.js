@@ -3761,7 +3761,7 @@
   /* Galerija kā Doom (js/page/mood-gallery-3d.js, ielādējas tikai pirmajā
      reizē): pastaiga pa zāli ar zīmējumiem uz sienām. Ja tā neielādējas,
      paliek parastā galerija (režģis augstāk). */
-  var GALLERY3D_SRC = 'js/page/mood-gallery-3d.js?v=20261211fz6';
+  var GALLERY3D_SRC = 'js/page/mood-gallery-3d.js?v=20261213salon3d2';
   var gallery3dLoad = null;
   // the gallery's own paint window (js/page/mood-gallery-paint.js): only for the
   // gallery's frames; everywhere else the usual editor (js/skin-draw.js)
@@ -3845,6 +3845,19 @@
       // a drawing for this dežūra; from an empty frame it hangs in that frame;
       // over a drawing (info.over, info.base): the old picture is under the
       // pen, the new one takes its frame, the old one stays in the chat
+      onSaveArtwork: function (blob, title, info) {
+        var day = shiftDayKey();
+        if (futureDay(day)) return Promise.resolve(null);
+        return mxSkyUpload(blob, day, 'gallery', info && info.over, info && info.frame >= 0 && !info.over && (!info.day || info.day === day) ? info.frame : -1, title).then(function (item) {
+          if (item && info && info.slot) {
+            var map = readJson(GALLERY_SLOTS_KEY, {});
+            map[item.art] = info.slot;
+            writeJson(GALLERY_SLOTS_KEY, map);
+          }
+          if (window.MinkaGallery3D && window.MinkaGallery3D.isOpen()) window.MinkaGallery3D.refresh(gallery3dOptions(null));
+          return item;
+        });
+      },
       onDraw: function (info) {
         var day = shiftDayKey();
         if (futureDay(day)) return;
@@ -3878,9 +3891,17 @@
       }
     };
   }
+  window.__mkGalleryOpts = gallery3dOptions;
   function mxOpenGallery3D(trigger) {
     try { localStorage.setItem(GALLERY_SEEN_KEY, String(Date.now())); } catch (_e) {}
     mxPaintDrawCount(list.querySelector('.rg-feedback-card'));
+    if (window.__mkOpenClub) {
+      window.__mkOpenClub();
+      loadCommunity().then(function () {
+        if (window.MinkaGallery3D && window.MinkaGallery3D.isOpen()) window.MinkaGallery3D.refresh(gallery3dOptions(null));
+      }, function () {});
+      return;
+    }
     gallery3d().then(function (g) {
       var count = galleryItems().length;
       g.open(gallery3dOptions(trigger));

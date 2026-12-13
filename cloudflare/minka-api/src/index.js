@@ -1298,13 +1298,13 @@ async function route(request, env, ctx) {
       return json(request, { ok: true });
     }
 
-    // Konfektes' records (the game in the calendar's middle): GET the players by level, then points; POST
+    // Konfektes' records (the game in the calendar's middle): GET the players by points, then level; POST
     // { name, level, add } after a level is made: the level kept at its highest, the points added up. The name is the
     // one chosen at the game's door (a colleague or an anonymous animal); a sane level and a sane game's points only.
     if (url.pathname === "/api/candy/players" && (method === "GET" || method === "POST")) {
       if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
       if (method === "GET") {
-        const rows = await env.DB.prepare("SELECT name, level, points, games FROM candy_players ORDER BY level DESC, points DESC LIMIT 100").all();
+        const rows = await env.DB.prepare("SELECT name, level, points, games FROM candy_players ORDER BY points DESC, level DESC LIMIT 100").all();
         return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, level: Number(r.level) || 1, points: Number(r.points) || 0, games: Number(r.games) || 0 })) });
       }
       const body = await readJson(request);
@@ -1395,7 +1395,7 @@ async function route(request, env, ctx) {
     if (url.pathname === "/api/bubble/players" && (method === "GET" || method === "POST")) {
       if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
       if (method === "GET") {
-        const rows = await env.DB.prepare("SELECT name, level, stars, points, pro_best FROM bubble_players ORDER BY level DESC, stars DESC, points DESC LIMIT 200").all();
+        const rows = await env.DB.prepare("SELECT name, level, stars, points, pro_best FROM bubble_players ORDER BY points DESC, level DESC, stars DESC LIMIT 200").all();
         return json(request, { ok: true, players: (rows.results || []).map((r) => ({ name: r.name, level: Number(r.level) || 1, stars: Number(r.stars) || 0, points: Number(r.points) || 0, proBest: Number(r.pro_best) || 0 })) });
       }
       const body = await readJson(request);

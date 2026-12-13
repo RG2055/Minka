@@ -101,98 +101,126 @@ html.mk-cl-nomood.mk-corridor body #grafiks-app #grafiks-list .card.rg-feedback-
 html.mk-cl-nomood:not(.mk-corridor) body #grafiks-app #grafiks-list .card.rg-feedback-card { display: none !important; }
 
 .mk-cl-panel {
-  /* the editor: a frame over the whole window that lets the page through (the live preview), with
-     two sheets over the side columns (card-layout.js placePanel sets their width) */
+  /* Unified Google 2026 / Material 3 Expressive floating sheet: docked cleanly on the right so the live roster & center preview stay open */
   position: fixed; inset: 0; z-index: 10003; pointer-events: none; color: #eef2f6; -webkit-font-smoothing: antialiased;
-  font: 500 13px/1.3 Inter, system-ui, sans-serif;
+  font: 500 13px/1.3 'Google Sans', Inter, system-ui, sans-serif;
 }
 .mk-cl-panel[hidden] { display: none; }
-.mk-cl-sheet {
-  position: absolute; top: 8px; max-height: calc(100% - 104px); width: var(--mk-cl-side, 240px); box-sizing: border-box; pointer-events: auto;
-  display: flex; flex-direction: column; gap: 10px; padding: 12px;
-  /* only a very short window scrolls a sheet (never cut off) */
-  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mk-cl-accent) 40%, transparent) transparent;
-  border-radius: 24px; background: color-mix(in srgb, var(--mk-cl-surface) 90%, #0b0e13);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .5), inset 0 0 0 1px color-mix(in srgb, var(--mk-cl-accent) 18%, transparent);
+.mk-cl-sheet.mk-cl-unified {
+  position: absolute; top: 12px; right: 12px; max-height: calc(100% - 24px); width: var(--mk-cl-side, 316px); box-sizing: border-box; pointer-events: auto;
+  display: flex; flex-direction: column; gap: 11px; padding: 12px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mk-cl-accent) 36%, transparent) transparent;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--mk-cl-surface) 88%, #0c1017);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .54), inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 0 0 1px color-mix(in srgb, var(--mk-cl-accent) 18%, rgba(255, 255, 255, .06));
 }
-.mk-cl-sheet[data-side="l"] { left: 8px; }
-.mk-cl-sheet[data-side="r"] { right: 8px; }
-.mk-cl-sheet h3 { margin: 0 2px; font: 700 15px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.01em; }
+/* Segmented 2-tab pill bar */
+.mk-cl-tabs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px;
+  background: rgba(255, 255, 255, .055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+.mk-cl-tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 10px; border: 0; border-radius: 12px;
+  background: transparent; color: rgba(238, 242, 246, .74); cursor: pointer; font: 600 13px/1 'Google Sans', Inter, system-ui, sans-serif;
+  transition: background-color 160ms cubic-bezier(.22, 1, .36, 1), color 160ms cubic-bezier(.22, 1, .36, 1);
+}
+.mk-cl-tab:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.mk-cl-tab[aria-selected="true"] {
+  color: #fff;
+  background: color-mix(in srgb, var(--mk-cl-accent) 22%, rgba(255, 255, 255, .08));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk-cl-accent) 44%, rgba(255, 255, 255, .14)), 0 2px 8px rgba(0, 0, 0, .24);
+}
+.mk-cl-tab .mk-ge-ico { width: 18px; height: 18px; flex: none; }
+.mk-cl-pane { display: flex; flex-direction: column; gap: 9px; }
+.mk-cl-pane[hidden] { display: none; }
+.mk-cl-sec {
+  margin: 2px 4px -3px; font: 700 10.5px/1 'Google Sans', Inter, system-ui, sans-serif;
+  letter-spacing: .09em; text-transform: uppercase; color: rgba(238, 242, 246, .52);
+}
 
-/* opening (not every click): the views come in one after another, briefly */
+/* opening (not every click): clean subtle entrance */
 @keyframes mk-cl-in { from { opacity: 0; translate: 0 4px; } }
-.mk-cl-panel.is-entering .mk-cl-opt { animation: mk-cl-in 220ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.mk-cl-panel.is-entering .mk-cl-opt { animation: mk-cl-in 200ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
 
-/* views: a small picture and a name, the chosen one outlined with a check */
-.mk-cl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.mk-cl-grid .mk-cl-name { font-size: 10.5px; letter-spacing: -.01em; }
+/* Layout cards (Skats tab): solid M3 Expressive cards with luminous Google 2026 layout SVGs (zero dashed borders!) */
+.mk-cl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .mk-cl-opt {
-  position: relative; display: grid; gap: 4px; justify-items: stretch; padding: 4px 4px 6px; min-width: 0; text-align: center;
-  border: 0; border-radius: 10px; color: inherit; cursor: pointer;
-  background: transparent; outline: 1.5px dashed color-mix(in srgb, var(--mk-cl-accent) 30%, transparent); outline-offset: -1.5px;
-  transition: background-color 160ms cubic-bezier(.2, 0, 0, 1), box-shadow 160ms cubic-bezier(.2, 0, 0, 1), scale 420ms var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+  position: relative; display: grid; gap: 5px; justify-items: stretch; padding: 6px 6px 7px; min-width: 0; text-align: center;
+  border: 0; border-radius: 15px; color: inherit; cursor: pointer;
+  background: rgba(255, 255, 255, .048); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+  transition: background-color 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 160ms cubic-bezier(.22, 1, .36, 1), scale 160ms cubic-bezier(.22, 1, .36, 1);
 }
-.mk-cl-opt:hover { background: rgba(255, 255, 255, .08); }
-.mk-cl-opt:active { scale: .96; transition-duration: 160ms, 160ms, 120ms; }
-.mk-cl-opt:focus-visible { outline: 2px solid var(--mk-cl-accent); outline-offset: 2px; }
-.mk-cl-opt:not([aria-pressed="true"]) svg { opacity: .7; }
-.mk-cl-opt[aria-pressed="true"] { outline: 0; background: color-mix(in srgb, var(--mk-cl-accent) 14%, color-mix(in srgb, var(--mk-cl-surface) 80%, #fff 6%)); box-shadow: inset 0 0 0 1.5px var(--mk-cl-accent), 0 6px 16px rgba(0, 0, 0, .35); }
-.mk-cl-opt svg { width: 100%; height: auto; aspect-ratio: 100 / 56; border-radius: 6px; background: rgba(0, 0, 0, .3); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; }
-.mk-cl-cards { fill: rgba(255, 255, 255, .6); }
-.mk-cl-mood { fill: var(--mk-cl-accent); }
-.mk-cl-mood-box { fill: rgba(255, 255, 255, .12); }
-.mk-cl-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.mk-cl-opt:hover { background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.mk-cl-opt:active { scale: .97; }
+.mk-cl-opt:focus-visible { outline: 2px solid #76BBFF; outline-offset: 2px; }
+.mk-cl-opt:not([aria-pressed="true"]) svg { opacity: .82; }
+.mk-cl-opt[aria-pressed="true"] {
+  background: color-mix(in srgb, #3186FF 16%, rgba(255, 255, 255, .08));
+  box-shadow: inset 0 0 0 1.5px #76BBFF, 0 6px 18px rgba(49, 134, 255, .2);
+}
+.mk-cl-opt svg { width: 100%; height: auto; aspect-ratio: 100 / 56; border-radius: 9px; background: rgba(6, 10, 18, .48); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.mk-cl-mood-box { fill: rgba(255, 255, 255, .1); }
+.mk-cl-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; letter-spacing: -.01em; }
 .mk-cl-check {
-  position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
-  background: var(--mk-cl-accent); color: var(--mk-cl-on-accent); opacity: 0; scale: .25;
-  transition: opacity 160ms cubic-bezier(.2, 0, 0, 1), scale 420ms var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  background: linear-gradient(135deg, #76BBFF, #3186FF); color: #fff; opacity: 0; scale: .35;
+  transition: opacity 160ms cubic-bezier(.22, 1, .36, 1), scale 220ms cubic-bezier(.22, 1, .36, 1);
 }
-.mk-cl-check svg { width: 11px; height: 11px; }
+.mk-cl-check svg { width: 11px; height: 11px; background: none; box-shadow: none; aspect-ratio: auto; }
 .mk-cl-opt[aria-pressed="true"] .mk-cl-check { opacity: 1; scale: 1; }
 
-/* one's own view: four sliders in a row, rows and the mood card under them */
-.mk-cl-own { display: grid; gap: 10px; padding: 10px; border-radius: 16px; background: rgba(255, 255, 255, .04); }
+/* Collapsible Custom Sliders button & tray */
+.mk-cl-own-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px; border: 0; border-radius: 13px;
+  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); color: #eef2f6;
+  cursor: pointer; font: 600 12.5px/1 'Google Sans', Inter, system-ui, sans-serif;
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1), box-shadow 150ms cubic-bezier(.22, 1, .36, 1);
+}
+.mk-cl-own-btn .mk-ge-ico { width: 18px; height: 18px; }
+.mk-cl-own-btn:hover { background: rgba(255, 255, 255, .09); }
+.mk-cl-own-btn[aria-pressed="true"] { background: color-mix(in srgb, #3186FF 18%, rgba(255, 255, 255, .06)); box-shadow: inset 0 0 0 1.5px #76BBFF; }
+.mk-cl-own { display: grid; gap: 9px; padding: 10px 11px; border-radius: 15px; background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 .mk-cl-own[hidden] { display: none; }
-.mk-cl-range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; font-size: 11.5px; }
-.mk-cl-range span { opacity: .75; }
-.mk-cl-range output { font-variant-numeric: tabular-nums; font-weight: 600; }
-.mk-cl-range input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--mk-cl-accent); }
+.mk-cl-range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 8px; font-size: 11.5px; }
+.mk-cl-range span { opacity: .76; }
+.mk-cl-range output { font-variant-numeric: tabular-nums; font-weight: 600; color: #b7d7ff; }
+.mk-cl-range input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #76BBFF; }
 .mk-cl-range:has(input:disabled) { opacity: .4; }
 
+.mk-cl-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.mk-cl-switch input { width: 15px; height: 15px; margin: 0; accent-color: #76BBFF; }
 
-
-
-
-.mk-cl-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; cursor: pointer; }
-.mk-cl-switch input { width: 15px; height: 15px; margin: 0; accent-color: var(--mk-cl-accent); }
-
-.mk-cl-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.mk-cl-foot button { width: 100%; }
-.mk-cl-foot .mk-cl-save { grid-row: 1; height: 40px; border-radius: 20px; }
-.mk-cl-foot .mk-cl-account { grid-row: 2; }
-.mk-cl-foot .mk-cl-cancel { grid-row: 3; }
-.mk-cl-foot button {
-  height: 34px; padding: 0 13px; border: 0; border-radius: 17px; cursor: pointer; font: 600 13px/1 Inter, system-ui, sans-serif; white-space: nowrap;
-  transition: background-color 160ms cubic-bezier(.2, 0, 0, 1), scale 420ms var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+/* Compact 1-row dummy-proof footer */
+.mk-cl-foot {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .08);
 }
-.mk-cl-foot button:active { scale: .96; transition-duration: 160ms, 120ms; }
-.mk-cl-cancel { background: transparent; color: inherit; }
-.mk-cl-cancel:hover { background: rgba(255, 255, 255, .08); }
-.mk-cl-account { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--mk-cl-accent) 16%, transparent); color: inherit; }
-.mk-cl-account svg { width: 15px; height: 15px; }
-.mk-cl-account[aria-pressed="true"] { background: color-mix(in srgb, var(--mk-cl-accent) 28%, transparent); }
-/* whose account the choice goes to */
-.mk-cl-who { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 12.5px; }
-.mk-cl-who svg { flex: none; width: 18px; height: 18px; padding: 4px; border-radius: 50%; color: var(--mk-cl-on-accent); background: var(--mk-cl-accent); }
-.mk-cl-who b { font-weight: 700; }
-.mk-cl-who.is-out { opacity: .65; }
-.mk-cl-who.is-out svg { color: inherit; background: oklch(1 0 0 / .12); }
+.mk-cl-foot button {
+  height: 36px; padding: 0 13px; border: 0; border-radius: 18px; cursor: pointer;
+  font: 600 12.5px/1 'Google Sans', Inter, system-ui, sans-serif; white-space: nowrap;
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1), scale 120ms cubic-bezier(.22, 1, .36, 1);
+}
+.mk-cl-foot button:active { scale: .96; }
+.mk-cl-cancel { background: transparent; color: rgba(238, 242, 246, .74); padding: 0 10px; }
+.mk-cl-cancel:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.mk-cl-account {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; overflow: hidden;
+  background: rgba(255, 255, 255, .06); color: rgba(238, 242, 246, .88); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
+}
+.mk-cl-account span { overflow: hidden; text-overflow: ellipsis; }
+.mk-cl-account svg { width: 14px; height: 14px; flex: none; opacity: .85; }
+.mk-cl-account[aria-pressed="true"] { background: rgba(14, 188, 95, .18); box-shadow: inset 0 0 0 1px rgba(120, 201, 255, .45); color: #dffef0; }
+.mk-cl-account:hover { background: rgba(255, 255, 255, .11); }
+.mk-cl-save {
+  padding: 0 18px;
+  background: linear-gradient(135deg, #76BBFF 0%, #3186FF 100%);
+  color: #fff; font-weight: 700; box-shadow: 0 4px 14px rgba(49, 134, 255, .36);
+}
+.mk-cl-save:hover { filter: brightness(1.07); }
 /* the quick switch: the view shown comes from the person's account */
 .mk-cl-qacct { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
   color: var(--mk-cl-on-accent); background: var(--mk-cl-accent); box-shadow: 0 0 0 2px var(--mk-cl-surface); font-style: normal; }
 .mk-cl-qacct svg { width: 10px; height: 10px; }
-.mk-cl-account:hover { background: color-mix(in srgb, var(--mk-cl-accent) 26%, transparent); }
-.mk-cl-save { background: var(--mk-cl-accent); color: var(--mk-cl-on-accent); }
 @media (prefers-reduced-motion: reduce) {
   .mk-cl-panel.is-entering .mk-cl-opt { animation: none; }
   .mk-cl-opt, .mk-cl-check, .mk-cl-foot button { transition: none; }
@@ -214,23 +242,96 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   transition: background-color 400ms cubic-bezier(.2, 0, 0, 1);
 }
 .mk-cl-stage { position: relative; width: 100%; height: 100%; min-height: 0; container-type: size; }
-/* the moving dither (mk-dither.js): one cell is 3 CSS px, hard pixels, the page shows through */
-.mk-cl-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-/* the full-width pictures fade out at their edges instead of ending in a hard rectangle */
-.mk-cl-art:is([data-c="aurora"], [data-c="silk"], [data-c="smoke"], [data-c="ripples"], [data-c="tunnel"], [data-c="fire"], [data-c="waves"], [data-c="ridgelines"], [data-c="retrogrid"]) .mk-cl-fx {
-  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-composite: intersect; }
-/* the face in the picture's own middle: in the eclipse's dark disc, at the tunnel's end */
-.mk-cl-art[data-face="mid"] .mk-cl-bigface { right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; width: auto; height: auto; background: none; box-shadow: none; font-size: 30cqh; }
-.mk-cl-art[data-c="tunnel"] .mk-cl-bigface { font-size: 13cqh; }
-/* Vētra: slanted streaks in the same ink drifting past, one compositor loop in coarse steps */
-.mk-cl-rain {
-  position: absolute; inset: -40px; opacity: .75; background: var(--ink, var(--mk-cl-accent));
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg stroke='%23fff' stroke-width='1.6'%3E%3Cpath d='M4 30l16-6M44 8l14-5M30 62l18-7M62 44l12-4M12 74l10-4M70 70l8-3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 80px repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg stroke='%23fff' stroke-width='1.6'%3E%3Cpath d='M4 30l16-6M44 8l14-5M30 62l18-7M62 44l12-4M12 74l10-4M70 70l8-3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 80px repeat;
-  animation: mk-cl-rain 1s steps(8) infinite;
+/* ── Google 2026 Luminous Energy Center Scenes (zero dithering, pure pre-feathered gradients + 1+1=3 blend) ── */
+.mk-ge-scene {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit;
+  background: #080d16; isolation: isolate;
 }
-@keyframes mk-cl-rain { to { translate: -80px 0; } }
+.mk-ge-scene span {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  will-change: transform;
+}
+.mk-ge-scene .mk-ge-s-a { width: 118%; height: 118%; left: -20%; top: -22%; }
+.mk-ge-scene .mk-ge-s-b { width: 116%; height: 116%; right: -20%; bottom: -22%; mix-blend-mode: screen; }
+.mk-ge-scene .mk-ge-s-c { width: 92%; height: 92%; left: 4%; top: 6%; mix-blend-mode: screen; }
+/* 1. Gaisma (Google Keep Warm Gold + Pastel Pink 3rd color) */
+.mk-ge-scene[data-scene="gaisma"] { background: radial-gradient(circle at 50% 58%, #2a0c1e 0%, #0d0812 88%); }
+.mk-ge-scene[data-scene="gaisma"] .mk-ge-s-a { background: radial-gradient(circle, #FFE921 0%, #FDD313 30%, rgba(246, 161, 0, .55) 50%, transparent 70%); left: -6%; top: -18%; }
+.mk-ge-scene[data-scene="gaisma"] .mk-ge-s-b { background: radial-gradient(circle, #FFB5E8 0%, rgba(255, 181, 232, .62) 34%, transparent 68%); right: -6%; bottom: -16%; }
+.mk-ge-scene[data-scene="gaisma"] .mk-ge-s-c { background: radial-gradient(circle, #FFF5C2 0%, rgba(255, 181, 232, .42) 40%, transparent 68%); left: 4%; top: 12%; }
+/* 2. Vilnis (Google Docs/Gemini Cobalt + Periwinkle) */
+.mk-ge-scene[data-scene="vilnis"] { background: radial-gradient(circle at 50% 45%, #071948 0%, #050a18 88%); }
+.mk-ge-scene[data-scene="vilnis"] .mk-ge-s-a { background: radial-gradient(circle, #76BBFF 0%, #3186FF 36%, transparent 68%); left: -16%; top: -18%; }
+.mk-ge-scene[data-scene="vilnis"] .mk-ge-s-b { background: radial-gradient(circle, #A9A8FF 0%, rgba(169, 168, 255, .64) 36%, transparent 68%); right: -14%; bottom: -18%; }
+.mk-ge-scene[data-scene="vilnis"] .mk-ge-s-c { background: radial-gradient(circle, #D8E8FF 0%, rgba(118, 187, 255, .36) 38%, transparent 68%); left: 6%; top: 8%; }
+/* 3. Aura (Official IconsBento_003 Emerald + Sky-Cyan horizon dome) */
+.mk-ge-scene[data-scene="aura"] { background: linear-gradient(180deg, #040b12 0%, #051c22 100%); }
+.mk-ge-scene[data-scene="aura"] .mk-ge-s-a { width: 136%; height: 118%; left: -18%; top: 18%; background: radial-gradient(ellipse at 50% 38%, #78C9FF 0%, #0EBC5F 36%, rgba(0, 153, 84, .18) 56%, transparent 70%); }
+.mk-ge-scene[data-scene="aura"] .mk-ge-s-b { width: 116%; height: 102%; right: -18%; bottom: -26%; background: radial-gradient(circle, #94D4FF 0%, rgba(120, 201, 255, .48) 38%, transparent 68%); }
+.mk-ge-scene[data-scene="aura"] .mk-ge-s-c { width: 92%; height: 76%; left: 4%; top: 22%; background: radial-gradient(circle, #D6F6FF 0%, rgba(120, 201, 255, .3) 40%, transparent 68%); }
+/* 4. Prizma (1+1=3 Overlapping Cobalt + Coral planes sparking electric Lavender) */
+.mk-ge-scene[data-scene="prizma"] { background: radial-gradient(circle at 50% 50%, #140c2a 0%, #080914 88%); }
+.mk-ge-scene[data-scene="prizma"] .mk-ge-s-a { border-radius: 42%; transform: rotate(-16deg); background: radial-gradient(circle, #3186FF 0%, rgba(49, 134, 255, .56) 42%, transparent 68%); left: -20%; top: -8%; }
+.mk-ge-scene[data-scene="prizma"] .mk-ge-s-b { border-radius: 42%; transform: rotate(18deg); background: radial-gradient(circle, #FF6B8A 0%, rgba(255, 107, 138, .54) 42%, transparent 68%); right: -20%; bottom: -8%; }
+.mk-ge-scene[data-scene="prizma"] .mk-ge-s-c { background: radial-gradient(circle, #F0D6FF 0%, #C6A4FF 36%, transparent 68%); left: 4%; top: 6%; }
+/* 5. Rīts (Legacy alias fallback) */
+.mk-ge-scene[data-scene="rits"] { background: linear-gradient(180deg, #1b0c1c 0%, #2a1324 100%); }
+.mk-ge-scene[data-scene="rits"] .mk-ge-s-a { background: radial-gradient(circle, #FFE99A 0%, #FFBE5C 36%, transparent 68%); left: 0%; top: 2%; }
+.mk-ge-scene[data-scene="rits"] .mk-ge-s-b { background: radial-gradient(circle, #FF6B8A 0%, rgba(255, 107, 138, .58) 38%, transparent 68%); right: -18%; bottom: -18%; }
+.mk-ge-scene[data-scene="rits"] .mk-ge-s-c { background: radial-gradient(circle, #FFB5E8 0%, rgba(255, 181, 232, .42) 40%, transparent 68%); left: 6%; top: -4%; }
+/* 6. Tēma (Follows live Bing header theme hue + hue-shifted 3rd color) */
+.mk-ge-scene[data-scene="tema"] { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ink2, #3186FF) 32%, #090e16) 0%, #070b12 88%); }
+.mk-ge-scene[data-scene="tema"] .mk-ge-s-a { background: radial-gradient(circle, var(--ink, #76BBFF) 0%, transparent 68%); left: -14%; top: -14%; }
+.mk-ge-scene[data-scene="tema"] .mk-ge-s-b { background: radial-gradient(circle, var(--ink3, #A9A8FF) 0%, transparent 68%); right: -16%; bottom: -18%; }
+.mk-ge-scene[data-scene="tema"] .mk-ge-s-c { background: radial-gradient(circle, rgba(255, 255, 255, .4) 0%, transparent 62%); left: 6%; top: 6%; }
+/* Mood preview thumbnail in menu */
+.mk-ge-scene[data-scene="mood"] { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--mk-cl-accent) 26%, #0c121a) 0%, #090e14 85%); }
+.mk-ge-scene[data-scene="mood"] .mk-ge-s-a { background: radial-gradient(circle, color-mix(in srgb, var(--mk-cl-accent) 46%, transparent) 0%, transparent 72%); left: 6%; top: 4%; }
+.mk-ge-scene[data-scene="mood"] .mk-ge-s-b { background: none; }
+
+/* Soft edge fade on full-size Google Energy stage + gentle slow compositor drift (static in menu thumbnails!) */
+.mk-cl-energy .mk-cl-stage { border-radius: 24px; overflow: hidden; }
+.mk-cl-energy .mk-ge-scene {
+  -webkit-mask: radial-gradient(ellipse 88% 86% at 50% 50%, #000 62%, transparent 100%);
+  mask: radial-gradient(ellipse 88% 86% at 50% 50%, #000 62%, transparent 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .mk-cl-energy .mk-ge-s-a { animation: mk-ge-drift-a 14s ease-in-out infinite alternate; }
+  :root:not([data-motion="reduced"]) .mk-cl-energy .mk-ge-s-b { animation: mk-ge-drift-b 16s ease-in-out infinite alternate; }
+  :root:not([data-motion="reduced"]) .mk-cl-energy .mk-ge-s-c { animation: mk-ge-drift-c 12s ease-in-out infinite alternate; }
+}
+@keyframes mk-ge-drift-a { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.06); } }
+@keyframes mk-ge-drift-b { from { transform: translate3d(3%, 2%, 0) scale(1.04); } to { transform: translate3d(-4%, -3%, 0) scale(.97); } }
+@keyframes mk-ge-drift-c { from { transform: translate3d(-2%, 2%, 0) scale(.96); } to { transform: translate3d(3%, -2%, 0) scale(1.05); } }
+
+/* ── New Useful Shift Widgets: Maiņa (08:00 countdown) & Pauze (5/15/20 min break timer) ── */
+.mk-w-ring { position: relative; display: grid; place-items: center; width: min(214px, 76cqmin); aspect-ratio: 1; }
+.mk-w-ring.is-timer { width: min(182px, 60cqmin); }
+.mk-w-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.mk-w-track { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 10; }
+.mk-w-arc { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 450ms cubic-bezier(.22, 1, .36, 1); }
+.mk-w-mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; }
+.mk-w-big { font: 800 clamp(20px, 10cqmin, 28px)/1 'Google Sans', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: #fff; }
+.mk-w-sub { font: 600 12px/1.1 'Google Sans', Inter, system-ui, sans-serif; color: rgba(238, 242, 246, .68); }
+.mk-w-pct { font: 700 11.5px/1 'Google Sans', Inter, system-ui, sans-serif; font-style: normal; padding: 3px 8px; border-radius: 99px; margin-top: 3px; background: rgba(14, 188, 95, .18); color: #94f3c8; }
+.mk-w-presets { display: flex; gap: 6px; }
+.mk-w-presets button {
+  min-height: 30px; padding: 0 11px; border-radius: 99px; font: 600 12px/1 'Google Sans', Inter, system-ui, sans-serif;
+  background: rgba(255, 255, 255, .08); color: rgba(238, 242, 246, .84);
+  transition: background-color 140ms cubic-bezier(.22, 1, .36, 1), scale 120ms;
+}
+.mk-w-presets button:hover { background: rgba(255, 255, 255, .15); }
+.mk-w-presets button[aria-pressed="true"] { background: rgba(255, 233, 33, .22); color: #fff4a8; box-shadow: inset 0 0 0 1px rgba(255, 181, 232, .55); }
+.mk-w-acts { display: flex; align-items: center; gap: 8px; }
+.mk-w-go {
+  min-width: 92px; height: 34px; padding: 0 18px; border-radius: 99px;
+  background: linear-gradient(135deg, #FFE921 0%, #F6A100 100%) !important; color: #1b1204 !important;
+  font: 700 13px/1 'Google Sans', Inter, system-ui, sans-serif !important;
+  box-shadow: 0 4px 14px rgba(246, 161, 0, .34);
+}
+.mk-w-go:active, .mk-w-rst:active { scale: .95; }
+.mk-w-rst { width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .1) !important; font-size: 16px !important; }
+.mk-w-rst:hover { background: rgba(255, 255, 255, .18) !important; }
 /* Widgets in the mood's place (card-layout.js mountWidget): a big emoji, the month, the radio's
    controls. No frame of their own, the theme's ink (--ink); only the emoji moves, and only with
    transform (composited). */
@@ -350,6 +451,9 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps:is(*, #_#_)::after { content: none !important; display: none !important; }   /* (the break between the two rows) */
   :root .mk-cl-game.is-big > .mk-cl-moodrow:is(.mk-cl-moodrow, #_#_#_) .rg-pulse-taps .mk-cl-quick { margin-left: 10px !important; }
 }
+/* Saldumu Klubs: sit the 3 glossy window discs neatly inside the CRT bezel's top-right corner */
+.mk-cl-game.is-big[data-c="club"] > .mk-cl-wctl:is(*, #_) { --wb: 20px; right: 26px; top: 24px; gap: 5px; }
+.mk-cl-game:not(.is-big)[data-c="club"] > .mk-cl-wctl:is(*, #_) { --wb: 17px; right: 24px; top: 22px; gap: 4px; }
 /* Kaķu miegs: full-width warm parchment top bar wraps behind the 3 window discs; center the discs vertically inside the bar */
 .mk-cl-game[data-c="catnap"] .cn-bar { right: 5px !important; }
 .mk-cl-game.is-big[data-c="catnap"] > .mk-cl-wctl:is(*, #_) { --wb: 20px; right: 18px; top: 22px; gap: 5px; }
@@ -386,49 +490,66 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 
 @media (prefers-reduced-motion: reduce) { .mk-cl-rain { animation: none; } }
 
-/* the menu's row of centres: small picture tiles under the views */
-.mk-cl-centers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.mk-cl-centers button {
-  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 3px; min-width: 0; padding: 3px 2px 3px; border: 0; border-radius: 12px; cursor: pointer; color: inherit; text-align: center;
-  background: transparent; font: 600 10.5px/1.1 Inter, system-ui, sans-serif;
-  transition: background-color 160ms cubic-bezier(.2, 0, 0, 1), scale 420ms var(--mk-ease-spring, cubic-bezier(.2, .9, .25, 1));
+/* Menu center scenes (Gaisma) & useful tools (Rīki) grids */
+.mk-cl-centers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mk-cl-tile {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; min-width: 0; padding: 4px 4px 5px;
+  border: 0; border-radius: 13px; cursor: pointer; color: inherit; text-align: center;
+  background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+  font: 600 10.5px/1.1 'Google Sans', Inter, system-ui, sans-serif;
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1), box-shadow 150ms cubic-bezier(.22, 1, .36, 1), scale 120ms;
 }
-.mk-cl-centers button:hover { background: oklch(1 0 0 / .06); }
-.mk-cl-centers button:active { scale: .96; transition-duration: 160ms, 120ms; }
-.mk-cl-centers button[aria-pressed="true"] { background: color-mix(in srgb, var(--mk-cl-accent) 16%, transparent); box-shadow: inset 0 0 0 2px var(--mk-cl-accent); }
-.mk-cl-centers button span { white-space: nowrap; letter-spacing: -.015em; }
-/* a preview: the picture as it will stand, with the mood's own face on it (corner, or in its middle) */
-.mk-cl-cpic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; font-style: normal;
-  background: #05070a; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .08); }
-.mk-cl-cpic canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.mk-cl-cface { position: absolute; right: 3px; bottom: 3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 1; font-weight: 400;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .28), rgba(255, 255, 255, .06) 60%), color-mix(in srgb, var(--mk-cl-accent) 18%, #0a0d10); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .22); }
-.mk-cl-cpic[data-face="mid"] .mk-cl-cface { right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; background: none; box-shadow: none; font-size: 13px; }
-.mk-cl-cpic[data-c="tunnel"] .mk-cl-cface { font-size: 8px; }
-/* the mood card itself: its face large, the rating row as dots */
-.mk-cl-cpic[data-c="mood"] .mk-cl-cface { position: static; width: auto; height: auto; background: none; box-shadow: none; font-size: 24px; }
-.mk-cl-cpic[data-c="mood"]::after { content: ''; position: absolute; left: 50%; bottom: 7px; translate: -50% 0; width: 34px; height: 4px;
-  background: radial-gradient(circle, var(--mk-cl-accent) 0 1.5px, transparent 2px) 0 0 / 5.7px 4px repeat-x; opacity: .6; }
-.mk-cl-cicon { font-size: 22px; }
-/* "show also": fatigue, coffee (M3 filter chips; the box ticks itself) */
+.mk-cl-tile:hover { background: rgba(255, 255, 255, .09); }
+.mk-cl-tile:active { scale: .96; }
+.mk-cl-tile[aria-pressed="true"] {
+  background: color-mix(in srgb, #3186FF 18%, rgba(255, 255, 255, .07));
+  box-shadow: inset 0 0 0 1.5px #76BBFF, 0 4px 12px rgba(49, 134, 255, .2);
+}
+.mk-cl-tile span { white-space: nowrap; letter-spacing: -.01em; }
+.mk-cl-cpic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden; font-style: normal;
+  background: #080d16; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.mk-cl-cface { position: absolute; right: 4px; bottom: 3px; z-index: 2; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font-size: 10.5px; line-height: 1; font-weight: 400;
+  background: rgba(10, 14, 22, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); }
+.mk-cl-cpic[data-c="mood"] .mk-cl-cface { position: relative; right: auto; bottom: auto; width: auto; height: auto; background: none; box-shadow: none; font-size: 23px; }
+
+/* Useful shift tools grid (Rīki) with Google 2026 1+1=3 layered SVG icons */
+.mk-cl-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mk-cl-tool {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 5px; min-width: 0; padding: 7px 4px 6px;
+  border: 0; border-radius: 14px; cursor: pointer; color: inherit; text-align: center;
+  background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+  font: 600 10.5px/1.1 'Google Sans', Inter, system-ui, sans-serif;
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1), box-shadow 150ms cubic-bezier(.22, 1, .36, 1), scale 120ms;
+}
+.mk-cl-tool:hover { background: rgba(255, 255, 255, .095); }
+.mk-cl-tool:active { scale: .96; }
+.mk-cl-tool[aria-pressed="true"] {
+  background: color-mix(in srgb, #3186FF 18%, rgba(255, 255, 255, .08));
+  box-shadow: inset 0 0 0 1.5px #76BBFF, 0 4px 12px rgba(49, 134, 255, .2);
+}
+.mk-cl-tic {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-style: normal;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .96) 0%, rgba(235, 242, 255, .92) 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .28), inset 0 1px 0 #fff;
+}
+.mk-cl-tic .mk-ge-svg { width: 26px; height: 26px; display: block; }
+/* Compact fatigue & coffee filter chips */
 .mk-cl-cshow { display: flex; align-items: center; gap: 6px; }
 :root.mk-cl-nocat .mk-cat-say { display: none !important; }
-/* three chips: two to a row, the third under them */
-.mk-cl-cshow { flex-wrap: wrap; }
-.mk-cl-cshow .mk-cl-switch { flex: 1 1 40%; min-width: 0; }
-.mk-cl-cshow .mk-cl-switch span { width: 100%; justify-content: center; box-sizing: border-box; }
-.mk-cl-cshow > span { font-size: 12px; opacity: .6; margin-right: 2px; }
-.mk-cl-cshow .mk-cl-switch { position: relative; }
+.mk-cl-cshow .mk-cl-switch { position: relative; flex: 1 1 50%; min-width: 0; }
 .mk-cl-cshow .mk-cl-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.mk-cl-cshow .mk-cl-switch span { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 8px; font: 600 12.5px/1 Inter, system-ui, sans-serif;
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .2); transition: background-color 160ms cubic-bezier(.2, 0, 0, 1); }
-.mk-cl-cshow .mk-cl-switch span svg { width: 14px; height: 14px; }
-.mk-cl-cshow .mk-cl-switch input:checked + span { background: color-mix(in srgb, var(--mk-cl-accent) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk-cl-accent) 60%, transparent); }
-.mk-cl-cshow .mk-cl-switch input:focus-visible + span { outline: 2px solid var(--mk-cl-accent); outline-offset: 2px; }
-.mk-cl-cmines { display: grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
-.mk-cl-cmines i { display: grid; place-items: center; height: 9px; border-radius: 4px; font: 700 7px/1 Inter, system-ui, sans-serif; font-style: normal; color: var(--mk-cl-accent);
-  background: radial-gradient(circle, var(--mk-cl-accent) 0 .5px, transparent .8px) 0 0 / 3px 3px, color-mix(in srgb, var(--mk-cl-accent) 28%, #0b0e12); }
-.mk-cl-cmines i:not(:empty) { background: color-mix(in srgb, var(--mk-cl-accent) 8%, transparent); }
+.mk-cl-cshow .mk-cl-switch span {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 33px; padding: 0 10px; box-sizing: border-box;
+  border-radius: 12px; font: 600 12px/1 'Google Sans', Inter, system-ui, sans-serif;
+  background: rgba(255, 255, 255, .045); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  transition: background-color 150ms cubic-bezier(.22, 1, .36, 1), box-shadow 150ms cubic-bezier(.22, 1, .36, 1);
+}
+.mk-cl-cshow .mk-cl-switch span .mk-ge-ico { width: 16px; height: 16px; flex: none; }
+.mk-cl-cshow .mk-cl-switch input:checked + span {
+  background: color-mix(in srgb, #3186FF 18%, rgba(255, 255, 255, .07));
+  box-shadow: inset 0 0 0 1.5px rgba(118, 187, 255, .65);
+}
+.mk-cl-cshow .mk-cl-switch input:focus-visible + span { outline: 2px solid #76BBFF; outline-offset: 2px; }
 
 /* ── Tavs konts (card-layout.js openAccount): the person's card on the left, the account's rows
    on the right; centred over the page, M3 surfaces in the theme's colours ─────────────────── */
@@ -534,14 +655,15 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.025em !important;
     overflow: hidden !important; text-overflow: ellipsis !important;
   }
-  /* Single-row button ordering: "+" moved inside Novērtē popover; Settings takes slot 2, followed by Paint, Chat, games */
+  /* Single-row button ordering: Options, Chat, then all 4 Games grouped together (Club moved to far right after CatNap!) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { display: none !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap { display: none !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more { order: 2 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap { order: 3 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-write--comment { order: 4 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy { order: 5 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap) { order: 6 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 7 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-write--comment { order: 3 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy { order: 4 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap):not(.mk-cl-club) { order: 5 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 6 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-club { order: 7 !important; }
   /* the layout switch: one pill */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run) {
     --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
@@ -554,43 +676,61 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3:not([data-motion="reduced"]) #grafiks-list .rg-feedback-card .rg-pulse-taps.is-drop-ready::before { transition: clip-path 280ms cubic-bezier(.2, .8, .2, 1); }
   /* iOS Squircle App-Icon buttons in M3 single-row toolbar: uniform 33x33 px squircles (41.25 px at 1.25x zoom),
      zero per-button margin so column-gap keeps macOS-dock uniform spacing across all 6 icons */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):is(*, :hover, :active, [aria-pressed="true"], [aria-expanded="true"]) {
-    display: grid !important; place-items: center !important;
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):is(*, :hover, :active, [aria-pressed="true"], [aria-expanded="true"]) {
+    position: relative !important; display: grid !important; place-items: center !important;
     width: 33px !important; min-width: 33px !important; height: 33px !important; flex: 0 0 33px !important; padding: 0 !important; margin: 0 !important;
     background: transparent !important; border-radius: 9px !important; box-shadow: none !important; overflow: visible !important;
     transition: transform 120ms cubic-bezier(.2, 0, 0, 1), filter 120ms linear !important;
   }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap:is(*, :hover, :active) { display: none !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):hover {
     transform: translateY(-1.5px) scale(1.06) !important; filter: brightness(1.06) !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):active {
     transform: scale(.92) !important; filter: brightness(.95) !important;
   }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ios-ico {
-    box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(0, 0, 0, .35) !important;
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ge-game-wrap {
+    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, .35) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] .mk-ge-dock-tile {
+    box-shadow: 0 0 0 2px #A9A8FF, 0 4px 12px rgba(49, 134, 255, .36) !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { display: none !important; }
-  /* Paint button (🎨) -> glossy 3D iOS squircle ico-paint.webp, exact 33x33 with translate reset */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mx-draw-tap > span:first-child {
-    display: block !important; width: 33px !important; height: 33px !important; margin: 0 !important; padding: 0 !important;
-    translate: none !important; transform: none !important; font-size: 0 !important; color: transparent !important;
-    border-radius: 9px !important; background: url("../../assets/candy/ui/ico-paint.webp?v=3") center / 100% 100% no-repeat !important;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  /* Google 2026 Utility Dock Tiles (Options, Draw, Chat): crisp luminous 33x33 squircles with 1+1=3 layered SVGs */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mx-draw-tap > span:first-child,
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon,
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more .mk-ge-dock-tile {
+    display: grid !important; place-items: center !important;
+    width: 33px !important; height: 33px !important; min-width: 33px !important; max-width: 33px !important;
+    margin: 0 !important; padding: 0 !important; translate: none !important; transform: none !important;
+    font-size: 0 !important; line-height: 0 !important; color: transparent !important;
+    border-radius: 9px !important; overflow: hidden !important; position: relative !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .92) !important;
   }
-  /* Chat button (💬) -> glossy 3D iOS squircle ico-chat.webp, exact 33x33 with translate reset */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon {
-    display: block !important; width: 33px !important; height: 33px !important; padding: 0 !important; margin: 0 !important;
-    translate: none !important; transform: none !important; border-radius: 9px !important;
-    background: url("../../assets/candy/ui/ico-chat.webp?v=3") center / 100% 100% no-repeat !important;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-ge-dock-tile.is-opt {
+    background: linear-gradient(155deg, #FFFFFF 0%, #EAF3FF 100%) !important;
   }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::before, :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::after { content: none !important; display: none !important; }
-  /* Candy, Runner, CatNap, Options -> full-bleed 33x33 iOS squircle (override mk-mood-m3 22px max-width!) */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-ge-dock-tile.is-draw {
+    background: linear-gradient(155deg, #FFFFFF 0%, #FFF6E3 100%) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-ge-dock-tile.is-chat {
+    background: linear-gradient(155deg, #FFFFFF 0%, #ECFFF4 100%) !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-ge-dock-tile > .mk-ge-svg {
+    width: 26px !important; height: 26px !important; max-width: 26px !important; max-height: 26px !important;
+    display: block !important; rotate: 0deg !important; transform: none !important;
+  }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::before,
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon::after { content: none !important; display: none !important; }
+  /* Candy, Runner, CatNap: preserve original artwork inside clipped Google Energy overlay wrapper */
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-ge-game-wrap {
+    position: relative !important; display: block !important; width: 33px !important; height: 33px !important;
+    border-radius: 9px !important; overflow: hidden !important; box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+  }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-ios-ico {
     width: 33px !important; height: 33px !important; min-width: 33px !important; max-width: 33px !important; max-height: 33px !important;
     margin: 0 !important; translate: none !important;
-    border-radius: 9px !important; object-fit: cover !important; display: block !important;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, .28) !important;
+    border-radius: 9px !important; object-fit: cover !important; display: block !important; box-shadow: none !important;
   }
   /* Floating 5-mood + custom "+" quick-picker popover when clicking compact "Novērtē" pill */
   .mk-dial-pop {
@@ -628,7 +768,7 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment, .mx-draw-tap, .mk-cl-bar.is-docked .mk-cl-candy, .mk-cl-bar.is-docked .mk-cl-run):is(*, #_#_) { z-index: 4 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-write--comment .rg-feedback-action-count, .rg-pulse-write--comment .rg-feedback-new-count, .mx-draw-tap .mx-draw-count, .mk-cl-bar.is-docked .mk-cl-candy-n):is(*, #_#_) {
     position: absolute !important; inset: -3.5px -2.5px auto auto !important; left: auto !important; bottom: auto !important;
-    translate: 0 0 !important; transform: none !important; margin: 0 !important; z-index: 6 !important;
+    translate: 0 0 !important; margin: 0 !important; z-index: 6 !important;
     min-width: 14px !important; width: auto !important; height: 14px !important; padding: 0 3.5px !important; box-sizing: border-box !important;
     border: 0 !important; border-radius: 999px !important;
     background: linear-gradient(180deg, #FF453A 0%, #FF3B30 65%, #E62820 100%) !important;
@@ -703,6 +843,7 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 .mk-gtb:disabled { opacity: .48; cursor: default; filter: saturate(.45); }
 .mk-gtb.is-armed { transform: translateY(-2px) scale(1.1); filter: brightness(1.14) drop-shadow(0 0 4px rgba(255, 232, 110, .9)); }
 .mk-gt-ic { display: block; width: 19px; height: 19px; color: var(--gt-ink, #7A0E44); filter: drop-shadow(0 1px 1px rgba(20, 30, 60, .35)); }
+.mk-gt-plus { display: block; width: 14px; height: 14px; color: var(--gt-ink, #7A0E44); }
 .mk-gtb-ios { background: none !important; border-radius: 8px !important; }
 .mk-gtb-ios img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; display: block; box-shadow: 0 2px 4px rgba(0, 0, 0, .32); }
 .mk-gtb-g.is-on img { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .4); }
@@ -756,3 +897,92 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   animation: mk-gc-pop 260ms cubic-bezier(.2, .9, .3, 1.2) both;
 }
 @keyframes mk-gc-pop { from { opacity: 0; transform: translate(-50%, 10px) scale(.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* ── Google Energy 2026 SVG & Game Icon Optical Layers (0% idle GPU, damping = 1.0) ── */
+.mk-ge-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.mk-ge-svg [data-ge] { transform-box: fill-box; transform-origin: center; }
+.mk-ge-dock-tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, .26); }
+.mk-ge-dock-tile.is-opt { background: linear-gradient(155deg, #FFFFFF 0%, #EAF3FF 100%); }
+.mk-ge-dock-tile.is-draw { background: linear-gradient(155deg, #FFFFFF 0%, #FFF6E3 100%); }
+.mk-ge-dock-tile.is-chat { background: linear-gradient(155deg, #FFFFFF 0%, #ECFFF4 100%); }
+.mk-ge-dock-tile > .mk-ge-svg { width: 25px; height: 25px; display: block; }
+.mk-ge-dock-tile.is-sm { width: 28px; height: 28px; border-radius: 7px; }
+.mk-ge-dock-tile.is-sm > .mk-ge-svg { width: 22px; height: 22px; }
+.mk-ge-game-wrap { position: relative; display: block; width: 28px; height: 28px; border-radius: 7px; overflow: hidden; box-shadow: 0 2px 4px rgba(0, 0, 0, .32); }
+.mk-ge-game-wrap > img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: none !important; }
+.mk-gtb-g.is-on .mk-ge-game-wrap { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .4); }
+.mk-ge-game-plume {
+  position: absolute; left: 50%; top: 58%; width: 52px; height: 52px; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.36); opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle, var(--mk-b3, #FFB5E8) 0%, var(--mk-b1, #FFE921) 46%, transparent 74%);
+}
+.mk-ge-game-sheen {
+  position: absolute; inset: -6px 0; width: 58%; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .75) 50%, transparent 100%);
+  transform: translateX(-135%) skewX(-22deg);
+}
+.mk-bloom-fx {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  border-radius: inherit !important; overflow: hidden !important;
+  pointer-events: none !important; z-index: 5 !important;
+}
+.mk-bloom-fx::before {
+  content: ''; position: absolute; left: var(--mk-bx, 50%); top: var(--mk-by, 68%);
+  width: 58px; height: 58px; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(.38); opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, var(--mk-b3, #FFB5E8) 0%, var(--mk-b1, #FFE921) 48%, transparent 74%);
+  animation: mk-ge-icon-bloom 680ms cubic-bezier(.22, 1, .36, 1) forwards;
+}
+.rg-pulse-dial-thumb > .mk-bloom-fx::before {
+  width: 118px; height: 118px; mix-blend-mode: normal;
+  background: radial-gradient(circle, var(--mk-b3, #FFB5E8) 0%, rgba(255, 181, 232, .24) 48%, transparent 74%);
+  animation-name: mk-ge-pill-bloom;
+}
+.rg-pulse-dial-thumb { position: relative !important; overflow: hidden !important; }
+.mk-gtool .mk-gtb-ios, .mk-dial-pop .mk-dial-opt { position: relative !important; }
+
+/* Bioluminescent energy wash gliding subtly across the dock bar behind the clicked icon */
+.mk-bar-energy {
+  position: absolute !important; inset: 0 !important; border-radius: inherit !important;
+  overflow: hidden !important; pointer-events: none !important; z-index: 0 !important;
+}
+.mk-bar-energy::before {
+  content: ''; position: absolute; left: var(--mk-ex, 50%); top: 50%;
+  width: 110px; height: 74px; border-radius: 50%;
+  transform: translate(-50%, -50%) scaleX(.45); opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse at center, var(--mk-b3, #FFB5E8) 0%, var(--mk-b1, #78C9FF) 46%, transparent 74%);
+  animation: mk-ge-bar-wash 700ms cubic-bezier(.22, 1, .36, 1) forwards;
+}
+/* Ensure dock children stay cleanly above the bar energy wash */
+:root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > :not(.mk-bar-energy) {
+  position: relative; z-index: 2;
+}
+/* Subtle calm optical-luminance lift on the clicked icon (damping = 1.0, zero bounce!) */
+:root:not([data-motion="reduced"]) :is(.mk-cl-more, .mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-gtb-ios).is-alive {
+  animation: mk-ge-calm-lift 680ms cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes mk-ge-icon-bloom {
+  0%   { opacity: 0;   transform: translate(-50%, -50%) scale(.38); }
+  26%  { opacity: .46; transform: translate(-50%, -50%) scale(.92); }
+  100% { opacity: 0;   transform: translate(-50%, -50%) scale(1.24); }
+}
+@keyframes mk-ge-pill-bloom {
+  0%   { opacity: 0;   transform: translate(-50%, -50%) scale(.38); }
+  26%  { opacity: .28; transform: translate(-50%, -50%) scale(.94); }
+  100% { opacity: 0;   transform: translate(-50%, -50%) scale(1.28); }
+}
+@keyframes mk-ge-bar-wash {
+  0%   { opacity: 0;   transform: translate(-50%, -50%) scaleX(.45); }
+  28%  { opacity: .42; transform: translate(-50%, -50%) scaleX(1.35); }
+  100% { opacity: 0;   transform: translate(-50%, -50%) scaleX(2.15); }
+}
+@keyframes mk-ge-calm-lift {
+  0%   { filter: brightness(1); }
+  28%  { filter: brightness(1.14) saturate(1.1); }
+  100% { filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-bloom-fx, .mk-bar-energy { display: none !important; }
+}

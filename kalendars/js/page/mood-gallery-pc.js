@@ -2230,7 +2230,7 @@
           var by = {};
           (list || []).forEach(function (p) { if (p && p.name) by[p.name] = { name: p.name, level: +p.level || 1, points: +p.points || 0 }; });
           Object.keys(local).forEach(function (n) { var l = local[n], s0 = by[n]; by[n] = { name: n, level: Math.max(s0 ? s0.level : 1, +l.level || 1), points: Math.max(s0 ? s0.points : 0, +l.points || 0) }; });
-          boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.level - x.level || y.points - x.points; });
+          boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.points - x.points || y.level - x.level; });
           if (SW && !SIM) { liveRivals = null; paintLiveLb(); }
           return boardCache;
         };

@@ -398,7 +398,7 @@
       if (mode === 'pro') {
         return arr.filter(function (x) { return x.proBest > 0; }).sort(function (a, b) { return b.proBest - a.proBest; });
       }
-      return arr.sort(function (a, b) { return b.level - a.level || b.stars - a.stars || b.points - a.points; });
+      return arr.sort(function (a, b) { return b.points - a.points || b.level - a.level || b.stars - a.stars; });
     } catch (_e) { return []; }
   }
   function updateBoard(who, p) {
