@@ -623,10 +623,15 @@
 @container sw-hud (max-width: 385px) {
   .pc98-embed .sw-candy.sw-hud .sw-side:has(.sw-chip:nth-child(2), .sw-bossbar) .sw-btns .pc98-btn[data-c="who"]:not([hidden]) { display: none; }
 }
-/* the points: a marshmallow panel on a twisted candy stick; the number, three stars, the way to the next star */
-.pc98-embed .sw-candy.sw-hud .sw-prog { height: var(--sw-hh); padding: calc(var(--sw-hh) * .1) 9px calc(var(--sw-hh) * .19); min-width: 64px; overflow: hidden; justify-content: center; gap: calc(var(--sw-hh) * .035); border-radius: 0; background: none; box-shadow: none;
-  box-sizing: border-box; border: 0 solid transparent; isolation: isolate; }
-.pc98-embed .sw-candy.sw-hud .sw-prog::before { content: ''; position: absolute; inset: 0; z-index: -1; box-sizing: border-box; border: solid transparent; border-width: var(--b9); border-image: url("../../assets/candy/card-cream.svg?v=5") 40 fill / var(--b9) stretch; }
+/* Keep the compact score panel's rim smooth at any width. */
+.pc98-embed .sw-candy.sw-hud .sw-prog {
+  box-sizing: border-box; height: var(--sw-hh); min-width: 64px; overflow: hidden;
+  justify-content: center; gap: calc(var(--sw-hh) * .035);
+  padding: calc(var(--sw-hh) * .1) 9px calc(var(--sw-hh) * .14);
+  border: 0; border-radius: calc(var(--sw-hh) * .22);
+  background: linear-gradient(#fffbed, #fff0d0 55%, #ffe1b6);
+  box-shadow: inset 0 0 0 1px #be7745, inset 0 3px 0 #fff, inset 0 -3px 0 #efb37b;
+}
 .pc98-embed .sw-candy.sw-hud .sw-prog span b { font-size: clamp(11px, calc(var(--sw-hh) * .26), 16px); line-height: 1; color: var(--c-ink); --hl: transparent; text-shadow: none; }
 .pc98-embed .sw-candy.sw-hud .sw-prog .sw-st { margin: 0; gap: calc(var(--sw-hh) * .03); width: 100%; justify-content: center; }
 .pc98-embed .sw-candy.sw-hud .sw-prog .sw-st i { flex: 0 1 auto; min-width: 8px; width: calc(var(--sw-hh) * .25); height: auto; aspect-ratio: 1; background: url("../../assets/candy/star-off.svg?v=5") center / contain no-repeat; animation: none; }
@@ -839,9 +844,16 @@
 .pc98-embed .sw-candy.sw-hud .sw-face:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 2px; border-radius: 12px; }
 @media (prefers-reduced-motion: reduce) { .pc98-embed .sw-candy.sw-hud .sw-face i::before { transition: none; } }
 .pc98-embed .sw-candy.sw-hud .sw-door .sw-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; --bh: 44px; flex: 0 1 auto; min-width: 0; max-width: none; margin: 0; font-size: 16px; }
-.pc98-embed .sw-candy.sw-hud .sw-door .sw-go > span { line-height: 1.4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-go > span { line-height: 1.15; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .pc98-embed .sw-candy.sw-hud .sw-door .sw-go .sw-ava { width: 30px; height: 30px; font-size: 17px; line-height: 30px; text-shadow: none; }
-.pc98-embed .sw-candy.sw-hud .sw-door .sw-go { padding: 0 20px 0 7px; }
+.pc98-embed .sw-candy.sw-hud .sw-door .sw-row2 .sw-go { flex: none; max-width: 100%; min-width: 0; padding: 0 16px 0 12px; gap: 5px; }
+.pc98-embed .sw-candy.sw-hud .sw-doorbox .sw-row2:has(.sw-go) { flex-wrap: wrap; }
+.pc98-embed .sw-candy.sw-hud .sw-door-options { display: flex; align-items: center; gap: inherit; }
+@container (max-width: 390px) {
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-row2 .sw-go { --bh: 34px; padding: 0 10px 0 7px; gap: 3px; font-size: 13px; }
+  .pc98-embed .sw-candy.sw-hud .sw-door .sw-row2 .sw-ava { width: 22px; height: 22px; font-size: 14px; line-height: 22px; }
+  .pc98-embed .sw-candy.sw-hud .sw-doorbox .sw-row2:has(.sw-go) { gap: 5px; }
+}
 .pc98-embed .sw-candy.sw-hud .sw-door .sw-row2 { gap: 10px; width: 100%; min-width: 0; box-sizing: border-box; }
 .pc98-embed .sw-candy.sw-hud .sw-card.sw-door { justify-items: center; grid-template-columns: minmax(0, 1fr); }
 .pc98-embed .sw-candy.sw-hud .sw-sq { --bh: 44px; position: relative; flex: none; width: var(--bh); height: var(--bh); padding: 0; border: 0; border-radius: 32%; background: url("../../assets/candy/search.svg?v=5") center / 50% no-repeat, #FFD3BA; cursor: pointer; transition: scale 120ms cubic-bezier(.2, 0, 0, 1); }

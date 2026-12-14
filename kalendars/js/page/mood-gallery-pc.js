@@ -822,8 +822,8 @@
       // over the board, 1.2 cells high (card-layout.css). The board scales to fit the available space.
       var RAIL = 0, vertFor = function () { return false; }, VERT = false;
       // Every new calendar deal uses the same 10 by 7 grid, including in the simulator.
-      // Level masks carve out holes. Only a resumed legacy deal can have fewer columns.
-      var DEAL_COLS = SW ? 10 : N, NX = DEAL_COLS, NY = N;
+      // Level masks carve out holes. Legacy saves are widened on load.
+      var NX = SW ? 10 : N, NY = N;
       // the game is as wide as the rating pill under it (the visible pill, not its row: the user), never wider than the box
       var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && !g.classList.contains('is-big') && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };   // (enlarged over the whole middle, is-big: the box's own width; card-layout.js)
       // FRAME, FOOT: the room either side of the board and under it for its glossy frame + integrated 5-theme bottom toolbar
@@ -939,7 +939,6 @@
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
         SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fwFor(rr) + 'px');
-        w.el.style.setProperty('--sw-n', NX);
         var c2 = cellFor(rr);
         var room = islandId >= workshopId && !SIM;
         var wideRoom = room && rr.width >= 670 && rr.width >= rr.height * 1.35;
@@ -2836,9 +2835,10 @@
             + '<img class="sw-door-logo" src="assets/candy/ui/door-logo-konfektes.webp?v=1" alt="Konfektes?" draggable="false">'
           + '</div>'
           + (faces ? '<div class="sw-faces" data-rows="' + (duty.length <= 4 ? 1 : 2) + '" style="--n:' + (duty.length <= 4 ? duty.length : Math.ceil(duty.length / 2)) + '">' + faces + '</div>' : '')
-          + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + faceHtml(player) + '</i><span>' + esc(player) + '</span></button>' : '')
+          + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + faceHtml(player) + '</i><span>' + esc(player.split(/\s+/)[0]) + '</span></button>' : '')
+          + '<div class="sw-door-options">'
           + (anon ? '<button type="button" class="sw-anonb' + (anon === player ? ' is-me' : '') + '" data-x="p:' + esc(anon) + '" title="' + esc(anon) + '"><i aria-hidden="true"></i>Anonīmi</button>' : '')
-          + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div></div>',
+          + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div></div></div>',
           function (x) { if (x === 'find') findSheet(); else if (x === 'board') boardSheet(); else if (x === 'map') mapSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); }, true);
         var card = o.querySelector('.sw-card');
         // Switching players replaces the previous screen without exposing its board.
@@ -4085,7 +4085,7 @@
       var total = 0;   // today's points over all the levels played (the day's table)
       // Autosave (one run per player): the board, moves, goals, points, the generator's place and the rules' version,
       // written whenever the board stands still (a move resolved, a level laid) and on close, so the game opens where
-      // it was left. Older valid widths last only for the saved attempt.
+      // it was left. Older valid widths are upgraded without resetting the attempt.
       var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
       function runKey(box) { return (box>1000 ? 'minkaCandyIslandRunV1:'+island(box) : box ? 'minkaCandyBoxRunV1' : RUN_KEY) + '|' + (player || '?'); }
       var runOwner = null;   // who the board on screen belongs to: after "Kas spēlē?" it is still the last player's until a level starts
@@ -4105,13 +4105,76 @@
         } catch (_e) {}
         FF = false;
       }
+      function levelHoles(d, bonus) {
+        return bonus && !d.magic ? boxHole(bonus) : d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full;
+      }
+      // Upgrade a saved 7–9 column deal in place. Keep tiles at their old coordinates
+      // unless the wider level mask or the turn of the lava path moves their slot.
+      function widenRun(cols) {
+        var holeAt = levelHoles(G.def, G.bonus), added = [], changed = [];
+        for (var y = 0; y < NY; y++) {
+          var from = [], spare = [], displaced = [], x;
+          for (x = 0; x < NX; x++) {
+            var hole = !!holeAt(x, y);
+            if (x < cols && !G.hole[y][x]) {
+              if (hole) displaced.push(x);
+              else from[x] = x;
+            } else if (!hole) spare.push(x);
+            G.hole[y][x] = hole;
+          }
+          // The vertical turn on the right follows the penultimate column.
+          if (G.lavaPath && y === 2) {
+            from[cols - 2] = from[NX - 2];
+            from[NX - 2] = cols - 2;
+          }
+          displaced.forEach(function (src) { from[spare.shift()] = src; });
+          var row = G.board[y];
+          changed[y] = G.hole[y].map(function (_, i) { return from[i] !== i; });
+          G.board[y] = G.hole[y].map(function (hole, i) {
+            return hole ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : row[from[i]] || null;
+          });
+          ['jelly', 'jCrack', 'flames'].forEach(function (key) {
+            if (!G[key]) return;
+            var layer = G[key][y];
+            G[key][y] = G.hole[y].map(function (_, i) { return layer[from[i]] || 0; });
+          });
+          for (x = 0; x < NX; x++) if (!G.board[y][x]) {
+            added[y * NX + x] = true;
+            G.board[y][x] = fresh(x, y, true);
+          }
+        }
+        // A saved line of locked devils can be intentional. Resolve only lines
+        // formed by the expansion, without discarding a displaced glazed tile.
+        function newLine() {
+          return runs().find(function (line) {
+            return line.cells.some(function (p) { return changed[p[1]][p[0]]; });
+          });
+        }
+        for (var pass = 0; pass < 24; pass++) {
+          var line = newLine();
+          if (!line) break;
+          var p = line.cells.find(function (q) { return added[q[1] * NX + q[0]]; });
+          if (p) {
+            G.board[p[1]][p[0]] = fresh(p[0], p[1], true);
+          } else {
+            // Move the displaced sweet into a new slot of a different colour.
+            p = line.cells.find(function (q) { return changed[q[1]][q[0]]; });
+            var slot = added.findIndex(function (free, i) {
+              return free && G.board[Math.floor(i / NX)][i % NX].t !== line.t;
+            });
+            if (slot < 0) break;
+            swapIn(p[0], p[1], slot % NX, Math.floor(slot / NX));
+            added[slot] = false;
+            added[p[1] * NX + p[0]] = true;
+          }
+        }
+        if (newLine() || !hasMove()) shuffle();
+      }
       function resumeRun(o) {
         var r = store(runKey(o.bonus)), g = r.g;
         if (g && (g.bonus||0)!==(o.bonus||0)) return false;
-        if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > DEAL_COLS || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
+        if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > NX || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
-        // Restore the actual deal across Mini / Max and a changed window size.
-        NX = r.nx;
         var curDef = magicLevel(g.level) && g.def && !g.def.magic ? g.def : g.bonus ? boxDef(g.bonus) : g.daily ? dailyDef() : levelDef(g.level);
         if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.lavaPath = !!curDef.lavaPath; g.def.cinnamon = !!curDef.cinnamon; g.def.chili = !!curDef.chili; g.def.theme = curDef.theme || g.def.theme; g.def.devil = !!curDef.devil; g.def.magma = !!curDef.magma; g.def.boss = !!curDef.boss; g.def.frozen = !!curDef.frozen; }
         // Keep the deal and every special already made when resuming an older target.
@@ -4141,10 +4204,13 @@
         g.soda = isSoda ? (g.soda || curDef.soda) : 0;
         G = g; G.rnd = rng(1); G.rnd.set(r.rs); G.free = false; G.rushing = false;
         buddyPending = false;
+        if (r.nx < NX) widenRun(r.nx);
         for (var hy = 0; hy < NY; hy++) for (var hx = 0; hx < NX; hx++) {
           if (!G.board[hy][hx]) G.board[hy][hx] = (G.hole && G.hole[hy] && G.hole[hy][hx]) ? { t: HOLE, s: '', dy: 0, k: 1, a: 1, sq: 0 } : fresh(hx, hy, false);
         }
-        laid(); return true;
+        laid();
+        if (r.nx < NX) saveRun();
+        return true;
       }
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
@@ -4154,7 +4220,6 @@
         runOwner = player;
         buddyPending = false;
         if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
-        NX = DEAL_COLS;   // reset before choosing width-dependent goals and moves
         var daily = !!o.daily, lv = daily || o.bonus ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = o.bonus ? boxDef(o.bonus) : daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : o.bonus && d.magic ? d.deal : o.bonus ? seedOf('atelier:'+o.bonus) : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
         var r = rng(seed), ss = sweetSet(r, o.bonus ? (o.bonus<41?7:13) : daily ? 13 : lv, d);
@@ -4163,7 +4228,7 @@
           glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, lavaPath: d.lavaPath ? buildLavaPath(NX, NY) : null, streamDone: true, soda: sodaStart(d) };
         if (o.bonus) G.bonus=o.bonus;
         G.lvNeed = G.starAt[0];   // (G.def is set once the board is laid: fresh() deals beans and countdowns only in play)
-        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = o.bonus && !d.magic ? boxHole(o.bonus) : d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full, y, x;
+        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = levelHoles(d, o.bonus), y, x;
         for (y = 0; y < NY; y++) { G.hole.push([]); for (x = 0; x < NX; x++) G.hole[y].push(!!holeAt(x, y)); }
         for (y = 0; y < NY; y++) { G.jelly.push([]); G.jCrack.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jCrack[y].push(0); G.jellyLeft += j; } }
         G.jellyTotal = G.jellyLeft;
