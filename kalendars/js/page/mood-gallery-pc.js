@@ -990,6 +990,7 @@
       var SIM = !!window.__candySim, FF = false, rushStep = null;   // FF: the window is closing, what is in motion is finished at once (finishNow)
       var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
       var Q = 1, qFix = false, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
+      var hoverScales = new Map();
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], blooms: [], pix: [], chunks: [], cracks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
       // Soda Saga visual state & world themes (kept outside G so colleague saves & PRNG stay 100% deterministic)
       var sodaVis = 0, sodaWave = 0, sodaBubs = [], curTheme = 'classic';
@@ -4158,6 +4159,7 @@
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
         sel = drag = hov = null;
+        hoverScales.clear();
         o = o || {};
         runOwner = player;
         buddyPending = false;
@@ -4950,7 +4952,7 @@
       /* Sleek glossy frame flush against the board edge (zero 1px background gap, zero blur filters). */
       function paintFrame() {
         if (!SW || SIM) return;
-        var well = w.el.querySelector('.pc98-well'), pad = islandId >= 0 ? 9 : 5;
+        var well = w.el.querySelector('.pc98-well'), pad = islandId >= 0 ? 9 : 7;
         var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH;
         if (!frame) { frame = el('div', 'sw-frame'); frame.setAttribute('aria-hidden', 'true'); }
         if (frame.parentNode !== well) well.appendChild(frame);
@@ -5354,15 +5356,6 @@
               g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
             }
           }
-          // Authentic Candy Crush Soda Saga tile highlight (NO boxy border!): soft subtle fill on hover/selected cell
-          if (hov && !busy && (!sel || hov[0] !== sel[0] || hov[1] !== sel[1])) {
-            g.fillStyle = 'rgba(255, 255, 255, 0.09)';
-            g.beginPath(); g.roundRect(hov[0] * CELL + 2, hov[1] * CELL + 2, CELL - 4, CELL - 4, CELL * 0.22); g.fill();
-          }
-          if (sel) {
-            g.fillStyle = armed === 'hand' ? 'rgba(255, 214, 74, 0.26)' : 'rgba(255, 255, 255, 0.16)';
-            g.beginPath(); g.roundRect(sel[0] * CELL + 2, sel[1] * CELL + 2, CELL - 4, CELL - 4, CELL * 0.22); g.fill();
-          }
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -5399,10 +5392,12 @@
             continue;
           }
           if (hinted) { var hw0 = Math.sin(now / 110) * 0.08; px += (x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2]) * hw0; py += (x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3]) * hw0; }
-          // Selected piece in Candy Crush style: draw on top of neighbors with bouncy jelly pulse!
+          // Draw the selected piece last, above its inset rim.
           if (SW && sel && !swapOff && x === sel[0] && y === sel[1]) { selDraw = [c, px * CELL, py * CELL]; continue; }
-          if (SW && hov && !busy && !swapOff && !c.gold && c.gift!=='gem' && x === hov[0] && y === hov[1] && !fixed(c)) {
-            g.save(); g.translate((px + 0.5) * CELL, (py + 0.5) * CELL - 1); g.scale(1.045, 1.045);
+          var zoom = SW && !busy && !swapOff && hoverScales.size && hoverScales.get(y * NX + x);
+          if (zoom && !fixed(c) && c.t >= 0 && c.s !== 'w') {
+            g.save(); g.translate((px + 0.5) * CELL, (py + 0.5) * CELL);
+            g.scale(zoom.scale, zoom.scale);
             piece(c, -CELL * 0.5, -CELL * 0.5, now, hinted); g.restore();
             continue;
           }
@@ -5410,27 +5405,27 @@
         }
         if (selDraw) {
           var sc0 = selDraw[0], spx = selDraw[1], spy = selDraw[2];
-          var pulse = RM || now-idleAt >= 1200 ? 0 : Math.sin((now-idleAt)*Math.PI/400)*.035;
+          var framed = sc0.gift === 'gem' || sc0.gold;
+          if (!framed) {
+            g.save();
+            g.lineWidth = Math.max(1.5, CELL * .038);
+            var inset = .8 + g.lineWidth / 2;
+            g.strokeStyle = armed === 'hand' ? '#ffd548' : '#ffe59a';
+            g.beginPath();
+            g.roundRect(spx + inset, spy + inset, CELL - 2 * inset, CELL - 2 * inset,
+              Math.max(0, Math.min(CELL * .17, 8.5) - g.lineWidth / 2));
+            g.stroke();
+            g.restore();
+          }
+          var elapsed = Math.max(0, now - idleAt);
+          var pulse = RM || elapsed >= 240 ? 0 : .04 * Math.sin(elapsed * Math.PI / 120) * (1 - elapsed / 240);
+          var baseScale = RM || sc0.s === 'w' || sc0.t < 0 ? 1 : 1.07;
+          var sx = baseScale + pulse, sy = baseScale - pulse;
           g.save();
-          g.lineWidth = Math.max(2, CELL * .05);
-          g.strokeStyle = sc0.gift==='gem'||sc0.gold?'transparent':'#fff29f';
-          g.beginPath(); g.roundRect(spx+2, spy+2, CELL-4, CELL-4, CELL*.22); g.stroke();
-          g.restore();
-          var sx = 1.11 + pulse, sy = 1.11 - pulse;
-          g.save();
-          g.translate(spx + CELL * 0.5, spy + CELL * 0.5 - (sc0.gift==='gem'||sc0.gold?0:2));
+          g.translate(spx + CELL * 0.5, spy + CELL * 0.5);
           g.scale(sx, sy);
           piece(sc0, -CELL * 0.5, -CELL * 0.5, now, false);
           g.restore();
-          if (!RM && now-idleAt < 1200) {
-            var tw0 = twinkle(armed === 'hand' ? '#ffe066' : '#ffffff');
-            var a1 = 0.55 + 0.45 * Math.sin(now * 0.011), a2 = 0.55 + 0.45 * Math.cos(now * 0.011 + 1.2);
-            var s1 = CELL * (0.20 + a1 * 0.12), s2 = CELL * (0.16 + a2 * 0.10);
-            g.save();
-            g.globalAlpha = a1; g.drawImage(tw0, spx + CELL * 0.78 - s1 / 2, spy + CELL * 0.18 - s1 / 2, s1, s1);
-            g.globalAlpha = a2; g.drawImage(tw0, spx + CELL * 0.20 - s2 / 2, spy + CELL * 0.78 - s2 / 2, s2, s2);
-            g.restore();
-          }
         }
         if (hint && !SW) {                                            // the hinted move: the focus rectangle round both, blinking in steps
           var hx = Math.min(hint[0], hint[2]) * CELL + 3, hy = Math.min(hint[1], hint[3]) * CELL + 3;
@@ -5936,21 +5931,22 @@
         return cachedTray = swCanvas('b_' + NX + 'x' + NY + '_' + curTheme + '_' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
           // One deep opaque panel in the world's ink, a rounded tile per cell a hair lighter (the user's picture): the pieces stand out, the scene stays round the board
           var u = W / NX, gp = 0.8 * K, H2 = q.canvas.height, v = H2 / NY;
+          var radius = Math.min(u * .17, v * .17, 8.5 * K);
           var bg = q.createLinearGradient(0, 0, 0, H2);
           bg.addColorStop(0, pal.bg0);
           bg.addColorStop(0.55, pal.bg1);
           bg.addColorStop(1, pal.bg2);
-          q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, W, H2, 10 * K); q.fill();
+          q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, W, H2, radius + gp); q.fill();
           for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
             if (G.hole && G.hole[y][x]) continue;
-            var alt = (x + y) & 1, cx = x * u + gp, cy = y * v + gp, cw = u - gp * 2, ch = v - gp * 2, rr = 5 * K;
+            var alt = (x + y) & 1, cx = x * u + gp, cy = y * v + gp, cw = u - gp * 2, ch = v - gp * 2;
             q.fillStyle = alt ? pal.a1 : pal.a0;
             var bevel = q.createLinearGradient(0, cy, 0, cy + ch);
             bevel.addColorStop(0, 'rgba(255,215,223,.22)');
             bevel.addColorStop(.10, 'rgba(255,255,255,.045)');
             bevel.addColorStop(.70, 'rgba(62,15,62,.02)');
             bevel.addColorStop(1, 'rgba(27,4,36,.28)');
-            q.beginPath(); q.roundRect(cx, cy, cw, ch, Math.min(u * .17, v * .17, rr * 1.7)); q.fill();
+            q.beginPath(); q.roundRect(cx, cy, cw, ch, radius); q.fill();
             q.fillStyle = bevel; q.fill();
           }
         });
@@ -6581,7 +6577,7 @@
         var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
         if (anim.length || fxActive() || !G.over) {
           if (!raf) {
-            if (anim.length || fxActive() || (SW && sel && now-idleAt < 1200 && !RM && !sheetUp())) raf = requestAnimationFrame(tick);
+            if (anim.length || fxActive() || (SW && sel && now-idleAt < 240 && !RM && !sheetUp())) raf = requestAnimationFrame(tick);
             else if (liquidAlive) { clearTimeout(idleT); last=0; idleT=setTimeout(function(){if(wins.candy && !raf && !G.over)raf=requestAnimationFrame(tick);},Q===0?48:20); }
             else { idlePending = true; raf = requestAnimationFrame(idle); }
           }
@@ -6608,6 +6604,27 @@
       }
 
       /* ── input: click two neighbours, or drag one onto the next ── */
+      // Keep pointer motion separate from piece physics. Reverse from the
+      // current scale when the pointer crosses back before a tween finishes.
+      function zoomCell(pos, target) {
+        if (!SW || RM || !pos) return;
+        var key = pos[1] * NX + pos[0], prev = hoverScales.get(key);
+        var from = prev ? prev.scale : 1;
+        var state = { scale: from };
+        hoverScales.set(key, state);
+        tween(target === 1 ? 130 : 90, function (k) {
+          state.scale = target + (from - target) * Math.pow(1 - Math.max(0, k), 3);
+          if (k === 1 && target === 1 && hoverScales.get(key) === state) hoverScales.delete(key);
+        });
+      }
+      function setHover(next) {
+        if (hov === next || (hov && next && hov[0] === next[0] && hov[1] === next[1])) return;
+        if (hint) stillKey = ''; // The cached hint frame only redraws the two suggested pieces.
+        zoomCell(hov, 1);
+        hov = next;
+        zoomCell(hov, 1.04);
+        kick();
+      }
       function cellAt(ev) { var r = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / r.width * NX), Math.floor((ev.clientY - r.top) / r.height * NY)]; }
       cv.addEventListener('pointerdown', function (ev) {
         idleAt = performance.now(); hint = null;
@@ -6619,10 +6636,13 @@
         sel = c; drag = { c: c, x: ev.clientX, y: ev.clientY }; snd('select'); kick();
         if (stk && stk.dataset.n) stk.dataset.n = '';   // a new move: the sticker goes at once
         var sp = SW && G.board[c[1]] && G.board[c[1]][c[0]];   // chosen: a squash and a stretch, 110 ms
-        if (sp) tween(110, function (k) { sp.k = k < 0.35 ? 1 - 0.04 * k / 0.35 : k < 0.7 ? 0.96 + 0.08 * (k - 0.35) / 0.35 : 1.04 - 0.04 * (k - 0.7) / 0.3; }, function () { sp.k = 1; });
+        if (sp && !RM) tween(110, function (k) { sp.k = k < 0.35 ? 1 - 0.04 * k / 0.35 : k < 0.7 ? 0.96 + 0.08 * (k - 0.35) / 0.35 : 1.04 - 0.04 * (k - 0.7) / 0.3; }, function () { sp.k = 1; });
       });
       cv.addEventListener('pointermove', function (ev) {
-        if (ev.pointerType === 'mouse' && !drag) { var hc = cellAt(ev); if (!hov || hc[0] !== hov[0] || hc[1] !== hov[1]) { hov = hc[0] >= 0 && hc[1] >= 0 && hc[0] < NX && hc[1] < NY ? hc : null; kick(); } }
+        if (ev.pointerType === 'mouse' && !drag) {
+          var hc = cellAt(ev);
+          setHover(hc[0] >= 0 && hc[1] >= 0 && hc[0] < NX && hc[1] < NY ? hc : null);
+        }
         if (!drag || busy) return;
         var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y, r = cv.getBoundingClientRect(), th = r.width / NX * 0.35;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < th) return;
@@ -6631,7 +6651,7 @@
         if (t[0] >= 0 && t[1] >= 0 && t[0] < NX && t[1] < NY) trySwap(c[0], c[1], t[0], t[1]); else kick();
       });
       cv.addEventListener('pointerup', function () { drag = null; });
-      cv.addEventListener('pointerleave', function () { if (hov) { hov = null; kick(); } });
+      cv.addEventListener('pointerleave', function () { setHover(null); });
       w.el.querySelector('[data-c="new"]').addEventListener('click', function () { if (!busy) newGame(); });
       w.el.querySelector('[data-c="table"]').addEventListener('click', function () { if (SW) boardSheet(); else table(); });
       if (SW) {

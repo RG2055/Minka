@@ -335,7 +335,8 @@
 .pc98-embed .sw-hud .sw-prog span b { --hl: color-mix(in srgb, var(--sw-on) 55%, var(--sw-sun)); }
 .pc98-embed .sw-hud :is(.sw-goals b, .sw-lvpill small, .sw-lvpill b) { color: var(--sw-mint); --hl: color-mix(in srgb, var(--sw-mint) 45%, #fff); }
 /* the board: flat, rounded 10 px; its edge the gold progress line below */
-.pc98-embed .sw-candy.sw-hud .pc98-board { border-radius: 10px; }   /* not more: a larger corner cut the corner cells (the user) */
+/* Follow the outer cell corner, including the 0.8px gutter. */
+.pc98-embed .sw-candy.sw-hud .pc98-board { border-radius: min(9.3px, calc(var(--sw-cell, 44px) * .17 + .8px)); }
 /* the window is the board + 4 px (mood-gallery-pc.js): 2 px round it, so the canvas shows at exactly its own size (with the
    old 3 px it was squeezed by 2 px, scaled "pixelated" every frame: jagged, skewed edges, the gold edge a pixel off) */
 .pc98-embed .pc98-win.sw-win { padding: 2px !important; }
@@ -428,7 +429,7 @@
 .pc98-embed .sw-goalset { display: flex; justify-content: center; gap: 22px; width: 100%; max-width: 420px; margin: 4px 0 2px; }
 .pc98-embed .sw-gbig { flex: 1 1 0; max-width: 220px; display: grid; justify-items: center; gap: 4px; text-align: center; animation: sw-row-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
 .pc98-embed .sw-gart { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 4px; }
-.pc98-embed .sw-gart :is(img, i) { width: 100%; height: 100%; object-fit: contain; border-radius: 18px; }
+.pc98-embed .sw-gart :is(img, i) { width: 100%; height: 100%; object-fit: contain; }
 .pc98-embed .sw-gbig b { font: 700 18px/1.2 'Google Sans', Inter, system-ui, sans-serif; color: #f4fbf8; text-wrap: balance; }
 .pc98-embed .sw-gbig small { font: 500 13px/1.3 'Google Sans Text', Inter, system-ui, sans-serif; color: color-mix(in srgb, #f4fbf8 62%, transparent); text-wrap: balance; }
 .pc98-embed .sw-goalset[data-n="2"] .sw-gart { width: 60px; height: 60px; }
@@ -663,7 +664,7 @@
 .pc98-embed .sw-candy.sw-hud .pc98-well { position: relative; }
 .pc98-embed .sw-candy.sw-hud .pc98-board { position: relative; z-index: 0; }
 .pc98-embed .sw-candy.sw-hud .pc98-well::before, .pc98-embed .sw-candy.sw-hud .pc98-well::after { content: none; }
-.pc98-embed .sw-candy.sw-hud .sw-frame { position: absolute; inset: -5px; z-index: 1; pointer-events: none; }
+.pc98-embed .sw-candy.sw-hud .sw-frame { position: absolute; inset: -7px; z-index: 1; pointer-events: none; }
 .pc98-embed .sw-candy.sw-hud .sw-frame svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pc98-embed .sw-candy.sw-hud .sw-ring-wrap { display: none; }   /* the points' way is in the panel now: no second line round the board */
 .pc98-embed .sw-candy.sw-hud .sw-sodanote { margin: 0; max-width: 280px; color: var(--c-soft); font: 700 12.5px/1.25 'Allo', 'Google Sans', Inter, system-ui, sans-serif; }
@@ -1342,6 +1343,13 @@
 /* The board stands in the middle of the picture's height (the user): where the width decides its size (nine columns on a
    MacBook's full screen) it is lower than the picture, and stood at the top with all the room under it. */
 .mk-cl-game .pc98-embed .sw-candy.sw-hud.is-sidehud > .pc98-well { align-self: center; }
+/* Centre the board between the moves counter and the map/records column.
+   The counter sits in the middle of the wider left stack. */
+.pc98-embed .sw-candy.sw-hud.is-sidehud:not(.has-room-side) > .pc98-well {
+  --moves-edge: calc(var(--lx) + (var(--lw) + var(--sw-mv)) / 2);
+  --map-edge: calc(var(--rx) + var(--rw));
+  left: calc((var(--moves-edge) - var(--map-edge)) / 2);
+}
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side { inset: 0; height: auto; display: block; pointer-events: none; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side > * { position: absolute; pointer-events: auto; }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-moves { left: calc(var(--lx) + (var(--lw) - var(--sw-mv)) / 2); top: calc(8px * var(--k)); }
@@ -1353,8 +1361,19 @@
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-side.is-boost > :not(.sw-boost):not(.sw-btns):not(.sw-lvpill):not(.sw-goals):not(.sw-mapgo) { visibility: visible; }   /* (the helpers' tray opens where the level's plate stands: the plate steps aside for it) */
 /* the first world's board in the user's candy frame (his picture sheet): icing at the corners, a striped cane along the edges;
    the other worlds keep their own drawn frames */
-.pc98-embed .sw-candy.sw-hud[data-theme="classic"] .sw-frame { --fb: calc(var(--sw-cell, 44px) * .73); inset: max(-10px, calc(var(--sw-cell, 44px) * -.178)); box-sizing: border-box; border: solid transparent; border-width: var(--fb);
-  border-image: url("../../assets/candy/ui/frame-candy.webp?v=2") 172 / var(--fb) round; }   /* (172: a corner with its two cane hooks; never more than 10 px outside the board, so it stays in the picture) */
+/* The icing reaches 72px into a 172px slice. Keep it outside the grid
+   and back the thinner striped sections with the board colour. */
+.pc98-embed .sw-candy.sw-hud[data-theme="classic"] .pc98-well {
+  --frame-gap: min(10px, calc(var(--sw-cell, 44px) * .3));
+}
+.pc98-embed .sw-candy.sw-hud[data-theme="classic"] .sw-frame {
+  --fb: calc(var(--frame-gap) * 2.38);
+  inset: calc(-1 * var(--frame-gap)); box-sizing: border-box; border: var(--fb) solid transparent;
+  border-image: url("../../assets/candy/ui/frame-candy.webp?v=2") 172 / var(--fb) round;
+}
+.pc98-embed .sw-candy.sw-hud[data-theme="classic"] .pc98-board {
+  box-shadow: 0 0 0 calc(var(--frame-gap) * .4) #541433;
+}
 .pc98-embed .sw-candy.sw-hud[data-theme="classic"] .sw-frame svg { display: none; }
 /* a sheet over the game always hides the whole game: the picture's own scene behind the card (a card narrower than a wide
    picture, "Kas spēlē?" in the large view, left the board, its frame and the HUD bright at its sides) */
@@ -2743,7 +2762,8 @@
  filter:none;box-shadow:0 1px 5px #3c194340
 }
 .pc98-embed .sw-candy.sw-hud .sw-map .sw-pin::after {content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid #078996}
-.pc98-embed .sw-candy.sw-hud .sw-map .sw-pin img {width:24px;height:24px;border-radius:50%}
+/* Keep the entire emoji inside the 30px inner circle, including diagonal tips. */
+.pc98-embed .sw-candy.sw-hud .sw-map .sw-pin img {width:21px;height:21px;object-fit:contain}
 .pc98-embed .sw-candy.sw-hud .sw-bossnode.is-now:has(s) .sw-pin {bottom:116%}
 .pc98-embed .sw-candy.sw-hud .sw-map .sw-bosslbl {font-size:10px}
 .pc98-embed .sw-candy.sw-hud .sw-map .sw-biome-mascot {pointer-events:none}
