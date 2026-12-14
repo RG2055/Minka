@@ -800,7 +800,7 @@
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261215rl2'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261215rl3'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
@@ -1755,12 +1755,12 @@
       function paintLevelBar() {
         var q = function (s2) { return w.el.querySelector(s2); }, d = G.def, has = function (k) { return d.goals.indexOf(k) >= 0; };
         var legend = q('.sw-power-key');
-        var activePower = islandId >= 0 && G.board.some(function(row){return row.some(function(tile){return tile && tile.gift==='gem';});});
+        var activePower = islandId >= 0 && islandId !== magicId && G.board.some(function(row){return row.some(function(tile){return tile && tile.gift==='gem';});});
         legend.hidden = !activePower;
         var powerKey=islandId+'-'+(islandId===workshopId?workshopPower():0);
         if (activePower && legend.dataset.world !== powerKey) {
           legend.dataset.world = powerKey;
-          legend.innerHTML = '<strong>'+(islandId===magicId?'Burves zibens':'Zelta bonuss')+'</strong><span>'+['Sprādziens 3×3','Abas diagonāles','Divas rindas','Trīs kolonnas','Rinda un kolonna','+2 gājieni',portalPowers[workshopPower()],'Līdz 3 mērķiem'][islandId]+'</span>';
+          legend.innerHTML = '<strong>Zelta bonuss</strong><span>'+['Sprādziens 3×3','Abas diagonāles','Divas rindas','Trīs kolonnas','Rinda un kolonna','+2 gājieni',portalPowers[workshopPower()]][islandId]+'</span>';
         }
         q('.sw-lvn').textContent = G.bonus>1000?leg(G.bonus)+'/'+ISLAND_SIZE:G.bonus || (G.daily ? 'mīkla' : G.level); q('.sw-lvpill small').textContent = G.bonus>1000?['Džungļi','Ledus','Lava','Kongs','Notis','Līcis','Portāls','Burve'][islandId]:G.bonus ? 'Kaste' : G.daily ? 'Dienas' : 'Līmenis'; q('.pc98-lvl').textContent = G.bonus>1000?islandTitle(G.bonus):G.bonus ? 'Kaste '+G.bonus : G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level;
         q('.pc98-score').textContent = G.score;
