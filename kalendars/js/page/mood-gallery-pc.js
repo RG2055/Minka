@@ -819,30 +819,19 @@
       // (wider with a taller board, up to 176 px: the panel grows with the board instead of leaving a gap)
       var sideFor = function (h) { return Math.round(Math.max(132, Math.min(176, h * 0.26))); }, SIDE = sideFor(rr0.height);
       // SW: no panels (the user: one game, not three windows): the moves, level, goal, points and buttons in one row
-      // over the board, 1.2 cells high (card-layout.css). The board is N x N: the game takes no more width than it needs.
+      // over the board, 1.2 cells high (card-layout.css). The board scales to fit the available space.
       var RAIL = 0, vertFor = function () { return false; }, VERT = false;
-      // SW: as many columns as the width gives (7 to 9) at the rows' cell size: a wider box, a wider board
-      var NX = N, NY = N;
-      // (chosen once, when the game opens: a level's board is laid at that many columns. The headless simulation keeps 7, so
-      // the levels' calibration, tools/candy-sim.mjs, stays the same.)
+      // Every new calendar deal uses the same 10 by 7 grid, including in the simulator.
+      // Level masks carve out holes. Only a resumed legacy deal can have fewer columns.
+      var DEAL_COLS = SW ? 10 : N, NX = DEAL_COLS, NY = N;
       // the game is as wide as the rating pill under it (the visible pill, not its row: the user), never wider than the box
       var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && !g.classList.contains('is-big') && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };   // (enlarged over the whole middle, is-big: the box's own width; card-layout.js)
-      // columns: as many as fill the width at the height's cell size; past a third of one more, that one too (the cells a
-      // little smaller), so the board spans the rating pill (the user)
       // FRAME, FOOT: the room either side of the board and under it for its glossy frame + integrated 5-theme bottom toolbar
       var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + (root.closest('.mk-cl-game') ? 44 : 8)); };
       // Large, over the whole middle (the user: no empty room at the board's sides): the HUD hangs under the picture, at both
       // sides of the page's own bar (card-layout.css, candy-game.css is-foothud); the board takes the picture's whole height
       // under a low strip for the window's three buttons (TOP_PAD)
       var TOP_PAD = 36, isBig = function () { return !!root.closest('.mk-cl-game.is-big'); };
-      // (the usual box counts the columns, 7 to 10 by its width, and that count is kept on this computer; the large box plays the
-      // same count, only larger: the user, more sweets in the large view would not be fair)
-      var NX_KEY = 'minkaCandyColsV1';
-      if (SW && !window.__candySim) {
-        if (isBig()) { var kept = 0; try { kept = +localStorage.getItem(NX_KEY) || 0; } catch (_e) {} NX = Math.max(N, Math.min(10, kept || 8)); }
-        else { var rowCell = (rr0.height - footFor(rr0) - 64) / NY, fit = (Math.min(gameW(rr0), 616) - frameFor(rr0)) / Math.max(1, rowCell); NX = Math.max(N, Math.min(10, fit - Math.floor(fit) > 0.3 ? Math.ceil(fit) : Math.floor(fit))); try { localStorage.setItem(NX_KEY, String(NX)); } catch (_e) {} }
-      }
-
       // the board: at most 600 px wide (the spec), under the HUD's own room: 56 + 12 px, under 520 px 52 + 12, under 300 px 46 + 12
       // the window (and so the HUD) is the box's whole width, as the rating row under it (the user); the board is as large
       // as the height leaves, centred, its gold edge 6 px round it
@@ -950,6 +939,7 @@
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
         SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fwFor(rr) + 'px');
+        w.el.style.setProperty('--sw-n', NX);
         var c2 = cellFor(rr);
         var room = islandId >= workshopId && !SIM;
         var wideRoom = room && rr.width >= 670 && rr.width >= rr.height * 1.35;
@@ -4095,7 +4085,7 @@
       var total = 0;   // today's points over all the levels played (the day's table)
       // Autosave (one run per player): the board, moves, goals, points, the generator's place and the rules' version,
       // written whenever the board stands still (a move resolved, a level laid) and on close, so the game opens where
-      // it was left. A run from older rules (RUN_V) or another board width is dropped, not mended.
+      // it was left. Older valid widths last only for the saved attempt.
       var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
       function runKey(box) { return (box>1000 ? 'minkaCandyIslandRunV1:'+island(box) : box ? 'minkaCandyBoxRunV1' : RUN_KEY) + '|' + (player || '?'); }
       var runOwner = null;   // who the board on screen belongs to: after "Kas spēlē?" it is still the last player's until a level starts
@@ -4118,7 +4108,7 @@
       function resumeRun(o) {
         var r = store(runKey(o.bonus)), g = r.g;
         if (g && (g.bonus||0)!==(o.bonus||0)) return false;
-        if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > 10 || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
+        if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > DEAL_COLS || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
         // Restore the actual deal across Mini / Max and a changed window size.
         NX = r.nx;
@@ -4164,6 +4154,7 @@
         runOwner = player;
         buddyPending = false;
         if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
+        NX = DEAL_COLS;   // reset before choosing width-dependent goals and moves
         var daily = !!o.daily, lv = daily || o.bonus ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = o.bonus ? boxDef(o.bonus) : daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : o.bonus && d.magic ? d.deal : o.bonus ? seedOf('atelier:'+o.bonus) : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
         var r = rng(seed), ss = sweetSet(r, o.bonus ? (o.bonus<41?7:13) : daily ? 13 : lv, d);

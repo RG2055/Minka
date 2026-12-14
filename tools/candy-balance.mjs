@@ -8,24 +8,22 @@
 //   BOOST=1     the player also fires one X-ray near the end
 //   EXTRA='{"19":3,"7":-4}'  moves added to (or taken from) a level, through the hook's start(level, seed, extra)
 //   LEVELS=5,19,33  only these levels      OUT=file.json  also write the rows there
-//   COLS=real [VIEW=1470x745]  the sim lays 7 columns; the drawn game takes 7 to 10 by the box's width and height.
-//               This plays the columns the drawn game would have in that window (printed at the end).
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [FROM, TO, RUNS] = [+(process.argv[2] || 1), +(process.argv[3] || 100), +(process.argv[4] || 20)];
 const PORT = process.env.PORT || 8012, SEED0 = +(process.env.SEED0 || 1000), BOOST = +(process.env.BOOST || 0), EXTRA = JSON.parse(process.env.EXTRA || '{}');
-const VIEW = (process.env.VIEW || '1470x900').split('x').map(Number), REAL = process.env.COLS === 'real';
+const VIEW = (process.env.VIEW || '1470x900').split('x').map(Number);
 const LEVELS = process.env.LEVELS ? process.env.LEVELS.split(',').map(Number) : Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: VIEW[0], height: VIEW[1] } });
-// COLS=real: as the game opens it reads window.__candySim twice, first for the columns, then for the sim itself; "no" to the first
-// shortcut: counts the game's reads of the flag, so it breaks if the game reads it anywhere else first; the columns printed
-// at the end show whether it took (7 = it did not, or the window gives no more). Upgrade: a columns argument in the hook.
-// (no sound: the game's blip() builds audio nodes in the sim too, and a long run slows to a crawl on them)
-await p.addInitScript((real) => { try { localStorage.setItem('minkaCandySfxOff', '1'); } catch (_e) {} let n = 0; if (real) Object.defineProperty(window, '__candySim', { get: () => n++ > 0 }); else window.__candySim = true; window.__candyTest = (a) => { window.__ct = a; }; }, REAL);
+await p.addInitScript(() => {
+  try { localStorage.setItem('minkaCandySfxOff', '1'); } catch (_e) {}
+  window.__candySim = true;
+  window.__candyTest = a => { window.__ct = a; };
+});
 await p.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'load' });
 await p.waitForTimeout(5000);
 const f = p.frames().find((x) => /kalendars/.test(x.url()));

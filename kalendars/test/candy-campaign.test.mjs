@@ -10,8 +10,9 @@ function section(start, end) {
   assert.ok(a >= 0 && b > a, start);
   return source.slice(a, b);
 }
-const game = { NX: 8, NY: 7 };
+const game = { SW: true, N: 7 };
 runInNewContext([
+  section('var DEAL_COLS =', '\n'),
   section('function seedOf(', 'function api('),
   section('function isBossLevel(', 'function isDevilLevel('),
   section('var magicTypes=', '// The classic daily game'),
@@ -64,4 +65,22 @@ test('Converted workshops keep their objectives, move budget and saved route', (
   assert.equal(game.routeIsland(29, {}), -1);
   assert.equal(game.routeIsland(209, {}), game.chapterIsland(209));
   assert.equal(game.levelDef(51, false).specials, 4);
+});
+
+test('Calendar deals stay 10 by 7 after resuming an old board', () => {
+  const start = section('function newLevel(o)', 'var daily = !!o.daily,');
+  for (const cols of [7, 8, 9, 10]) {
+    const ctx = { SW: true, N: 7, SIM: false, player: 'test', hoverScales: new Map(),
+      resumeRun() { ctx.NX = cols; return true; } };
+    runInNewContext(section('var DEAL_COLS =', '\n') + start + '}', ctx);
+    assert.deepEqual([ctx.NX, ctx.NY], [10, 7]);
+    ctx.newLevel({});
+    assert.equal(ctx.NX, cols);
+    ctx.newLevel({ seed: 1 });
+    assert.deepEqual([ctx.NX, ctx.NY], [10, 7]);
+    ctx.newLevel({});
+    ctx.resumeRun = () => false;
+    ctx.newLevel({ level: 2 });
+    assert.deepEqual([ctx.NX, ctx.NY], [10, 7]);
+  }
 });
