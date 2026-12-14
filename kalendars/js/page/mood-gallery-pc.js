@@ -826,7 +826,7 @@
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261213cw68'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261214nm1'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -1464,6 +1464,7 @@
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
       w.el.querySelector('.pc98-best').textContent = best;
       function newGame() {
+        runOwner = player;
         if (SW && HQ) { newLevel(); if (w.refit) w.refit(); return; }
         // the day's board for everyone in the gallery's game; with levels every game is a new one
         var r = rng(opts.endless ? (Math.random() * 4294967296) >>> 0 : seedOf('candy:' + today));
@@ -3237,8 +3238,9 @@
       // it was left. A run from older rules (RUN_V) or another board width is dropped, not mended.
       var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
       function runKey() { return RUN_KEY + '|' + (player || '?'); }
+      var runOwner = null;   // who the board on screen belongs to: after "Kas spēlē?" it is still the last player's until a level starts
       function saveRun() {
-        if (!SW || SIM || choosing || !G.board || !G.board.length) return;
+        if (!SW || SIM || choosing || !G.board || !G.board.length || runOwner !== player) return;
         if (G.over) { try { localStorage.removeItem(runKey()); } catch (_e) {} return; }
         if (busy) return;   // half a move: the last still board stays saved
         keep(runKey(), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G });
@@ -3290,6 +3292,7 @@
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
         o = o || {};
+        runOwner = player;
         if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
         var daily = !!o.daily, lv = daily ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = daily ? dailyDef() : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;

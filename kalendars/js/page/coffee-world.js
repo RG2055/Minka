@@ -353,22 +353,24 @@
   function normKey(name) {
     return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
+  // A person's count in a name -> count map: the full name, or a bare first name standing for exactly one
+  // full name. Never another person who only shares the first name ("Alfa Tests" is not "Alfa Cits").
+  function countFor(map, name) {
+    var nk = normKey(name), keys = Object.keys(map || {}), hit = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = normKey(keys[i]);
+      if (k === nk) return Math.max(0, Number(map[keys[i]]) || 0);
+      var short = k.indexOf(' ') < 0 ? k : nk.indexOf(' ') < 0 ? nk : '';
+      if (short.length >= 3 && (k === short ? nk : k).indexOf(short + ' ') === 0) hit.push(keys[i]);
+    }
+    return hit.length === 1 ? Math.max(0, Number(map[hit[0]]) || 0) : 0;
+  }
   function countFromStore(day, name) {
     try {
       var st = JSON.parse(localStorage.getItem('minkaCoffeeCountsV1') || '{}') || {};
       var row = st[day];
       if (!row || typeof row !== 'object') return 0;
-      var nk = normKey(name);
-      if (row[nk] > 0) return Number(row[nk]) || 0;
-      if (row[name] > 0) return Number(row[name]) || 0;
-      var first = nk.split(' ')[0];
-      var keys = Object.keys(row);
-      for (var i = 0; i < keys.length; i++) {
-        var k = normKey(keys[i]);
-        if (k === nk || (first.length >= 3 && k.indexOf(first + ' ') === 0)) {
-          if (row[keys[i]] > 0) return Number(row[keys[i]]) || 0;
-        }
-      }
+      return countFor(row, name);
     } catch (_e) {}
     return 0;
   }
@@ -391,15 +393,7 @@
       }
     } catch (_e) {}
     cups = Math.max(cups, countFromStore(day, name));
-    if (apiCache[day] && apiCache[day].counts) {
-      var nk = normKey(name), first = nk.split(' ')[0], ac = apiCache[day].counts;
-      Object.keys(ac).forEach(function (k) {
-        var lk = normKey(k);
-        if (lk === nk || (first.length >= 3 && lk.indexOf(first + ' ') === 0)) {
-          cups = Math.max(cups, Number(ac[k]) || 0);
-        }
-      });
-    }
+    if (apiCache[day] && apiCache[day].counts) cups = Math.max(cups, countFor(apiCache[day].counts, name));
     var streak = 0;
     if (cups > 0) {
       streak = 1;
@@ -2964,7 +2958,9 @@
     cv.addEventListener('pointerleave', function () {
       if (hover) { hover = null; draw(); }
     });
-    window.addEventListener('pointerup', function () { dragStart = null; });
+    // also gone when the outer window drops the battle without its cleanup
+    function onUp() { if (!shell.isConnected) { window.removeEventListener('pointerup', onUp); return; } dragStart = null; }
+    window.addEventListener('pointerup', onUp);
 
     shell.addEventListener('click', function (e) {
       if (e.target.closest('[data-a="map"]')) { sfx('playClick'); openMap(ctx, gate); return; }
@@ -3712,6 +3708,7 @@
       if (ro) ro.disconnect();
       clearTimeout(poseTimer); clearTimeout(mascTimer); clearTimeout(quipTimer); clearTimeout(hintTimer); clearTimeout(bossIdleTimer); clearTimeout(flashTimer);
       rimTimers.forEach(clearTimeout); rimTimers.length = 0;
+      window.removeEventListener('pointerup', onUp);
       shell.remove();
     }
     shell._cleanup = cleanup;
