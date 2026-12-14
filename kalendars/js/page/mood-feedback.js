@@ -96,7 +96,7 @@
   function displayEntryTime(item) {
     var date = new Date(Number(item.createdAt) || item.createdAt || Date.now());
     var time = String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
-    return displayDay(item.date || item.shiftDay) + ' · ' + time;
+    return displayDay(item.date || item.shiftDay) + ', ' + time;
   }
   function feedbackUrl(path) {
     var base = String(window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
@@ -1759,7 +1759,7 @@
       var item = document.createElement('span');
       item.className = 'rg-mood-person' + (person.role === 'rd' ? ' is-rd' : '') + (!person.emoji ? ' is-initials' : '');
       item.setAttribute('data-rg-worker', person.name || '');
-      item.title = person.name + (person.coffee ? ' · kafija ×' + person.coffee : '');
+      item.title = person.name + (person.coffee ? ', kafija ×' + person.coffee : '');
       item.__mxCoffee = person.coffeeSources || [];
       if (Number.isFinite(person.fatigue)) {
         var fatigueLevel = Math.max(0, Math.min(100, Number(person.fatigue) || 0));
@@ -1792,7 +1792,7 @@
       if (M3 && window.MkOutline) {
         // energy, as on the side cards: what is left of one's own (100 less the model's fatigue), then what the caffeine adds for now
         var fat = Number.isFinite(person.fatigue) ? Math.max(0, Math.min(100, person.fatigue)) : 100, pb = Math.max(0, Math.min(100 - fat, Number(person.boost) || 0)), en = moodEnergyView(), pf = en ? 100 - fat - pb : fat;
-        if (Number.isFinite(person.fatigue)) item.title += en ? ' · enerģija ' + Math.round(100 - fat) + '%' + (pb ? ' (bāzes ' + Math.round(pf) + '%, kofeīns +' + Math.round(pb) + ')' : '') : ' · nogurums ' + Math.round(fat) + '%' + (pb ? ' (kofeīns uz laiku −' + Math.round(pb) + ')' : '');
+        if (Number.isFinite(person.fatigue)) item.title += en ? ', enerģija ' + Math.round(100 - fat) + '%' + (pb ? ' (bāzes ' + Math.round(pf) + '%, kofeīns +' + Math.round(pb) + ')' : '') : ', nogurums ' + Math.round(fat) + '%' + (pb ? ' (kofeīns uz laiku −' + Math.round(pb) + ')' : '');
         glass.insertAdjacentHTML('afterbegin', window.MkOutline.svg('<path d="M92 10A82 82 0 1 1 92 174A82 82 0 1 1 92 10" pathLength="100"/>', {
           cls: 'mb-arc', attrs: 'viewBox="0 0 184 184"', box: 'x="0" y="0" width="184" height="184"', before: '<circle class="d" cx="92" cy="92" r="68"/>',
           key: 'mb|' + person.key, pf: Math.round(pf), pb: Math.round(pb),
@@ -4094,7 +4094,7 @@
       var own = ownMoodFor(shiftDayKey());
       reactionLabel.textContent = own && own.note ? own.note
         : selected ? selected.label
-        : dominant ? dominant.label + ' · ' + voted
+        : dominant ? dominant.label + ' (' + voted + ')'
         : isLiveDay ? 'Vēl neviens nav novērtējis' : 'Šai maiņai nav novērtējumu';
       reactionLabel.classList.toggle('is-empty-state', !own && !selected && !dominant);
       reactionLabel.classList.toggle('is-own-note', !!(own && own.note));
@@ -4663,7 +4663,7 @@
         textNode.textContent = item.text;
         var meta = document.createElement('time');
         meta.className = 'rg-feedback-entry-meta';
-        meta.textContent = displayEntryTime(item) + (item.pending ? ' · gaida savienojumu' : '');
+        meta.textContent = displayEntryTime(item) + (item.pending ? ', gaida savienojumu' : '');
         entry.append(textNode, meta);
         if (item.pending && item.clientId) {
           var remove = document.createElement('button');

@@ -612,7 +612,7 @@
 
   // ---- Klasiskais: the published roster as the table people know (names down, days across) ----
   // Read only, from the same stores as the month view; absences from the sheet when they are in.
-  var AB_CODE = { leave: 'A', sick: 'S', away: 'C', unavailable: 'x', other: '·' };
+  var AB_CODE = { leave: 'A', sick: 'S', away: 'C', unavailable: 'x', other: '–' };
   function buildClassic(month){
     var p = monthParts(month);
     if (p.idx == null || !p.year) return '<div class="mcal-empty">Nav datu šim mēnesim.</div>';
@@ -656,7 +656,7 @@
               txt = String(h || '') + (sec === 'rg' && h === 12 ? (k2 === 'night' ? 'N' : 'D') : '');
               cls += ' is-' + k2 + (h === 12 && sec === 'rg' ? ' is-12' : '');
               tip = (w.startTime && w.endTime ? w.startTime + '–' + w.endTime : KIND_NAME[k2]);
-            } else if (a){ txt = AB_CODE[a.group] || '·'; cls += ' is-ab'; tip = AB_NAME[a.group] || 'Cits'; }
+            } else if (a){ txt = AB_CODE[a.group] || '–'; cls += ' is-ab'; tip = AB_NAME[a.group] || 'Cits'; }
             return '<td class="' + cls.trim() + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + txt + '</td>';
           }).join('') + '</tr>';
       });

@@ -452,6 +452,8 @@
   70% { transform: translateX(-4px) rotate(-1deg); }
 }
 .pc98-embed .cw-ws-head {
+  --profile-shadow: drop-shadow(0 5px 8px rgba(96, 18, 48, .32));
+  filter: var(--profile-shadow);
   position: absolute; left: 50%; top: -62px; transform: translateX(-50%); z-index: 5;
   width: min(326px, 86%); aspect-ratio: 520 / 144; height: auto; box-sizing: border-box;
   padding: 0; border: 0; background: none; cursor: pointer;
@@ -460,22 +462,25 @@
 .pc98-embed .cw-ws-head::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: url("../../assets/candy/coffee/ws-profile-bar.webp?v=2") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 5px 8px rgba(96, 18, 48, .32));
+  /* Clip stray pixels outside the gold medallion. Leave the bar and crown intact. */
+  mask-image: radial-gradient(ellipse 11.65% 42.5% at 11.54% 57.4%, #000 98.5%, transparent 100%),
+              linear-gradient(to right, transparent 19%, #000 19%);
 }
-.pc98-embed .cw-ws-head:hover { filter: brightness(1.04); }
+.pc98-embed .cw-ws-head:hover { filter: var(--profile-shadow) brightness(1.04); }
 .pc98-embed .cw-ws-head:active { transform: translateX(-50%) scale(.98); }
 .pc98-embed .cw-ws-ava {
-  position: absolute; left: 11.4%; top: 59.8%; transform: translate(-50%, -50%);
+  position: absolute; left: 11.54%; top: 57.4%; transform: translate(-50%, -50%);
   width: 19.5%; height: 68%; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; padding-top: 2px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
   background: none; border: 0; color: #6B2204; font-style: normal;
   font-size: clamp(30px, 6.8cqw, 42px); line-height: 1; font-weight: 900; overflow: hidden;
 }
-.pc98-embed .cw-ws-ava img { width: 88%; height: 88%; object-fit: contain; display: block; margin-top: -5px; }
+.pc98-embed .cw-ws-ava:not(:has(img)) { padding-top: .06em; }
+.pc98-embed .cw-ws-ava img { width: 88%; height: 88%; object-fit: contain; display: block; }
 .pc98-embed .cw-ws-name {
   position: absolute; left: 23%; right: 25.5%; top: 56.9%; transform: translateY(-50%);
   text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 900 22px/1 'Allo', 'Google Sans', Inter, sans-serif; color: #FFF9E6; letter-spacing: .015em;
+  font: 900 22px/1.55 'Allo', 'Google Sans', Inter, sans-serif; color: #FFF9E6; letter-spacing: .015em;
   -webkit-text-stroke: 1.4px #8E1848; paint-order: stroke fill;
   text-shadow: 0 2px 0 #7E1240, 0 3px 5px rgba(72, 8, 36, .36);
 }
@@ -1557,7 +1562,7 @@
   background: rgba(255, 214, 96, .24); border-color: #FFE078;
 }
 .pc98-embed .cw-lb-row b { width: 18px; text-align: center; color: #FFD864; font-weight: 900; }
-.pc98-embed .cw-lb-row span { flex: 1 1 auto; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc98-embed .cw-lb-row span { line-height: 1.4; flex: 1 1 auto; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc98-embed .cw-lb-row em { font-style: normal; font-size: 10.5px; color: #F2CE9C; }
 .pc98-embed .cw-lb-row strong { display: inline-flex; align-items: center; gap: 3px; color: #FFE474; font-weight: 900; }
 .pc98-embed .cw-lb-row strong img { width: 15px; height: 15px; object-fit: contain; }
@@ -1566,25 +1571,43 @@
 /* ── 6. Studio In-Game Coffee Check-In Modal ("KAFIJAS ATZĪMĒŠANA" Before -> After) ── */
 .pc98-embed .cw-ci-ov {
   position: absolute; inset: 0; z-index: 22; display: grid; place-items: center;
-  padding: 50px 12px 10px; background: rgba(34, 14, 10, .38); backdrop-filter: blur(2px);
+  padding: 64px 12px 10px; align-items: safe center; overflow: auto; background: rgba(34, 14, 10, .38); backdrop-filter: blur(2px);
   container-type: size; animation: sw-fade .18s ease-out both;
 }
 .pc98-embed .cw-ci-box {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
   width: min(740px, 92cqw); max-height: none; box-sizing: border-box;
-  padding: 46px 28px 18px; border: 0 solid transparent; background: none; overflow: visible;
-  border-image: url("../../assets/candy/coffee/ws-frame.webp?v=2") 74 68 62 68 fill / 28px 24px 24px 24px stretch;
+  --ci-header: 56px; --ci-button: 32px; --ci-gap: 7px; --ci-slice-x: 58px; --ci-slice-y: 42px; --ci-base: 40px;
+  padding: var(--ci-header) 28px 18px; border: 0 solid transparent; overflow: visible;
+  /* Keep the icing inside the four corners. A continuous base prevents hairlines at fractional zoom. */
+  background: linear-gradient(#fcecd4, #fff4e2) center / calc(100% - 22px) calc(100% - 14px) no-repeat;
+  border-image: url("../../assets/candy/coffee/ws-frame.webp?v=2") 144 200 138 200 fill / var(--ci-slice-y) var(--ci-slice-x) var(--ci-base) stretch;
   filter: drop-shadow(0 18px 32px rgba(48, 16, 20, .48));
   animation: swWinPop .28s cubic-bezier(.22, 1.2, .36, 1) both;
 }
 .pc98-embed .cw-ci-close {
-  position: absolute; right: -8px; top: -12px; z-index: 7; width: 38px; height: 38px;
+  /* The straight gold rails end 41px from the top and 26px from the right
+     in the 200 × 144 source corner. Keep equal insets from those rails.
+     The 3px transparent hit area on each side stays clickable. */
+  --rim-top: round(nearest, var(--ci-slice-y) * 41 / 144, 1px);
+  --rim-right: round(nearest, var(--ci-slice-x) * 26 / 200, 1px);
+  --hit-pad: 3px;
+  position: absolute;
+  top: calc(var(--rim-top) + var(--ci-gap) - var(--hit-pad));
+  right: calc(var(--rim-right) + var(--ci-gap) - var(--hit-pad));
+  z-index: 7; width: var(--ci-button); height: var(--ci-button); border-radius: 50%;
   padding: 0; border: 0; cursor: pointer;
-  background: url("../../assets/candy/coffee/ci-close.webp?v=1") center / contain no-repeat;
-  filter: drop-shadow(0 4px 6px rgba(72, 12, 18, .42));
+  background: url("../../assets/candy/coffee/ci-close.webp?v=1") center / auto calc(100% - 2 * var(--hit-pad)) no-repeat;
+  filter: drop-shadow(0 1px 1.5px rgba(72, 12, 18, .32));
   transition: transform .12s ease, filter .12s ease;
 }
-.pc98-embed .cw-ci-close:hover { filter: brightness(1.08) drop-shadow(0 5px 8px rgba(72, 12, 18, .48)); }
+@supports not (top: round(nearest, 1px, 1px)) {
+  .pc98-embed .cw-ci-close {
+    --rim-top: calc(var(--ci-slice-y) * 41 / 144);
+    --rim-right: calc(var(--ci-slice-x) * 26 / 200);
+  }
+}
+.pc98-embed .cw-ci-close:hover { filter: brightness(1.08) drop-shadow(0 1px 2px rgba(72, 12, 18, .36)); }
 .pc98-embed .cw-ci-close:active { transform: scale(.93); }
 .pc98-embed .cw-ci-body {
   width: 100%; display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 16px;
@@ -1685,14 +1708,14 @@
 }
 /* Standard Wide Laptop (340px..460px container height & > 520px width):
    Generous, roomy 6×2 layout filling the window nicely with big icons & boss! */
-@container (max-height: 460px) and (min-width: 521px) {
-  .pc98-embed .cw-ci-ov { padding: 48px 10px 8px; }
-  .pc98-embed .cw-ci-box { width: min(840px, 94cqw); padding: 38px 24px 16px; gap: 10px; border-image-width: 24px 22px 22px 22px; }
+@container (max-height: 505px) and (min-width: 521px) {
+  .pc98-embed .cw-ci-ov { padding: 56px 10px 8px; }
+  .pc98-embed .cw-ci-box { width: min(840px, 94cqw); padding: var(--ci-header) 24px 16px; gap: 8px;
+    --ci-header: 48px; --ci-button: 28px; --ci-gap: 6px; --ci-slice-x: 50px; --ci-slice-y: 36px; --ci-base: 34px; }
   .pc98-embed .cw-ci-box > .cw-ws-head { top: -54px; width: min(300px, 56%); }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 34px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 20px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 10.5px; padding: 0 8px; }
-  .pc98-embed .cw-ci-close { width: 36px; height: 36px; right: -8px; top: -10px; }
   .pc98-embed .cw-ci-body { grid-template-columns: 162px minmax(0, 1fr); gap: 16px; }
   .pc98-embed .cw-ci-bub { min-height: 60px; padding: 8px 10px 16px; font-size: 11.5px; line-height: 1.15; }
   .pc98-embed .cw-ci-boss-stage { width: 138px; height: 140px; }
@@ -1706,33 +1729,36 @@
   .pc98-embed .cw-ci-cta { width: 238px; font-size: 14px; }
   .pc98-embed .cw-ci-cta img { width: 21px; height: 21px; }
 }
-@container (max-height: 360px) and (min-width: 521px) {
-  .pc98-embed .cw-ci-ov { padding: 30px 8px 4px; }
-  .pc98-embed .cw-ci-box { width: min(600px, 92cqw); padding: 20px 14px 8px; gap: 4px; border-image-width: 18px 16px 16px 16px; }
-  .pc98-embed .cw-ci-box > .cw-ws-head { top: -34px; width: min(204px, 48%); }
+@container (max-height: 334px) or (max-width: 520px) {
+  .pc98-embed .cw-ci-box {
+    --ci-header: 40px; --ci-button: 26px; --ci-gap: 5px; --ci-slice-x: 36px; --ci-slice-y: 26px; --ci-base: 25px;
+  }
+}
+@container (max-height: 334px) and (min-width: 521px) {
+  .pc98-embed .cw-ci-ov { padding: 38px 8px 4px; }
+  .pc98-embed .cw-ci-box { width: min(600px, 92cqw); padding: var(--ci-header) 14px 9px; gap: 4px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head { top: -29px; width: min(204px, 48%); }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 23px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 14.5px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 8px; padding: 0 5px; }
-  .pc98-embed .cw-ci-close { width: 28px; height: 28px; right: -5px; top: -7px; }
   .pc98-embed .cw-ci-body { grid-template-columns: 120px minmax(0, 1fr); gap: 10px; }
   .pc98-embed .cw-ci-bub { min-height: 44px; padding: 5px 6px 12px; font-size: 9px; }
-  .pc98-embed .cw-ci-boss-stage { width: 82px; height: 84px; }
-  .pc98-embed .cw-ci-boss { width: 80px; height: 82px; }
+  .pc98-embed .cw-ci-boss-stage { width: 70px; height: 68px; }
+  .pc98-embed .cw-ci-boss { width: 68px; height: 68px; }
   .pc98-embed .cw-ci-grid { gap: 4px; padding: 5px; }
   .pc98-embed .cw-ci-drink { aspect-ratio: auto; min-height: 52px; padding: 2px; font-size: 8.2px; }
   .pc98-embed .cw-ci-drink img { width: 23px; height: 25px; }
-  .pc98-embed .cw-ci-cta { width: 156px; font-size: 10.5px; }
+  .pc98-embed .cw-ci-cta { width: 164px; aspect-ratio: auto; height: 34px; font-size: 10.5px; }
   .pc98-embed .cw-ci-cta img { width: 15px; height: 15px; }
 }
 /* Small / Narrow Card View (e.g. 328×355..520px): stack Boss+Bubble on top so full-width 4-col drink grid NEVER truncates! */
 @container (max-width: 520px) {
-  .pc98-embed .cw-ci-ov { padding: 34px 6px 6px; }
-  .pc98-embed .cw-ci-box { width: 96cqw; padding: 28px 12px 12px; gap: 6px; border-image-width: 18px 16px 16px 16px; }
-  .pc98-embed .cw-ci-box > .cw-ws-head { top: -38px; width: min(204px, 72%); }
+  .pc98-embed .cw-ci-ov { padding: 40px 6px 6px; }
+  .pc98-embed .cw-ci-box { width: 96cqw; padding: var(--ci-header) 12px 12px; gap: 6px; }
+  .pc98-embed .cw-ci-box > .cw-ws-head { top: -38px; width: min(204px, 60%); }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-ava { font-size: 22px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-name { font-size: 14.5px; }
   .pc98-embed .cw-ci-box > .cw-ws-head .cw-ws-lvl { font-size: 8.5px; padding: 0 5px; }
-  .pc98-embed .cw-ci-close { width: 28px; height: 28px; right: -5px; top: -7px; }
   .pc98-embed .cw-ci-body { grid-template-columns: 1fr; gap: 5px; }
   .pc98-embed .cw-ci-left { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
   .pc98-embed .cw-ci-boss-stage { width: 58px; height: 58px; flex: none; order: -1; }
@@ -1756,8 +1782,23 @@
   .pc98-embed .cw-ci-rib { width: 158px; margin-top: -28px; }
   .pc98-embed .cw-ci-done-img { width: 64px; height: 64px; }
   .pc98-embed .cw-ci-done-lbl { font-size: 11px; }
-  .pc98-embed .cw-ci-cta { width: 186px; font-size: 11.5px; }
+  .pc98-embed .cw-ci-cta { width: 186px; aspect-ratio: auto; height: 38px; font-size: 11.5px; }
   .pc98-embed .cw-ci-cta img { width: 17px; height: 17px; }
+}
+/* Leave room for the window controls above the close button. */
+@container (max-width: 370px) {
+  .pc98-embed .cw-ci-box > .cw-ws-head { left: 44%; }
+}
+@container (max-width: 520px) and (max-height: 320px) {
+  .pc98-embed .cw-ci-box { gap: 4px; padding-bottom: 10px; }
+  .pc98-embed .cw-ci-boss-stage, .pc98-embed .cw-ci-boss { width: 38px; height: 38px; }
+  .pc98-embed .cw-ci-bub { min-height: 32px; }
+  .pc98-embed .cw-ci-drink { min-height: 44px; padding-block: 2px; }
+  .pc98-embed .cw-ci-cta { height: 34px; }
+}
+@container (min-width: 521px) and (min-height: 335px) and (max-height: 370px) {
+  .pc98-embed .cw-ci-cta { aspect-ratio: auto; height: 46px; }
+  .pc98-embed .cw-ci-boss-stage, .pc98-embed .cw-ci-boss { height: 118px; }
 }
 
 .pc98-embed .cw-sync { font: 700 13px/1.35 'Allo', system-ui, sans-serif; text-align:center; color:#743353; padding:4px 8px; }
@@ -1821,7 +1862,7 @@
 /* Keep the profile crown below the buttons at tablet widths. */
 @container (min-width:501px) and (max-width:819px) {
   .pc98-embed .cw-ov .cw-ws-box {padding:38px 16px 16px;translate:0 27px}
-  .pc98-embed .cw-ov .cw-ws-head {width:min(268px,82%);top:-48px}
+  .pc98-embed .cw-ov .cw-ws-box > .cw-ws-head {width:min(268px,82%);top:-48px}
   .pc98-embed .cw-ov .cw-ws-grid {gap:12px}
   .pc98-embed .cw-ov .cw-wcard {height:min(58cqh,48cqw,100cqh - 118px);max-width:43cqw}
 }
@@ -1902,7 +1943,7 @@
     right:9%; bottom:5%; width:min(50%,17cqh,85px);
   }
   .mk-cl-game.is-big .pc98-embed .cw-ov:has(.cw-prof-bar) .cw-ws-box {padding:39px 20px 16px}
-  .mk-cl-game.is-big .pc98-embed .cw-ov:has(.cw-prof-bar) .cw-ws-head {width:min(268px,82%);top:-48px}
+  .mk-cl-game.is-big .pc98-embed .cw-ov:has(.cw-prof-bar) .cw-ws-box > .cw-ws-head {width:min(268px,82%);top:-48px}
   .mk-cl-game.is-big .pc98-embed .cw-ov .cw-side-mascot .cw-sm-bub {left:50%;bottom:77%;min-width:90px;width:max-content;padding:8px 10px 14px}
   .mk-cl-game.is-big .pc98-embed .cw-prof-btn[data-a="tab:records"] {
     height:30px; top:max(6px,calc(50% - min(30cqh,14cqw) - 77px)); font-size:14px;

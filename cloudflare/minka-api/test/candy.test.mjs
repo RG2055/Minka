@@ -49,7 +49,7 @@ const DB = {
   batch: async (list) => { const out = []; for (const st of list) out.push(await st.run()); return out; }
 };
 const env = { APP_PASSWORD: "app-secret", DB };
-const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const call = (method, path, body, token = "app-secret") => worker.fetch(new Request("https://api.rgapp.page" + path, {
   method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined
 }), env, { waitUntil() {} });
@@ -140,12 +140,16 @@ test("island scores have separate bests, never unlock main levels, and follow th
   await post(1210, 1500, 3, 7);
   await post(1210, 1500, 3, 7);
   assert.deepEqual(await mine(), {name, level:23, points:11100, games:7});
-  assert.equal((await post(1211, 10, 1, 8)).status, 400);
+  await post(1211, 800, 2, 8);
+  assert.deepEqual(await mine(), {name, level:23, points:11900, games:8});
+  await post(1240, 900, 3, 9);
+  assert.deepEqual(await mine(), {name, level:23, points:12800, games:9});
+  assert.equal((await post(1241, 10, 1, 10)).status, 400);
   assert.equal((await call("POST", "/api/candy/players", { name, level:1001, add:200 })).status, 400);
-  await call("POST", "/api/candy/progress", {name, data:{lv:24, st:{1001:2,1030:3,1181:2,1211:3}}});
+  await call("POST", "/api/candy/progress", {name, data:{lv:24, st:{1001:2,1030:3,1181:2,1241:3}}});
   const {data, bests} = await (await call("GET", "/api/candy/progress?name=Sala%20Tests")).json();
   assert.equal(data.lv, 24);
-  assert.deepEqual(data.st, {1001:3,1030:3,1180:2,1181:2,1210:3});
+  assert.deepEqual(data.st, {1001:3,1030:3,1180:2,1181:2,1210:3,1211:2,1240:3});
   assert.equal(bests[1001], 4400);
 });
 
@@ -153,14 +157,17 @@ test("challenge records merge progress and confirmed wins without counting repla
   const name = "Salas Tests";
   const path = "/api/candy/progress?challenges=1";
   assert.equal((await call("GET",path,null,"nope")).status,401);
-  const st = {8:3, 1181:1, 1211:1};
+  const st = {8:3, 1181:1, 1211:1, 1240:3, 1241:1};
   for(let i=1001;i<=1030;i++) st[i]=1;
   await call("POST","/api/candy/progress",{name,data:{st}});
   for(const [level,stars] of [[1181,3],[1181,1],[1210,2],[9,1]]) {
     await call("POST","/api/candy/players",{name,level,score:400,stars,playId:"isletest_"+level+"_"+stars});
   }
   const p = (await (await call("GET",path)).json()).players.find(x=>x.name===name);
-  assert.equal(Object.keys(p.st).length,32);
+  assert.equal(Object.keys(p.st).length,34);
+  assert.equal(p.st[1211],1);
+  assert.equal(p.st[1240],3);
+  assert.equal(p.st[1241],undefined);
   assert.equal(p.st[1181],3);
   assert.equal(p.st[1210],2);
   assert.equal(p.st[8],undefined);

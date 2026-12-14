@@ -285,7 +285,7 @@
     var demoLabel = document.querySelector('[data-mk-weather-demo-label]');
     if (demoLabel) {
       if (demoLabel.tagName === 'SELECT') demoLabel.value = next;
-      else demoLabel.textContent = STATE_LABELS[next] + '  ·  ' + (STATES.indexOf(next) + 1) + '/' + STATES.length;
+      else demoLabel.textContent = STATE_LABELS[next] + '  ' + (STATES.indexOf(next) + 1) + '/' + STATES.length;
     }
     return next;
   }
@@ -498,7 +498,7 @@
     STATES.forEach(function(state, index) {
       var option = document.createElement('option');
       option.value = state;
-      option.textContent = (index + 1) + '/10 · ' + STATE_LABELS[state];
+      option.textContent = (index + 1) + '/10  ' + STATE_LABELS[state];
       stateSelect.appendChild(option);
     });
 

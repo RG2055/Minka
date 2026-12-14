@@ -3065,7 +3065,7 @@ function focusRadio(){
   ].forEach(([name,description,file,chip])=>THEMES.push({sv:true,name,description,chip,surfaceRGB:[8,14,18],vars:{},image:`kalendars/data/radio-skins/${file}.webp`,preview:`kalendars/data/radio-skins/${file}-preview.webp`}));
 
   THEMES.push(...(window.rgPixel?.palettes||[]).map(p=>({
-    name:'Pixel · '+p.name,description:'Krāsains korpuss ar Pixel vilni',chip:p.accent,
+    name:'Pixel '+p.name,description:'Krāsains korpuss ar Pixel vilni',chip:p.accent,
     surfaceRGB:p.surface.slice(1).match(/../g).map(v=>parseInt(v,16)),
     background:`linear-gradient(120deg,${p.surface} 55%,${p.accent})`,pixel:p
   })));
@@ -3207,12 +3207,15 @@ function focusRadio(){
 
   function getSaved(){
     return {
-      name: localStorage.getItem(STORAGE.name) || ALBUM_TONE,
+      name: themeName(localStorage.getItem(STORAGE.name) || ALBUM_TONE),
       accent: localStorage.getItem(STORAGE.accent) || '#1ed760',
       accentMode: localStorage.getItem(STORAGE.accentMode) || 'album',
       enabled: localStorage.getItem(STORAGE.enabled) === '1'
     };
   }
+
+  // Accept the old separator in saved Pixel themes.
+  function themeName(name){ return String(name || '').replace(/^Pixel \u00b7 /, 'Pixel '); }
 
   function isEnabled(){
     return localStorage.getItem(STORAGE.enabled) === '1';
@@ -3453,6 +3456,7 @@ function focusRadio(){
   document.addEventListener('rg-now-playing-art', event => updateAlbumAccent(event.detail || {}));
 
   function findTheme(name){
+    name=themeName(name);
     if(name==='Mana kartīte')return {...THEMES[0],name,chip:safeColor(appearance.cardAccent,'#53c9e8')};
     return THEMES.find(t => t.name.toLowerCase() === String(name||'').toLowerCase()) || THEMES.find(t=>t.album);
   }
@@ -3986,7 +3990,7 @@ function focusRadio(){
     const box=document.createElement('section');box.id='radioLookControls';box.innerHTML=`
       <button type="button" id="radioUseCard">Kā mana kartīte</button><p id="radioLookNote" role="status">Fons paliek tavs. Albuma režīmā krāsa mainās līdzi mūzikai.</p>
       <fieldset class="radio-layout-choices"><legend>Izkārtojums</legend><div class="radio-viz-families"><button type="button" data-radio-layout-choice="classic" aria-pressed="true">Klasiskais</button><button type="button" data-radio-layout-choice="clean" aria-pressed="false">Jauns</button><button type="button" data-radio-layout-choice="pioneer" aria-pressed="false">Pioneer</button><button type="button" data-radio-layout-choice="pixel" aria-pressed="false">Pixel</button><button type="button" data-radio-layout-choice="amp" aria-pressed="false">Amp</button></div><p class="radio-viz-family-note">Pixel: albuma attēls, maigas formas un izteiksmīga atskaņošanas poga.</p></fieldset>
-      <fieldset id="pixelPaletteControls" class="radio-layout-choices" hidden><legend>Pixel krāsas</legend><p class="radio-viz-family-note">Krāsa seko albumam. Izvēloties paleti, tonis paliek nemainīgs.</p><div class="pixel-palette-choices">${(window.rgPixel?.palettes||[]).map(p=>`<button type="button" data-pixel-palette="Pixel · ${p.name}" aria-pressed="false" style="--swatch:${p.surface};--swatch-accent:${p.accent}"><i aria-hidden="true"></i>${p.name}</button>`).join('')}<button type="button" data-pixel-album aria-pressed="false">No albuma</button></div></fieldset>
+      <fieldset id="pixelPaletteControls" class="radio-layout-choices" hidden><legend>Pixel krāsas</legend><p class="radio-viz-family-note">Krāsa seko albumam. Izvēloties paleti, tonis paliek nemainīgs.</p><div class="pixel-palette-choices">${(window.rgPixel?.palettes||[]).map(p=>`<button type="button" data-pixel-palette="Pixel ${p.name}" aria-pressed="false" style="--swatch:${p.surface};--swatch-accent:${p.accent}"><i aria-hidden="true"></i>${p.name}</button>`).join('')}<button type="button" data-pixel-album aria-pressed="false">No albuma</button></div></fieldset>
       <div id="radioLookPreview" role="group" aria-label="Fona attēla novietojums. Velc attēlu vai lieto bulttaustiņus." aria-describedby="radioImageHint"><div class="radio-preview-copy"><strong class="radio-preview-station">Radio</strong><span>Tava mūzika</span></div><div class="radio-preview-toolbar" aria-hidden="true">◉ &nbsp; RADIO &nbsp; MŪZIKA</div><div class="radio-preview-buttons" aria-hidden="true">▣ &nbsp; ♫ &nbsp; ◀ &nbsp; <b>▶</b> &nbsp; ▶ &nbsp; ━━</div><div class="radio-viz-sample"><img id="radioLookVizImage" width="600" height="80" decoding="async" alt="Izvēlētās vizualizācijas momentuzņēmums"></div></div>
       <div class="radio-spectrum-position"><button type="button" id="radioMoveSpectrum" aria-pressed="false">Pārvietot spektru</button><button type="button" id="radioResetSpectrum">Atiestatīt pozīciju</button><div id="pioneerDisplayControls" hidden><button type="button" id="pioneerPixelGrid" role="switch" aria-checked="false" title="OEL pikseļu matrica"><span>Pikseļu matrica</span><i aria-hidden="true"></i></button></div><p id="radioSpectrumMoveHint">Ieslēdz, lai priekšskatījumā pārvietotu spektru.</p></div>
       <fieldset id="ampVisControls" class="radio-layout-choices" hidden><legend>Amp spektrs</legend><div class="radio-viz-families"><button type="button" data-amp-vis="webamp" aria-pressed="true">Webamp</button><button type="button" data-amp-vis="classic" aria-pressed="false">Klasiskais Winamp</button><button type="button" data-amp-vis="mirror" aria-pressed="false">Spoguļots</button><button type="button" data-amp-vis="wave" aria-pressed="false">Vilnis</button></div><p class="radio-viz-family-note">Webamp: gaišas joslas ar pīķiem. Klasiskais: zaļi-dzeltenā-oranžā kāpne. Spoguļots: joslas ap viduslīniju. Vilnis: osciloskopa līnija.</p></fieldset>

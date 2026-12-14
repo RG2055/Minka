@@ -18,7 +18,7 @@
         button.setAttribute('aria-pressed', String(match));
       });
       dialog.querySelector('polyline').setAttribute('points', state.gains.map((v, i) => `${i * 100 / 9},${25 - (state.enabled ? v : 0) * 1.6}`).join(' '));
-      dialog.querySelector('[data-headroom]').textContent = state.enabled ? `Līmeņa rezerve: −${state.headroom} dB` : 'EQ izslēgts · tava līkne ir saglabāta';
+      dialog.querySelector('[data-headroom]').textContent = state.enabled ? `Līmeņa rezerve: −${state.headroom} dB` : 'EQ izslēgts. Tava līkne ir saglabāta.';
       trigger.dataset.eqActive = String(state.enabled && state.gains.some(v => v !== 0));
     }
     function change(action) {

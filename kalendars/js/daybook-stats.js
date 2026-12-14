@@ -539,7 +539,7 @@
         // still comes from the reactions when there are any.
         if (!color) { color = '#94a3b8'; kind = 'marked'; }
         face = '<span class="db-px-face db-px-own">' + esc(ownDay.emoji) + '</span>';
-        title += ' · ' + ownDay.emoji + (ownDay.note ? ' ' + ownDay.note : '');
+        title += ' — ' + ownDay.emoji + (ownDay.note ? ' ' + ownDay.note : '');
       }
       var staff = mode !== 'shift' && r.shifts.length;
       var head = '<span class="db-px-head"><b>' + Number(r.day.slice(8)) + '</b>' + face + '</span>';

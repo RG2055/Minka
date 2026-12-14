@@ -393,6 +393,22 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 /* The game's layers stay inside its box: the gallery's window comes one layer forward on every press (mood-gallery-pc.js
    front), and after some twenty presses it stood over the window's three buttons, which then were gone. */
 .mk-cl-game-box { isolation: isolate; }
+/* Override the global button outline in bundle.css only within the games. */
+.mk-cl-game button:focus-visible {
+  outline: 2px solid var(--game-focus, #822150) !important;
+  outline-offset: 1px !important;
+}
+.mk-cl-game .mk-bub { --game-focus: #ffe477; }
+.mk-cl-game .cn-over { --game-focus: var(--cn-ink, #5a3218); }
+.mk-cl-game .cn-door:focus { outline: none; }
+.mk-cl-game :is(.cn-face,.sw-face,.mk-bub-face):focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+.mk-cl-game :is(.cn-face,.sw-face,.mk-bub-face):focus-visible > i {
+  outline: 2px solid var(--game-focus, #822150);
+  outline-offset: 2px;
+}
 /* the game appears once its box has settled (card-layout.js settleUntil), at its own size */
 .mk-cl-game-box { transition: opacity .22s cubic-bezier(.2, 0, 0, 1); }
 .mk-cl-center.is-settling .mk-cl-game-box { opacity: 0; transition: none; }

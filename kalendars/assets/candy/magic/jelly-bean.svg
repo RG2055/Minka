@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <path id="bean" d="M4 75C4 48 24 30 49 32C68 33 73 42 94 41C110 40 122 34 137 42C158 53 162 82 145 101C130 118 105 125 71 125C31 125 4 104 4 75Z"/>
+  <clipPath id="shell"><use href="#bean"/></clipPath>
+  <radialGradient id="peach" cx=".49" cy=".29" r=".75">
+   <stop stop-color="#fff5ce"/><stop offset=".48" stop-color="#ffcca0"/>
+   <stop offset=".8" stop-color="#ff9692"/><stop offset="1" stop-color="#d94c55"/>
+  </radialGradient>
+  <radialGradient id="edge" cx=".49" cy=".4" r=".61">
+   <stop offset=".57" stop-color="#ff8866" stop-opacity="0"/>
+   <stop offset=".87" stop-color="#b12840" stop-opacity=".26"/>
+   <stop offset="1" stop-color="#7e1d22" stop-opacity=".52"/>
+  </radialGradient>
+  <linearGradient id="glaze" x2="0" y2="1">
+   <stop stop-color="#fff" stop-opacity=".95"/><stop offset=".42" stop-color="#fff" stop-opacity=".44"/>
+   <stop offset="1" stop-color="#fff6da" stop-opacity="0"/>
+  </linearGradient>
+ </defs>
+ <g transform="rotate(-10 80 80)">
+  <use href="#bean" fill="url(#peach)" stroke="#ffb38f" stroke-width="2"/>
+  <g clip-path="url(#shell)">
+   <g fill="#039ede">
+    <path d="M39 32Q53 28 76 34Q82 42 70 49C61 52 67 64 54 62Q43 60 46 50Q47 44 39 42Z"/>
+    <path d="M26 94Q36 89 40 97T53 106Q61 114 54 122L34 118Q38 109 30 106Z"/>
+    <circle cx="124" cy="68" r="5"/><circle cx="75" cy="58" r="3"/>
+   </g>
+   <g fill="#ff3453">
+    <path d="M7 79Q20 81 24 69Q31 61 39 69Q45 77 35 82Q25 84 26 93L11 94Z"/>
+    <path d="M102 80Q109 73 118 82C124 90 132 78 137 88Q140 99 126 100Q105 98 102 80Z"/>
+    <circle cx="86" cy="69" r="4"/><circle cx="67" cy="110" r="3.5"/>
+   </g>
+   <g fill="#74c92c">
+    <path d="M54 84C58 72 66 81 73 76Q84 71 85 81Q83 87 90 93Q92 107 79 99Q74 91 65 93Q53 95 54 84Z"/>
+    <path d="M143 56Q130 61 138 72Q145 81 157 74L156 55Z"/>
+    <circle cx="101" cy="58" r="4"/>
+   </g>
+   <g fill="#ffb000">
+    <path d="M100 37Q100 50 110 52Q121 60 128 46L130 35Z"/>
+    <path d="M91 108Q103 98 109 110L103 122L87 124Z"/>
+    <circle cx="44" cy="87" r="4.5"/>
+   </g>
+   <use href="#bean" fill="url(#edge)"/>
+   <path fill="url(#glaze)" d="M7 72C10 43 32 31 51 34C71 37 78 49 106 42Q143 33 152 67Q129 50 91 67Q50 56 7 85Z"/>
+   <path fill="white" d="M16 62C20 51 33 41 45 42Q53 45 44 49Q30 53 23 64Q14 71 16 62Z"/>
+   <ellipse cx="56" cy="46" rx="5" ry="3.5" fill="#fffdf3"/>
+   <path fill="#fffdf2" opacity=".92" d="M107 48Q134 41 141 59Q129 49 111 53Q102 54 107 48Z"/>
+   <path fill="#ffdc9d" opacity=".74" d="M27 105Q75 134 134 106C111 128 53 132 27 105Z"/>
+  </g>
+ </g>
+</svg>

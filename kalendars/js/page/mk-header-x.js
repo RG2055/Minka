@@ -1458,7 +1458,7 @@
       +       '<span class="hx-pop-eyebrow hx-mob-brand"><img src="../data/rg-cal-24.png?v=20260925ic1" srcset="../data/rg-cal-24.png?v=20260925ic1 1x, ../data/rg-cal-48.png?v=20260925ic1 2x" width="24" height="24" alt="" aria-hidden="true">' + APP_NAME + ' telefonā</span>'
       +       '<h3>Noskenē QR un ievadi kodu</h3>'
       +       '<p>Telefons drošībai prasīs šo vienreizējo kodu:</p>'
-      +       '<div class="hx-mob-code is-waiting"><div class="hx-mob-coderow"><b aria-live="polite">···· ····</b>'
+      +       '<div class="hx-mob-code is-waiting"><div class="hx-mob-coderow"><b aria-live="polite">–––– ––––</b>'
       +         '<span class="hx-mob-timer" title="Cik ilgi kods vēl der"><svg viewBox="0 0 24 24" aria-hidden="true">'
       +           '<circle class="hx-mt-track" cx="12" cy="12" r="9"/><circle class="hx-mt-bar" cx="12" cy="12" r="9"/></svg><i></i></span></div>'
       +         '<div class="hx-mob-coderow"><small class="hx-mob-left">Gatavo kodu…</small>'
@@ -1508,7 +1508,7 @@
     var m = mobileEls();
     if (!m) return;
     m.left.textContent = text;
-    if (dim) { m.code.textContent = '···· ····'; m.box.classList.add('is-waiting'); mobileRing(.28); }
+    if (dim) { m.code.textContent = '–––– ––––'; m.box.classList.add('is-waiting'); mobileRing(.28); }
   }
   // M3 noteiktais apļa indikators ar spraugu starp joslu un sliedi: josla
   // sarūk līdz ar koda atlikušo laiku (1 s lineāra pāreja starp sekundēm, tāpēc

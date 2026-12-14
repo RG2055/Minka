@@ -3,7 +3,7 @@
   'use strict';
 
   var ART = new URL('assets/bubble/', location.href).href;
-  var BUB_CSS = 'css/page/mk-bubble.css?v=20261214rl1';
+  var BUB_CSS = 'css/page/mk-bubble.css?v=20261215rl2';
   var LEVELS_URL = ART + 'levels.json?v=2';
   function ensureCss() {
     if (document.querySelector('link[data-mk-bub-css]')) return;
@@ -543,7 +543,7 @@
           + '<button type="button" class="mk-bub-who" title="Spēlētājs / Mainīt vārdu"><i>?</i><span>Vārds</span></button>'
         + '</div>'
         + '<div class="mk-bub-right">'
-          + '<button type="button" class="mk-bub-ibtn" data-act="board" title="Rekordi pa vārdiem" aria-label="Rekordi">'
+          + '<button type="button" class="mk-bub-ibtn" data-act="board" title="Rekordi" aria-label="Rekordi">'
             + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0z M6 6H2q0 7 5 7 M18 6h4q0 7-5 7 M12 15v5 M8 21h8"/></svg>'
           + '</button>'
           + '<button type="button" class="mk-bub-ibtn" data-act="restart" title="Sākt līmeni no jauna" aria-label="Atkārtot">'

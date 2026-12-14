@@ -682,7 +682,7 @@
         ? '<div class="cw-prof-bar" role="navigation" aria-label="Profila iespējas">'
           + '<button type="button" class="cw-prof-btn" data-a="tab:village" title="Mošķīšu ciemats, palīgi & veikals"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><i class="cw-scene" aria-hidden="true"></i><span>Ciemats</span><small>Aprīko palīgus</small>' + (ctx.vilDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
           + '<button type="button" class="cw-prof-btn" data-a="tab:events" title="Dienas izaicinājumi & Laimes rats"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><i class="cw-scene" aria-hidden="true"></i><span>Izaicinājumi</span><small>Papildu līmeņi</small>' + (ctx.evDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
-          + '<button type="button" class="cw-prof-btn" data-a="tab:records" title="Kolēģu rekordi"><img src="assets/candy/ui/btn-records.webp?v=1" alt=""><span>Rekordi</span></button>'
+          + '<button type="button" class="cw-prof-btn" data-a="tab:records" title="Rekordi"><img src="assets/candy/ui/btn-records.webp?v=1" alt=""><span>Rekordi</span></button>'
           + '</div>'
         : '';
 
@@ -1911,8 +1911,8 @@
       if (ambCv) { ambCv.width = shell.clientWidth; ambCv.height = shell.clientHeight; }
       tray = null;
       var r = bslot.getBoundingClientRect();
-      var padX = (r.width < 460 ? 22 : 30) + CPAD * 2;
-      var padY = (r.height < 260 ? 20 : 28) + CPAD * 2;
+      var padX = (r.width < 460 ? 14 : 30) + CPAD * 2;
+      var padY = (r.height < 260 ? 16 : 28) + CPAD * 2;
       var availW = Math.max(120, r.width - padX);
       var availH = Math.max(100, r.height - padY);
       CELL = Math.max(18, Math.min(62, Math.floor(Math.min(availW / COLS, availH / ROWS))));

@@ -943,7 +943,7 @@
             ? _fmt(levelEarned) + ' <small>/ ' + _fmt(levelSpan) + ' XP līmenī</small>'
             : _fmt(ws.xp) + ' <small>XP kopā</small>') + '</div>' +
           '<div class="next">' + (ld.next
-            ? _fmt(ws.xp) + ' XP kopā · +' + _fmt(Math.max(0, ld.next.xp - ws.xp)) + ' līdz Lv.' + ld.next.lvl
+            ? _fmt(ws.xp) + ' XP kopā, +' + _fmt(Math.max(0, ld.next.xp - ws.xp)) + ' līdz Lv.' + ld.next.lvl
             : 'Maks. līmenis') + '</div>' +
         '</div>' +
       '</div>' +

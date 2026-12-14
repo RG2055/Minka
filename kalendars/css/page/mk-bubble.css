@@ -681,7 +681,7 @@
   z-index: 14;
   background: rgba(8, 18, 42, .72);
 }
-.mk-bub-ov.is-entry {
+.mk-bub-ov.is-entry, .mk-bub-ov:has(> .mk-bub-door) {
   background: #3d2c68 url("../../assets/bubble/bg-menu.webp?v=1") center / cover no-repeat;
 }
 .mk-bub.in-calendar .mk-bub-ov { padding-top: 36px; }
@@ -784,6 +784,7 @@
 .mk-bub-lvb.is-hard { border: 1.5px solid #ff6a86; color: var(--berry); }
 .mk-bub-lb { margin: 0; padding: 0; list-style: none; }
 .mk-bub-lb li { display: flex; align-items: center; gap: 7px; min-height: 34px; border-top: 1px solid #ecd6c4; font-size: 12px; }
+.mk-bub :is(.mk-bub-face, .mk-bub-prow, .mk-bub-lb, .mk-bub-dpill) > span { line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
 .mk-bub-lb span { flex: 1; overflow-wrap: anywhere; text-align: left; }
 .mk-bub-lb em, .mk-bub-prow small { font-size: 10.5px; color: #8c4864; }
 .mk-bub-lb img, .mk-bub-prow img, .mk-bub-dpill img { width: 22px; height: 22px; }
@@ -1591,7 +1592,7 @@
 }
 @keyframes bub-reveal {from{opacity:0;transform:translateY(8px) scale(.93)}to{opacity:1;transform:none}}
 
-.mk-bub-mwho span {max-width:16cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-bub-mwho span {line-height:1.4;max-width:16cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mk-bub .mk-bub-mplay {white-space:nowrap;padding-inline:4px}
 .mk-bub .mk-bub-mcard-rib {padding-inline:3px}
 .mk-bub:not(.is-pro) .mk-bub-miss {display:none}

@@ -122,9 +122,9 @@
   function _mediaSummary(media) {
     var m = _sanitizeMedia(media, true);
     var parts = [];
-    if (m.left.enabled) parts.push('K: U' + m.left.concentration + ' · ' + m.left.volumeMl + ' ml');
-    if (m.nacl.enabled) parts.push('NaCl · ' + m.nacl.volumeMl + ' ml');
-    if (m.right.enabled) parts.push('L: U' + m.right.concentration + ' · ' + m.right.volumeMl + ' ml');
+    if (m.left.enabled) parts.push('K: U' + m.left.concentration + ', ' + m.left.volumeMl + ' ml');
+    if (m.nacl.enabled) parts.push('NaCl ' + m.nacl.volumeMl + ' ml');
+    if (m.right.enabled) parts.push('L: U' + m.right.concentration + ', ' + m.right.volumeMl + ' ml');
     return parts.join(' | ');
   }
   var _names = { ge: '', philips: '' };
@@ -636,7 +636,7 @@
       bottle('right','assets/ct-motion-right.png','Labais kontrasts')+
       '<img class="ctmotion-body" src="assets/ct-motion-body.png" alt="" aria-hidden="true">'+
       '<button class="ctmotion-time-control" type="button" data-room="'+roomId+'" aria-label="Kopš nomaiņas '+_escHtml(_fmtElapsedClock(changedAt))+'. Spied, lai mainītu laiku">'+
-        '<img src="assets/ct-motion-display.png" alt=""><span><b>'+elapsedPanel.hm+'</b><small>'+elapsedPanel.sec+' · kopš nomaiņas</small></span>'+
+        '<img src="assets/ct-motion-display.png" alt=""><span><b>'+elapsedPanel.hm+'</b><small>'+elapsedPanel.sec+' kopš nomaiņas</small></span>'+
       '</button>'+
     '</div>';
   }
@@ -1264,7 +1264,7 @@
       var displayMain = card.querySelector('.ctmotion-time-control span b');
       var displaySecs = card.querySelector('.ctmotion-time-control span small');
       if (displayMain) displayMain.textContent = displayPanel.hm;
-      if (displaySecs) displaySecs.textContent = displayPanel.sec + ' · kopš nomaiņas';
+      if (displaySecs) displaySecs.textContent = displayPanel.sec + ' kopš nomaiņas';
       if (over) card.classList.add('brd'); else card.classList.remove('brd');
     });
   }

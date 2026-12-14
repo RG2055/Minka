@@ -103,7 +103,7 @@
     var now = stage.querySelector('.rg-mood-now');
     if (!now) return;
     var track = [state.artist, state.title].filter(Boolean).join(' — ');
-    now.title = on ? 'Skan: ' + state.name + (track ? ' · ' + track : '') : '';
+    now.title = on ? 'Skan: ' + state.name + (track ? ' — ' + track : '') : '';
     // Album cover (or the station's logo) in the radio's left window.
     var art = now.querySelector('.rg-mood-now-cover');
     // Only absolute or data URLs count; a station's relative placeholder path
@@ -218,7 +218,7 @@
     if (!statsLoading) {
       statsLoading = Promise.all([loadStatsCss(), new Promise(function (resolve, reject) {
         var s = document.createElement('script');
-        s.src = 'js/daybook-stats.js?v=20261127s90';
+        s.src = 'js/daybook-stats.js?v=20261215rl2';
         s.onload = resolve;
         s.onerror = function () { s.remove(); statsLoading = null; reject(new Error('daybook-stats')); };
         document.head.append(s);
