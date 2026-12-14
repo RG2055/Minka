@@ -23,8 +23,9 @@ const DB = {
         if (plays.has(st.v[0])) return { meta: { changes: 0 } };
         const [, name, level, score, at, stars] = st.v, k = name + "|" + level, old = bests.get(k);
         if (st.sql.startsWith("INSERT INTO candy_players")) {
+          const main = level > 2000 ? level - 1000 : level > 1000 ? 1 : level;
           const p = players.get(name), gain = Math.max(0, score - (old?.best || 0));
-          players.set(name, { name, level: p ? Math.max(p.level, level) : level, points: (p ? p.points : 0) + gain, games: (p ? p.games : 0) + 1, updated_at: at });
+          players.set(name, { name, level: p ? Math.max(p.level, main) : main, points: (p ? p.points : 0) + gain, games: (p ? p.games : 0) + 1, updated_at: at });
         } else bests.set(k, { best: Math.max(old?.best || 0, score), stars: Math.max(old?.stars || 0, stars) });
         return { meta: { changes: 1 } };
       }
@@ -35,7 +36,10 @@ const DB = {
       if (st.sql.startsWith("INSERT INTO candy_progress")) progress.set(st.v[0], st.v[1]);
       return { meta: { changes: 1 } };
     };
-    st.all = async () => st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
+    st.all = async () => st.sql.includes("json_extract(data, '$.st')") ? ({results:[...progress].map(([name,data])=>({name,stars:JSON.stringify(JSON.parse(data).st)}))})
+      : st.sql.includes("FROM candy_level_best WHERE level > 1000") ? ({results:[...bests].map(([key,b])=>({name:key.slice(0,key.lastIndexOf("|")),level:Number(key.split("|").pop()),...b}))})
+      : st.sql.includes("FROM candy_level_best") ? ({ results: [...bests].filter(([key]) => key.startsWith(st.v[0] + "|")).map(([key,b]) => ({ level: Number(key.split("|").pop()), ...b })) })
+      : st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
       : st.sql.includes("FROM candy_progress") ? ({ results: [...progress].filter(([, d]) => d.includes('"cw"')).map(([name, data]) => ({ name, data })) })
       : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => (st.sql.includes("ORDER BY points") ? b.points - a.points || b.level - a.level : b.level - a.level || b.points - a.points)) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
     st.first = async () => st.sql.includes("FROM candy_level_best") ? (bests.get(st.v[0] + "|" + st.v[1]) || null)
@@ -118,4 +122,65 @@ test("week cup: three best days per name", async () => {
   assert.ok(d.ok && /^\d{4}-\d{2}-\d{2}$/.test(d.from));
   const a = d.cup.find((c) => c.name === "Anonīmais gulbis");
   assert.equal(a.points, 1200);
+});
+
+test("island scores have separate bests, never unlock main levels, and follow the player", async () => {
+  const name = "Sala Tests";
+  const post = (level, score, stars, id) => call("POST", "/api/candy/players", { name, level, score, stars, playId: "isle-test-" + id });
+  await post(1001, 1500, 1, 1);
+  const mine = async () => (await (await call("GET", "/api/candy/players")).json()).players.find(p => p.name === name);
+  assert.equal((await mine()).level, 1);
+  await post(23, 1000, 1, 2);
+  await post(1001, 1250, 1, 3);
+  await post(1001, 4400, 3, 4);
+  await post(1180, 3200, 2, 5);
+  await post(1180, 3200, 2, 5);
+  assert.deepEqual(await mine(), {name, level:23, points:8600, games:5});
+  await post(1181, 1000, 1, 6);
+  await post(1210, 1500, 3, 7);
+  await post(1210, 1500, 3, 7);
+  assert.deepEqual(await mine(), {name, level:23, points:11100, games:7});
+  assert.equal((await post(1211, 10, 1, 8)).status, 400);
+  assert.equal((await call("POST", "/api/candy/players", { name, level:1001, add:200 })).status, 400);
+  await call("POST", "/api/candy/progress", {name, data:{lv:24, st:{1001:2,1030:3,1181:2,1211:3}}});
+  const {data, bests} = await (await call("GET", "/api/candy/progress?name=Sala%20Tests")).json();
+  assert.equal(data.lv, 24);
+  assert.deepEqual(data.st, {1001:3,1030:3,1180:2,1181:2,1210:3});
+  assert.equal(bests[1001], 4400);
+});
+
+test("challenge records merge progress and confirmed wins without counting replays or ordinary levels", async () => {
+  const name = "Salas Tests";
+  const path = "/api/candy/progress?challenges=1";
+  assert.equal((await call("GET",path,null,"nope")).status,401);
+  const st = {8:3, 1181:1, 1211:1};
+  for(let i=1001;i<=1030;i++) st[i]=1;
+  await call("POST","/api/candy/progress",{name,data:{st}});
+  for(const [level,stars] of [[1181,3],[1181,1],[1210,2],[9,1]]) {
+    await call("POST","/api/candy/players",{name,level,score:400,stars,playId:"isletest_"+level+"_"+stars});
+  }
+  const p = (await (await call("GET",path)).json()).players.find(x=>x.name===name);
+  assert.equal(Object.keys(p.st).length,32);
+  assert.equal(p.st[1181],3);
+  assert.equal(p.st[1210],2);
+  assert.equal(p.st[8],undefined);
+  assert.equal(p.st[9],undefined);
+});
+
+test("main levels 1001 and 2000 never overwrite the first island", async () => {
+  const name = "Maršruts";
+  const post = (level,score,stars) => call("POST","/api/candy/players",{name,level,score,stars,playId:"route_test_"+level});
+  for (const [id,score,stars] of [[1001,500,1],[2001,800,2],[3000,1200,3]]) {
+    assert.equal((await post(id,score,stars)).status,200);
+  }
+  assert.equal((await post(3001,200,2)).status,400);
+  const mine = (await (await call("GET","/api/candy/players")).json()).players.find(p=>p.name===name);
+  assert.deepEqual(mine,{name,level:2000,points:2500,games:3});
+  await call("POST","/api/candy/progress",{name,data:{lv:2001,st:{2001:2,3001:3}}});
+  const {data,bests} = await (await call("GET","/api/candy/progress?name="+encodeURIComponent(name))).json();
+  assert.equal(data.lv,2000);
+  assert.deepEqual(data.st,{1001:1,2001:2,3000:3});
+  assert.equal(bests[2001],800);
+  const challenge = (await (await call("GET","/api/candy/progress?challenges=1")).json()).players.find(p=>p.name===name);
+  assert.deepEqual(challenge.st,{1001:1});
 });

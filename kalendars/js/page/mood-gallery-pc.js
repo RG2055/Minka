@@ -127,29 +127,18 @@
 
   function img(kind, n) { return '<img class="pc98-pix" src="' + pix(kind, n) + '" width="' + n + '" height="' + n + '" alt="" draggable="false">'; }
 
-  // the six pieces (16×16 pixel art, drawn crisp at the cell's size): coffee, Monster, cat, heart, star, pill
+  // Keep the numeric tile IDs used by saved boards and by the classic daily game.
+  // Reserve 0–6 for drinks and 7–10 for their alternatives. Both use the same
+  // local candy art until the optional coffee menu icons are available.
   var PIECES = [];
   function makePieces() {
     if (PIECES.length) return;
-    var defs = [
-      function (R) { R(4, 5, 8, 9, '#f5efe6'); R(5, 6, 6, 2, '#6b3d1e'); R(12, 7, 2, 4, '#f5efe6'); R(11, 8, 2, 2, '#c9a77a'); R(3, 14, 10, 1, '#c9a77a'); R(6, 2, 1, 2, '#ffffff'); R(9, 1, 1, 3, '#ffffff'); },   // coffee
-      function (R) { R(5, 1, 6, 1, '#b0b6b0'); R(4, 2, 8, 13, '#eef0ee'); R(4, 14, 8, 1, '#b0b6b0'); R(5, 4, 1, 6, '#3a3f3a'); R(7, 4, 1, 6, '#3a3f3a'); R(9, 4, 1, 6, '#3a3f3a'); R(5, 4, 5, 1, '#3a3f3a'); R(5, 11, 6, 1, '#7fa0c8'); },   // Monster
-      function (R) { R(3, 2, 2, 4, '#1d1a22'); R(11, 2, 2, 4, '#1d1a22'); R(3, 5, 10, 8, '#1d1a22'); R(2, 6, 12, 6, '#1d1a22'); R(5, 7, 2, 2, '#d7dd55'); R(9, 7, 2, 2, '#d7dd55'); R(7, 10, 2, 1, '#ff8a9a'); R(4, 13, 8, 1, '#1d1a22'); },   // cat
-      function (R) { R(2, 4, 5, 5, '#ff4f7a'); R(9, 4, 5, 5, '#ff4f7a'); R(3, 3, 3, 1, '#ff4f7a'); R(10, 3, 3, 1, '#ff4f7a'); R(3, 9, 10, 2, '#ff4f7a'); R(4, 11, 8, 1, '#ff4f7a'); R(5, 12, 6, 1, '#ff4f7a'); R(6, 13, 4, 1, '#ff4f7a'); R(7, 14, 2, 1, '#ff4f7a'); R(4, 5, 2, 2, '#ffc0d0'); },   // heart
-      function (R) { R(7, 1, 2, 3, '#ffd23f'); R(5, 4, 6, 2, '#ffd23f'); R(1, 6, 14, 2, '#ffd23f'); R(3, 8, 10, 2, '#ffd23f'); R(4, 10, 8, 2, '#ffd23f'); R(3, 12, 3, 2, '#ffd23f'); R(10, 12, 3, 2, '#ffd23f'); R(7, 5, 2, 2, '#fff3b0'); },   // star
-      function (R) { R(3, 6, 5, 5, '#5aa8ff'); R(8, 6, 5, 5, '#f5f6ff'); R(4, 5, 4, 1, '#5aa8ff'); R(8, 5, 4, 1, '#f5f6ff'); R(4, 11, 4, 1, '#5aa8ff'); R(8, 11, 4, 1, '#f5f6ff'); R(4, 7, 2, 1, '#bfe0ff'); }   // pill
-    ];
-    defs.forEach(function (d) {
-      var c = canvas(16, 16), g = c.getContext('2d');
-      d(function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); });
-      PIECES.push(c);
+    var sweets = SWEETS.map(function (paint) {
+      var c = canvas(128, 128); paint(c.getContext('2d')); return c;
     });
+    PIECES = [1, 2, 3, 4, 5, 6, 0, 3, 4, 5, 0].map(function (i) { return sweets[i]; }).concat(sweets);
   }
 
-  /* The pieces as the coffee menu's drinks (calendar.js coffeeIcon: the cans' photos, the drawn machines),
-     each on a 128 px canvas, so they stay sharp at any cell size. Until they are loaded, and where the
-     menu's icons are not there, the six pixel pieces above are used. The seventh (Red Bull) joins the
-     board on the later levels. */
   var DRINKS = ['narvesen', 'monster', 'kongstrong', 'lofbergs', 'dynamit', 'brite', 'redbull'], HQ = false, drinkJob = null;
   var NOG = ['pufs-happy', 'koro-tired', 'zakis-very-tired'];   // the Nogurumiņi among the sweets: green, orange, red
   /* Konfektes 2.0 (variant D, tools/blender/candy2_sprites.py): the sweets, jelly and blockers rendered once in Blender with
@@ -182,43 +171,7 @@
       if (got.chili) PIECES[22] = got.chili;
     });
   }
-  /* The old pixel pieces (pill, cat, star, heart) stay in the game beside the drinks, drawn again as
-     smooth shapes on the same 128 px canvas: types 7 to 10. */
-  var OLD = [
-    function (q) {   // pill: a capsule, half blue, half white
-      q.translate(64, 64); q.rotate(-0.6);
-      q.beginPath(); q.roundRect(-50, -24, 100, 48, 24); q.clip();
-      var a = q.createLinearGradient(0, -24, 0, 24); a.addColorStop(0, '#8cc6ff'); a.addColorStop(1, '#2f7fe6'); q.fillStyle = a; q.fillRect(-50, -24, 50, 48);
-      var b = q.createLinearGradient(0, -24, 0, 24); b.addColorStop(0, '#ffffff'); b.addColorStop(1, '#c9d2e6'); q.fillStyle = b; q.fillRect(0, -24, 50, 48);
-      q.fillStyle = 'rgba(255,255,255,.55)'; q.beginPath(); q.roundRect(-38, -17, 76, 9, 5); q.fill();
-    },
-    function (q) {   // cat: the black face with the yellow eyes
-      var a = q.createLinearGradient(0, 14, 0, 116); a.addColorStop(0, '#4a4358'); a.addColorStop(1, '#1d1a22');
-      q.fillStyle = q.strokeStyle = a; q.lineJoin = 'round'; q.lineWidth = 10;
-      [[18, 62, 22, 14, 56, 36], [110, 62, 106, 14, 72, 36]].forEach(function (e) { q.beginPath(); q.moveTo(e[0], e[1]); q.lineTo(e[2], e[3]); q.lineTo(e[4], e[5]); q.closePath(); q.fill(); q.stroke(); });
-      q.beginPath(); q.ellipse(64, 72, 52, 42, 0, 0, 7); q.fill();
-      [44, 84].forEach(function (x) {
-        q.fillStyle = '#e6ee4f'; q.beginPath(); q.ellipse(x, 66, 11, 12, 0, 0, 7); q.fill();
-        q.fillStyle = '#1d1a22'; q.beginPath(); q.ellipse(x, 66, 4, 10, 0, 0, 7); q.fill();
-        q.fillStyle = '#ffffff'; q.beginPath(); q.arc(x - 4, 61, 3, 0, 7); q.fill();
-      });
-      q.fillStyle = '#ff8a9a'; q.beginPath(); q.moveTo(57, 84); q.lineTo(71, 84); q.lineTo(64, 93); q.closePath(); q.fill();
-      q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = 2; q.lineCap = 'round';
-      [[36, 90, 12, 86], [36, 96, 14, 102], [92, 90, 116, 86], [92, 96, 114, 102]].forEach(function (l) { q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); });
-    },
-    function (q) {   // star
-      var a = q.createLinearGradient(0, 10, 0, 118); a.addColorStop(0, '#fff0a0'); a.addColorStop(0.5, '#ffd23f'); a.addColorStop(1, '#f59e0b');
-      q.fillStyle = q.strokeStyle = a; q.lineJoin = 'round'; q.lineWidth = 12;
-      q.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 22 : 48, an = -Math.PI / 2 + i * Math.PI / 5; q.lineTo(64 + Math.cos(an) * r, 68 + Math.sin(an) * r); } q.closePath(); q.fill(); q.stroke();
-      q.fillStyle = 'rgba(255,255,255,.6)'; q.beginPath(); q.ellipse(52, 52, 9, 5, -0.7, 0, 7); q.fill();
-    },
-    function (q) {   // heart
-      var a = q.createLinearGradient(0, 16, 0, 116); a.addColorStop(0, '#ff8fae'); a.addColorStop(1, '#e0245e'); q.fillStyle = a;
-      q.beginPath(); q.moveTo(64, 114); q.bezierCurveTo(-4, 70, 12, 16, 40, 16); q.bezierCurveTo(54, 16, 62, 26, 64, 36); q.bezierCurveTo(66, 26, 74, 16, 88, 16); q.bezierCurveTo(116, 16, 132, 70, 64, 114); q.fill();
-      q.fillStyle = 'rgba(255,255,255,.6)'; q.beginPath(); q.ellipse(38, 40, 11, 7, -0.7, 0, 7); q.fill();
-    }
-  ];
-  /* Sweets for the game in the calendar's middle (types 11 to 16), drawn here as glossy jelly: a body in
+  /* Sweets for the game in the calendar's middle (types 11 to 17), drawn here as glossy jelly: a body in
      its colour lit from the top left, a darker rim, a white shine, the shadow under it baked in (no
      shadow drawn per frame). Gummy bear, swirl lollipop, sugared cube, drop, iced ring, lemon slice. */
   function gloss(q, path, top, mid, rim) {
@@ -284,36 +237,41 @@
       shine(q, 54, 48, 10, 5);
     }
   ];
+  function pieceCanvas(im, scale) {
+    var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height) * scale;
+    q.imageSmoothingQuality = 'high';
+    q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
+    return c;
+  }
   function drinkPieces() {
     if (drinkJob) return drinkJob;
     var icon = window.__minkaCoffeeIcon;
-    if (typeof icon !== 'function') return Promise.resolve(false);
     drinkJob = Promise.all(DRINKS.map(function (src) {
+      if (typeof icon !== 'function') return null;
       return new Promise(function (ok, no) {
         var html = String(icon(src) || ''), file = /<image[^>]*href="([^"]+)"/.exec(html), im = new Image();
         im.onload = function () { ok(im); }; im.onerror = no;
         im.src = file ? file[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(html.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '));
-      });
+      }).catch(function () { return null; });
     })).then(function (ims) {
-      PIECES = ims.map(function (im) {
-        var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height);
-        q.imageSmoothingQuality = 'high';
-        q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
-        return c;
-      }).concat(OLD.concat(SWEETS).map(function (paint) { var c = canvas(128, 128), q = c.getContext('2d'); paint(q); return c; }));
+      ims.forEach(function (im, i) {
+        if (im) PIECES[i] = pieceCanvas(im, 1);
+      });
       // The user's Nogurumiņi as sweets too (Konfektes in the calendar's middle): three fluffy creatures, each
       // wholly in the colour of its fatigue: rested green, tired orange, very tired red (pieces 18 to 20). The
       // game's own pictures (assets/candy/nog), not the side cards': when those became the translucent Jelly
       // ones, all three read as the same green at a piece's size and could not be told apart (the user).
-      // Fetched here, with the game; without them the game plays with the old set.
+      // One unavailable texture must not discard the other characters.
       return Promise.all(NOG.map(function (name) {
-        return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = new URL('../../assets/candy/nog/' + name + '.webp?v=1', SELF || location.href).href; });
+        return new Promise(function (ok) {
+          var im = new Image();
+          im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
+          im.src = new URL('../../assets/candy/nog/' + name + '.webp?v=1', SELF || location.href).href;
+        });
       })).then(function (list) {
-        list.forEach(function (im) {
-          var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height) * 0.96;
-          q.imageSmoothingQuality = 'high';
-          q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
-          PIECES.push(c);
+        var fallback = [13, 12, 11]; // green, orange, red
+        list.forEach(function (im, i) {
+          PIECES[18 + i] = im ? pieceCanvas(im, 0.96) : PIECES[fallback[i]];
         });
         // Devil World pieces (21 = glossy Red Devil, 22 = Spicy Flaming Chili Pepper): procedural fallbacks overwritten by loadC3() WebPs
         [function (q) {
@@ -333,17 +291,12 @@
         PIECES.push(fzC);
         return new Promise(function (ok) {
           var fim = new Image();
-          fim.onload = function () {
-            var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / fim.width, S / fim.height) * 0.96;
-            q.imageSmoothingQuality = 'high';
-            q.drawImage(fim, (S - fim.width * k) / 2, (S - fim.height * k) / 2, fim.width * k, fim.height * k);
-            PIECES[23] = c; ok();
-          };
+          fim.onload = function () { PIECES[23] = pieceCanvas(fim, 0.96); ok(); };
           fim.onerror = ok;
           fim.src = new URL('../../assets/candy/nog/pufs-frozen.webp?v=1', SELF || location.href).href;
         });
-      }, function () {}).then(loadC2).then(loadC3).then(function () { HQ = true; return true; });
-    }, function () { drinkJob = null; return false; });
+      }).then(loadC2).then(loadC3).then(function () { HQ = true; return true; });
+    });
     return drinkJob;
   }
 
@@ -499,6 +452,29 @@
       try { candyBus.master.gain.setTargetAtTime(0.92 * duckVal, actx.currentTime, 0.06); } catch (_e) {}
     }
     return duckVal;
+  }
+  // One soft glass strike per clear, with distinct resonances for each design.
+  // Frequencies are fixed, including during cascades. No sweep or noise transient.
+  function glassBell(voice, pan) {
+    if (!voice || !candySounds() || actx.state !== 'running') return;
+    var now = performance.now();
+    if (now - (candyLastAt.glass || -100) < 70) return;
+    candyLastAt.glass = now;
+    mediaDuck();
+    var root = voice[0], tail = voice[1], ratio = voice[2];
+    var parts = [[1,.086,1],[1.003,.028,.91],[ratio,.027,.58],[3.18,.009,.32]];
+    parts.forEach(function (part) {
+      candyNote(actx,{ f0:root*part[0], dur:tail*part[2], vol:part[1], atk:.004, pan:pan, cut:4800 });
+    });
+  }
+  function toggleCandyMute() {
+    sfxOff = !sfxOff;
+    if (candyBus && actx) {
+      var gain = candyBus.master.gain;
+      gain.cancelScheduledValues(actx.currentTime);
+      gain.setTargetAtTime(sfxOff ? 0 : .92*duckVal,actx.currentTime,.008);
+    }
+    try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {}
   }
   function snd(name, step, vol, pan) {
     try {
@@ -791,8 +767,7 @@
       var used = { y: 1 }, drinks = pick([0, 1, 2, 5], 2, used), sweets = pick([11, 12, 13, 14, 15], 4, used);
       return { set: [17].concat(drinks, sweets.slice(0, 3)), extra: sweets[3] != null ? sweets[3] : -1 };
     }
-    // A drink and an old piece of the same colour: a game takes one of the two, so every board is a mix
-    // and no two of its pieces look alike. Red Bull or the heart joins on the later levels.
+    // The classic daily game uses only one of each pair. The seventh type joins later.
     var PAIR = [[2, 7], [3, 8], [4, 9]];
     // Levels (the game in the calendar's middle): each has its moves and its points to reach; what is
     // left of the moves is paid out, a bonus is dealt, and the next asks for more.
@@ -816,7 +791,7 @@
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261212cw73'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261214rl1'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
@@ -826,7 +801,7 @@
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261214nm1'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261214rl1'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -876,11 +851,17 @@
       var FOOTHUD = false, SIDEHUD = false, TIGHT = false, HUDK = 1;
       var swCell = function (r) {
         FOOTHUD = SIDEHUD = TIGHT = false;
-        if (!isBig()) return swCellTop(r);
+        var wide = !isBig() && gameW(r) >= 710 && r.height >= 300 && gameW(r) >= r.height * 1.8;
+        if (!isBig() && !wide) return swCellTop(r);
         // (the two columns shrink before the board does: HUDK also by the room the full-height board leaves at its sides)
-        var ch = (r.height - (root.closest('.mk-cl-game') ? 76 : 30)) / NY; HUDK = Math.max(0.7, Math.min(1.7, r.height / 342, (gameW(r) - frameFor(r) - NX * Math.floor(ch)) / 2 / 176));
+        var room = r.height - (isBig() && root.closest('.mk-cl-game') ? 46 : 0);
+        var ch = (room - 30) / NY;
+        HUDK = Math.max(wide ? .86 : .7, Math.min(1.7, room / 342, (gameW(r) - frameFor(r) - NX * Math.floor(ch)) / 2 / 176));
         var cw = (gameW(r) - frameFor(r) - 2 * 176 * HUDK) / NX;
-        if (cw >= ch * 0.85) { SIDEHUD = true; var cs = Math.min(ch, cw); TIGHT = (gameW(r) - frameFor(r) - NX * Math.floor(cs)) / 2 < 96 + 80 * HUDK; return cs; }
+        if (cw >= ch * (wide ? .82 : .85)) { SIDEHUD = true; var cs = Math.min(ch, cw); TIGHT = (gameW(r) - frameFor(r) - NX * Math.floor(cs)) / 2 < 96 + 80 * HUDK; return cs; }
+        if(wide) return swCellTop(r);
+        // The shared toolbar occupies the full footer on compact cards.
+        if (root.closest('.mk-cl-game') && gameW(r)<800) return swCellTop(r);
         FOOTHUD = true; return Math.min((gameW(r) - frameFor(r)) / NX, (r.height - footFor(r) - TOP_PAD) / NY);
       };
       var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.classList.toggle('is-tight', TIGHT); sc.style.setProperty('--k', HUDK.toFixed(3)); };
@@ -908,6 +889,7 @@
         + '<div class="sw-lstack">'
         + '<div class="sw-combo" data-state="low" title="Punkti, zvaigznes un Kombo (pilns Kombo dod ×2 un bumbu!)">'
         + '<div class="sw-score-top"><b class="sw-side-score">0</b><span class="sw-kchip"><i class="sw-kchip-fill"></i><em>⚡ KOMBO</em></span></div>'
+        + '<div class="sw-power-key" hidden></div>'
         + '<div class="sw-combo-body">'
         + '<div class="sw-combo-tube"><div class="sw-combo-track"><i class="sw-combo-fill"></i></div><div class="sw-combo-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'
         + '<div class="sw-combo-pips" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i data-st="' + i + '"><img src="assets/candy/ui/ico-star.webp?v=1" alt="★"></i>'; }).join('') + '</div>'
@@ -915,17 +897,17 @@
         + '<button type="button" class="sw-mascot" data-pose="sit" title="Talismans Velniņš" aria-label="Talismans Velniņš"><i class="sw-mascot-spr"></i><em class="sw-mascot-pop" aria-hidden="true"></em></button>'
         + '</div>'
         + '<div class="sw-rstack">'
-        + '<button type="button" class="sw-live-lb" title="Kolēģu rekordi — spied, lai atvērtu tabulu">'
+        + '<button type="button" class="sw-live-lb" title="Visu līmeņu un salu punkti kopā">'
         + '<img class="sw-lb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true">'
-        + '<div class="sw-lb-head">Rekordi</div>'
+        + '<div class="sw-lb-head">Visu laiku tops<small>Līmeņu un salu punkti</small></div>'
         + '<ol class="sw-lb-list"></ol>'
         + '</button>'
         + '<div class="sw-rchest-box">'
         + '<div class="sw-rchest-rib"><i class="sw-rchest-prog"></i><span>Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg></span></div>'
         + '<div class="sw-rfloor">'
-        + '<button type="button" class="sw-buddy" data-el="buddy" title="Palīgs: vāc konfektes un saņem dāvanu uz laukuma!" aria-label="Mošķītis-palīgs">'
+        + '<button type="button" class="sw-buddy" data-el="buddy" title="Palīgs uzlādējas ar katru gājienu" aria-label="Mošķītis-palīgs">'
         + '<span class="sw-buddy-stage"><img class="sw-buddy-img" src="assets/candy/ui/buddy-green.webp?v=2" alt=""><img class="sw-buddy-hat" alt="" hidden></span>'
-        + '<span class="sw-buddy-bar"><i class="sw-buddy-fill"></i><em class="sw-buddy-num">0/30</em></span>'
+        + '<span class="sw-buddy-bar"><i class="sw-buddy-fill"></i><em class="sw-buddy-num">0/12</em></span>'
         + '</button>'
         + '<button type="button" class="sw-rchest" data-state="closed" title="Izpildi līmeņa mērķi, lai saņemtu +50 monētas un +1 āmuriņu!">'
         + '<img class="sw-rchest-img" src="assets/candy/ui/chest-closed.webp?v=2" alt="Balvas lādīte">'
@@ -959,7 +941,26 @@
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
         SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fwFor(rr) + 'px');
-        var c2 = cellFor(rr); hudClass(); if (c2 === CELL) { w.el.style.width = swWinW(size, rr) + 'px'; return; }   // the box may have settled wider: the window follows it
+        var c2 = cellFor(rr);
+        var room = islandId === workshopId && !SIM;
+        var wideRoom = room && rr.width >= 670 && rr.width >= rr.height * 1.35;
+        w.el.querySelector('.sw-candy').classList.toggle('has-room-side', wideRoom);
+        if (!room) w.el.style.removeProperty('--room-top');
+        if (room) {
+          // Keep the normal HUD. Reserve the right part of a wide window or the foot of a small one for the moving room.
+          SIDEHUD=wideRoom;FOOTHUD=false;
+          if(!wideRoom)c2=swCellTop(rr);
+          if(wideRoom){
+            TIGHT=true;
+            HUDK=Math.min(rr.height/385,rr.width*.12/140,1.45);
+          }
+          var head=Math.round(Math.max(46,Math.min(74,rr.height*.12)));
+          w.el.style.setProperty('--room-top',head+'px');
+          var maxW=wideRoom?rr.width*.50-22:rr.width-frameFor(rr);
+          var maxH=wideRoom?rr.height*.83-head-28:rr.height*.70-108;
+          c2=Math.max(18,Math.floor(Math.min(wideRoom?Infinity:c2,maxW/NX,maxH/NY)));
+        }
+        hudClass(); if (c2 === CELL && size === NX * CELL && sizeH === NY * CELL) { w.el.style.width = swWinW(size, rr) + 'px'; return; }   // the box may have settled wider: the window follows it
         CELL = c2; size = NX * CELL; sizeH = NY * CELL; cv.width = size * K; cv.height = sizeH * K; if (SW) { cv.style.width = size + 'px'; cv.style.height = sizeH + 'px'; cv.parentNode.style.width = size + 'px'; } w.el.style.width = (SW ? swWinW(size, rr) : size + 4) + 'px'; w.el.style.setProperty('--sw-cell', CELL + 'px'); draw(); if (SW) paintRing();
       };
       // drawn at two or three times the cell's size and scaled down by the page: sharp pieces on any screen
@@ -980,13 +981,12 @@
       // 3-Zone Interactive Sidebar state: Combo Meter, Reactive Red Devil Mascot, Live Colleagues Rekordi & Rewards Chest
       var COMBO_MAX = 6, comboVal = 0, comboX2 = 0, comboLastAt = 0;
       var mascotPose = 'sit', mascotTimer = 0, mascotBlinkT = 0;
-      var liveRivals = null, liveRank = 3, liveLbSig = '';
-      var buddyCharge = 0;
+      var liveLbSig = '';
       function isHardLevel(n) { return n >= 10 && n % 5 === 0 && !isBossLevel(n); }
-      function petNeed(pet, flv) { return Math.max(18, (pet.needBase || 32) - Math.max(0, (flv || 1) - 1) * 2); }
+      function petNeed(pet, flv) { return pet.needBase - Math.min(4, Math.max(0, flv - 1)); }
       function petHatObj(petId, mm) {
         var hatId = mm && mm.petHat && mm.petHat[petId];
-        if (!hatId || (petId === 'frozen' && hatId === 'glasses')) return null;
+        if (!hatId) return null;
         return PET_HATS.filter(function (h) { return h.id === hatId; })[0] || null;
       }
       function getActivePet() {
@@ -998,8 +998,8 @@
         return { pet: pet, flv: flv, need: need, hat: hat };
       }
       function buddyHintText(bp, rem) {
-        var act = bp.pet.power === 'smart' ? 'sit 1 šķērsli!' : bp.pet.power === 'wrap' ? 'dodu 3×3 bumbu!' : bp.pet.power === 'fire' ? 'Svītr. + Bosa sitiens!' : 'dodu Svītraino!';
-        return rem > 0 ? ('Vēl ' + rem + ' → ' + act) : ('DĀVANĀ: ' + bp.pet.pLabel + '!');
+        var effect = bp.pet.power === 'fire' && !G.bossHp ? 'Svītrainā' : bp.pet.pLabel;
+        return rem ? effect + ' pēc ' + rem + (rem === 1 ? ' gājiena' : ' gājieniem') : 'Palīgs gatavs!';
       }
       var buddyJoyT = 0, buddyJoyOn = false, buddyPending = false;
       function syncBuddy(popFire) {
@@ -1024,10 +1024,12 @@
           if (bp.hat) { hatEl.src = bp.hat.img; hatEl.dataset.h = bp.hat.id; hatEl.hidden = false; }
           else hatEl.hidden = true;
         }
+        var buddyCharge = G.buddyId === bp.pet.id ? G.buddyMoves || 0 : 0;
         var pct = Math.min(100, Math.round(buddyCharge / bp.need * 100));
         if (fill) fill.style.width = pct + '%';
         if (num) num.textContent = Math.min(buddyCharge, bp.need) + '/' + bp.need;
-        box.title = bp.pet.name + ': ' + buddyHintText(bp, Math.max(0, bp.need - buddyCharge));
+        box.title = bp.pet.name + ' — ' + buddyHintText(bp, Math.max(0, bp.need - buddyCharge));
+        box.setAttribute('aria-label', box.title);
       }
       function fireBuddyPower(done) {
         if (!SW || SIM || G.over || !G.board || !G.board.length) return false;
@@ -1049,15 +1051,20 @@
             if (oc) {
               waveAt(q[0], q[1]);
               if (oc.t === ICE) { oc.ice = Math.max(0, (oc.ice || 1) - 1); iceCrack(q[0], q[1], !oc.ice); if (!oc.ice) { G.board[q[1]][q[0]] = null; G.iceLeft = Math.max(0, G.iceLeft - 1); needFall = true; } }
-              else if (oc.t === CHOC) { chocBreak(q[0], q[1]); G.board[q[1]][q[0]] = null; G.chocLeft = Math.max(0, G.chocLeft - 1); needFall = true; }
+              else if (oc.t === CHOC) { G.chocHit = true; chocBreak(q[0], q[1]); G.board[q[1]][q[0]] = null; G.chocLeft = Math.max(0, G.chocLeft - 1); needFall = true; }
               else if (oc.lock) { oc.lock = false; lockBreak(q[0], q[1]); G.lockLeft = Math.max(0, G.lockLeft - 1); }
               else if (oc.glaze) { oc.glaze = Math.max(0, oc.glaze - 1); glazeBreak(q[0], q[1]); if (!oc.glaze) G.glazeLeft = Math.max(0, G.glazeLeft - 1); }
-              else if (G.jelly[q[1]][q[0]] > 0) { G.jelly[q[1]][q[0]]--; G.jellyLeft = Math.max(0, G.jellyLeft - 1); burst(q[0], q[1], '#7cf4ff', 10); }
+              else if (G.jelly[q[1]][q[0]] > 0) {
+                G.jelly[q[1]][q[0]]--;
+                if (!G.jelly[q[1]][q[0]]) G.jellyLeft = Math.max(0, G.jellyLeft - 1);
+                if (G.jCrack) G.jCrack[q[1]][q[0]] = G.jelly[q[1]][q[0]] ? 1 : 0;
+                burst(q[0], q[1], '#7cf4ff', 10);
+              }
               hits++;
             }
           }
           if (hits) {
-            floatText(q[0], q[1], 'PALĪGS: -1 ŠĶĒRSLIS!', '#7cf4ff', 1.3);
+            floatText(q[0], q[1], 'SITIENS PA ŠĶĒRSLI!', '#7cf4ff', 1.3);
             paintBar();
             if (needFall) { fall(done || function () { resolve(null); }); return true; }
             kick();
@@ -1073,52 +1080,53 @@
           waveAt(tgt[0], tgt[1]);
           fx.beams.push({ kind: 'row', i: tgt[1], life: 0.9, soft: 1 });
           burst(tgt[0], tgt[1], '#ffe468', 16);
-          floatText(tgt[0], tgt[1], 'PALĪGS: ' + bp.pet.pLabel + '!', '#ffe468', 1.35);
+          floatText(tgt[0], tgt[1], pwr === 'wrap' ? '3×3 bumba!' : pwr === 'fire' && G.bossHp > 0 ? 'Svītrainā un −10 bosam!' : 'Svītrainā konfekte!', '#ffe468', 1.35);
           if (pwr === 'fire' && G.bossHp > 0) { G.bossHp = Math.max(0, G.bossHp - 10); paintBar(); }
           kick();
         }
         return false;
       }
-      function chargeBuddy(n) {
-        if (!SW || SIM || G.over || !n) return;
+      // Count only accepted swaps. Cascades, free tools and the helper's own effects
+      // never advance the meter. G is saved at rest, including the selected pet's progress.
+      function chargeBuddy() {
+        if (!SW || SIM || G.over || G.rushing) return;
         var bp = getActivePet();
-        buddyCharge += n;
-        if (buddyCharge >= bp.need) {
-          buddyCharge = 0;
-          buddyPending = true;
-        }
+        G.buddyMoves = G.buddyId === bp.pet.id ? (G.buddyMoves || 0) + 1 : 1;
+        G.buddyId = bp.pet.id;
+        buddyPending = G.buddyMoves >= bp.need;
         syncBuddy(false);
+      }
+      function changeBuddy(mm, id) {
+        if (mm.activePet !== id) {
+          G.buddyMoves = 0;
+          buddyPending = false;
+          mm.activePet = id;
+          metaSave(mm);
+        }
       }
       function buddySheet(returnToIntro) {
         if (!SW || SIM) return;
         var mm = metaLoad(), nowLv = Math.max(1, levelsBest().level || G.level || 1);
         var actId = mm.activePet || 'green';
-        var P_ART = {
-          stripe: { ico: 'assets/candy/d/p15h.webp?v=1', desc: 'Iemet Svītraino konfekti — sasitot notīra visu rindu!' },
-          smart:  { ico: 'assets/candy/d/ice2.webp?v=1', desc: 'Automātiski sasit 1 ledus, šokolādes vai želejas šķērsli!' },
-          wrap:   { ico: 'assets/candy/d/bomb.webp?v=1', desc: 'Iemet bumbu — sasitot uzspridzina visu 3×3 laukumu!' },
-          fire:   { ico: 'assets/candy/s/boss.webp?v=2', desc: 'Iemet Svītraino konfekti + iesit pa Bosu!' }
-        };
         var cards = VILLAGE_PETS.map(function (vp) {
           var unlocked = nowLv >= vp.unlock, flv = (mm.fed && mm.fed[vp.id] ? mm.fed[vp.id] : 0) + 1;
           var needC = petNeed(vp, flv);
           var isAct = unlocked && actId === vp.id;
           var hObj = petHatObj(vp.id, mm);
-          var pa = P_ART[vp.power] || P_ART.stripe;
           return '<div class="sw-bp-card' + (isAct ? ' is-active' : '') + (unlocked ? '' : ' is-lock') + '">'
             + '<div class="sw-bp-top">'
             + '<span class="sw-bp-stage"><img class="sw-bp-pet" src="' + (isAct && vp.joy ? vp.joy : vp.img) + '" alt="">'
             + (hObj ? '<img class="sw-bp-hat" data-h="' + hObj.id + '" src="' + hObj.img + '" alt="">' : '')
             + '</span>'
             + '<div class="sw-bp-meta"><b>' + vp.name + '</b>'
-            + '<span class="sw-vhearts">' + (unlocked ? ('♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span>') : ('Atslēdzas ' + vp.unlock + '. līm.')) + '</span></div>'
+            + '<span class="sw-vhearts">' + (unlocked ? ('♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span>') : ('No ' + vp.unlock + '. līmeņa')) + '</span></div>'
             + '</div>'
             + '<div class="sw-bp-eq">'
-            + '<span class="sw-bp-chip"><img src="assets/candy/d/p15.webp?v=1" alt=""><b>×' + needC + '</b></span>'
+            + '<span class="sw-bp-chip"><b>Ik pēc ' + needC + ' gājieniem</b></span>'
             + '<i class="sw-bp-arr">➜</i>'
-            + '<span class="sw-bp-chip is-out"><img src="' + pa.ico + '" alt=""><b>' + vp.pLabel + '</b></span>'
+            + '<span class="sw-bp-chip is-out"><img src="' + vp.pIco + '" alt=""><b>' + vp.pLabel + '</b></span>'
             + '</div>'
-            + '<p class="sw-bp-desc">' + pa.desc + '</p>'
+            + '<p class="sw-bp-desc">' + vp.role + '</p>'
             + (unlocked
               ? '<button type="button" class="sw-vbtn sw-bp-pick' + (isAct ? ' is-on' : '') + '" data-x="bpick:' + vp.id + '"' + (isAct ? ' disabled' : '') + '>' + (isAct ? 'Aktīvs ✓' : 'Izvēlēties') + '</button>'
               : '<span class="sw-bp-lock"><img src="assets/candy/d/lock.webp?v=1" alt="">' + vp.unlock + '. līmenī</span>')
@@ -1127,11 +1135,7 @@
         var html = '<div class="sw-winbox sw-bp-box">'
           + '<button type="button" class="sw-bp-close" data-x="close" aria-label="Aizvērt">✕</button>'
           + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>IZVĒLIES PALĪGU</b></div>'
-          + '<div class="sw-bp-how">'
-          + '<span><img src="assets/candy/d/p15.webp?v=1" alt="">Vāc konfektes</span><i>➜</i>'
-          + '<span><img src="assets/candy/ui/ico-star.webp?v=1" alt="">Palīgs uzlādējas</span><i>➜</i>'
-          + '<span><img src="assets/candy/d/p15h.webp?v=1" alt="">Automātisks bonuss!</span>'
-          + '</div>'
+          + '<div class="sw-bp-how">Palīdz tikai izvēlētais palīgs. Mainot palīgu, uzlāde sākas no jauna.</div>'
           + '<div class="sw-bp-grid">' + cards + '</div>'
           + '<div class="sw-row2 sw-wb-acts">'
           + '<button type="button" class="sw-wb-map" data-x="village"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><span>Ciemats</span></button>'
@@ -1140,8 +1144,7 @@
         var oBp = sheet(html, function (x) {
           if (x && x.indexOf('bpick:') === 0) {
             var pid = x.slice(6), m2 = metaLoad();
-            m2.activePet = pid; metaSave(m2);
-            buddyCharge = 0; buddyPending = false; syncBuddy(true); sfxSide('buddy');
+            changeBuddy(m2, pid); syncBuddy(true); sfxSide('buddy');
             buddySheet(returnToIntro);
             return;
           }
@@ -1211,7 +1214,7 @@
         burst(pick[0], pick[1], '#ffe066', 12, 0.55);
         floatText(pick[0], Math.max(0.5, pick[1] - 0.35), 'SUPER KOMBO ×2!', '#ffe066', 1.35);
       }
-      function addCombo(delta) {
+      function addCombo(delta,soft) {
         if (!SW || SIM || G.over || G.rushing) return;
         comboLastAt = performance.now();
         if (delta < 0) {
@@ -1222,7 +1225,7 @@
         }
         if (comboX2 > 0) { paintCombo(); return; }
         comboVal = Math.min(COMBO_MAX, comboVal + delta);
-        sfxSide('combo', comboVal);
+        if (!soft) sfxSide('combo', comboVal);
         if (comboVal >= COMBO_MAX) {
           comboX2 = 3;
           sfxSide('super');
@@ -1231,65 +1234,21 @@
         }
         paintCombo();
       }
-      function buildLiveRivals() {
-        var list = [];
-        if (social.top && social.top.length) {
-          social.top.forEach(function (r) {
-            if (!r || !r.name) return;
-            list.push({ full: r.name, name: String(r.name).trim().split(/\s+/)[0], base: +r.score || 0, me: !!r.me || (!!player && r.name === player), daily: true });
-          });
-        } else if (boardCache && boardCache.length) {
-          boardCache.forEach(function (r) {
-            if (!r || !r.name) return;
-            list.push({ full: r.name, name: String(r.name).trim().split(/\s+/)[0], base: +r.points || 0, me: !!player && r.name === player, daily: false });
-          });
-        }
-        liveRivals = list;
-        liveRank = 99; liveLbSig = '';
-      }
-      function fmtScore(n) { return String(Math.max(0, Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+      function fmtScore(n) { return String(Math.max(0, Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
+      // This panel and the full table use the same completed plays, never the unfinished board.
       function paintLiveLb() {
         if (!SW || SIM) return;
         var list = w.el.querySelector('.sw-lb-list'); if (!list) return;
-        if (!liveRivals) buildLiveRivals();
-        var myAdd = G.score || 0, meFound = false;
-        var rows = liveRivals.map(function (r) {
-          if (r.me) {
-            meFound = true;
-            var sc = r.daily ? Math.max(r.base, total + myAdd) : (r.base + myAdd);
-            return { name: r.name, score: sc, me: true };
-          }
-          return { name: r.name, score: r.base, me: false };
-        });
-        if (!meFound && myAdd > 0) {
-          var myLbl = player ? String(player).trim().split(/\s+/)[0] : 'Tu';
-          rows.push({ name: myLbl, score: total + myAdd, me: true });
-        }
-        rows.sort(function (a, b) { return b.score - a.score || (a.me ? -1 : 1); });
-        var top3 = rows.slice(0, 3);
-        var newRank = 99;
-        for (var i = 0; i < top3.length; i++) if (top3[i].me) { newRank = i + 1; break; }
-        var climbed = newRank < liveRank && myAdd > 0;
-        var sig = top3.map(function (r) { return r.name + ':' + r.score + ':' + (r.me ? 1 : 0); }).join('|');
+        var rows = (boardCache || []).slice(0,3);
+        var sig = JSON.stringify([player, rows]);
         if (sig === liveLbSig) return;
         liveLbSig = sig;
-        if (!top3.length) {
-          list.innerHTML = '<li class="sw-lb-empty">Vēl nav rezultātu</li>';
-        } else {
-          list.innerHTML = top3.map(function (r, idx) {
-            return '<li class="sw-lb-row' + (r.me ? ' is-me' : '') + (r.me && climbed ? ' is-climb' : '') + '">'
-              + '<i class="sw-lb-med" data-r="' + idx + '" aria-hidden="true"></i>'
-              + '<span class="sw-lb-name">' + esc(r.name) + '</span>'
-              + '<b class="sw-lb-pts">' + fmtScore(r.score) + '</b></li>';
-          }).join('');
-        }
-        if (climbed && liveRank < 99) {
-          liveRank = newRank;
-          sfxSide('overtake');
-          setMascot('wave', 1500, newRank === 1 ? '1. VIETA!' : 'U-HŪ!');
-        } else {
-          liveRank = newRank;
-        }
+        list.innerHTML = rows.map(function (r, idx) {
+          return '<li class="sw-lb-row' + (r.name === player ? ' is-me' : '') + '">'
+            + '<i class="sw-lb-med" data-r="' + idx + '" aria-hidden="true"></i>'
+            + '<span class="sw-lb-name">' + esc(shortName(r.name)) + '</span>'
+            + '<b class="sw-lb-pts">' + fmtScore(r.points) + '</b></li>';
+        }).join('') || '<li class="sw-lb-empty">Vēl nav rezultātu</li>';
       }
       function syncChest() {
         if (!SW || SIM) return;
@@ -1364,8 +1323,8 @@
       }
       function resetSidebar() {
         comboVal = 0; comboX2 = 0; comboLastAt = performance.now();
-        G.chestClaimed = false;
-        liveRivals = null; liveRank = 3; liveLbSig = '';
+        G.chestClaimed = !!G.chestClaimed;
+        liveLbSig = '';
         paintCombo(); paintLiveLb(); syncChest();
         setMascot('wave', 1400);
       }
@@ -1397,6 +1356,14 @@
         return p;
       }
       function lvNum(n, sg, pl) { n = Math.abs(n | 0); return (n % 10 === 1 && n % 100 !== 11) ? sg : pl; }
+      ['mint','ice','classic','mint','soda','frozen','mint'].forEach(function(key,i){
+        var ink=[
+          ['#104a61','#123853','#102e46'],['#32649f','#234981','#172f62'],
+          ['#61263d','#421c35','#25182c'],['#6d3925','#512d27','#302239'],
+          ['#623663','#43244d','#2d1f42'],['#12607b','#084368','#062d52'],['#28536e','#173553','#102338']
+        ][i];
+        THEME_PAL['realm'+i]=Object.assign({},THEME_PAL[key],{bg0:ink[0],bg1:ink[1],bg2:ink[2],f0:'#fffbc0',f1:['#ffaf31','#82eaff','#ff7a24','#ffc62a','#fb69a1','#ffb73a'][i]});
+      });
       function themeFor(d, lv) {
         if (d) {
           if (d.theme && THEME_PAL[d.theme]) return d.theme;
@@ -1409,11 +1376,192 @@
         }
         return THEME_ROT[Math.floor((Math.max(1, lv || 1) - 1) / 3) % THEME_ROT.length];
       }
+      // Keep game IDs and the PRNG untouched. Three local sweets share the
+      // classic yellow, red and blue slots. The other three stay familiar.
+      var isleArt=null, isleAtlas=null, islandId=-1;
+      var isleWords=[
+        ['ananasus','hibiskus','tukānus','saules plāksnes'],
+        ['ledus zvaigznes','rubīna sirdis','kristālus','sniega blokus'],
+        ['saulītes','liesmas','dimantus','lavas klučus'],
+        ['banānus','ābolus','gorillas','Konga kastes'],
+        ['notis','ģitāras','austiņas','klavieru taustiņus'],
+        ['jūras zvaigznes','gliemežvākus','vaļus','pērļu cepumus'],
+        ['citronus','zemenes','zvaigznītes','šokolādi','Pufus','zivtiņas']
+      ];
+      var workshop=null, workshopId=6, workshopTiles;
+      function isleSlot(t){
+        if(islandId===workshopId && (t===18 || t===19))return t===18?4:5;
+        return t===17?0:t===20?1:(t===14||t===23)?2:t===CHOC?3:-1;
+      }
+      function friendLevel(){
+        return !SIM && !G.bonus && (G.level===7 || G.level%5===4 && excursion(G.level)<0) && !G.def.devil;
+      }
+      function friendIndex(t){
+        if(!friends)return -1;
+        var id=G.level===7?1:G.level===9?2:G.level%10===4?0:(Math.floor(G.level/10)+2)%3;
+        return (id===0?t===15:id===1?t===14 || t===23:t===17)?id:-1;
+      }
+      var friends=null, friendWords=['rozā garausīšus','ametistus','zelta bites'];
+      var friendPops=['heart ff8ad5 float','crystal c757ff orbit','ray ffd733 swirl'];
+      function isleName(t){
+        if(friendIndex(t)>=0)return friendWords[friendIndex(t)];
+        var slot=isleSlot(t);
+        return isleArt && slot>=0 ? (altTiles && altTiles[slot]?expeditionNames[islandId][slot]:isleWords[islandId][slot]) : PMANY[t];
+      }
+      // Slot IDs never change. An alternate set replaces only the marked colours.
+      var expeditionSheet, expeditionRows=[], altTiles=null;
+      var expeditionNames=[
+        [null,'ķiršus','tauriņus'],[null,null,'pingvīnus'],['meteorus','fēniksus'],
+        ['cepures','bungas','hameleonus'],['saksofonus','mediatorus','mikrofonus'],
+        ['jūraszirdziņus','krabjus'],['medus podiņus']
+      ];
+      var expeditionPops=[
+        [null,'heart ff1435 orbit','feather 22c8ff fan'],[null,null,'drop 49d9ff frost'],
+        ['fire ffab21 jet','feather ff3723 swirl'],['leaf ffbe27 drift','ring fd3542 stereo','curl 12dfff spin'],
+        ['note ffbe32 strings','bolt ff3248 pulse','ring 23bdff stereo'],
+        ['bubble ffbd20 float','chip ff2621 fan'],['drop ffac13 float']
+      ];
+      // [fundamental Hz, decay seconds, first upper partial]. Same IDs as the art.
+      var friendBells = [[784,.42,2.4],[1318.51,.82,2.18],[987.77,.54,2.62]];
+      var expeditionBells = [
+        [null,[880,.35,2.35],[1174.66,.53,2.1]], [null,null,[698.46,.46,2.63]],
+        [[523.25,.43,2.37],[1046.5,.62,2.23]],
+        [[587.33,.46,2.51],[440,.35,2.15],[830.61,.59,2.61]],
+        [[659.26,.55,2.02],[1108.73,.46,2.38],[739.99,.64,2.24]],
+        [[932.33,.52,2.12],[622.25,.38,2.55]], [[783.99,.62,2.16]]
+      ];
+      var gemBells = [[1567.98,.72,2.12],[1174.66,.68,2.32]];
+      function bellFor(t) {
+        var friend=friendIndex(t);
+        if(friend>=0)return friendBells[friend];
+        if(!isleArt)return null;
+        var slot=isleSlot(t);
+        if(altTiles && altTiles[slot])return expeditionBells[islandId][slot];
+        return slot===2 && (islandId===1 || islandId===2) ? gemBells[islandId-1] : null;
+      }
+      function useExpedition(){
+        if(islandId<0 || SIM)return false;
+        if(G.bonus)return G.bonus>1000 && leg(G.bonus)%2===0;
+        if(islandId===workshopId)return Math.floor((G.level-6)/5)%2===1;
+        return G.level<201 ? excursion(G.level)!==-1 && excursion(G.level)<12 : G.level%2===0;
+      }
+      function refreshIslandArt(){
+        if(!wins.candy || !w.el.isConnected || (!isleArt && !friends))return;
+        stillKey=sodaStillKey='';
+        buildChips();
+        if(G.goal.t>=0)goalIcon();
+        paintBar();
+        w.el.querySelectorAll('.sw-introbox .sw-gbig').forEach(function(el,i){
+          var k=G.def.goals[i], slot=el.querySelector('.sw-gart');
+          if(!slot || !['collect','choc'].includes(k))return;
+          var count=slot.querySelector('em');
+          slot.innerHTML=k==='collect'?'<img alt="" src="'+art(G.goal.t).toDataURL()+'">':kindIcon(k);
+          if(count)slot.appendChild(count);
+          if(k==='collect')el.querySelector('b').textContent=(G.goal.t===21?'Atbrīvo ':'Savāc ')+isleName(G.goal.t);
+          if(k==='choc')el.querySelector('b').textContent='Salauz '+isleName(CHOC);
+        });
+        draw(); kick();
+      }
+      function chooseExpedition(){
+        altTiles=friends=null;
+        if(!useExpedition() && !friendLevel())return;
+        if(!expeditionSheet){
+          var sheet=expeditionSheet=new Image();
+          sheet.onload=function(){if(useExpedition() || friendLevel()){chooseExpedition();refreshIslandArt();}};
+          sheet.onerror=function(){expeditionSheet=null;};
+          sheet.src='assets/candy/expedition.png';
+        }
+        if(!expeditionSheet.naturalWidth)return;
+        var row=friendLevel()?7:islandId;
+        if(!expeditionRows[row])expeditionRows[row]=(row===7?friendWords:expeditionNames[row]).map(function(label,i){
+          if(!label)return null;
+          var tile=canvas(128,128);
+          tile.getContext('2d').drawImage(expeditionSheet,128*i,128*row,128,128,0,0,128,128);
+          return tile;
+        });
+        if(row===7)friends=expeditionRows[row];else altTiles=expeditionRows[row];
+      }
+      function prepareIsland(){
+        if(isleAtlas || SIM)return;
+        var sheet=isleAtlas=new Image();
+        sheet.onload=function(){
+          if(islandId<0 || islandId===workshopId)return;
+          cutSweets();refreshIslandArt();
+        };
+        sheet.onerror=function(){isleAtlas=null;};
+        sheet.src='assets/club/textures/konfektes-islands.webp';
+      }
+      function cutSweets(){
+        if(!isleAtlas || !isleAtlas.naturalWidth)return;
+        // Exact cell centres on the 768 x 512 atlas, including transparent trim.
+        var left=[2,133,258,385,512,639,767], top=[4,131,256,376,507];
+        var i=islandId, x=left[i], width=left[i+1]-x;
+        isleArt=[0,1,2,3].map(function(row){
+          var y=top[row], height=top[row+1]-y;
+          var tile=canvas(128,128), ctx=tile.getContext('2d');
+          var scale=(row===3?128:121)/Math.max(width,height);
+          ctx.drawImage(isleAtlas,x,y,width,height,(128-width*scale)/2,(128-height*scale)/2,width*scale,height*scale);
+          return tile;
+        });
+      }
+      var portalPowers=['Visa krāsa','4 mērķi','Divi sprādzieni'];
+      function workshopPower(){
+        return G.bonus>1000?(leg(G.bonus)-1)%3:Math.max(0,Math.floor((G.level-6)/5))%3;
+      }
+      function workshopScene(host) {
+        if(workshop){workshop.reset();return;}
+        var mount=el('div','sw-workshop'), gate=el('div','sw-vortex');
+        gate.setAttribute('role','status');
+        gate.setAttribute('aria-label','Atveras portāls uz Karameļu darbnīcu');
+        gate.innerHTML='<i></i>';
+        host.prepend(mount);host.append(gate);
+        var scene,closed=false;
+        workshop={
+          reset:function(){if(scene)scene.reset();},
+          mute:function(){if(scene)scene.quiet();},
+          send:function(hits,chain){if(scene)scene.send(hits,chain,art,NX,NY);},
+          close:function(){closed=true;if(scene)scene.close();mount.remove();gate.remove();}
+        };
+        var timeout=setTimeout(function(){gate.remove();},6500);
+        var ready=import('./candy-workshop.js?v=20261214rl1').then(function(mod){
+          if(closed)return;
+          return mod.createWorkshop(mount,cv,RM,function(){
+            if(!sfxOff && !document.hidden && candySounds())return {ctx:actx,output:candyBus.in};
+          }).then(function(view){if(closed)view.close();else scene=view;});
+        }).catch(function(err){console.warn('Darbnīcas 3D fons',err);});
+        if(!workshopTiles)workshopTiles=Promise.all(['yellow_lemon','strawberry','blue_star',null,'green_jelly','orange_fish'].map(function(name){
+          if(!name)return null;
+          var img=new Image();img.src='assets/club/icons/'+name+'.webp';
+          return img.decode().then(function(){var tile=canvas(128,128);tile.getContext('2d').drawImage(img,0,0,128,128);return tile;});
+        })).catch(function(){workshopTiles=null;return null;});
+        var icons=workshopTiles.then(function(tiles){
+          if(closed||!tiles)return;
+          isleArt=tiles;refreshIslandArt();
+        });
+        Promise.all([ready,icons,new Promise(function(resolve){setTimeout(resolve,RM?0:680);})]).finally(function(){
+          clearTimeout(timeout);if(closed)return;
+          gate.classList.add('is-open');setTimeout(function(){gate.remove();},RM?0:380);
+        });
+      }
       function applyTheme() {
         if (!SW) return;
-        curTheme = themeFor(G.def, G.level);
+        var world=G.bonus>1000?island(G.bonus):routeIsland(G.level);
+        if(islandId!==world){
+          islandId=world; isleArt=null;
+          if(world>=0 && world!==workshopId && !SIM){prepareIsland();cutSweets();}
+        }
+        chooseExpedition();
+        curTheme=world<0?themeFor(G.def,G.level):'realm'+world;
         var host = w.el.querySelector('.sw-candy');
-        if (host) host.dataset.theme = curTheme;
+        if (host) {
+          host.dataset.theme = curTheme;
+          if (world !== workshopId) {
+            host.classList.remove('has-room-side');
+            w.el.style.removeProperty('--room-top');
+          }
+        }
+        if(!SIM && world===workshopId)workshopScene(host);
+        else if(workshop){workshop.close();workshop=null;}
         try { window.dispatchEvent(new CustomEvent('mk-candy-theme', { detail: { theme: curTheme, level: G.level } })); } catch (_e) {}
         if (typeof emitHud === 'function') emitHud();
         paintFrame();
@@ -1496,6 +1644,8 @@
         if (SW) { paintPath(); var sn = streak(), se = w.el.querySelector('.sw-streak'); se.hidden = sn < 2; se.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><b>' + sn + '</b> dienas pēc kārtas'; }
       }
       function art(t) {
+        if(friendIndex(t)>=0)return friends[friendIndex(t)];
+        if(isleArt && isleArt[isleSlot(t)])return (altTiles && altTiles[isleSlot(t)]) || isleArt[isleSlot(t)];
         if (C3) {
           if (t === 14 && C3.berry) return c3Fit('berry');
           if (t === 21 && C3.devil) return c3Fit('devil', 1.05);
@@ -1558,7 +1708,15 @@
       }
       function paintLevelBar() {
         var q = function (s2) { return w.el.querySelector(s2); }, d = G.def, has = function (k) { return d.goals.indexOf(k) >= 0; };
-        q('.sw-lvn').textContent = G.daily ? 'mīkla' : G.level; q('.sw-lvpill small').textContent = G.daily ? 'Dienas' : 'Līmenis'; q('.pc98-lvl').textContent = G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level;
+        var legend = q('.sw-power-key');
+        var activePower = islandId >= 0 && G.board.some(function(row){return row.some(function(tile){return tile && tile.gift==='gem';});});
+        legend.hidden = !activePower;
+        var powerKey=islandId+'-'+(islandId===workshopId?workshopPower():0);
+        if (activePower && legend.dataset.world !== powerKey) {
+          legend.dataset.world = powerKey;
+          legend.innerHTML = '<strong>Zelta bonuss</strong><span>'+['Sprādziens 3×3','Abas diagonāles','Divas rindas','Trīs kolonnas','Rinda un kolonna','+2 gājieni',portalPowers[workshopPower()]][islandId]+'</span>';
+        }
+        q('.sw-lvn').textContent = G.bonus>1000?leg(G.bonus)+'/'+ISLAND_SIZE:G.bonus || (G.daily ? 'mīkla' : G.level); q('.sw-lvpill small').textContent = G.bonus>1000?['Džungļi','Ledus','Lava','Kongs','Notis','Līcis','Portāls'][islandId]:G.bonus ? 'Kaste' : G.daily ? 'Dienas' : 'Līmenis'; q('.pc98-lvl').textContent = G.bonus>1000?islandTitle(G.bonus):G.bonus ? 'Kaste '+G.bonus : G.daily ? 'Dienas mīkla' : 'Līmenis ' + G.level;
         q('.pc98-score').textContent = G.score;
         var stars = G.starAt.filter(function (v) { return G.score >= v; }).length;
         w.el.querySelectorAll('.sw-st i').forEach(function (b, i) { b.classList.toggle('on', i < stars); });
@@ -1566,7 +1724,6 @@
         q('.pc98-sfill').style.width = Math.min(100, G.score / G.starAt[2] * 100) + '%';
         paintRing();
         paintSideGauge();
-        paintLiveLb();
         syncChest();
         var bar = q('.pc98-stars'); bar.style.setProperty('--s1', G.starAt[0] / G.starAt[2] * 100 + '%'); bar.style.setProperty('--s2', G.starAt[1] / G.starAt[2] * 100 + '%');   // the first two stars' marks
         if (!G.mMax || G.moves > G.mMax) G.mMax = G.moves;
@@ -1622,6 +1779,14 @@
         var rs = runs(), v = 0;
         rs.forEach(function (r) { v += r.cells.length + (r.cells.length >= 5 ? 20 : r.cells.length === 4 ? 8 : 0); });
         if (rs.length > 1) v += 6;
+        // A ready-made bonus doesn't advance a creation goal. Prefer a new line or T/L.
+        if (G.spGot < G.spNeed && rs.some(function (r, i) {
+          return r.cells.length >= 4 || rs.slice(i + 1).some(function (other) {
+            return other.dir !== r.dir && r.t === other.t && r.cells.some(function (a) {
+              return other.cells.some(function (b) { return a[0] === b[0] && a[1] === b[1]; });
+            });
+          });
+        })) v += 70;
         // what the level asks counts too (the hint and tools/candy-sim.mjs): a countdown about to go off, chocolate,
         // ice, glaze, soda bottles, King bubble, locks, jelly under, the goal's own kind
         if (v && G.def) rs.forEach(function (r) { r.cells.forEach(function (q) {
@@ -1683,7 +1848,7 @@
           tween(125, function (k) { bo.k = Math.sin(k * Math.PI) * 0.45; swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
-        G.moves--; G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
+        G.moves--; chargeBuddy(); G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
         sfxSide('swap', (((x1 + x2) / 2) / Math.max(1, NX - 1) - 0.5) * 0.7);
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
@@ -1697,11 +1862,11 @@
       // two specials (or the bomb with anything) swapped: their combined effect at once
       function comboBlast(xa, ya, xb, yb) {
         var A = G.board[ya][xa], B = G.board[yb][xb], kill = [], fxs = [];
-        G.score += 300; floatText((xa + xb) / 2, (ya + yb) / 2 - 0.6, 'Kombo +300', '#7ef0e6', 1.3);   // two specials together: the skill, paid
+        G.score += 300; if(!SW)floatText((xa + xb) / 2, (ya + yb) / 2 - 0.6, 'Kombo +300', '#7ef0e6', 1.3);   // two specials together: the skill, paid
         if (SW && !SIM) { addCombo(2); setMascot('happy', 1200, 'IZCILI!'); sfxSide('chuckle'); }
         var line = function (c) { return c && (c.s === 'h' || c.s === 'v'); };
-        var addRow = function (y) { for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ beam: 'row', i: y }); };
-        var addCol = function (x) { for (var y = 0; y < NY; y++) kill.push([x, y]); fxs.push({ beam: 'col', i: x }); };
+        var addRow = function (y) { for (var x = 0; x < NX; x++) kill.push([x, y]); fxs.push({ beam: 'row', i: y, from: xa }); };
+        var addCol = function (x) { for (var y = 0; y < NY; y++) kill.push([x, y]); fxs.push({ beam: 'col', i: x, from: ya }); };
         var box = function (cx, cy, r) { for (var y = cy - r; y <= cy + r; y++) for (var x = cx - r; x <= cx + r; x++) if (at(x, y)) kill.push([x, y]); fxs.push({ ring: [cx, cy, r] }); };
         G.chain = 1;
         if (!(A.t === -1 && B.t === -1)) sticker('IZCILI!', 'mint', true, false, (xa + xb) / 2, (ya + yb) / 2);   // two specials together
@@ -1712,7 +1877,7 @@
           if (mk.length) {
             var mp = mk[(Math.random() * mk.length) | 0];
             for (var mx = 0; mx < NX; mx++) kill.push([mx, mp[1]]);
-            fxs.push({ beam: 'row', i: mp[1] });
+            fxs.push({ beam: 'row', i: mp[1], from: mp[0] });
             sticker('MEISTARS!', 'mint', true, false, mp[0], mp[1]);
           }
         }
@@ -1744,7 +1909,7 @@
             if (shiftStream(function () { resolve(null); })) return;
           }
           if (SW && !SIM && buddyPending && !G.rushing && !G.over && !(G.def && levelMet())) {
-            buddyPending = false;
+            buddyPending = false; G.buddyMoves = 0;
             if (fireBuddyPower(function () { resolve(null); })) return;
           }
           busy = false; afterMove(); saveRun(); return;
@@ -1769,30 +1934,31 @@
         if (G.def && G.spNeed && spawn.length) {
           G.spGot += spawn.length;
           spawn.forEach(function (sp3) {
-            floatText(sp3.at[0], sp3.at[1] - 0.3, '+1 speciālā!', '#ffe066', 1.25);
-            if (SW && fx.fly.length < 4) fx.fly.push({ t: sp3.t >= 0 ? sp3.t : G.set[0], s: sp3.s === 'b' ? 'h' : sp3.s, x: sp3.at[0], y: sp3.at[1], age: 0, target: 'specials' });
+            if(!SW)floatText(sp3.at[0], sp3.at[1] - 0.3, '+1 speciālā!', '#ffe066', 1.25);
+            if (SW && fx.fly.length < 4) fx.fly.push({ t: sp3.t, s: sp3.s, x: sp3.at[0], y: sp3.at[1], age: 0, target: 'specials' });
           });
         }
         if (SW) spawn.forEach(function (sp2) {
-          if (sp2.s === 'h' || sp2.s === 'v') fx.beams.push({ kind: sp2.s === 'h' ? 'row' : 'col', i: sp2.s === 'h' ? sp2.at[1] : sp2.at[0], life: 1, soft: 1 });
+          if (sp2.s === 'h' || sp2.s === 'v') fx.beams.push({ kind: sp2.s === 'h' ? 'row' : 'col', i: sp2.s === 'h' ? sp2.at[1] : sp2.at[0], from: sp2.s === 'h' ? sp2.at[0] : sp2.at[1], life: 1, soft: 1 });
           else if (sp2.s === 'b') { G.set.forEach(function (t) { burst(sp2.at[0], sp2.at[1], PCOL[t], 4, 0.45); }); waveAt(sp2.at[0], sp2.at[1]); }
         });
         var tier = spawn.length || G.chain >= 3 ? (spawn.some(function (s) { return s.s === 'b'; }) || G.chain >= 4 ? 'large' : 'medium') : G.chain >= 2 ? 'medium' : 'small';
         if (SW && !SIM) {
           var cDelta = G.chain >= 2 ? 1.5 : (spawn.length || rs.some(function (r) { return r.cells.length >= 4; })) ? 2 : 1;
-          addCombo(cDelta);
+          var glass=kill.some(function(c){return bellFor(G.board[c[1]][c[0]].t);});
+          addCombo(cDelta,glass);
           if (spawn.length || G.chain >= 2) {
             setMascot('happy', 1100, G.chain >= 3 ? 'KOMBO ×' + G.chain + '!' : '');
             syncBuddy(true);
-            if (spawn.length && G.chain === 1) sfxSide('chuckle');
+            if (!glass && spawn.length && G.chain === 1) sfxSide('chuckle');
           }
         }
         if (SW) {   // the sticker by the size of what happened, over the cleared cells; a plain three gets none
           var kx = 0, ky = 0; kill.forEach(function (c) { kx += c[0]; ky += c[1]; }); kx /= kill.length; ky /= kill.length;
           if (G.chain >= 5) sticker('LEĢENDĀRI!', 'rose', true, false, kx, ky);
           else if (G.chain >= 4) sticker('IZCILI!', 'mint', true, false, kx, ky);
-          else if (G.chain === 3) sticker('COMBO ×3', 'sun', true, false, kx, ky);
-          else if (G.chain === 2) sticker('COMBO ×2', 'sun', false, false, kx, ky);
+          else if (G.chain === 3) sticker('KOMBO ×3', 'sun', true, false, kx, ky);
+          else if (G.chain === 2) sticker('KOMBO ×2', 'sun', false, false, kx, ky);
           else if (spawn.some(function (q) { return q.s === 'b'; })) sticker('IZCILI!', 'mint', true, false, kx, ky);
           else if (spawn.length) sticker('SUPER!', 'mint', false, false, kx, ky);
         } else if (G.chain >= 3) word(Math.min(3, G.chain - 2));
@@ -1800,10 +1966,45 @@
           var sx = 0, sy = 0; kill.forEach(function (c) { sx += c[0]; sy += c[1]; });
           if (!SW) fx.stamp = { t: 'x' + G.chain, x: (sx / kill.length + 0.5) * CELL, y: (sy / kill.length + 0.5) * CELL, life: 0.4 };
           if (SW) burst(sx / kill.length, sy / kill.length, '#ffe066', 6, 0.4);
-          if (G.chain >= 3) { var cb = 100 * (G.chain - 2); G.score += cb; floatText(sx / kill.length, sy / kill.length + 0.6, 'Kaskāde +' + cb, '#ffe066', 1.1); }
+          if (G.chain >= 3) { var cb = 100 * (G.chain - 2); G.score += cb; if(!SW)floatText(sx / kill.length, sy / kill.length + 0.6, 'Kaskāde +' + cb, '#ffe066', 1.1); }
           if (G.chain >= 3) fx.shake = Math.max(fx.shake, 0.45);
         }
         clearCells(kill, spawn, [], tier, function () { resolve(null); });
+      }
+      // A single, bounded timeline drives both the light front and the cells.
+      // Scoring and board mutations remain a single transaction.
+      function planImpact(events) {
+        var lines={}, times=[], travel=180/Math.max(NX,NY);
+        var moving=SW && !RM && !SIM && !FF;
+        var charge=moving && events.some(function(f){return !!f.zap;}) ? 145 : 0;
+        function hit(x,y,ms){
+          var index=y*NX+x;
+          if(times[index]==null || ms<times[index])times[index]=ms;
+        }
+        events.forEach(function(f){
+          if(f.beam){
+            var key=f.beam+f.i;
+            if(lines[key])return;
+            lines[key]=true;
+            var row=f.beam==='row', start=f.from, n=row?NX:NY;
+            fx.beams.push({kind:f.beam,i:f.i,from:start,life:1,wait:charge,travel:travel});
+            if(moving)for(var j=0;j<n;j++)hit(row?j:f.i,row?f.i:j,charge+Math.abs(j-start)*travel);
+          }
+          if(f.zap){
+            var a=f.zap, d=Math.hypot(a[2]-a[0],a[3]-a[1]);
+            fx.beams.push({kind:'zap',p:a,life:1,travel:55+d*7});
+            if(moving){hit(a[0],a[1],0);hit(a[2],a[3],charge);}
+          }
+          if(f.ring){
+            var r=f.ring;
+            fx.rings.push({x:r[0],y:r[1],r:r[2],life:1,wait:charge});
+            if(moving)for(var y=0;y<NY;y++)for(var x=0;x<NX;x++){
+              if(Math.max(Math.abs(x-r[0]),Math.abs(y-r[1]))<=r[2])
+                hit(x,y,charge+Math.min(190,Math.hypot(x-r[0],y-r[1])*135/(r[2]+.5)));
+            }
+          }
+        });
+        return times;
       }
       // clear these cells; a special among them goes off and takes its line / box / colour with it
       function clearCells(list, spawn, fxs, tier, done) {
@@ -1817,10 +2018,67 @@
           if (c.glaze) { seen[key] = 1; glazeHit[key] = [x, y]; return; }   // sticky donut glaze absorbs hit, piece stays
           seen[key] = 1;
           cells.push([x, y]);
+          if (c.gift && (G.bonus || routeIsland(G.level)>=0)) {
+            var gift=c.gift;
+            delete c.gift;
+            var effect=gift==='gem'?(G.bonus?island(G.bonus):routeIsland(G.level)):-1;
+            popAt(x,y,effect>=0?islePops[effect][effect===workshopId?6:4]:gift==='clock'?'ring ffdf61 orbit':'ray 89ecff frost',true);
+            if(effect===workshopId && workshopPower()===1){
+              var targets=[];
+              G.board.forEach(function(row,ty){row.forEach(function(tile,tx){
+                if(!tile || seen[tx+','+ty] || tile.t===HOLE || tile.t===BEAN || iceHit[tx+','+ty])return;
+                var goal=tile.t===ICE || tile.t===CHOC || tile.t===BUBBLE || tile.lock || tile.glaze ||
+                  tile.bottle || G.jelly[ty][tx] || (!G.goal.done && tile.t===G.goal.t);
+                targets.push({x:tx,y:ty,order:(goal?0:NX+NY)+Math.abs(x-tx)+Math.abs(y-ty)});
+              });});
+              targets.sort(function(a,b){return a.order-b.order;}).slice(0,4).forEach(function(q){
+                fxs.push({zap:[x,y,q.x,q.y]});add(q.x,q.y);
+              });
+              tier='large';
+            } else if(effect===workshopId && workshopPower()===2){
+              [[x,y],[NX-1-x,NY-1-y]].forEach(function(p){
+                fxs.push({ring:[p[0],p[1],1]});
+                for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++)add(p[0]+dx,p[1]+dy);
+              });
+              tier='large';
+            } else if(effect===workshopId && c.t>=0){
+              G.board.forEach(function(row,yy){row.forEach(function(tile,xx){
+                if(tile.t!==c.t || seen[xx+','+yy])return;
+                fxs.push({zap:[x,y,xx,yy]});add(xx,yy);
+              });});
+              tier='large';
+            } else if(effect===0 || effect===2 || effect===3 || effect===4){
+              if(effect===0)fxs.push({ring:[x,y,1]});
+              if(effect===2 || effect===4)fxs.push({beam:'row',i:y,from:x});
+              if(effect===2)fxs.push({beam:'row',i:y?y-1:1,from:x});
+              if(effect===4)fxs.push({beam:'col',i:x,from:y});
+              if(effect===3){
+                var middle=Math.min(NX-2,Math.max(1,x));
+                for(var lane=middle-1;lane<=middle+1;lane++)fxs.push({beam:'col',i:lane,from:y});
+              }
+              for(var yy=0;yy<NY;yy++) for(var xx=0;xx<NX;xx++){
+                if(effect===0 ? Math.max(Math.abs(x-xx),Math.abs(y-yy))===1 :
+                  effect===2 ? yy===y || yy===(y?y-1:1) :
+                  effect===3 ? Math.abs(xx-Math.min(NX-2,Math.max(1,x)))<=1 : xx===x || yy===y) add(xx,yy);
+              }
+              tier='large';
+            } else if (gift==='clock'||effect===5) {
+              G.moves+=2;
+              if(!SIM) floatText(x,y,'+2','#ffe185',1.25);
+            } else {
+              fxs.push({ring:[x,y,2]});
+              for(var diag=-NX;diag<=NX;diag++) if(diag) {
+                if(at(x+diag,y+diag))fxs.push({zap:[x,y,x+diag,y+diag]});
+                if(at(x+diag,y-diag))fxs.push({zap:[x,y,x+diag,y-diag]});
+                add(x+diag,y+diag); add(x+diag,y-diag);
+              }
+              tier='large';
+            }
+          }
           if (spawnAt[key] || c.spent) return;                       // a new special born here stays; a spent one does nothing more
           if (c.gold) goldGot++;
-          if (c.s === 'h') { fxs.push({ beam: 'row', i: y }); for (var i = 0; i < NX; i++) add(i, y); tier = 'large'; }
-          else if (c.s === 'v') { fxs.push({ beam: 'col', i: x }); for (var j = 0; j < NY; j++) add(x, j); tier = 'large'; }
+          if (c.s === 'h') { fxs.push({ beam: 'row', i: y, from: x }); for (var i = 0; i < NX; i++) add(i, y); tier = 'large'; }
+          else if (c.s === 'v') { fxs.push({ beam: 'col', i: x, from: y }); for (var j = 0; j < NY; j++) add(x, j); tier = 'large'; }
           else if (c.s === 'w') { fxs.push({ ring: [x, y, 1] }); for (var yy = y - 1; yy <= y + 1; yy++) for (var xx = x - 1; xx <= x + 1; xx++) add(xx, yy); tier = 'large'; }
           else if (c.t === -1) {                                     // a bomb set off by others: the most common colour
             var count = PCOL.map(function () { return 0; }); G.board.forEach(function (r) { r.forEach(function (q) { if (q.t >= 0) count[q.t]++; }); });
@@ -1864,6 +2122,7 @@
           b.ice--; gain += 40; iceCrack(q[0], q[1], b.ice <= 0);
           if (b.ice <= 0 && !seen[k]) { seen[k] = 1; cells.push(q); G.iceLeft--; }
         });
+        var impact=planImpact(fxs);
         var bottlesHit = [], inLiq = 0, aboveLiq = 0, liqTop = SW && G.soda > 0 ? NY - G.soda : NY;
         cells.forEach(function (c) {
           if (G.jelly[c[1]][c[0]]) {
@@ -1875,14 +2134,14 @@
           var p = G.board[c[1]][c[0]];
           if (p && p.bottle) bottlesHit.push([c[0], c[1], p.t]);
           if (SW && !SIM && p) {
-            if (p.t === 15) metaTrack('donuts', 1);   // (15 is the pink donut; 17, counted here before, is the yellow sweet)
+            if (p.t === 15 && friendIndex(p.t)<0) metaTrack('donuts', 1);   // (15 is the pink donut; 17, counted here before, is the yellow sweet)
             if (p.t === 21) metaTrack('devils', 1);
           }
           if (SW && G.soda > 0) {
             if (c[1] + 0.5 >= liqTop) { inLiq++; sodaSplash(c[0], c[1], isMagma() ? '#ff8828' : isFrozen() ? '#7ce8ff' : '#ec68f8', 4); }
             else aboveLiq++;
           }
-          if (!spawnAt[c[0] + ',' + c[1]] && p.t === G.goal.t) { G.goal.got++; if (fx.fly.length < 4) fx.fly.push({ t: p.t, x: c[0], y: c[1], age: 0 }); }
+          if (!spawnAt[c[0] + ',' + c[1]] && p.t === G.goal.t) { G.goal.got++; if (fx.fly.length < 4) fx.fly.push({ t: p.t, x: c[0], y: c[1], age: -(impact[c[1]*NX+c[0]]||0)/1000 }); }
           gain += 10 * chain;
         });
         // Boss Fight HP damage (Level 40, 80, 120...): every match strikes the Red Devil Boss!
@@ -1906,6 +2165,7 @@
             if (G.bottlesNeed) G.bottlesGot = (G.bottlesGot || 0) + 1;
             if (G.soda != null && G.soda < NY) G.soda = Math.min(NY, G.soda + 1.05);
             gain += 100;
+            popAt(bh[0],bh[1],isMagma()?'fire ffb438 jet':isFrozen()?'crystal 9defff jet':'bubble 72eaff jet');
             sodaSplash(bh[0], bh[1], isMagma() ? '#ff8828' : isFrozen() ? '#7ce8ff' : (PCOL[bh[2]] || '#f062e8'), 10);
             floatText(bh[0], bh[1] - 0.25, isMagma() ? 'Magma ↑' : isFrozen() ? 'Ledus ↑' : 'Soda ↑', isMagma() ? '#ffd066' : isFrozen() ? '#aef0ff' : '#ffb6fa', 1.25);
           });
@@ -1941,26 +2201,55 @@
         var byT = {};
         cells.forEach(function (c) { var q = G.board[c[1]][c[0]]; if (q && q.t >= 0) (byT[q.t] = byT[q.t] || []).push(c); });
         Object.keys(byT).slice(0, 3).forEach(function (t) { var cs = byT[t], m = cs[(cs.length / 2) | 0]; drinkFx(m[0], m[1], +t, tier !== 'small'); });
-        cells.forEach(function (c) {
-          var p = G.board[c[1]][c[0]];
-          burst(c[0], c[1], p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], tier === 'small' ? 5 : tier === 'medium' ? 7 : 9, tier === 'small' ? 0.25 : tier === 'medium' ? 0.35 : 0.45);
-          if (!SW) fx.bubbles.push({ x: c[0], y: c[1], n: 10 * chain, life: 1 });       // a white glow with the piece's points in it
-          else if (C2 && !RM && Q >= 2) fx.blooms.push({ x: c[0], y: c[1], col: p.t === -1 ? '#ffffff' : p.t < 0 ? '#d8f3ff' : PCOL[p.t], life: 1 });   // 2.0: crisp subtle sugar pop at Q2
+        var popMs=tier==='small'?105:128, duration=popMs;
+        var hits=cells.map(function(c){
+          var x=c[0], y=c[1], tile=G.board[y][x], t=tile.t;
+          var delay=impact[y*NX+x]||0;
+          var slot=isleArt?isleSlot(t):-1;
+          var style=t===-1?'star fff4ad orbit':classicPops[t];
+          if(slot>=0)style=altTiles && altTiles[slot]?expeditionPops[islandId][slot]:islePops[islandId][slot];
+          if(friendIndex(t)>=0)style=friendPops[friendIndex(t)];
+          duration=Math.max(duration,delay+popMs);
+          return {x:x,y:y,p:tile,t:t,delay:delay,style:style,born:!!spawnAt[x+','+y],fired:false};
         });
-        if (SW && cells.length) fx.bubbles.push({ x: cx, y: cy, n: gain, life: 1 });
-        fxs.forEach(function (f) { if (f.beam) fx.beams.push({ kind: f.beam, i: f.i, life: 1 }); if (f.ring) fx.rings.push({ x: f.ring[0], y: f.ring[1], r: f.ring[2], life: 1 }); if (f.zap) fx.beams.push({ kind: 'zap', p: f.zap, life: 1 }); });
+        if(workshop && !FF && !SIM)workshop.send(hits,chain);
+        if (SW && cells.length) fx.bubbles.push({ x: cx, y: cy, n: gain, life: 1, wait: Math.max(0,duration-popMs) });
         if (tier === 'medium') fx.shake = Math.max(fx.shake, SW ? 0.08 : 0.35);
         if (tier === 'large') { fx.shake = Math.max(fx.shake, SW ? 0.18 : 0.8); fx.flash = SW ? 0.06 : 0.5; if (!SW) fx.stopUntil = performance.now() + 28; }
         var mPan = (cx / Math.max(1, NX - 1) - 0.5) * 0.72;
-        snd('match', Math.min(8, chain - 1), 1, mPan);   // a chain climbs 9 steps along C-major pentatonic with stereo pan
-        if (tier === 'medium') sfxSide('bloom', Math.min(5, chain - 1));
-        if (tier === 'large') { snd('special', Math.min(4, chain - 1), 1, mPan); sfxSide('bloom', Math.min(5, chain)); }
-        if (SW && !SIM && cells.length) chargeBuddy(Math.min(4, cells.length));
+        var bell=null;
+        if(SW && !SIM && !FF && !sfxOff) {
+          if(byT[G.goal.t])bell=bellFor(G.goal.t);
+          for(var bi=0;!bell && bi<hits.length;bi++)bell=bellFor(hits[bi].t);
+        }
+        if(bell) glassBell(bell,mPan);
+        else if(!FF) {
+          snd('match',Math.min(8,chain-1),1,mPan);
+          if(tier==='medium')sfxSide('bloom',Math.min(5,chain-1));
+          if(tier==='large'){snd('special',Math.min(4,chain-1),1,mPan);sfxSide('bloom',Math.min(5,chain));}
+        }
         // the pieces swell and fade, the specials born pop in with an overshoot (fast, snappy feel)
-        tween(tier === 'small' ? 95 : 125, function (k) {
-          cells.forEach(function (c) { var p = G.board[c[1]][c[0]]; if (!p || spawnAt[c[0] + ',' + c[1]]) return;
-            if (SW) { var u2 = (k - 0.35) / 0.65; p.k = k < 0.35 ? 1 + 0.12 * k / 0.35 : 1.12 - 0.9 * u2 * u2; p.a = k < 0.35 ? 1 : 1 - u2; }
-            else { p.k = 1 + k * 0.4; p.a = 1 - k; } });
+        tween(duration, function (k) {
+          hits.forEach(function(h){
+            var u=(k*duration-h.delay)/popMs;
+            if(u<0 || h.born)return;
+            u=Math.min(1,u);
+            if(!h.fired && u>=.16){
+              h.fired=true;
+              var col=h.t===-1?'#ffffff':h.t<0?'#d8f3ff':PCOL[h.t];
+              if(SW && h.style && h.t!==CHOC && !SIM && !RM && !FF){
+                popAt(h.x,h.y,h.style,h.t===-1);
+                col=stampFor(h.style).color;
+              }
+              if(!SIM && !FF)burst(h.x,h.y,col,SW && h.style ? 4 : 7,tier==='small' ? .26 : .4);
+              if(!SW)fx.bubbles.push({x:h.x,y:h.y,n:10*chain,life:1});
+            }
+            if(SW){
+              var v=Math.max(0,(u-.29)/.71);
+              h.p.k=u<.29 ? 1+.21*u/.29 : 1.21-1.1*v*v;
+              h.p.a=1-v*v;
+            }else{h.p.k=1+u*.4;h.p.a=1-u;}
+          });
         }, function () {
           cells.forEach(function (c) {
             var s = spawnAt[c[0] + ',' + c[1]];
@@ -1975,6 +2264,7 @@
       }
       var oldPic = {};
       function drinkFx(x, y, t, say) {
+        if(friendIndex(t)>=0 || (isleArt && isleSlot(t)>=0))return;
         var F = window.MkCoffeeFx;
         if (C2 && !DRINKS[t]) return;   // 2.0: a sweet blooms on the board (swFx), no cut picture over the page
         if (!HQ || !F || !F.burst || document.querySelectorAll('.mk-cfx').length > 150) return;   // a long cascade: no more than the page can carry
@@ -2052,7 +2342,7 @@
       function levelUp() {
         var left = G.moves, pay = left * 40;
         G.mMax = 0;
-        if (SW) { saveStars(G.level, G.rushed >= 6 ? 3 : G.rushed >= 3 ? 2 : 1); G.rushed = 0; G.extraUsed = false; }
+        if (SW) { saveStars(mainId(G.level), G.rushed >= 6 ? 3 : G.rushed >= 3 ? 2 : 1); G.rushed = 0; G.extraUsed = false; }
         G.score += pay; G.level++; G.lvFrom = G.score; G.lvNeed = lvNeed(G.level);
         G.moves = (G.level >= 7 ? LV_MOVES - 2 : LV_MOVES) + Math.min(left, 5);
         if (G.level >= 4 && G.extra >= 0 && G.set.indexOf(G.extra) < 0) G.set.push(G.extra);
@@ -2110,8 +2400,10 @@
       /* ── SW: who plays, the shared records, the levels' map, the boosters (design/gdd/konfektes-speletaji.md) ──
          The PC at work is shared: the player is chosen at the door ("Kas spēlē?"), and each player keeps their own level,
          stars and boosters on this computer; the level and the points also go to minka-api (/api/candy/players), so the
-         records are everyone's. The levels are a known number (MAX_LV), in ten worlds of a hundred, drawn as a map. */
-      var MAX_LV = 999, PLAYER_KEY = 'minkaCandyPlayerV1', BOARD_KEY = 'minkaCandyBoardV1', BOOST_KEY = 'minkaCandyBoostV1', META_KEY = 'minkaCandyMetaV1';
+         records are everyone's. The levels are a known number (MAX_LV), in episodes of ten, drawn as a map. */
+      // IDs 1001..1210 already belong to island records. Never renumber an existing save.
+      function mainId(lv) { return lv > 1000 ? lv + 1000 : lv; }
+      var MAX_LV = 2000, PLAYER_KEY = 'minkaCandyPlayerV1', BOARD_KEY = 'minkaCandyBoardV1', BOOST_KEY = 'minkaCandyBoostV1', META_KEY = 'minkaCandyMetaV1';
       var BIOMES = [
         { name: 'Limonādes upe', cls: 'b-soda', w: 3, mascot: 'assets/candy/nog/pufs-happy.webp?v=1', ribbon: '#9E3AD6' },
         { name: 'Ledus želejas kalni', cls: 'b-ice', w: 2, mascot: 'assets/candy/nog/pufs-frozen.webp?v=1', ribbon: '#2E98E6' },
@@ -2126,7 +2418,28 @@
         { name: 'Pankūku pļavas', cls: 'b-berry', w: 0, mascot: 'assets/candy/nog/koro-tired.webp?v=1', ribbon: '#E84892' },
         { name: 'Vulkāna tronis', cls: 'b-devil', w: 4, mascot: 'assets/candy/s/devil.webp?v=3', ribbon: '#D92B2B' }
       ];
+      // Later main-map episodes share the islands' pieces, scenery and bonus tile.
+      // Keep the original objective, seed, stars, boss and level number.
+      // Five introductory boards, then one visit every five levels.
+      // Keep visits away from the bosses, ice and devil schedules.
+      function portalLevel(lv){
+        return lv>=6 && lv%5===1;
+      }
+      function chapterIsland(lv){
+        return lv>=201?Math.floor((lv-201)/10)%workshopId:-1;
+      }
+      function excursion(lv){
+        return lv>=24 && lv<=194 && lv%10===4 ? (lv-24)/10 : -1;
+      }
+      function routeIsland(lv){
+        var visit=excursion(lv);
+        if(visit>=0)return visit%workshopId;
+        return portalLevel(lv)?workshopId:chapterIsland(lv);
+      }
       function biomeFor(lv) {
+        var i=chapterIsland(lv);
+        if(i>=0)return {name:islands[i][0],cls:'b-isle',w:'isle'+i,mascot:islandIcon(i),ribbon:['#087887','#1667ab','#b73d22','#9a4f18','#be3178','#027f95','#b6471c'][i]};
+
         return BIOMES[Math.floor((Math.max(1, lv) - 1) / 10) % BIOMES.length];
       }
       function chestAt(lv) { return lv === 10 || (lv >= 15 && lv % 10 === 5); }
@@ -2137,10 +2450,10 @@
         { id: 'q_dv', title: 'Savāc 15 dēmoniņus', key: 'devils', need: 15, coins: 100, boost: false }
       ];
       var VILLAGE_PETS = [
-        { id: 'green',  name: 'Zaļais Pūkainītis', unlock: 1,  img: 'assets/candy/ui/buddy-green.webp?v=2',  joy: 'assets/candy/ui/buddy-green-joy.webp?v=2',  power: 'stripe', pLabel: 'Notīra rindu',  pIco: 'assets/candy/d/p15h.webp?v=1', needBase: 30, role: 'Iemet svītraino konfekti' },
-        { id: 'frozen', name: 'Ledus Pūkainītis',  unlock: 2,  img: 'assets/candy/ui/buddy-frozen.webp?v=2', joy: 'assets/candy/ui/buddy-frozen-joy.webp?v=2', power: 'smart',  pLabel: 'Sit 1 šķērsli', pIco: 'assets/candy/d/ice2.webp?v=1', needBase: 32, role: 'Sasit 1 šķērsli laukumā' },
-        { id: 'orange', name: 'Ragainītis',        unlock: 11, img: 'assets/candy/ui/buddy-orange.webp?v=2', joy: 'assets/candy/ui/buddy-orange-joy.webp?v=2', power: 'wrap',   pLabel: '3×3 Bumba',     pIco: 'assets/candy/d/bomb.webp?v=1', needBase: 36, role: 'Iemet 3×3 sprādziena bumbu' },
-        { id: 'devil',  name: 'Uguns Dēmoniņš',    unlock: 13, img: 'assets/candy/ui/buddy-devil.webp?v=2',  joy: 'assets/candy/ui/buddy-devil-joy.webp?v=2',  power: 'fire',   pLabel: 'Sit Bosu',      pIco: 'assets/candy/s/boss.webp?v=2', needBase: 36, role: 'Met svītraino un sit bosam' }
+        { id: 'green',  name: 'Zaļais Pūkainītis', unlock: 1,  img: 'assets/candy/ui/buddy-green.webp?v=2',  joy: 'assets/candy/ui/buddy-green-joy.webp?v=2',  power: 'stripe', pLabel: 'Svītrainā',  pIco: 'assets/candy/d/p15h.webp?v=1', needBase: 12, role: 'Iedod svītrainu konfekti. Aktivizē to, lai notīrītu rindu vai kolonnu.', effect: 'Svītrainā konfekte' },
+        { id: 'frozen', name: 'Ledus Pūkainītis',  unlock: 2,  img: 'assets/candy/ui/buddy-frozen.webp?v=4', joy: 'assets/candy/ui/buddy-frozen-joy.webp?v=4', power: 'smart',  pLabel: 'Sit šķērsli', pIco: 'assets/candy/d/ice2.webp?v=1', needBase: 13, role: 'Noņem vienu šķēršļa kārtu. Ja šķēršļu nav, iedod svītrainu konfekti.', effect: 'Noņem 1 šķēršļa kārtu' },
+        { id: 'orange', name: 'Ragainītis',        unlock: 11, img: 'assets/candy/ui/buddy-orange.webp?v=2', joy: 'assets/candy/ui/buddy-orange-joy.webp?v=2', power: 'wrap',   pLabel: '3×3 bumba',     pIco: 'assets/candy/d/bomb.webp?v=1', needBase: 14, role: 'Iedod bumbu. Aktivizē to, lai notīrītu 3×3 rūtiņas.', effect: '3×3 bumba' },
+        { id: 'devil',  name: 'Uguns Dēmoniņš',    unlock: 13, img: 'assets/candy/ui/buddy-devil.webp?v=2',  joy: 'assets/candy/ui/buddy-devil-joy.webp?v=2',  power: 'fire',   pLabel: 'Svītrainā + sitiens',      pIco: 'assets/candy/s/boss.webp?v=2', needBase: 14, role: 'Iedod svītrainu konfekti. Bosam papildus atņem 10 dzīvības punktus.', effect: 'Svītrainā, bosam −10' }
       ];
       var PET_HATS = [
         { id: 'chef',    name: 'Pavāra cepure',   price: 120, img: 'assets/candy/ui/hat-chef.webp?v=1' },
@@ -2207,32 +2520,66 @@
         var a = animals().filter(function (x) { return x.name === name; })[0]; if (a) return a.emoji;
         var p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase();
       }
-      // a player's own picture, as the door shows it: their emoji from the app's store (a 3D one as its picture), an animal's
-      // emoji for the anonymous, else the initials
-      function faceHtml(name) {
+      // Use the same identity for the door, the world selector, the route and scores.
+      // A side-card image has no textContent, and personal emoji can arrive after the roster.
+      function faceHtml(name, raw) {
         if (!name) return '';
-        var raw = name, e = '';
-        try { var aw = window.__minkaGetAllWorkers(), all = (aw.rg || []).concat(aw.rd || []); for (var i = 0; i < all.length; i++) if (nice(all[i]) === name) { raw = all[i]; break; } } catch (_e) {}
-        try { e = (window.MinkaEmoji && window.MinkaEmoji.get(raw)) || ''; } catch (_e) {}
-        var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
-        return id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(name));
+        var e = '', id, E3 = window.MinkaEmoji3D;
+        try {
+          if (!raw && window.__minkaGetAllWorkers) {
+            var aw = window.__minkaGetAllWorkers();
+            raw = (aw.rg || []).concat(aw.rd || []).find(function (x) { return nice(x) === name; });
+          }
+          if (window.MinkaEmoji) e = window.MinkaEmoji.get(raw || name) || window.MinkaEmoji.get(name) || '';
+        } catch (_e) {}
+        if (!e) {
+          var cards = document.querySelectorAll('.mk-side-card[data-worker]');
+          for (var i = 0; i < cards.length; i++) {
+            if (nice(cards[i].dataset.worker) !== name) continue;
+            var el = cards[i].querySelector('.mk-emoji-side');
+            if (!el) continue;
+            var img = el.querySelector('img[src]');
+            if (img && img.src) return '<img alt="" draggable="false" src="' + esc(img.src) + '">';
+            e = el.dataset.mkEmoji || el.textContent.trim();
+            if (e) break;
+          }
+        }
+        try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
+        if (id) return '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">';
+        var clean = e.replace(/\uDB40[\uDC00-\uDC7F]/g, '').trim();
+        if (clean) return esc(clean);
+        if (isAnonPlayer(name)) return esc(ava(name));
+        var choices = ['🐬','🦋','🐳','🐧','🐨','🐸','🦊','🐼','🦉','🐝','🐙','🐢','🐯','🐞','🦄','🐠'];
+        var hash = 0;
+        for (var k = 0; k < name.length; k++) hash = (hash * 31 + name.charCodeAt(k)) >>> 0;
+        return choices[hash % choices.length];
       }
+      function refreshFaces() {
+        w.el.querySelectorAll('.sw-face[data-x]').forEach(function (b) {
+          b.querySelector('i').innerHTML = faceHtml(b.dataset.x.slice(2));
+        });
+        if (player) w.el.querySelectorAll('.sw-lvava,.sw-pin,.sw-who .sw-ava,.sw-sstat.is-who .sw-ava').forEach(function (el) {
+          el.innerHTML = faceHtml(player);
+        });
+      }
+      document.addEventListener('minka:personal-emoji', refreshFaces);
       function paintWho() {
         var b = w.el.querySelector('[data-c="who"]'); if (!b) return;
-        b.querySelector('.sw-ava').textContent = player ? ava(player) : '?';
+        b.querySelector('.sw-ava').innerHTML = player ? faceHtml(player) : '?';
         b.title = b.ariaLabel = player ? 'Spēlē ' + player + '. Mainīt spēlētāju' : 'Kas spēlē?';
         var lw = w.el.querySelector('.sw-lvwho'); if (lw) lw.textContent = player ? String(player).trim().split(/\s+/)[0] : '';   // (the large view shows who plays, beside the level)
         var la = w.el.querySelector('.sw-lvava'); if (la) la.innerHTML = faceHtml(player);
       }
       // the records: the server's list with this computer's own entries over it (higher wins), best level first
       function loadBoard() {
-        var local = store(BOARD_KEY), a = api();
+        var a = api();
         var merge = function (list) {
+          var local = store(BOARD_KEY);
           var by = {};
           (list || []).forEach(function (p) { if (p && p.name) by[p.name] = { name: p.name, level: +p.level || 1, points: +p.points || 0 }; });
           Object.keys(local).forEach(function (n) { var l = local[n], s0 = by[n]; by[n] = { name: n, level: Math.max(s0 ? s0.level : 1, +l.level || 1), points: Math.max(s0 ? s0.points : 0, +l.points || 0) }; });
           boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.points - x.points || y.level - x.level; });
-          if (SW && !SIM) { liveRivals = null; paintLiveLb(); }
+          paintLiveLb();
           return boardCache;
         };
         if (!a) return Promise.resolve(merge([]));
@@ -2242,21 +2589,32 @@
       // a level made: the player's level and points to this computer and to everyone's records
       // The outbox: a made level (its own id, so a retry is never counted twice: minka-api candy_plays) and the player's
       // progress wait on this computer until the server has them; sent at once, again on open and when the net returns.
-      var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false;
+      var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false, islandRetryAt = 0;
       function outbox(item) { var q = store(OUT_KEY).q || []; if (item.k === 'prog') q = q.filter(function (x) { return !(x.k === 'prog' && x.name === item.name); }); q.push(item); keep(OUT_KEY, { q: q.slice(-300) }); sendOut(); }
       function progOf(name) {
         var st = {}, lv = 1;
         try { st = JSON.parse(localStorage.getItem(STARS_KEY + '|' + name) || '{}') || {}; lv = (JSON.parse(localStorage.getItem(LV_KEY + '|' + name) || 'null') || {}).level || 1; } catch (_e) {}
-        var cw = window.MinkaCoffeeWorld ? window.MinkaCoffeeWorld.getProg(name) : null;
+        // The upload queue can run before the optional coffee script has finished loading.
+        var cw = window.MinkaCoffeeWorld ? window.MinkaCoffeeWorld.getProg(name) : store('minkaCoffeeWorldV1')[name];
         return cw ? { lv: lv, st: st, cw: { unlocked: cw.unlocked, stars: cw.stars, beans: cw.beans, cups: cw.cups, bestScore: cw.bestScore || 0 } } : { lv: lv, st: st };
       }
       function sendOut() {
         var a = api(), q = store(OUT_KEY).q || [];
         if (!a || outBusy || !q.length) return;
-        outBusy = true; var it = q[0];
+        var it = q.find(function (item) { return !(item.level>1000 && Date.now()<islandRetryAt); });
+        if (!it) return;
+        outBusy = true;
         var req = it.k === 'prog' ? ['/api/candy/progress', { name: it.name, data: progOf(it.name) }] : ['/api/candy/players', { name: it.name, level: it.level, score: it.score, stars: it.stars, playId: it.id }];
-        a.apiFetch(req[0], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req[1]) }).then(function (r) {
+        a.apiFetch(req[0], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req[1]) }).then(async function (r) {
           // kept for another try: no login, too many, the server down; dropped: a request the server will never take
+          if (!r.ok && it.level>1000 && r.status===400) {
+            // Keep the result during a staggered rollout to an older worker.
+            var failed = await r.json().catch(function(){return {};});
+            if (failed.error==='bad level') {
+              islandRetryAt = Date.now()+60000;
+              outBusy = false; sendOut(); return;
+            }
+          }
           if (!r.ok && (r.status < 400 || r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429)) throw new Error('later');
           var left = (store(OUT_KEY).q || []).filter(function (x) { return x !== it && !(x.id && x.id === it.id) && !(x.k === 'prog' && it.k === 'prog' && x.name === it.name && x.at === it.at); });
           keep(OUT_KEY, { q: left }); outBusy = false; sendOut();
@@ -2268,7 +2626,17 @@
         return a.apiFetch('/api/candy/progress?name=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
           if (!d || !d.ok || !d.data) return;
           var mine = progOf(name), st = mine.st, more = false;
+          var best = store(personalKey(name));
+          Object.keys(d.bests || {}).forEach(function (k) { best[k] = Math.max(best[k] || 0, d.bests[k]); });
+          keep(personalKey(name),best);
           Object.keys(d.data.st || {}).forEach(function (k) { if ((st[k] || 0) < d.data.st[k]) { st[k] = d.data.st[k]; more = true; } });
+          // A finished leg also restores the route and medal on another computer.
+          islands.forEach(function (_,i) {
+            var key = islandKey(i,name), saved = store(key).done || 0;
+            for (var j=ISLAND_SIZE; j>saved; j--) {
+              if (st[1000+i*ISLAND_SIZE+j]) { keep(key,{done:j}); break; }
+            }
+          });
           if (more) keep(STARS_KEY + '|' + name, st);
           if ((d.data.lv || 1) > mine.lv) keep(LV_KEY + '|' + name, { level: Math.min(MAX_LV, d.data.lv) });
           if (d.data.cw && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.mergeRemoteProg(name, d.data.cw);
@@ -2279,20 +2647,42 @@
       }
       // every colleague's Kafijas pasaule progress into this computer's store (highest wins), for the coffee records
       function cwPullAll() {
-        var a = api(), CW = window.MinkaCoffeeWorld; if (!a || !CW) return Promise.resolve();
-        return a.apiFetch('/api/candy/progress?coffee=1').then(function (r) { return r.json(); }).then(function (d) {
-          (d && d.ok && d.players || []).forEach(function (p) { if (p && p.name && p.cw) CW.mergeRemoteProg(p.name, p.cw); });
-        }).catch(function () {});
+        var a = api(), CW = window.MinkaCoffeeWorld;
+        if (!a || !CW) return Promise.resolve(false);
+        return a.apiFetch('/api/candy/progress?coffee=1', { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
+        }).then(function (d) {
+          if (!d || !d.ok || !Array.isArray(d.players)) return false;
+          d.players.forEach(function (p) { if (p && p.name && p.cw) CW.mergeRemoteProg(p.name, p.cw); });
+          return true;
+        }).catch(function () { return false; });
       }
-      function recordPlay(add, stars) {
-        if (!player) return;
+      function personalKey(name) { return 'minkaCandyLevelBestsV1|' + name; }
+      function recordPlay(score, stars) {
+        var id = G.bonus || mainId(G.level), key = G.daily ? 'd'+today : id;
+        var best = store(personalKey(player)), was = best[key] || 0, gain = Math.max(0, score - was);
+        if (gain) { best[key] = score; keep(personalKey(player),best); }
+        total += score;
+        keep('minkaCandyDayV1|' + player, {day:today, points:total});
+        social.post(total);
+        if (!player || G.daily) return was;
         var b = store(BOARD_KEY), r = b[player] || { level: 1, points: 0, games: 0 };
-        r.level = Math.max(r.level, levelsBest().level || 1); r.points += add; r.games = (r.games || 0) + 1; b[player] = r; keep(BOARD_KEY, b);
-        try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}   // the count on the sweet's button (card-layout.js)
-        var mine = boardOf(player); if (mine) { mine.level = Math.max(mine.level, r.level); mine.points = Math.max(mine.points + add, r.points); }
-        // the day's puzzle counts in the day's table and the week cup (/api/candy), not in a level's best
-        if (!G.daily) outbox({ k: 'play', id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10), name: player, level: G.level, score: add, stars: stars || 0 });
-        outbox({ k: 'prog', name: player, at: Date.now() });
+        var mine = boardOf(player), oldRank = mine ? boardCache.indexOf(mine) : Infinity;
+        r.level = Math.max(r.level, levelsBest().level || 1);
+        r.points = Math.max(r.points || 0, mine ? mine.points : 0) + gain;
+        r.games = (r.games || 0) + 1; b[player] = r; keep(BOARD_KEY, b);
+        try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
+        if (!boardCache) boardCache = [];
+        if (!mine) { mine = {name:player}; boardCache.push(mine); }
+        mine.level = r.level; mine.points = r.points;
+        boardCache.sort(function (a,b) { return b.points - a.points || b.level - a.level; });
+        paintLiveLb();
+        if (boardCache.indexOf(mine) < Math.min(oldRank,3)) sfxSide('overtake');
+        // Always submit the full best candidate. The server independently computes the gain.
+        outbox({ k:'play', id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10), name:player, level:id, score:score, stars:stars });
+        outbox({ k:'prog', name:player, at:Date.now() });
+        return was;
       }
       var sweetBooted = false;
       function enterSweet(opts, onReady) {
@@ -2323,12 +2713,11 @@
         var go = function () {
           if (!wins.candy) return;
           if (!window.MinkaCoffeeWorld) { enterSweet(); return; }
-          var e = ''; try { e = (window.MinkaEmoji && window.MinkaEmoji.get(player)) || ''; } catch (_e) {}
-          var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
-          var pic = id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(player));
+          var pic = faceHtml(player);
           var mmHub = metaLoad();
           var vilDotHub = mmHub.villageDay !== today;
           var evDotHub = mmHub.spinDay !== today || QUESTS_DEF.some(function (q) { return !mmHub.qClaim[q.id] && (mmHub.qProg[q.key] || 0) >= q.need; });
+          var coffeePlayer = player;
           window.MinkaCoffeeWorld.openSelector({
             host: sc,
             player: player,
@@ -2348,8 +2737,7 @@
             pullBoard: cwPullAll,
             onProgress: function () {
               // Keep Coffee World completely separate from Saldumu pasaule rating/scores!
-              if (!player) return;
-              outbox({ k: 'prog', name: player, at: Date.now() });
+              if (coffeePlayer) outbox({ k: 'prog', name: coffeePlayer, at: Date.now() });
             }
           });
           // Remove old door overlay only AFTER World Selector (.cw-ov) is already mounted on top (0-frame flash!)
@@ -2359,11 +2747,16 @@
         if (window.MinkaCoffeeWorld) go(); else cwReady.then(go);
       }
       function choose(name) {
-        player = name; keep(PLAYER_KEY, { name: name }); choosing = false;
+        player = name;
+        var dailyTotal = store('minkaCandyDayV1|' + name);
+        total = dailyTotal.day === today ? dailyTotal.points || 0 : 0;
+        social.sent = 0;
+        paintLiveLb();
+        keep(PLAYER_KEY, { name: name }); choosing = false;
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
         if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
         paintWho(); paintBoost();
-        pullProg(name); sendOut();
+        cwReady.then(function () { pullProg(name); sendOut(); });
         openWorldSelector();
       }
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
@@ -2379,13 +2772,11 @@
         var anon = player && animals().some(function (a) { return a.name === player; }) ? player : day;
         try { duty = (window.__minkaGetDutyRosterForDate() || []).filter(function (p) { return p.role === 'rg'; }).map(function (p) { return p.name; }); } catch (_e) {}
         var faces = duty.map(function (raw, fi) {
-          var n = nice(raw), c = null; try { c = document.querySelector(':is(#radiographers-duty, #radiologists-duty) .mk-side-card[data-worker="' + CSS.escape(raw) + '"] .mk-emoji-side'); } catch (_e) {}
-          var e = ''; try { e = (window.MinkaEmoji && window.MinkaEmoji.get(raw)) || ''; } catch (_e) {}   // the person's own emoji (the app's store), else what their side card shows
-          if (!e && c) e = c.textContent.trim(); if (n === player) onDuty = true;
-          // a 3D emoji is kept as the emoji with its picture's name in invisible tag characters: shown as that picture
-          var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
-          var pic = id ? '<img alt="" draggable="false" src="' + esc(new URL(E3.url(id, 128), location.href).href) + '">' : esc(e.replace(/\uDB40[\uDC00-\uDC7F]/g, '') || ava(n));
-          return '<button type="button" class="sw-face' + (n === player ? ' is-me' : '') + '" data-s="' + (fi % 6) + '" data-x="p:' + esc(n) + '" title="' + esc(n) + '"><i' + (e ? '' : ' class="sw-ava"') + '>' + pic + '</i><span>' + esc(n.split(' ')[0]) + '</span></button>';
+          var n = nice(raw), first = n.split(' ')[0];
+          if (n === player) onDuty = true;
+          var same = duty.some(function (x) { return nice(x) !== n && nice(x).split(' ')[0] === first; });
+          var label = same ? first + ' ' + (n.split(' ')[1] || '').charAt(0) : first;
+          return '<button type="button" class="sw-face' + (n === player ? ' is-me' : '') + '" data-s="' + (fi % 6) + '" data-x="p:' + esc(n) + '" title="' + esc(n) + '"><i aria-hidden="true">' + faceHtml(n, raw) + '</i><span>' + esc(label) + '</span></button>';
         }).join('');
         var o = sheet('<div class="sw-doorbox">'
           + '<div class="sw-doortools"><button type="button" class="sw-chipb" data-x="board"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-stats"/></svg>Rekordi</button></div>'
@@ -2394,7 +2785,7 @@
             + '<img class="sw-door-logo" src="assets/candy/ui/door-logo-konfektes.webp?v=1" alt="Konfektes?" draggable="false">'
           + '</div>'
           + (faces ? '<div class="sw-faces" data-rows="' + (duty.length <= 4 ? 1 : 2) + '" style="--n:' + (duty.length <= 4 ? duty.length : Math.ceil(duty.length / 2)) + '">' + faces + '</div>' : '')
-          + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i><span>' + esc(player) + '</span></button>' : '')
+          + '<div class="sw-row2">' + (player && !onDuty && player !== anon ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '" aria-label="Turpināt: ' + esc(player) + '"><i class="sw-ava">' + faceHtml(player) + '</i><span>' + esc(player) + '</span></button>' : '')
           + (anon ? '<button type="button" class="sw-anonb' + (anon === player ? ' is-me' : '') + '" data-x="p:' + esc(anon) + '" title="' + esc(anon) + '"><i aria-hidden="true"></i>Anonīmi</button>' : '')
           + '<button type="button" class="sw-sq" data-x="find" title="Meklēt kolēģi" aria-label="Meklēt kolēģi"></button></div></div>',
           function (x) { if (x === 'find') findSheet(); else if (x === 'board') boardSheet(); else if (x === 'map') mapSheet(); else if (x.indexOf('p:') === 0) choose(x.slice(2)); }, true);
@@ -2505,14 +2896,14 @@
         duty = duty.map(nice); all = all.map(nice);
         duty.forEach(function (n) { seen[n] = 1; });
         all = all.filter(function (n) { if (seen[n]) return false; seen[n] = 1; return true; }).sort(function (x, y) { return x.localeCompare(y, 'lv'); });
-        var row = function (n) { var b = boardOf(n); return '<button type="button" class="sw-prow" data-x="p:' + esc(n) + '" data-n="' + esc(n.toLocaleLowerCase('lv')) + '"><i class="sw-ava">' + esc(ava(n)) + '</i><span>' + esc(n) + '</span><small>' + (b ? 'Līmenis ' + b.level : '') + '</small></button>'; };
+        var row = function (n) { var b = boardOf(n); return '<button type="button" class="sw-prow" data-x="p:' + esc(n) + '" data-n="' + esc(n.toLocaleLowerCase('lv')) + '"><i class="sw-ava">' + faceHtml(n) + '</i><span>' + esc(n) + '</span><small>' + (b ? 'Līmenis ' + b.level : '') + '</small></button>'; };
         var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '', an = animals();
         an.sort(function (x, y) { return (y.name === day) - (x.name === day); });
         var o = sheet('<div class="sw-cardtools"><button type="button" class="sw-ib" data-x="back" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><b class="sw-head">Kas spēlē?</b>'
-          + (player ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '"><i class="sw-ava">' + esc(ava(player)) + '</i>Turpināt: ' + esc(player) + '</button>' : '')
+          + (player ? '<button type="button" class="sw-go" data-x="p:' + esc(player) + '"><i class="sw-ava">' + faceHtml(player) + '</i>Turpināt: ' + esc(player) + '</button>' : '')
           + '<input class="sw-find" type="search" placeholder="Meklēt vārdu" aria-label="Meklēt vārdu" autocomplete="off">'
           + '<div class="sw-plist">'
-          + (duty.length ? '<h4>Šodien dežūrā</h4>' + duty.map(row).join('') : '')
+          + duty.map(row).join('')
           + (all.length ? '<h4>Visi</h4>' + all.map(row).join('') : '')
           + (an.length ? '<h4>Anonīmi</h4><div class="sw-anon">' + an.map(function (a) { return '<button type="button" class="sw-prow is-anon" data-x="p:' + esc(a.name) + '" data-n="' + esc(a.name.toLocaleLowerCase('lv')) + '" title="' + esc(a.name) + '"><i class="sw-ava">' + a.emoji + '</i><span>' + esc(a.name.replace(/^Anonīm(ā|ais) /, '')) + '</span></button>'; }).join('') + '</div>' : '')
           + '</div>', function (x) { if (x.indexOf('p:') === 0) choose(x.slice(2)); else whoSheet(); }, true);
@@ -2535,14 +2926,34 @@
       function boardSheet(week) {
         mapSheet('records', !!week);
       }
+      function recordRow(i, name, detail, result, finished, label) {
+        var medal = i < 3 ? '<i class="sw-lb-med" data-r="' + i + '" aria-hidden="true"></i>' : '';
+        return '<li class="' + (name === player ? 'is-me ' : '') + (finished ? 'is-finished' : '') + '">'
+          + '<b>' + medal + (i + 1) + '</b><i class="sw-ava">' + faceHtml(name) + '</i>'
+          + '<span title="' + esc(name) + '">' + esc(shortName(name)) + '</span>'
+          + '<em>' + (label ? '<span>' + label + ' </span>' : '') + esc(detail) + '</em><strong>' + result + '</strong></li>';
+      }
+      function updateRankLink(ol) {
+        var panel = ol.closest('.sw-recs'), me = ol.querySelector('.is-me'), jump = panel.querySelector('.sw-rank-jump');
+        var table = panel.querySelector('.sw-standings');
+        table.scrollTop = 0;
+        jump.hidden = !me;
+        if (me) {
+          jump.textContent = 'Mana vieta (' + me.querySelector('b').textContent + ')';
+          jump.onclick = function () {
+            var header = table.querySelector('.sw-rank-head').offsetHeight;
+            table.scrollTop = me.offsetTop - (table.clientHeight + header - me.offsetHeight) / 2;
+          };
+        }
+      }
       function weekCup(o) {
         var a = api(), ol = o.querySelector('.sw-board');
         var paint = function (cup) {
           if (!ol.isConnected) return;
           ol.innerHTML = cup && cup.length ? cup.map(function (p, i) {
-            return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>' + p.days + (p.days === 1 ? ' diena' : ' dienas') + '</em><strong>' + (+p.points || 0).toLocaleString('lv') + '</strong></li>';
-          }).join('') : '<li class="sw-bnone">' + (cup ? 'Šonedēļ vēl neviena dienas mīkla. Skaitās trīs labākās dienas.' : 'Nevar ielādēt. Pamēģini vēlāk.') + '</li>';
-          var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
+            return recordRow(i, p.name, (+p.days || 0) + (p.days === 1 ? ' diena' : ' dienas'), fmtScore(+p.points));
+          }).join('') : '<li class="sw-bnone">' + (cup ? 'Šonedēļ neviens vēl nav atrisinājis dienas mīklu.' : 'Nevar ielādēt. Pamēģini vēlāk.') + '</li>';
+          updateRankLink(ol);
         };
         if (!a) { paint(null); return; }
         a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
@@ -2555,13 +2966,13 @@
             + '<b class="sw-saga-gtitle">Rekordi: izvēlies savu vārdu, lai spēlētu</b>'
             + '</div>';
         }
-        var earned = totalStarsEarned(), cap = Math.min(MAX_LV * 3, Math.max(120, Math.ceil(now / 40) * 120)), pct = Math.min(100, Math.round(earned / cap * 100));
+        var earned = totalStarsEarned(), cap = Math.min((MAX_LV + islands.length * ISLAND_SIZE) * 3, Math.max(120, Math.ceil(now / 40) * 120, Math.ceil(earned / 120) * 120)), pct = Math.min(100, Math.round(earned / cap * 100));
         var pName = player ? (/^Anonīm/i.test(player) ? player : player.split(' ')[0]) : '';
         return '<div class="sw-saga-top">'
           + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-          + (pName ? '<button type="button" class="sw-sstat is-who" data-x="who" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + esc(ava(player)) + '</i><b>' + esc(pName) + '</b></button>' : '')
+          + (pName ? '<button type="button" class="sw-sstat is-who" data-x="who" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + faceHtml(player) + '</i><b>' + esc(pName) + '</b></button>' : '')
           + '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai veikalam)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>'
-          + '<span class="sw-sstat is-star" title="Savāktās zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span class="sw-sbar"><i style="width:' + pct + '%"></i><b>' + earned + ' / ' + cap + '</b></span></span>'
+          + '<span class="sw-sstat is-star" title="Līmeņu un salu zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span class="sw-sbar"><i style="width:' + pct + '%"></i><b>' + earned + ' / ' + cap + '</b></span></span>'
           + '</div>';
       }
       function sagaNavHtml(tab, m) {
@@ -2671,8 +3082,6 @@
           if (navEl && !guestRec) navEl.outerHTML = sagaNavHtml(tab, mm);
           var spDot = card.querySelector('.sw-float-btn[data-x="spin"] .sw-dot');
           if (spDot) spDot.hidden = mm.spinDay === today;
-          var vlDot = card.querySelector('.sw-float-btn[data-x="tab:village"] .sw-dot');
-          if (vlDot) vlDot.hidden = mm.villageDay === today;
         };
         var leave = function (fn) {
           if (io) io.disconnect();
@@ -2683,32 +3092,50 @@
 
         var renderMap = function () {
           if (io) io.disconnect();
-          var mm = metaLoad(), STEP = 62, PER = 10, SECS = Math.ceil(MAX_LV / PER);
-          var xOf = function (n) { return 50 + Math.sin(n * 0.68) * 28; };
+          var mm = metaLoad(), STEP = Math.max(60,Math.min(94,Math.floor((body.clientHeight-156)/4))), PER = 10, SECS = Math.ceil(MAX_LV / PER);
+          var xOf = function (n) { return 50 + Math.sin(n * 0.61) * 24; };
+          // Adjacent SVGs meet at the same half-level, under the shared cloud sign.
+          // Reserve room for the boss caption and the player's pin in the road itself.
+          var yOf = function (last, n) {
+            var boss = isBossLevel(last);
+            var y = (boss ? 74 : 56) + (last - n) * STEP;
+            if (boss && n < last) y += 30;
+            if (now <= last && n <= now) y += 40;
+            if (last === MAX_LV) y += 42; // space for the final sign
+            return y;
+          };
+          var secHeight = function (first, last) { return yOf(last, first) + 56; };
           var piece = function (i) {
-            var n0 = i * PER + 1, n1 = Math.min(MAX_LV, n0 + PER - 1), top = n0 + PER - 0.5, pts = [], nodes = '';
-            var bm = biomeFor(n0);
-            for (var t = n0 - 0.5; t <= Math.min(MAX_LV + 0.01, top); t += 0.25) pts.push(xOf(t).toFixed(1) + ' ' + ((top - t) * STEP).toFixed(0));
+            var n0 = i * PER + 1, n1 = Math.min(MAX_LV, n0 + PER - 1), pts = [], nodes = '';
+            var bm = biomeFor(n0), height = secHeight(n0, n1);
+            var point = function (n, y) { pts.push(xOf(n).toFixed(2) + ' ' + y); };
+            if (n1 < MAX_LV) point(n1 + 0.5, 0);
+            for (var level = n1; level > n0; level--) {
+              var y = yOf(n1, level), dy = yOf(n1, level - 1) - y;
+              for (var q = 0; q < 4; q++) point(level - q / 4, y + q * dy / 4);
+            }
+            point(n0, yOf(n1, n0));
+            if (n0 > 1) point(n0 - 0.5, height);
             // Cute biome mascot standing beside the path!
-            var mLv = n0 + 1, mX = xOf(mLv) > 50 ? 18 : 82, mY = ((top - mLv) * STEP).toFixed(0);
+            var mLv = n0 + 1, mX = xOf(mLv) > 50 ? 18 : 82, mY = yOf(n1, mLv);
             nodes += '<img class="sw-biome-mascot" src="' + bm.mascot + '" alt="" style="left:' + mX + '%;top:' + mY + 'px" loading="lazy">';
             for (var n = n1; n >= n0; n--) {
-              var boss = isBossLevel(n), dev = isDevilLevel(n), s2 = st[n] || 0, who = pals[n];
-              var k = (n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock') + (boss ? ' is-boss' : dev ? ' is-devil' : '') + ' ' + bm.cls;
-              var py = ((top - n) * STEP).toFixed(0), px = xOf(n).toFixed(1);
+              var boss = isBossLevel(n), dev = isDevilLevel(n), s2 = st[mainId(n)] || 0, who = pals[n];
+              var k = (n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock') + (boss ? ' is-boss' : dev ? ' is-devil' : portalLevel(n) ? ' is-workshop' : excursion(n)>=0 ? ' is-excursion' : '') + ' ' + bm.cls;
+              var py = yOf(n1, n), px = xOf(n).toFixed(2);
               if (boss) {
-                nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="Līmenis ' + n + ': Lielais Dēmoniņš">'
+                nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="Līmenis ' + n + ': Lielais Dēmoniņš">'
                   + '<img class="sw-bossimg" src="assets/candy/s/boss.webp?v=2" alt="">'
                   + '<span class="sw-bosslbl"><b>' + n + '</b> Lielais Dēmoniņš</span>'
-                  + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
-                  + (n === now ? '<i class="sw-pin">' + esc(player ? ava(player) : '') + '</i>' : '')
+                  + (n < now || n===MAX_LV && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                  + (n === now ? '<i class="sw-pin">' + faceHtml(player) + '</i>' : '')
                   + '</button>';
               } else {
-                nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + (dev ? 'Dēmona līmenis ' : 'Līmenis ') + n + '"><b>' + n + '</b>'
-                  + (n === 1 && now === 1 ? '<span class="sw-starttag">START</span>' : '')   // (once the first level has its stars, they are in that place)
-                  + (n < now ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
-                  + (n === now ? '<i class="sw-pin">' + esc(player ? ava(player) : '') + '</i>' : '')
-                  + (who ? '<span class="sw-pals' + (xOf(n) > 50 ? ' is-left' : '') + (n - 1 === now ? ' is-up' : '') + '" title="' + esc(who.join(', ')) + '">' + who.slice(0, 2).map(function (nm) { return '<i class="sw-ava">' + esc(ava(nm)) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '') + '</span>' : '')
+                nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="' + (dev ? 'Dēmona līmenis ' : portalLevel(n) ? 'Darbnīcas portāls, līmenis ' : excursion(n)>=0 ? islands[routeIsland(n)][0]+', līmenis ' : 'Līmenis ') + n + '"><b>' + n + '</b>'
+                  + (n === 1 && now === 1 ? '<span class="sw-starttag">SĀKT</span>' : '')   // (once the first level has its stars, they are in that place)
+                  + (n < now || n===MAX_LV && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                  + (n === now ? '<i class="sw-pin">' + faceHtml(player) + '</i>' : '')
+                  + (who ? '<span class="sw-pals' + (xOf(n) > 50 ? ' is-left' : '') + (n - 1 === now ? ' is-up' : '') + '" title="' + esc(who.join(', ')) + '">' + who.slice(0, 2).map(function (nm) { return '<i class="sw-ava">' + faceHtml(nm) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '') + '</span>' : '')
                   + '</button>';
               }
               if (chestAt(n)) {
@@ -2718,34 +3145,33 @@
               }
             }
             var d = 'M' + pts.join('L');
-            return '<svg class="sw-way" viewBox="0 0 100 ' + (PER * STEP) + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/><path d="' + d + '"/><path d="' + d + '"/></svg>' + nodes;
+            return '<svg class="sw-way" viewBox="0 0 100 ' + height + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/><path d="' + d + '"/><path d="' + d + '"/></svg>' + nodes;
           };
           var html = '';
           for (var i2 = SECS - 1; i2 >= 0; i2--) {
             var lvStart = i2 * PER + 1, lvEnd = Math.min(MAX_LV, lvStart + PER - 1), bm2 = biomeFor(lvStart);
             html += '<div class="sw-world ' + bm2.cls + '" data-w="' + bm2.w + '"><div class="sw-wbg" aria-hidden="true"></div>'
-              + '<div class="sw-wname"><span style="--rb:' + bm2.ribbon + '"><b>' + esc(bm2.name.toUpperCase()) + '</b><small>' + lvStart + '–' + lvEnd + '</small></span></div>'
-              + '<div class="sw-sec" data-s="' + i2 + '" style="height:' + (PER * STEP) + 'px"></div></div>';
+              + '<div class="sw-wname" style="--seam:' + xOf(lvEnd + 0.5).toFixed(2) + '%"><span style="--rb:' + bm2.ribbon + '"><b>' + esc(bm2.name.toUpperCase()) + '</b><small>' + lvStart + '–' + lvEnd + '</small></span></div>'
+              + '<div class="sw-sec" data-s="' + i2 + '" style="height:' + secHeight(lvStart, lvEnd) + 'px"></div></div>';
           }
           var epIdx = Math.floor((now - 1) / PER);
           var epStart = epIdx * PER + 1, epEnd = Math.min(MAX_LV, epStart + PER - 1);
-          var epDone = Math.max(0, Math.min(PER, now - epStart));
+          var epDone = Math.max(0, Math.min(PER, now - epStart + (now === MAX_LV && st[mainId(now)] ? 1 : 0)));
           // Check if any completed 10-level episode has an unclaimed Episode Race chest!
           var claimableEp = -1;
-          for (var eci = 0; eci < epIdx; eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
-          var epPct = claimableEp >= 0 ? 100 : Math.round((epDone / PER) * 100);
+          for (var eci = 0; eci < epIdx + (epDone === PER ? 1 : 0); eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
+          var epPct = Math.round(epDone / PER * 100);
           var epBarHtml = '<div class="sw-ep-bar">'
             + '<img class="sw-ep-ico" src="assets/candy/ui/ico-race.webp?v=1" alt="">'
-            + '<div class="sw-ep-mid"><b>Epizode ' + (claimableEp >= 0 ? (claimableEp + 1) : (epIdx + 1)) + ': ' + (claimableEp >= 0 ? ((claimableEp * PER + 1) + '–' + ((claimableEp + 1) * PER)) : (epStart + '–' + epEnd)) + '</b>'
-            + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + (claimableEp >= 0 ? '10 / 10' : (epDone + ' / 10')) + '</em></span></div>'
+            + '<button type="button" class="sw-ep-mid" aria-label="Rādīt manu līmeni kartē"><b>' + esc(biomeFor(now).name) + ' <span>' + epStart + '–' + epEnd + '</span></b>'
+            + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + epDone + ' / 10</em></span></button>'
             + (mm.winStreak > 0 ? '<span class="sw-ep-streak" title="Uzvaru sērija — Super-Starts!"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + mm.winStreak + '</b></span>' : '')
-            + (claimableEp >= 0 ? '<button type="button" class="sw-vbtn sw-ep-claim" data-x="epclaim:' + claimableEp + '">Lāde!</button>' : '')
+            + (claimableEp >= 0 ? '<button type="button" class="sw-vbtn sw-ep-claim" data-x="epclaim:' + claimableEp + '" title="Saņemt ' + (claimableEp+1) + '. epizodes balvu">Lāde</button>' : '')
             + '</div>';
           body.innerHTML = '<div class="sw-map-shell">'
             + epBarHtml
             + '<div class="sw-float-acts">'
             + '<button type="button" class="sw-float-btn" data-x="spin" title="Laimes rats" aria-label="Laimes rats"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><b>Laimes rats</b><i class="sw-dot"' + (mm.spinDay === today ? ' hidden' : '') + '></i></button>'
-            + '<button type="button" class="sw-float-btn is-vil" data-x="tab:village" title="Ciemats" aria-label="Ciemats"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><b>Ciemats</b><i class="sw-dot"' + (mm.villageDay === today ? ' hidden' : '') + '></i></button>'
             + '</div>'
             + '<div class="sw-map">' + html + '</div></div>';
           var map = body.querySelector('.sw-map'), fill = function (sec) { if (!sec.firstChild) sec.innerHTML = piece(+sec.dataset.s); };
@@ -2754,19 +3180,35 @@
           if (mine) fill(mine);
           // Also prefill immediate neighbor sections so the viewport looks rich immediately!
           [curIdx - 1, curIdx + 1].forEach(function (ni) { var ns = map.querySelector('.sw-sec[data-s="' + ni + '"]'); if (ns) fill(ns); });
-          var cur = mine && mine.querySelector('.sw-node.is-now');
-          if (cur) map.scrollTop = cur.offsetTop + mine.offsetTop + mine.parentNode.offsetTop - map.clientHeight * 0.56;
-          io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { fill(e.target); io.unobserve(e.target); } }); }, { root: map, rootMargin: '700px 0px' });
-          map.querySelectorAll('.sw-sec').forEach(function (sec) { if (!sec.firstChild) io.observe(sec); });
+          function locatePlayer(){
+            if(!mine)return;
+            fill(mine);
+            var cur=mine.querySelector('.sw-node.is-now');
+            if(cur)map.scrollTop=mine.parentNode.offsetTop+mine.offsetTop+cur.offsetTop+cur.offsetHeight/2-map.clientHeight*.53;
+          }
+          locatePlayer();
+          body.querySelector('.sw-ep-mid').onclick=locatePlayer;
+          // Keep the fixed-height route but retire distant buttons and SVG paths.
+          io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              var sec=entry.target;
+              if(entry.isIntersecting)fill(sec);
+              else if(sec.firstChild && !sec.contains(document.activeElement))sec.replaceChildren();
+            });
+          }, {root:map,rootMargin:'800px 0px'});
+          map.querySelectorAll('.sw-sec').forEach(function(sec){io.observe(sec);});
           loadBoard().then(function (list) {
-            list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(MAX_LV, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
             if (!map.isConnected) return;
-            Object.keys(pals).forEach(function (lv) { var sec = map.querySelector('.sw-sec[data-s="' + Math.floor((+lv - 1) / PER) + '"]'); if (sec && sec.firstChild) { var keepS = map.scrollTop; sec.innerHTML = piece(+sec.dataset.s); map.scrollTop = keepS; } });
+            pals = {};
+            list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(MAX_LV, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
+            var changed = new Set(Object.keys(pals).map(function(lv){return Math.floor((+lv-1)/PER);}));
+            changed.forEach(function (idx) { var sec = map.querySelector('.sw-sec[data-s="' + idx + '"]'); if (sec && sec.firstChild) { var keepS = map.scrollTop; sec.innerHTML = piece(+sec.dataset.s); map.scrollTop = keepS; } });
           });
         };
 
         var renderVillage = function () {
           if (io) io.disconnect();
+          var previous = body.querySelector('.sw-village'), scroll = previous ? previous.scrollTop : 0;
           var mm = metaLoad(), giftReady = mm.villageDay !== today, totalLv = 0;
           VILLAGE_PETS.forEach(function (vp) { totalLv += (mm.fed[vp.id] || 0); });
           var giftCoins = 60 + totalLv * 15;
@@ -2782,29 +3224,34 @@
               + (unlocked ? '<span class="sw-vlv">Līm. ' + flv + '</span>' : '')
               + '</div>'
               + '<b>' + vp.name + '</b>'
-              + '<small class="sw-vpow">' + (unlocked ? (vp.pLabel + ' (' + needC + ' konf.)') : ('Atslēdzas ' + vp.unlock + '. līm.')) + '</small>'
+              + '<small class="sw-vpow">' + (unlocked ? (vp.effect + '<span>Ik pēc ' + needC + ' gājieniem</span>') : ('No ' + vp.unlock + '. līmeņa')) + '</small>'
               + (unlocked ? '<div class="sw-vhearts">' + '♥'.repeat(flv) + '<span>' + '♡'.repeat(5 - flv) + '</span></div>'
                 + '<div class="sw-vacts">'
                 + '<button type="button" class="sw-vbtn' + (isAct ? ' is-on' : '') + '" data-x="pickpet:' + vp.id + '"' + (isAct ? ' disabled' : '') + '>' + (isAct ? 'Aktīvs' : 'Izvēlēties') + '</button>'
-                + '<button type="button" class="sw-vbtn" data-x="feed:' + vp.id + '"' + (canFeed ? '' : ' disabled') + '>' + (maxed ? 'Max ★' : 'Barot 5 ' + DONUT_ICO) + '</button>'
+                + '<button type="button" class="sw-vbtn" data-x="feed:' + vp.id + '"' + (canFeed ? '' : ' disabled') + '>' + (maxed ? 'Maksimums' : '<span>Barot</span><span class="sw-cost">5' + DONUT_ICO + '</span>') + '</button>'
                 + '</div>' : '')
               + '</div>';
           }).join('');
-          var curHat = mm.petHat && mm.petHat[actId];
+          var curHat = mm.petHat && mm.petHat[actId], stock = boosts();
+          var packFull = stock.hammer >= 9 || stock.row >= 9;
           var shopItems = PET_HATS.map(function (h) {
             var owned = !!(mm.hats && mm.hats[h.id]), eq = curHat === h.id, canBuy = !owned && (mm.coins || 0) >= h.price;
             return '<button type="button" class="sw-shop-item' + (eq ? ' is-eq' : owned ? ' is-own' : '') + '" data-x="hat:' + h.id + '"' + (!owned && !canBuy ? ' disabled' : '') + '>'
               + '<img src="' + h.img + '" alt=""><span>' + h.name + '</span>'
-              + '<em>' + (eq ? 'Uzlikts' : owned ? 'Uzlikt' : (h.price + ' ' + COIN_ICO)) + '</em></button>';
-          }).join('')
-          + '<button type="button" class="sw-shop-item is-pack" data-x="buypack"' + ((mm.coins || 0) < 200 ? ' disabled' : '') + '>'
-          + '<img src="assets/candy/ui/ico-race.webp?v=1" alt=""><span>+1 Āmurs +1 Rentg.</span><em>200 ' + COIN_ICO + '</em></button>';
+              + '<em>' + (eq ? 'Noņemt' : owned ? 'Uzlikt' : (h.price + ' ' + COIN_ICO)) + '</em></button>';
+          }).join('');
+          var pack = '<button type="button" class="sw-shop-item is-pack" data-x="buypack"' + (packFull || (mm.coins || 0) < 200 ? ' disabled' : '') + '>'
+            + '<img src="assets/candy/ui/ico-race.webp?v=1" alt=""><span>1 āmurs un 1 rentgens</span><em>'
+            + (packFull ? 'Nav vietas' : '200 ' + COIN_ICO) + '</em></button>';
           body.innerHTML = '<div class="sw-subpane sw-village">'
             + '<div class="sw-vhero"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><div><b>Mošķīšu ciemats</b><small>' + DONUT_ICO + ' <b>' + (mm.donuts || 0) + '</b> virtuļi, ' + COIN_ICO + ' <b>' + (mm.coins || 0) + '</b></small></div>'
-            + '<button type="button" class="sw-go sw-vgift" data-x="vgift"' + (giftReady ? '' : ' disabled') + '>' + (giftReady ? 'Dāvana +' + giftCoins + ' ' + COIN_ICO : 'Saņemta') + '</button></div>'
+            + '<button type="button" class="sw-go sw-vgift" data-x="vgift"' + (giftReady ? '' : ' disabled') + '>' + (giftReady ? '<span>Dāvana</span><span class="sw-cost">+' + giftCoins + COIN_ICO + '</span>' : 'Saņemta') + '</button></div>'
             + '<div class="sw-vgrid">' + cards + '</div>'
-            + '<div class="sw-shop-box"><b>Monētu veikals (cepurītes aktīvajam palīgam & boosteri)</b><div class="sw-shop-row">' + shopItems + '</div></div>'
+            + '<div class="sw-shop-box"><section><b>Rotājumi</b><small>Cepures, brilles un kronis maina tikai izskatu.</small>'
+            + '<div class="sw-shop-row">' + shopItems + '</div></section>'
+            + '<section><b>Spēles bonusi</b><small>' + (packFull ? 'Vispirms izmanto kādu rīku.' : 'Vienreizējai lietošanai') + '</small>' + pack + '</section></div>'
             + '</div>';
+          if (scroll) body.querySelector('.sw-village').scrollTop = scroll;
         };
 
         // the day's tasks (the user's picture, 2026-12-10): each with its own picture, a bar that turns green with a tick when the
@@ -2828,8 +3275,10 @@
           try { var hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.now()).split(':'), mins = 1440 - (+hm[0] * 60 + +hm[1]);
             left = 'Atjaunojas pēc ' + Math.floor(mins / 60) + ' h ' + String(mins % 60).padStart(2, '0') + ' min'; } catch (_e) {}
           body.innerHTML = '<div class="sw-subpane sw-events">'
-            + '<div class="sw-vhero is-ev"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Dienas izaicinājumi</b><small>Balvas par spēlēšanu</small></div>'
+            + '<div class="sw-vhero is-ev"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Izvēlies salu</b><small>Par katru salu medaļa un 250 monētas</small></div>'
             + '<button type="button" class="sw-go sw-vgift" data-x="daily">Dienas mīkla</button></div>'
+            + islandMenu()
+            + '<div class="sw-evspin"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Meistara kaste</b><small>' + boxDone() + ' / ' + BOX_COUNT + ' — Divas īpašās konfektes</small></div><button type="button" class="sw-vbtn" data-x="box">Spēlēt</button></div>'
             + '<div class="sw-evspin"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><div><b>Laimes rats</b><small>' + (mm.spinDay !== today ? 'Šodienas grieziens gaida' : 'Vēl viens grieziens: 100 monētas') + '</small></div>'
             + '<button type="button" class="sw-vbtn" data-x="spin">Atvērt</button></div>'
             + '<div class="sw-qlist">' + qHtml + '</div>'
@@ -2837,41 +3286,103 @@
         };
 
         var recMode = week ? 'week' : 'all';
+        function challengeBoard(){
+          var ol=body.querySelector('.sw-board'), people=new Map(), online=false;
+          body.querySelector('.sw-rank-info').insertAdjacentHTML('afterbegin','<div class="sw-challenge-filter"><select aria-label="Izvēlies salu"><option value="-1">Visas salas</option>'+
+            islands.map(function(item,i){return '<option value="'+i+'">'+item[0]+'</option>';}).join('')+
+            '</select><small aria-live="polite"></small></div>');
+          var filter=body.querySelector('.sw-challenge-filter'), picker=filter.querySelector('select');
+          function merge(name,st){
+            if(!name || !st)return;
+            var winsByLevel=people.get(name)||{};
+            Object.keys(st).forEach(function(k){
+              var lv=Number(k), stars=Number(st[k]);
+              if(Number.isInteger(lv) && lv>1000 && lv<=1000+islands.length*ISLAND_SIZE && stars>=1 && stars<=3)
+                winsByLevel[lv]=Math.max(winsByLevel[lv]||0,stars);
+            });
+            if(Object.keys(winsByLevel).length)people.set(name,winsByLevel);
+          }
+          function paint(){
+            if(!ol.isConnected)return;
+            var selected=Number(picker.value), all=selected<0, rows=[];
+            people.forEach(function(st,name){
+              var progress=islands.map(function(){return 0;}), done=0, stars=0;
+              Object.keys(st).forEach(function(k){
+                var i=island(+k);if(!all && i!==selected)return;
+                progress[i]++;done++;stars+=st[k];
+              });
+              if(done)rows.push({name:name,done:done,stars:stars,finished:progress.filter(function(n){return n===ISLAND_SIZE;}).length});
+            });
+            rows.sort(function(a,b){return b.finished-a.finished || b.done-a.done || b.stars-a.stars || a.name.localeCompare(b.name,'lv');});
+            var total=rows.filter(function(r){return r.finished===(all?islands.length:1);}).length;
+            filter.querySelector('small').textContent=online?(all?'Visas salas pabeiguši ':'Salu pabeiguši ')+total:'Šajā ierīcē';
+            ol.innerHTML=rows.map(function(r,i){
+              var complete=all?r.finished===islands.length:r.finished===1;
+              var detail=all?'Pabeigtas salas '+r.finished+' / '+islands.length:complete?'Sala pabeigta!':'Atlikušie līmeņi '+(ISLAND_SIZE-r.done);
+              return recordRow(i,r.name,detail,(complete?'✓ ':'')+r.done+' / '+(all?islands.length*ISLAND_SIZE:ISLAND_SIZE)+'<small>★ '+r.stars+'</small>',complete);
+            }).join('') || '<li class="sw-bnone">'+(online?'Vēl nav pabeigts neviens līmenis.':'Ierīcē nav rezultātu. Kopējais tops nav pieejams.')+'</li>';
+            updateRankLink(ol);
+          }
+          picker.onchange=paint;
+          try{
+            var prefix=STARS_KEY+'|';
+            Object.keys(localStorage).forEach(function(key){if(key.startsWith(prefix))merge(key.slice(prefix.length),store(key));});
+          }catch(_e){}
+          if(people.size)paint();
+          var client=api();
+          if(!client){paint();return;}
+          client.apiFetch('/api/candy/progress?challenges=1',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+            if(d && d.ok && Array.isArray(d.players)){online=true;d.players.forEach(function(p){merge(p.name,p.st);});}
+          }).catch(function(){}).then(paint);
+        }
         var renderRecords = function () {
           if (io) io.disconnect();
-          body.innerHTML = '<div class="sw-subpane sw-recs">'
+          var view = {
+            all: ['Pamatlīmenis', 'Punkti', 'Saskaita labāko rezultātu katrā pamatlīmenī un salu mīklā.'],
+            week: ['Spēļu dienas', 'Punkti', 'Nedēļas topā ieskaita trīs labākos dienas mīklu rezultātus.'],
+            coffee: ['Līmenis', 'Kausi un pupiņas', 'Vispirms salīdzina zelta kausus, pēc tam pupiņas un līmeni.'],
+            challenges: ['Progress', 'Līmeņi', '']
+          }[recMode];
+          body.innerHTML = '<div class="sw-subpane sw-recs" data-mode="' + recMode + '">'
             + '<div class="sw-doortools" role="group" aria-label="Rekordi">'
-            + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Saldumi</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Visu laiku tops</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'week' ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + (recMode === 'week') + '">Šonedēļ</button>'
-            + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="">Kafijas pasaule</button></div>'
-            + '<ol class="sw-board' + (recMode === 'coffee' ? ' is-coffee' : '') + '"><li class="sw-bnone">Ielādē…</li></ol></div>';
+            + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="">Kafijas pasaule</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'challenges' ? ' is-on' : '') + '" data-x="rec:challenges" aria-pressed="' + (recMode === 'challenges') + '">Izaicinājumi</button></div>'
+            + '<div class="sw-rank-info">' + (view[2] ? '<p class="sw-rank-rule">' + view[2] + '</p>' : '')
+            + '<button type="button" class="sw-rank-jump" hidden></button></div>'
+            + '<div class="sw-standings"><div class="sw-rank-head"><span>Vieta</span><span>Spēlētājs</span><span>' + view[0] + '</span><span>' + view[1] + '</span></div>'
+            + '<ol class="sw-board" aria-label="Rekordi"><li class="sw-bnone">Ielādē…</li></ol></div></div>';
+          if (recMode === 'challenges') { challengeBoard();return; }
           if (recMode === 'week') { weekCup(body); return; }
           if (recMode === 'coffee') {
             var olC = body.querySelector('.sw-board'); if (!olC) return;
             var paintC = function () {
-            var cwRows = window.MinkaCoffeeWorld && window.MinkaCoffeeWorld.getLeaderboard ? window.MinkaCoffeeWorld.getLeaderboard() : [];
-            var lvUnit = function (n, s, p) { return (n % 10 === 1 && n % 100 !== 11) ? s : p; };
-            olC.innerHTML = cwRows.length ? cwRows.slice(0, 50).map(function (r, i) {
-              var badge = '<div class="sw-cw-stats">'
-                + (r.cups > 0 ? '<span class="sw-cw-stat is-cup" title="Zelta kausi"><img src="assets/candy/coffee/ico-goldcup.webp?v=1" alt=""><b>' + r.cups + '</b> ' + lvUnit(r.cups, 'kauss', 'kausi') + '</span>' : '')
-                + '<span class="sw-cw-stat is-bean" title="Zelta pupiņas"><img src="assets/candy/coffee/ico-goldbean.webp?v=1" alt=""><b>' + r.beans + '</b> ' + lvUnit(r.beans, 'pupiņa', 'pupiņas') + '</span>'
-                + '</div>';
-              return '<li' + (r.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(r.name)) + '</i><span title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span><em>Līmenis ' + r.level + '</em><strong>' + badge + '</strong></li>';
-            }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
-            var meC = olC.querySelector('.is-me'); if (meC) meC.scrollIntoView({ block: 'nearest' });
+              var cwRows = window.MinkaCoffeeWorld && window.MinkaCoffeeWorld.getLeaderboard ? window.MinkaCoffeeWorld.getLeaderboard() : [];
+              olC.innerHTML = cwRows.length ? cwRows.slice(0, 50).map(function (r, i) {
+                var badge = '<div class="sw-cw-stats">'
+                  + '<span class="sw-cw-stat" title="Zelta kausi"><img src="assets/candy/coffee/ico-goldcup.webp?v=1" alt="Kausi"><b>' + fmtScore(r.cups) + '</b></span>'
+                  + '<span class="sw-cw-stat" title="Zelta pupiņas"><img src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="Pupiņas"><b>' + fmtScore(r.beans) + '</b></span></div>';
+                return recordRow(i, r.name, r.level, badge, false, 'Līmenis');
+              }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
+              updateRankLink(olC);
             };
-            paintC();
-            cwPullAll().then(function () { if (olC.isConnected && recMode === 'coffee') paintC(); });
+            cwReady.then(function () {
+              if (!olC.isConnected) return;
+              if (!window.MinkaCoffeeWorld) { olC.innerHTML = '<li class="sw-bnone">Kafijas pasaule nav ielādēta. Pārlādē lapu.</li>'; return; }
+              window.MinkaCoffeeWorld.refreshRecords(olC, cwPullAll, paintC);
+            });
             return;
           }
+          var ol = body.querySelector('.sw-board');
           loadBoard().then(function (list) {
+            if (!ol || !ol.isConnected) return;
             var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
             try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
-            var ol = body.querySelector('.sw-board'); if (!ol) return;
             ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
-              return '<li' + (p.name === player ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i class="sw-ava">' + esc(ava(p.name)) + '</i><span title="' + esc(p.name) + '">' + esc(shortName(p.name)) + '</span><em>Līmenis ' + p.level + '</em><strong>' + p.points.toLocaleString('lv') + '</strong></li>';
+              return recordRow(i, p.name, p.level, fmtScore(p.points), false, 'Pamatlīmenis');
             }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
-            var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
+            updateRankLink(ol);
           });
         };
 
@@ -2889,11 +3400,17 @@
           if (!x) return;
           if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); else if (fromHub) openWorldSelector(); }); return; }
           if (x === 'who') { leave(function () { whoSheet(); }); return; }
-          if (guestRec && x !== 'rec:all' && x !== 'rec:week' && x !== 'rec:coffee') { leave(function () { whoSheet(); }); return; }
+          if (guestRec && x !== 'rec:all' && x !== 'rec:week' && x !== 'rec:coffee' && x !== 'rec:challenges') { leave(function () { whoSheet(); }); return; }
+          if (/^isle:[0-6]$/.test(x)) {
+            var i=Number(x.slice(5));
+            leave(function(){choosing=false; enterSweet({bonus:1001+i*ISLAND_SIZE+explored(i)%ISLAND_SIZE});});
+            return;
+          }
+          if (x === 'box') { leave(function(){ choosing=false; enterSweet({bonus:Math.min(BOX_COUNT,boxDone()+1)}); }); return; }
           if (x === 'daily') { leave(function () { choosing = false; enterSweet({ daily: true }); }); return; }
           if (x === 'spin') { openSpinModal(card, refreshChrome); return; }
           if (x.indexOf('tab:') === 0) { var oldT2 = card.querySelector('.sw-stoast'); if (oldT2) oldT2.remove(); tab = x.slice(4); renderTab(); return; }
-          if (x === 'rec:all' || x === 'rec:week' || x === 'rec:coffee') { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
+          if (x === 'rec:all' || x === 'rec:week' || x === 'rec:coffee' || x === 'rec:challenges') { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
           if (x === 'go:coffee') { leave(function () { if (!player || isAnonPlayer(player)) whoSheet(); else openWorldSelector(); }); return; }
           if (x.indexOf('chest:') === 0) {
             var clv = +x.slice(6), mm = metaLoad();
@@ -2919,7 +3436,7 @@
           }
           if (x.indexOf('pickpet:') === 0) {
             var ppid = x.slice(8), mPp = metaLoad();
-            mPp.activePet = ppid; metaSave(mPp); snd('goal'); syncBuddy(false);
+            changeBuddy(mPp, ppid); snd('goal'); syncBuddy(false);
             renderVillage();
             sagaToast(card, 'Aktīvais palīgs nomainīts!');
             return;
@@ -2934,13 +3451,13 @@
             } else { snd('select'); }
             mHt.petHat[actP] = (mHt.petHat[actP] === hid) ? '' : hid;
             metaSave(mHt); syncBuddy(false); renderVillage(); refreshChrome();
-            sagaToast(card, mHt.petHat[actP] ? (hDef.name + ' uzlikta palīgam!') : 'Cepurīte noņemta');
+            sagaToast(card, mHt.petHat[actP] ? 'Palīgs aprīkots!' : 'Aprīkojums noņemts');
             return;
           }
           if (x === 'buypack') {
-            var mPk = metaLoad(); if ((mPk.coins || 0) < 200) { snd('no'); return; }
+            var mPk = metaLoad(), bNow = boosts(); if ((mPk.coins || 0) < 200 || bNow.hammer >= 9 || bNow.row >= 9) { snd('no'); return; }
             mPk.coins -= 200; metaSave(mPk);
-            var bNow = boosts(); bNow.hammer = Math.min(9, (bNow.hammer || 0) + 1); bNow.row = Math.min(9, (bNow.row || 0) + 1); saveBoosts(bNow);
+            bNow.hammer = (bNow.hammer || 0) + 1; bNow.row = (bNow.row || 0) + 1; saveBoosts(bNow);
             sfxSide('chest'); renderVillage(); refreshChrome();
             sagaToast(card, 'Boosteru paka: +1 Āmurs un +1 Rentgens!');
             return;
@@ -2951,7 +3468,7 @@
             mm2.donuts -= 5; mm2.fed[pid] = (mm2.fed[pid] || 0) + 1; mm2.coins = (mm2.coins || 0) + 30;
             metaSave(mm2); snd('goal');
             renderVillage(); refreshChrome();
-            sagaToast(card, DONUT_ICO + ' Pabarots! +30 ' + COIN_ICO + ' un lielāka dienas dāvana!');
+            sagaToast(card, DONUT_ICO + ' Pabarots! Uzlāde par 1 gājienu ātrāka. +30 ' + COIN_ICO);
             return;
           }
           if (x === 'vgift') {
@@ -3029,7 +3546,7 @@
         if (p.t === HOLE || p.t === BEAN || (p.t === BUBBLE && armed !== 'row')) return no();
         var kind = armed; spend(kind); G.free = true; G.streamDone = true; G.chain = 0; busy = true;
         var list = [], fxs = [];
-        if (kind === 'row') { for (var i = 0; i < NX; i++) list.push([i, y]); fxs.push({ beam: 'row', i: y }); } else list.push([x, y]);
+        if (kind === 'row') { for (var i = 0; i < NX; i++) list.push([i, y]); fxs.push({ beam: 'row', i: y, from: x }); } else list.push([x, y]);
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (_e) {}
         clearCells(list, null, fxs, kind === 'row' ? 'large' : 'medium', function () { resolve(null); });
       }
@@ -3065,6 +3582,7 @@
       // SW: out of moves. Close to the goal: say how close, and offer five more moves once per level
       // (the moment to keep going is right then); otherwise the same level again.
       function swOver(why) {
+        if (G.bonus) return boxEnd(false);
         var tries = G.def ? fails(true) : 0, helpBtn = tries >= 2 && !G.daily ? '<button type="button" class="sw-ghost" data-x="help">Ar palīgu: +3 gājieni un viena speciālā</button>' : '';
         if (SW) setMascot('sleep', 0);
         var again = function (x) { var o = { daily: G.daily, assist: x === 'help' }; newLevel(o); if (w.refit) w.refit(); kick(); };
@@ -3082,7 +3600,7 @@
           var streakWarn = wsLost > 0 ? '<div class="sw-streak-warn"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><span>Glāb savu Zelta sēriju ×' + wsLost + '!</span></div>' : '';
           var coinBtn = !close && canBuyMoves ? '<button type="button" class="sw-go sw-wb-next sw-coinbtn" data-x="buymore">+5 gājieni (100 <img src="assets/candy/ui/ico-coin.webp?v=1" alt="">)</button>' : '';
           var loseHtml = '<div class="sw-winbox sw-losebox">'
-            + '<div class="sw-wb-ribbon is-lose"><span>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (close ? 'TIK TUVU!' : 'GĀJIENI BEIGUŠIES') + '</b></div>'
+            + '<div class="sw-wb-ribbon is-lose"><span>' + (G.bonus>1000 ? islandTitle(G.bonus) : G.bonus ? 'KASTE '+G.bonus+' / '+BOX_COUNT : G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (close ? 'TIK TUVU!' : 'GĀJIENI BEIGUŠIES') + '</b></div>'
             + '<i class="sw-wb-sleep" aria-hidden="true"></i>'
             + '<p class="sw-sodanote sw-ib-note">' + (close ? 'Trūka tikai: ' : 'Vēl trūka: ') + left.join(', ') + '</p>'
             + streakWarn + helpBtn + coinBtn
@@ -3164,7 +3682,54 @@
       // 2026-12-03, tools/candy-balance.mjs (200 runs a level, moves chosen on one set of seeds and checked on another):
       // 33 of the first hundred were walls (the bot under 35 %); these bring them to about 40 %. 11 was won 98 % of the time.
       var TUNE = { 11: -9, 13: 6, 19: 12, 20: 15, 22: 9, 37: 9, 38: 15, 45: 12, 46: 12, 47: 6, 48: 18, 50: 15, 53: 15, 55: 9, 57: 6, 62: 3, 63: 12, 66: 12, 69: 6, 70: 12, 71: 6, 72: 9, 73: 3, 77: 12, 81: 3, 83: 6, 86: 12, 87: 12, 88: 9, 90: 12, 93: 6, 94: 12, 95: 12, 97: 9, 98: 12 };
-      function levelDef(n) { var d = levelBase(n); return TUNE[n] && !d.devil ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }   // (the devil's levels took the places of measured ones: those fittings are not theirs)
+      // Three visits per island before the full ten-level chapters begin.
+      function islandTrip(visit){
+        var rank=Math.floor(visit/6), world=visit%6;
+        var d=[
+          {goals:['collect','choc'],collectT:17,collect:10+rank*3,choc:rank===1?'corners':'bottom',shape:'full',moves:24},
+          {goals:['ice','jelly'],ice:'scatter',iceN:5+rank*2,layers:1,jelly:'center',jelly2:rank===2,shape:'corners',moves:25},
+          {goals:['choc','specials'],choc:'bottom',specials:2+rank,shape:'hole',moves:24},
+          {goals:['beans','collect'],beans:2+rank,collectT:20,collect:11+rank*2,shape:'corners',moves:26},
+          {goals:['locks','specials'],locks:5+rank*2,specials:2+rank,shape:'diamond',moves:24},
+          {goals:['glaze','collect'],glaze:'scatter',glazeN:6+rank*2,collectT:23,collect:10+rank*3,shape:'pillars',moves:24}
+        ][world];
+        d.theme='realm'+world;
+        d.moves+=rank*2;
+        if(rank && (world===4 || world===5))d.stream={rows:[2,3],dir:rank===1?1:-1};
+        return d;
+      }
+      // Two set pieces per late episode. Rotate the delivery orders separately
+      // from the scenery so subsequent visits to the same island play differently.
+      function lateOrder(n) {
+        var episode = Math.floor((n - 1001) / 10), lap = Math.floor(episode / workshopId);
+        var rank = lap % 3, world = chapterIsland(n);
+        if (n % 10 === 4) {
+          var trip = islandTrip(world + 6 * rank);
+          trip.moves += 4;
+          if (world === 0) trip.choc = ['bottom','corners','middle'][rank];
+          if (world === 2) trip.shape = ['hole','corners','full'][rank];
+          if (world === 3) trip.moves += 7;
+          if (world === 5) { trip.shape = rank === 0 ? 'pillars' : 'full'; trip.collectT = 23; }
+          return trip;
+        }
+        var recipe = [
+          {goals:['collect','glaze'],collectT:18,collect:16+rank*2,glaze:'scatter',glazeN:6+rank,shape:'corners',moves:30},
+          {goals:['jelly','specials'],jelly:'center',jelly2:rank>0,specials:4+rank,shape:'full',moves:32},
+          {goals:['ice','collect'],ice:'scatter',iceN:7+rank,layers:2,collectT:23,collect:16+rank,shape:'hole',moves:32},
+          {goals:['locks','collect'],locks:6+rank,collectT:17,collect:14+rank*2,shape:'diamond',moves:34},
+          {goals:['bubbles','specials'],bubbles:1+Number(rank===2),soda:2,specials:3+rank,shape:'full',moves:32}
+        ][episode % 5];
+        if (episode % 5 < 2) recipe.stream = {rows:[2,3],dir:lap%2 ? -1 : 1};
+        return recipe;
+      }
+      function levelDef(n,daily) {
+        if (!daily && n>1000 && (n%10===4 || n%10===6)) return lateOrder(n);
+        var visit=excursion(n);
+        if(!daily && visit>=0)return islandTrip(visit);
+        var d = levelBase(n);
+        // First workshop creation order after the boss. Keep its original move budget.
+        if (!daily && n === 51) d.specials = 4;
+        return TUNE[n] && !d.devil ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }   // (the devil's levels took the places of measured ones: those fittings are not theirs)
       function levelBase(n) {
         if (n <= LEVELS.length) return LEVELS[n - 1];
         // past the drawn ones: one or two goals of any kind, the things to clear growing slowly, now and
@@ -3191,7 +3756,7 @@
           ice: pick(['middle', 'bottom', 'scatter']), iceN: 6 + Math.min(8, (n / 5) | 0), layers: n > 25 || r() < 0.4 ? 2 : 1, collect: 18 + Math.min(8, (n / 6) | 0),
           beans: nb, choc: cp, locks: 5 + Math.min(3, (n / 12) | 0),
           timers: tm, timer: 20, soda: (n % 10 === 0 && !has2('beans')) ? 3 : 0 };
-        // Candy Crush pacing across levels 21–999: every 5th-wave boss slot (n % 5 === 3: L23, L28, L33, L38, ...) is a
+        // Candy Crush pacing across levels 21–2000: every 5th-wave boss slot (n % 5 === 3: L23, L28, L33, L38, ...) is a
         // full Devil Boss level rotating through all 4 Devil World mechanics so colleagues on high levels hit them regularly!
         // Protected calibration/test levels (L26, L27, L35) remain untouched.
         // Every 10th level from L20 (L20, L30, L40, L50... right after each chapter's Devil levels): Epic Red Devil BOSS FIGHT with HP bar!
@@ -3229,21 +3794,171 @@
       var BEST_KEY = 'minkaCandyBestV1', FAIL_KEY = 'minkaCandyFailsV1';
       function store(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_e) { return {}; } }
       function keep(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_e) {} }
-      function recKey() { return G.daily ? 'd' + today : String(G.level); }
+      // Independent workshop challenges. Never insert into the classic seeded
+      // SHAPES or LEVELS tables: that would change deals already in progress.
+      var BOX_COUNT = 240;
+      // The islands have their own runs. Slots 1..240 still belong to the Master Box.
+      var ISLAND_SIZE=30, islands=[
+        ['Saules džungļi','Zelta rūtiņa notīra astoņus kaimiņus.',0,4,1,3,2,5],
+        ['Ledus pils','Zelta rūtiņa notīra abas diagonāles.',2,0,3,2,1,4],
+        ['Lavas upe','Zelta rūtiņa izkausē divas rindas.',5,4,0,3,1,5],
+        ['Konga spēks','Zelta rūtiņa notīra trīs kolonnas.',3,0,5,4,2,3],
+        ['Nošu pilsēta','Zelta rūtiņa notīra rindu un kolonnu.',1,3,2,0,5,4],
+        ['Pērļu līcis','Zelta rūtiņa dod divus gājienus.',4,1,0,2,5,3],
+        ['Karameļu darbnīca','Savieno konfekti zelta rāmī, un portāls ievilks visas tās krāsas konfektes.',0,2,1,4,3,5]
+      ];
+      function island(n) { return Math.floor((n-1001)/ISLAND_SIZE); }
+      function leg(n) { return 1+(n-1001)%ISLAND_SIZE; }
+      function islandKey(i,name) { return 'minkaCandyIsleV1:'+i+'|'+(name||player||'?'); }
+      function explored(i) { return Math.min(ISLAND_SIZE,Math.max(0,store(islandKey(i)).done|0)); }
+      function islandTitle(n) { return (island(n)===workshopId?'Darbnīca':islands[island(n)][0])+' '+leg(n)+' / '+ISLAND_SIZE; }
+      var medalNames = ['Saules zieds','Ledus roze','Lavas sirds','Konga zelts','Zelta akords','Jūras pērle','Portāla atslēga'];
+      function islandIcon(i){return i===workshopId?'assets/club/textures/fx_blue_portal.webp':'assets/club/textures/gem'+i+'.webp';}
+      function islandCover(i){return i===workshopId?'assets/club/salon.webp':'assets/club/textures/realm'+i+'.webp';}
+      function medal(i) {
+        return '<i class="sw-isle-medal" title="'+medalNames[i]+'"><img src="'+islandIcon(i)+'" alt="'+medalNames[i]+'"></i>';
+      }
+      function islandMenu(){
+        var st = starsOf();
+        prepareIsland();
+        return '<div class="sw-islands">'+islands.map(function(info,i){
+          var done = explored(i), count = 0;
+          for (var j=1; j<=ISLAND_SIZE; j++) count += st[1000+i*ISLAND_SIZE+j] || 0;
+          return '<button type="button" data-x="isle:'+i+'" style="background-image:linear-gradient(transparent 25%,#132041ee 95%),url('+islandCover(i)+')">'+(done===ISLAND_SIZE?medal(i):'')+'<b>'+info[0]+'</b><span>'+done+' / '+ISLAND_SIZE+'<em>★ '+count+'</em></span></button>';
+        }).join('')+'</div>';
+      }
+      function boxKey() { return 'minkaCandyBoxV1|' + (player || '?'); }
+      function boxDone() { return Math.min(BOX_COUNT, Math.max(0, store(boxKey()).done | 0)); }
+      function boxDef(n) {
+        if(n>1000){
+          var world=island(n), j=leg(n)-1, rank=Math.floor(j/6);
+          var profile=islands[world][2+j%6], d=boxDef(1+42*rank+profile);
+          d.theme='realm'+world;
+          if(d.goals.includes('collect'))d.collectT=[17,20,23][(world+j+rank)%3];
+          d.moves+=j<3?3:1;
+          if(world===workshopId){
+            if(d.goals.includes('collect'))d.collectT=[18,20,17,23,19][(j+rank)%5];
+            if(profile===1)d.jelly=rank%2?'all':'center';
+          }
+          // The perforated ring cuts the two bottom pockets off from normal matches.
+          if(profile===5)d.choc=islandShape(n)===1?'middle':j%2?'bottom':'corners';
+          return d;
+        }
+        var tier = Math.floor((n - 1) / 40), slot = (n - 1) % 6;
+        var goals = [['collect'], ['jelly'], ['ice','collect'], ['locks','specials'], ['glaze','collect'], ['choc','specials']][slot];
+        return { moves: [20,21,26,27,25,30][slot] + (tier >= 3 ? 2 : 0), goals: goals,
+          theme: ['mint','berry','frozen','classic','berry','classic'][slot],
+          collect: 13 + tier * 2, ice: 'scatter', iceN: 6 + tier, layers: tier >= 4 ? 2 : 1,
+          jelly: 'center', jelly2: slot===1 && tier>=2, locks: 4+tier,
+          glaze: slot===4?'scatter':null, glazeN: 5+tier, specials: 2+Math.floor(tier/3),
+          choc: (n/6)%2 ? 'corners' : 'bottom' };
+      }
+      function islandShape(n) { return (island(n)+leg(n)+Math.floor(leg(n)/5))%6; }
+      function boxHole(n) {
+        var shape = (n-1+Math.floor((n-1)/8)*3)%8;
+        return function (x,y) {
+          var a=Math.min(x,NX-1-x), b=Math.min(y,NY-1-y);
+          if(n>1000){
+            if(island(n)===workshopId){
+              // A chute, two opposing gates and a narrow waist alternate with the ring boards.
+              switch(leg(n)%6){
+                case 1:return y>=NY-2 && a<y-NY+3;
+                case 2:return b===0 && a===2 || b===2 && !a;
+                case 3:return a+b<1 || b===3 && a<2;
+              }
+            }
+            switch(islandShape(n)) {
+              case 0:return a+b<2 || a===2 && !b;
+              case 1:return a===1 && b===2 || a===2 && b===1;
+              case 2:return !a && b!==2;
+              case 3:return !b && a<2 || a===1 && b===3;
+              case 4:return x%2===0 && (y===0 || y===NY-1);
+              case 5:return a===0 && b===0 || a===2 && b===2;
+            }
+          }
+          switch (shape) {
+            case 0: return !a && b===3 || !b && a>=3;
+            case 1: return a===2 && (b===1 || b===2);
+            case 2: return a+b<2;
+            case 3: return a===1 && b===1 || !a && b===2;
+            case 4: return a<2 && b===3;
+            case 5: return b===1 && (a===1 || a===2);
+            case 6: return b===0 && a===2 || a===0 && b===2;
+            default: return (x===1 && y<3) || (x===NX-2 && y>NY-4);
+          }
+        };
+      }
+      function earnedStars() {
+        return Math.max(1, G.starAt.filter(function (v) { return G.score >= v; }).length);
+      }
+      function winStars(n) {
+        return '<p class="sw-big-stars sw-wb-stars" aria-label="'+n+' / 3">' + [0,1,2].map(function (i) {
+          return '<i class="'+(i<n?'on':'')+(i===1?' is-mid':'')+'" style="--d:'+i*170+'ms"><img src="assets/candy/ui/ico-star.webp?v=1" alt=""></i>';
+        }).join('')+'</p>';
+      }
+      function scoreSummary(was) {
+        var gain = Math.max(0,G.score-was);
+        return '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b><small>'+(gain?(was?'Jauns līmeņa rekords':'Tavs līmeņa rekords'):'Tavs līmeņa rekords '+fmtScore(was))+'</small>'
+          + (G.daily ? '' : '<small>'+(gain?'Kopvērtējumā +'+fmtScore(gain):'Kopvērtējums nemainās')+'</small>')+'</div>';
+      }
+      function boxEnd(win) {
+        var n=G.bonus;
+        G.over=true; hint=null; saveRun();
+        if(n>1000){
+          var i=island(n), last=leg(n)===ISLAND_SIZE;
+          var result = '', first = leg(n)>explored(i);
+          if(win){
+            var stars = earnedStars();
+            saveStars(n,stars);
+            if(first) keep(islandKey(i),{done:leg(n)});
+            var previous = recordPlay(G.score,stars);
+            var chest = !G.chestClaimed && claimChest(true);
+            var mm = metaLoad();
+            mm.qProg.levels = (mm.qProg.levels || 0)+1;
+            if (first && last) mm.coins += 250;
+            metaSave(mm);
+            confetti();
+            result = winStars(stars)+scoreSummary(previous)
+              + (last ? '<div class="sw-isle-prize">'+medal(i)+medalNames[i]+(first?' +250 '+COIN_ICO:'')+'</div>' : '')
+              + (chest ? '<div class="sw-wb-chip">'+COIN_ICO+' +50 un āmuriņš</div>' : '');
+          }
+          snd(win?'goal':'lose');
+          var panel = sheet('<div class="sw-winbox sw-isle-result"><div class="sw-wb-ribbon'+(win?'':' is-lose')+'"><span>'+islandTitle(n)+'</span><b>'
+            +(win?(last?'Sala izpētīta!':'Izdevās!'):'Gājieni beigušies')+'</b></div>'+result
+            +'<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="back">Karte</button>'
+            +(win?'<button type="button" class="sw-wb-map" data-x="again">Atkārtot</button>':'')
+            +'<button type="button" class="sw-go sw-wb-next" data-x="'+(win?'next':'again')+'">'+(win?(last?'Nākamā sala':'Tālāk'):'Vēlreiz')+'</button></div></div>',function(x){
+              if(x==='back'){enterSweet({},function(){mapSheet('events');}); return;}
+              var next=(i+1)%islands.length;
+              enterSweet({bonus:x!=='next'?n:last?1001+next*ISLAND_SIZE+explored(next)%ISLAND_SIZE:n+1});
+            });
+          panel.querySelector('.sw-card').classList.add('is-win');
+          return;
+        }
+        if (win) keep(boxKey(),{done:Math.max(n,boxDone())});
+        snd(win?'goal':'lose');
+        sheet('<h3>Meistara kaste '+n+' / '+BOX_COUNT+'</h3><p>'+
+          (win ? (n===BOX_COUNT?'Visas kastes atvērtas!':'Kaste atvērta!') : 'Gājieni beigušies')+'<br>'+G.score+' p.</p>'+
+          '<button type="button" class="sw-go" data-x="box">'+(win && n<BOX_COUNT?'Nākamā kaste':'Spēlēt vēlreiz')+'</button>'+
+          '<button type="button" class="sw-ghost" data-x="back">Atpakaļ pie līmeņiem</button>',function(x){
+            enterSweet(x==='box' ? {bonus:win?Math.min(n+1,BOX_COUNT):n} : {});
+          });
+      }
+      function recKey() { return G.bonus ? 'box'+G.bonus : G.daily ? 'd' + today : String(G.level); }
       function fails(add) { var f = store(FAIL_KEY), k = recKey(); f = { k: k, n: f.k === k ? f.n || 0 : 0 }; if (add != null) { f.n = add ? f.n + 1 : 0; keep(FAIL_KEY, f); } return f.n; }
-      function dailyDef() { return levelDef(21 + ((rng(seedOf('candy-daily:' + today))() * 30) | 0)); }
+      function dailyDef() { return levelDef(21 + ((rng(seedOf('candy-daily:' + today))() * 30) | 0),true); }
       var total = 0;   // today's points over all the levels played (the day's table)
       // Autosave (one run per player): the board, moves, goals, points, the generator's place and the rules' version,
       // written whenever the board stands still (a move resolved, a level laid) and on close, so the game opens where
       // it was left. A run from older rules (RUN_V) or another board width is dropped, not mended.
       var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
-      function runKey() { return RUN_KEY + '|' + (player || '?'); }
+      function runKey(box) { return (box>1000 ? 'minkaCandyIslandRunV1:'+island(box) : box ? 'minkaCandyBoxRunV1' : RUN_KEY) + '|' + (player || '?'); }
       var runOwner = null;   // who the board on screen belongs to: after "Kas spēlē?" it is still the last player's until a level starts
       function saveRun() {
         if (!SW || SIM || choosing || !G.board || !G.board.length || runOwner !== player) return;
-        if (G.over) { try { localStorage.removeItem(runKey()); } catch (_e) {} return; }
+        if (G.over) { try { localStorage.removeItem(runKey(G.bonus)); } catch (_e) {} return; }
         if (busy) return;   // half a move: the last still board stays saved
-        keep(runKey(), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G });
+        keep(runKey(G.bonus), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G });
       }
       // what is moving ends now, in order (a cascade, a sugar rush), as the logic would have it: then there is a still board to keep
       function finishNow() {
@@ -3256,11 +3971,18 @@
         FF = false;
       }
       function resumeRun(o) {
-        var r = store(runKey()), g = r.g;
-        if (!g || r.v !== RUN_V || r.nx !== NX || r.ny !== NY || !g.board || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
+        var r = store(runKey(o.bonus)), g = r.g;
+        if (g && (g.bonus||0)!==(o.bonus||0)) return false;
+        if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > 10 || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
-        var curDef = g.daily ? dailyDef() : levelDef(g.level);
+        // Restore the actual deal across Mini / Max and a changed window size.
+        NX = r.nx;
+        var curDef = g.bonus ? boxDef(g.bonus) : g.daily ? dailyDef() : levelDef(g.level);
         if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.lavaPath = !!curDef.lavaPath; g.def.cinnamon = !!curDef.cinnamon; g.def.chili = !!curDef.chili; g.def.theme = curDef.theme || g.def.theme; g.def.devil = !!curDef.devil; g.def.magma = !!curDef.magma; g.def.boss = !!curDef.boss; g.def.frozen = !!curDef.frozen; }
+        // Keep the deal and every special already made when resuming an older target.
+        if (g.level === 51 && !g.daily && !g.bonus && g.def && g.spNeed > curDef.specials) {
+          g.spNeed = g.def.specials = curDef.specials;
+        }
         var isSoda = !!(curDef && curDef.soda), isDev = !!(curDef && (curDef.devil || curDef.theme === 'devil')), isMag = !!(curDef && curDef.magma);
         var magT = g.set && g.set.indexOf(22) >= 0 ? 22 : 21;
         g.board.forEach(function (row) { row.forEach(function (c) { if (c) { c.dx = 0; c.dy = 0; c.k = 1; c.a = 1; c.sq = 0; delete c.spent; delete c.lift; if (!isSoda) delete c.bottle; if (c.t === 2 && g.set && g.set.indexOf(18) >= 0) c.t = 14; if (isDev && c.t === 20) c.t = 21; if (isMag && c.bottle && c.t !== magT) c.t = magT; } }); });
@@ -3291,17 +4013,20 @@
       }
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
+        sel = drag = hov = null;
         o = o || {};
         runOwner = player;
+        buddyPending = false;
         if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
-        var daily = !!o.daily, lv = daily ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = daily ? dailyDef() : levelDef(lv);
-        var seed = o.seed != null ? o.seed >>> 0 : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
-        var r = rng(seed), ss = sweetSet(r, daily ? 13 : lv, d);
+        var daily = !!o.daily, lv = daily || o.bonus ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = o.bonus ? boxDef(o.bonus) : daily ? dailyDef() : levelDef(lv);
+        var seed = o.seed != null ? o.seed >>> 0 : o.bonus ? seedOf('atelier:'+o.bonus) : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
+        var r = rng(seed), ss = sweetSet(r, o.bonus ? (o.bonus<41?7:13) : daily ? 13 : lv, d);
         G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
           goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jCrack: [], flames: null, jellyLeft: 0, jellyTotal: 0, iceLeft: 0, iceTotal: 0,
           glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, lavaPath: d.lavaPath ? buildLavaPath(NX, NY) : null, streamDone: true, soda: sodaStart(d) };
+        if (o.bonus) G.bonus=o.bonus;
         G.lvNeed = G.starAt[0];   // (G.def is set once the board is laid: fresh() deals beans and countdowns only in play)
-        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full, y, x;
+        var has = function (k) { return d.goals.indexOf(k) >= 0; }, holeAt = o.bonus ? boxHole(o.bonus) : d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full, y, x;
         for (y = 0; y < NY; y++) { G.hole.push([]); for (x = 0; x < NX; x++) G.hole[y].push(!!holeAt(x, y)); }
         for (y = 0; y < NY; y++) { G.jelly.push([]); G.jCrack.push([]); for (x = 0; x < NX; x++) { var j = has('jelly') && !G.hole[y][x] && JELLY[d.jelly || 'all'](x, y) ? 1 : 0; G.jelly[y].push(j); G.jCrack[y].push(0); G.jellyLeft += j; } }
         G.jellyTotal = G.jellyLeft;
@@ -3391,6 +4116,7 @@
         }
         if (has('soda')) { G.bottlesNeed = d.bottles || 4; G.bottlesGot = 0; if (!G.soda) G.soda = 3; }
         if (has('boss')) { G.bossMax = d.bossHp || 110; G.bossHp = G.bossMax; } else { G.bossMax = 0; G.bossHp = 0; }
+        if (has('collect') && (o.bonus>1000 || excursion(lv)>=0) && d.collectT===23 && G.set.indexOf(23)<0)d.collectT=14;
         if (has('collect')) G.goal = { t: d.collectT != null && G.set.indexOf(d.collectT) >= 0 ? d.collectT : G.set[(r() * G.set.length) | 0], need: d.collect || 20, got: 0, done: false };
         if (!hasMove()) shuffle();
         G.iceTotal = G.iceLeft; G.chocTotal = G.chocLeft; G.lockTotal = G.lockLeft; G.glazeTotal = G.glazeLeft;
@@ -3401,10 +4127,15 @@
           var pa = plain(); if (pa.length) G.board[pa[0][1]][pa[0][0]].s = G.rnd() < 0.5 ? 'h' : 'v';
           if (G.goal.t >= 0) G.wt = G.set.map(function (t) { return t === G.goal.t ? 1.3 : 1; });
         }
+        if (o.bonus) {
+          var gifts=plain().filter(function(q){return !G.board[q[1]][q[0]].glaze;});
+          (o.bonus>1000?['gem','gem']:['clock','prism']).forEach(function(kind,i){
+            var q=gifts[i]; if(q) G.board[q[1]][q[0]].gift=kind;
+          });
+        }
         // Royal Match Win-Streak Super-Start (1 win: +1 striped | 2 wins: +striped+wrapped | 3+ Gold Streak: +Color Bomb + Striped!)
-        if (SW && !SIM && !daily) {
+        if (SW && !SIM && !daily && !o.bonus) {
           var ws0 = metaLoad().winStreak || 0;
-          buddyCharge = 0; buddyPending = false;
           if (ws0 >= 1) {
             var spList = plain().filter(function (q) { var c = G.board[q[1]][q[0]]; return c && c.t >= 0 && !c.s && !c.glaze && !c.bottle; });
             var takeSp = function () { return spList.length ? spList.shift() : null; };
@@ -3412,6 +4143,13 @@
             if (ws0 === 2) { var p2 = takeSp(); if (p2) G.board[p2[1]][p2[0]].s = 'w'; }
             else if (ws0 >= 3) { var p3 = takeSp(); if (p3) { G.board[p3[1]][p3[0]].t = -1; G.board[p3[1]][p3[0]].s = 'b'; } }
           }
+        }
+        if(routeIsland(lv)>=0 && !d.boss && !d.devil && SW){
+          var candidates=[];
+          G.board.forEach(function(row){row.forEach(function(tile){
+            if(tile && tile.t>=0 && !tile.lock && !tile.timer && !tile.s && !tile.glaze && !tile.bottle)candidates.push(tile);
+          });});
+          if(candidates.length)candidates[seed%candidates.length].gift='gem';
         }
         G.def = d; laid(); saveRun();
       }
@@ -3422,7 +4160,9 @@
         sodaReset();
         var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
-        busy = false; if (SW) { resetSidebar(); syncBuddy(false); } paintBar(); draw(); if (!choosing) swIntro();
+        busy = false; if (SW) { resetSidebar(); syncBuddy(false); } paintBar(); draw();
+        if (!choosing && !SIM && G.spNeed && G.spGot >= G.spNeed && levelMet()) { afterMove(); return; }
+        if (!choosing) swIntro();
         // Pre-warm active level's striped pieces smoothly during idle so the 1st 4-match explosion has 0ms synthesis hitch!
         if (SW && !SIM && G.set && G.set.length) {
           var pwQ = [];
@@ -3470,7 +4210,7 @@
         for (var x = 0; x < NX; x++) { for (var y = NY - 1; y >= 0 && G.board[y][x] && G.board[y][x].t === HOLE; y--); if (y >= 0 && G.board[y][x] && G.board[y][x].t === BEAN) out.push([x, y]); }
         if (!out.length) return false;
         busy = true; G.beanGot += out.length; G.score += 300 * out.length;
-        out.forEach(function (q) { floatText(q[0], q[1], '+300', '#ffd75e', 1.3); burst(q[0], q[1], '#8a5a2c', 10); });
+        out.forEach(function (q) { popAt(q[0],q[1],'curl ca8141 float'); floatText(q[0], q[1], '+300', '#ffd75e', 1.3); burst(q[0], q[1], '#8a5a2c', 10); });
         snd('goal');
         paintBar();
         tween(150, function (k) { out.forEach(function (q) { var c = G.board[q[1]][q[0]]; c.dy = k * 0.6; c.a = 1 - k; }); }, function () {
@@ -3479,9 +4219,9 @@
         });
         return true;
       }
-      function lockBreak(x, y) { burst(x, y, isDevil() ? '#ff7a22' : '#5b3a52', isDevil() ? 12 : 8); if (isDevil()) sodaSplash(x, y, '#ffd066', 5); snd('lock'); }
-      function chocBreak(x, y) { burst(x, y, '#7a4a22', 9); snd('choc'); }
-      function glazeBreak(x, y) { sodaSplash(x, y, isDevil() ? '#ff7822' : '#ff6fb6', 8); burst(x, y, isDevil() ? '#ffd066' : '#ff9ad2', 6, 0.35); snd('crumb'); }
+      function lockBreak(x, y) { popAt(x,y,'ring ffca50 stereo'); burst(x, y, isDevil() ? '#ff7a22' : '#5b3a52', isDevil() ? 12 : 8); if (isDevil()) sodaSplash(x, y, '#ffd066', 5); snd('lock'); }
+      function chocBreak(x, y) { popAt(x,y,isleArt?islePops[islandId][3]:'chip bc6327 spin'); burst(x,y,isleArt?'#ffe7bf':'#7a4a22',5); snd('choc'); }
+      function glazeBreak(x, y) { popAt(x,y,'drop ff89bb swirl'); sodaSplash(x, y, isDevil() ? '#ff7822' : '#ff6fb6', 8); burst(x, y, isDevil() ? '#ffd066' : '#ff9ad2', 6, 0.35); snd('crumb'); }
       // King Monster Bubble: floats upward when matched below/beside, exits from the top playable cell of its column
       function liftBubbles(made) {
         var exit = [], rises = [];
@@ -3500,7 +4240,7 @@
         }
         if (exit.length) {
           busy = true; G.bubbleGot = (G.bubbleGot || 0) + exit.length; G.score += 400 * exit.length;
-          exit.forEach(function (q) { floatText(q[0], q[1], isDevil() ? 'Dēmoniņš brīvs! +400' : 'Karalis brīvs! +400', isDevil() ? '#ffd066' : '#9cf4ff', 1.25); sodaSplash(q[0], q[1], isDevil() ? '#ff7a28' : '#7ef0e6', 12); });
+          exit.forEach(function (q) { popAt(q[0],q[1],isDevil()?'fire ff6236 orbit':'bubble 37eeda float'); floatText(q[0], q[1], isDevil() ? 'Dēmoniņš brīvs! +400' : 'Karalis brīvs! +400', isDevil() ? '#ffd066' : '#9cf4ff', 1.25); sodaSplash(q[0], q[1], isDevil() ? '#ff7a28' : '#7ef0e6', 12); });
           snd('goal', 2); paintBar();
           tween(175, function (k) { exit.forEach(function (q) { var c = G.board[q[1]][q[0]]; if (c) { c.dy = -k * 0.9; c.a = 1 - k; } }); }, function () {
             exit.forEach(function (q) { G.board[q[1]][q[0]] = null; });
@@ -3625,9 +4365,9 @@
             if (isDevil()) return left ? n + ' ' + lvNum(n, 'obsidiāna klucis', 'obsidiāna kluči') : 'Salauz ' + n + ' ' + lvNum(n, 'obsidiāna kluci', 'obsidiāna klučus');
             return left ? n + ' ' + lvNum(n, 'ledus kubs', 'ledus kubi') : 'Salauz ' + n + ' ' + lvNum(n, 'ledus kubu', 'ledus kubus');
           }
-          if (k === 'collect') { n = G.goal.need - G.goal.got; return left ? n + ' ' + PMANY[G.goal.t] : (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + G.goal.need + ' ' + PMANY[G.goal.t]; }
+          if (k === 'collect') { n = G.goal.need - G.goal.got; return left ? n + ' ' + isleName(G.goal.t) : (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + G.goal.need + ' ' + isleName(G.goal.t); }
           if (k === 'beans') { n = G.beanNeed - G.beanGot; return left ? n + ' ' + lvNum(n, 'kafijas pupiņa', 'kafijas pupiņas') : 'Nogādā lejā ' + G.beanNeed + ' ' + lvNum(G.beanNeed, 'kafijas pupiņu', 'kafijas pupiņas'); }
-          if (k === 'choc') { n = G.chocLeft; return left ? n + ' ' + lvNum(n, 'šokolādes gabals', 'šokolādes gabali') : 'Notīri visu šokolādi'; }
+          if (k === 'choc') { n = G.chocLeft; if(isleArt)return left?'Atlicis '+n:'Salauz '+isleName(CHOC); return left ? n + ' ' + lvNum(n, 'šokolādes gabals', 'šokolādes gabali') : 'Notīri visu šokolādi'; }
           if (k === 'locks') {
             n = G.lockLeft;
             if (isDevil()) return left ? n + ' ' + lvNum(n, 'dēmoniņš būrī', 'dēmoniņi būros') : 'Izglāb ' + n + ' ' + lvNum(n, 'dēmoniņu', 'dēmoniņus');
@@ -3665,7 +4405,7 @@
         if (isDevil() && C3 && C3.devil_magma) return '<img alt="" src="' + C3.devil_magma.toDataURL() + '">';
         if (C3 && C3.mini_ice) return '<img alt="" src="' + C3.mini_ice.toDataURL() + '">';
         var c = canvas(160, 160), q = c.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
-        q.drawImage(swJelly(1), 0, 0, 160, 160); var t = G.set[G.set.length - 1]; if (t != null && art(t)) q.drawImage(C2 && C2['p' + t] || art(t), 20, 18, 120, 120);   // (2.0: the full-size sprite, not the cell-sized one)
+        q.drawImage(swJelly(1), 0, 0, 160, 160); var t = G.set[G.set.length - 1]; if (t != null && art(t)) q.drawImage(art(t), 20, 18, 120, 120);
         return '<img alt="" src="' + c.toDataURL() + '">';
       }
       function swIntro() {
@@ -3674,13 +4414,13 @@
           jelly: isDevil() ? 'Izglāb dēmoniņus' : 'Atbrīvo mošķīšus',
           ice: isCinnamon() ? 'Salauz rullīšus' : isDevil() ? 'Salauz obsidiānu' : 'Salauz ledu',
           beans: 'Nogādā pupiņas',
-          choc: 'Notīri šokolādi',
+          choc: isleArt?'Salauz '+isleName(CHOC):'Notīri šokolādi',
           locks: isDevil() ? 'Izglāb dēmoniņus' : 'Atbrīvo konfektes',
           soda: isMagma() ? 'Magmas pudeles' : 'Sodas pudeles',
           glaze: isDevil() ? 'Notīri lavas garozu' : 'Notīri glazūru',
           bubbles: G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu augšā' : 'Pacel Karali augšā',
           boss: 'Uzveic Lielo Dēmoniņu',
-          specials: 'Speciālās konfektes',
+          specials: 'Izveido īpašās konfektes',
           score: 'Savāc punktus'
         };
         var COUNT = {
@@ -3696,14 +4436,21 @@
           score: G.starAt[0]
         };
         var goals = G.def.goals.map(function (k, i) {
-          var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + PMANY[G.goal.t] : SHORT[k] || '';
+          var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + isleName(G.goal.t) : SHORT[k] || '';
+          if (k === 'specials') {
+            var need = Math.max(0, G.spNeed - G.spGot);
+            var label = 'Izveido ' + (G.spGot ? 'vēl ' : '') + need + ' ' + lvNum(need, 'īpašo konfekti', 'īpašās konfektes');
+            var example = '<img src="assets/candy/d/p15.webp?v=1" alt="">'.repeat(4)
+              + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+              + '<img src="assets/candy/d/p15h.webp?v=1" alt="">';
+            return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-example" aria-hidden="true">' + example + '</span><b>' + label + '</b></div>';
+          }
           var cnt = COUNT[k] > 0 ? '<em class="sw-gcnt">' + COUNT[k] + '</em>' : '';
           return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + cnt + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
         var mechNote = G.def.boss ? 'Katra kombinācija trāpa Lielajam Dēmoniņam. Dēmoniņi, čili un speciālās konfektes trāpa stiprāk.'
-          : G.def.goals.indexOf('specials') >= 0 ? 'Savieno 4 vai 5 vienādas konfektes!'
           : G.lavaPath ? 'Lavas straume: pēc katra gājiena figūras slīd pa kvēlojošo trasi uz virsotni!'
-          : G.def.soda ? (isMagma() ? 'Magma: savieno uguns pudeles ar čili pipariem — magmā līmenis ceļas, virs tās krītas!' : 'Soda: savieno krāsainās pudeles ar tās pašas krāsas mošķīšiem!')
+          : G.def.soda ? (isMagma() ? 'Magma: savieno uguns pudeles ar čili pipariem — magmā līmenis ceļas, virs tās krītas!' : 'Savieno pudeles ar tādas pašas krāsas konfektēm!')
           : G.def.stream ? ((isMagma() ? 'Lavas straume: ' : 'Ūdens straume: ') + 'pēc katra gājiena vidējās rindas slīd ' + (G.def.stream.dir < 0 ? 'pa kreisi!' : 'pa labi!'))
           : (isDevil() && G.def.goals.indexOf('locks') >= 0) ? 'Piķis un liesmas: sasit dzelzs būrus un obsidiāna klučus ar blakus kombinācijām!'
           : isCinnamon() ? 'Pikantais čili: vāc ugunīgos čili piparus un sasit kanēļa rullīšus!'
@@ -3711,7 +4458,14 @@
           : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai!'
           : (isDevil() && G.def.goals.indexOf('jelly') >= 0) ? 'Sasit visus magmas klučus, lai atbrīvotu dēmoniņus!' : '';
         var whoLabel = !player ? 'Kas spēlē?' : /^Anonīm/i.test(player) ? player : player.split(' ')[0];
-        var mmIn = metaLoad(), wsIn = !G.daily ? (mmIn.winStreak || 0) : 0, hardIn = !G.daily && isHardLevel(G.level);
+        var mmIn = metaLoad(), wsIn = !G.bonus && !G.daily ? (mmIn.winStreak || 0) : 0, hardIn = !G.bonus && !G.daily && isHardLevel(G.level);
+        if(islandId===workshopId)mechNote=[islands[workshopId][1],
+          'Savieno konfekti zelta rāmī, lai trāpītu četrām rūtiņām. Vispirms portāls izvēlas mērķus.',
+          'Savieno konfekti zelta rāmī. Tā sprāgs gan te, gan pretējā laukuma pusē.'][workshopPower()];
+        else if(routeIsland(G.level)>=0 && !G.def.boss && !G.def.devil && !mechNote)mechNote=islands[routeIsland(G.level)][1];
+        else if(G.bonus>1000) mechNote=islands[island(G.bonus)][1];
+        else if(G.bonus) mechNote='Savieno +2, lai iegūtu divus gājienus. ✕ notīra abas diagonāles.';
+        if (G.spNeed) mechNote = 'Saliec 4 vai 5 vienādas konfektes rindā vai veido T vai L formu. Der jebkura krāsa!';
         var bpIn = getActivePet();
         var streakPill = wsIn > 0
           ? '<div class="sw-ib-perk is-streak"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><span>' + (wsIn >= 3 ? ('Zelta sērija ×' + wsIn + ': Krāsu bumba + Svītrainā!') : wsIn === 2 ? 'Sērija ×2: Svītrainā + 3×3 Bumba!' : 'Sērija ×1: +1 Svītrainā!') + '</span></div>'
@@ -3721,15 +4475,15 @@
           ? '<button type="button" class="sw-intro-pal" data-x="buddy" title="Uzspied, lai mainītu palīgu!">'
             + '<span class="sw-intro-pal-stage"><img class="sw-intro-pal-img" src="' + (bpIn.pet.joy || bpIn.pet.img) + '" alt="">'
             + (bpIn.hat ? '<img class="sw-intro-pal-hat" data-h="' + bpIn.hat.id + '" src="' + bpIn.hat.img + '" alt="">' : '')
-            + '</span><span class="sw-intro-pal-tag"><img src="' + bpIn.pet.pIco + '" alt=""><b>' + esc(bpIn.pet.pLabel) + '</b></span>'
+            + '</span><span class="sw-intro-pal-tag"><img src="' + bpIn.pet.pIco + '" alt=""><b>' + esc(bpIn.pet.power === 'fire' && !G.bossHp ? 'Svītrainā' : bpIn.pet.pLabel) + '</b></span>'
             + '<em class="sw-intro-pal-sub">Mainīt palīgu</em></button>'
           : '';
-        var introHtml = (SW ? '<button type="button" class="sw-who" data-x="who" title="' + esc(player ? player + ' — mainīt spēlētāju' : 'Mainīt spēlētāju') + '"><i class="sw-ava">' + esc(player ? ava(player) : '?') + '</i><span>' + esc(whoLabel) + '</span></button>' : '')
+        var introHtml = (SW ? '<button type="button" class="sw-who" data-x="who" title="' + esc(player ? player + ' — mainīt spēlētāju' : 'Mainīt spēlētāju') + '"><i class="sw-ava">' + (player ? faceHtml(player) : '?') + '</i><span>' + esc(whoLabel) + '</span></button>' : '')
           + '<div class="sw-cardtools">' + (SW ? '<button type="button" class="sw-ib" data-x="village" title="Mošķīšu ciemats & veikals" aria-label="Ciemats"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""></button><button type="button" class="sw-ib" data-x="map" title="Līmeņu karte" aria-label="Līmeņu karte">' + ICO('M15 4 9 2 3 4v18l6-2 6 2 6-2V2zm-1 2.2v13.5l-4-1.3V4.9zM5 5.4l3-1v13.5l-3 1zm11 14.2V6.1l3-1v13.5z') + '</button>' : '') + (G.daily ? '' : '<button type="button" class="sw-ib" data-x="daily" title="Dienas mīkla" aria-label="Dienas mīkla">' + ICO('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 9h14v11H5zm2 2v4h4v-4z') + '</button>')
           + '<button type="button" class="sw-ib" data-x="sfx" aria-pressed="' + !sfxOff + '" title="Skaņa" aria-label="Skaņa ' + (sfxOff ? 'izslēgta' : 'ieslēgta') + '">' + ICO(sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '</button></div>'
           + '<div class="sw-winbox sw-introbox" data-goals="' + G.def.goals.length + '">'
           + buddySide
-          + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</b></div>'
+          + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>' + (G.bonus>1000 ? islandTitle(G.bonus) : G.bonus ? 'KASTE '+G.bonus+' / '+BOX_COUNT : G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</b></div>'
           + hardPill + streakPill
           + '<div class="sw-ib-wrap"><div class="sw-goalset sw-ib-goals" data-n="' + G.def.goals.length + '">' + goals + '</div>'
           + '<span class="sw-ib-moves"><b>' + G.moves + '</b> ' + lvNum(G.moves, 'gājiens', 'gājieni') + '</span></div>'
@@ -3742,26 +4496,25 @@
             if (x === 'village') { mapSheet('village'); return; }
             if (x === 'map') { mapSheet(); return; }
             if (x === 'buddy') { buddySheet(true); return; }
-            if (x === 'sfx') { sfxOff = !sfxOff; try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {} var hb = w.el.querySelector('[data-c="snd"]'); if (hb) { hb.setAttribute('aria-pressed', String(!sfxOff)); hb.innerHTML = sndIco(); } swIntro(); return; }
+            if (x === 'sfx') { toggleCandyMute(); if(sfxOff && workshop)workshop.mute(); var hb = w.el.querySelector('[data-c="snd"]'); if (hb) { hb.setAttribute('aria-pressed', String(!sfxOff)); hb.innerHTML = sndIco(); } swIntro(); return; }
             if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); }
             kick(); });
         if (oIn) { var cIn = oIn.querySelector('.sw-card'); if (cIn) cIn.classList.add('is-win', 'is-intro'); }
       }
       // made: stars by points, the next level opened, today's points to the day's table
       function levelDone() {
-        G.over = true; total += G.score; hint = null;
+        if (G.over) return;
+        if (G.bonus) return boxEnd(true);
+        G.over = true; hint = null;
         saveRun();   // the level is over: its kept run goes
-        var n = Math.max(1, G.starAt.filter(function (v) { return G.score >= v; }).length);
-        var best = store(BEST_KEY), was = best[recKey()] || 0, rec = G.score > was;
-        if (rec) { best[recKey()] = G.score; keep(BEST_KEY, best); }
+        var n = earnedStars();
         fails(false);
-        var earned = SW && n === 3 && !G.daily && (starsOf()[G.level] || 0) < 3;   // the first three stars on this level
+        var earned = SW && n === 3 && !G.daily && (starsOf()[mainId(G.level)] || 0) < 3;   // the first three stars on this level
         if (SW && G.daily) { var dp = store('minkaCandyDailyPrizeV1'), who = player || '?'; if (dp[who] !== today) { dp[who] = today; keep('minkaCandyDailyPrizeV1', dp); earned = true; } }
         if (!G.daily) {
-          saveStars(G.level, n);
+          saveStars(mainId(G.level), n);
           if (levelsBest().level <= G.level) { try { localStorage.setItem(lvKey(), JSON.stringify({ level: Math.min(MAX_LV, G.level + 1) })); } catch (_e) {} }
         }
-        social.post(total);
         var prize = earned ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
         var hardMul = (!G.daily && isHardLevel(G.level)) ? 2 : 1;
         var winCoins = SW ? ((G.bossMax > 0 ? 150 : n === 3 ? 60 : n === 2 ? 40 : 25) * hardMul) : 0;
@@ -3774,7 +4527,7 @@
           mm.qProg.levels = (mm.qProg.levels || 0) + 1;
           metaSave(mm);
         }
-        if (SW) recordPlay(G.score, n);
+        var was = recordPlay(G.score, n), rec = G.score > was;
         var chestWon = false;
         if (SW) { setMascot('happy', 3000, 'UZVARA!'); syncBuddy(true); if (!G.chestClaimed) chestWon = claimChest(true); else syncChest(); }
         snd('win');
@@ -3786,12 +4539,9 @@
           var totalCoins = winCoins + (chestWon ? 50 : 0);
           var sameHam = chestWon && prize === 'Āmurs';
           var winHtml = '<div class="sw-winbox">'
-            + '<div class="sw-wb-ribbon"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><span>' + (G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (G.bossMax > 0 ? 'DĒMONIŅŠ UZVEIKTS!' : 'IZDEVĀS!') + '</b></div>'
+            + '<div class="sw-wb-ribbon"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><span>' + (G.bonus>1000 ? islandTitle(G.bonus) : G.bonus ? 'KASTE '+G.bonus+' / '+BOX_COUNT : G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</span><b>' + (G.bossMax > 0 ? 'DĒMONIŅŠ UZVEIKTS!' : 'IZDEVĀS!') + '</b></div>'
             + '<div class="sw-wb-stage"><i class="sw-wb-mascot" aria-hidden="true"></i>'
-            + '<p class="sw-big-stars sw-wb-stars">' + [0, 1, 2].map(function (i) {
-              return '<i class="' + (i < n ? 'on' : '') + (i === 1 ? ' is-mid' : '') + '" style="--d:' + (i * 170) + 'ms"><img src="assets/candy/ui/ico-star.webp?v=1" alt="★"></i>';
-            }).join('') + '</p></div>'
-            + '<div class="sw-wb-score"><b>' + fmtScore(G.score) + '</b><small>' + (rec && was ? '★ JAUNS REKORDS!' : !rec ? 'punkti, rekords ' + fmtScore(was) : 'punkti') + '</small></div>'
+            + winStars(n) + '</div>' + scoreSummary(was)
             + (totalCoins || prize || chestWon ? '<div class="sw-wb-loot">'
               + (totalCoins ? '<span class="sw-wb-chip"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>+' + totalCoins + '</b><small>monētas</small></span>' : '')
               + (newStreak > 0 ? '<span class="sw-wb-chip"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + newStreak + '</b><small>sērija</small></span>' : '')
@@ -3801,7 +4551,7 @@
             + (last ? '<span class="sw-note">Visi ' + MAX_LV + ' līmeņi izieti! Zvaigznes var uzlabot kartē.</span>' : '')
             + '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="map"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><span>Karte</span></button>'
             + '<button type="button" class="sw-wb-map sw-wb-retry" data-x="retry"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6.5 12 11V8c2.8 0 5 2.2 5 5a5 5 0 0 1-8.8 3.2l-2.1 2.1A8 8 0 1 0 12 5z"/></svg><span>Atkārtot</span></button>'
-            + '<button type="button" class="sw-go sw-wb-next" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Nākamais līmenis') + '</button></div>'
+            + '<button type="button" class="sw-go sw-wb-next" data-x="next">' + (last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Tālāk') + '</button></div>'
             + '</div>';
           var oWin = sheet(winHtml, function (x) {
             if (x === 'retry') { newLevel(G.daily ? { daily: true } : { level: G.level }); if (w.refit) w.refit(); kick(); return; }
@@ -3812,6 +4562,7 @@
         }, SW ? 200 : 0);   // the summary almost at once, the confetti under it
       }
       function iceCrack(x, y, gone) {
+        if(gone)popAt(x,y,isCinnamon()?'curl ffbb57 spin':isDevil()?'fire ff8136 pulse':'crystal b0faff spin');
         if (SW && !RM) fx.cracks.push({ x: x, y: y, life: 1 });
         var c0 = isCinnamon() ? '#f2b866' : isDevil() ? '#ff8224' : '#e8faff';
         var c1 = isCinnamon() ? '#9a521c' : isDevil() ? '#4a2428' : '#9ee4ff';
@@ -3829,7 +4580,7 @@
         var host = w.el.querySelector('.sw-path'); if (!host) return;
         var st = starsOf(), html = '';
         for (var lv = Math.max(1, G.level - 2), end = lv + 5; lv < end; lv++) {
-          var k = lv < G.level ? 'is-done' : lv === G.level ? 'is-now' : 'is-next', n = st[lv] || 0;
+          var k = lv < G.level ? 'is-done' : lv === G.level ? 'is-now' : 'is-next', n = st[mainId(lv)] || 0;
           var dots = lv < G.level ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (n || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '';
           html += '<i class="' + k + '" title="Līmenis ' + lv + (lv < G.level ? ': ' + (n || 1) + ' no 3 zvaigznēm' : lv === G.level ? ': tagad' : '') + '"><b>' + lv + '</b>' + dots + '</i>';
         }
@@ -3849,7 +4600,7 @@
         },
         load: function () {
           var a = api(); if (!a) return;
-          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); liveRivals = null; paintLiveLb(); } }).catch(function () {});
+          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); } }).catch(function () {});
         },
         paint: function () {
           var host = w.el.querySelector('.sw-rank'); if (!host || !social.top) return;
@@ -3993,6 +4744,7 @@
         if (!SW || SIM) return;
         if (!stk) { stk = el('div', 'sw-stk', '<svg viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true"><use href="#rg-combo"/></svg><span></span>'); stk.setAttribute('aria-hidden', 'true'); }
         var well = w.el.querySelector('.pc98-well'); if (stk.parentNode !== well) well.appendChild(stk);
+        if(!top && cy!=null)cy=cy<NY/2?NY-1.4:.35;
         stk.lastChild.textContent = text; stk.className = 'sw-stk is-' + tone + (big ? ' is-big' : '') + (top ? ' is-top' : '');
         stk.style.left = top || cx == null ? '' : Math.max(18, Math.min(82, (cx + 0.5) / NX * 100)) + '%';
         stk.style.top = top || cy == null ? '' : Math.max(10, Math.min(90, (cy + 0.5) / NY * 100)) + '%';
@@ -4006,7 +4758,7 @@
       /* Sleek glossy frame flush against the board edge (zero 1px background gap, zero blur filters). */
       function paintFrame() {
         if (!SW || SIM) return;
-        var well = w.el.querySelector('.pc98-well'), pad = 5;
+        var well = w.el.querySelector('.pc98-well'), pad = islandId >= 0 ? 9 : 5;
         var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH;
         if (!frame) { frame = el('div', 'sw-frame'); frame.setAttribute('aria-hidden', 'true'); }
         if (frame.parentNode !== well) well.appendChild(frame);
@@ -4043,7 +4795,7 @@
         wave.style.left = (cx + 0.5) / NX * 100 + '%'; wave.style.top = (cy + 0.5) / NY * 100 + '%';
         wave.dataset.n = wave.dataset.n === 'a' ? 'b' : 'a';
       }
-      function word(i) { fx.word = { text: i < 0 ? 'Saldais fināls!' : WORDS[Math.max(0, Math.min(WORDS.length - 1, i))], life: 1 }; kick(); }
+      function word(i) { if(SW && i>=0)return; fx.word = { text: i < 0 ? 'Saldais fināls!' : WORDS[Math.max(0, Math.min(WORDS.length - 1, i))], life: 1 }; kick(); }
       /* A move: 8-bit rings ripple out from between the two pieces in stepped
          frames (14 a second, no smooth tween), the colours stepping round the
          ring each frame, and pixel crosses flung out with them. Squares on
@@ -4080,7 +4832,13 @@
         });
       }
       function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
-      function kick() { if (!raf && !SIM) raf = requestAnimationFrame(tick); }
+      function kick() {
+        if (SIM) return;
+        // A pointer event can arrive between the last paint and the idle check.
+        if (idlePending) { cancelAnimationFrame(raf); idlePending = false; raf = 0; }
+        clearTimeout(idleT);
+        if (!raf) raf = requestAnimationFrame(tick);
+      }
 
       /* ── soda/magma layer rendering: ultra-fast for old PCs (1 cached wave array, cached gradients & bubble sprite, zero clip masks) ── */
       var sodaPts = [], sodaPtsNow = -1, sodaGradC = {};
@@ -4338,7 +5096,7 @@
       }
       function stillSig() {   // everything the still board shows: any change draws it whole again
         var s = curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
-        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gift || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
         return s;
       }
       // Candy Crush style dummy-proof hint motion: crisp rhythmic scale-pulse + lunge toward each other (no blurry glow, no box!)
@@ -4349,7 +5107,8 @@
       }
       function drawHintPiece(c, gx, gy, dx, dy, now) {
         var hm = hintMotion(now);
-        var px = (gx + dx * hm.lunge) * CELL, py = (gy + (c.dy || 0) + dy * hm.lunge) * CELL;
+        if (c.gift === 'gem' || c.gold) hm.lunge = 0;
+        var px = (gx + (c.dx || 0) + dx * hm.lunge) * CELL, py = (gy + (c.dy || 0) + dy * hm.lunge) * CELL;
         var prevK = c.k; c.k = (prevK || 1) * hm.scale;
         piece(c, px, py, now, true);
         c.k = prevK;
@@ -4432,6 +5191,15 @@
             if (x === swapOff.x1 && y === swapOff.y1) { px += (swapOff.x2 - swapOff.x1) * swapOff.k; py += (swapOff.y2 - swapOff.y1) * swapOff.k; }
             else if (x === swapOff.x2 && y === swapOff.y2) { px += (swapOff.x1 - swapOff.x2) * swapOff.k; py += (swapOff.y1 - swapOff.y2) * swapOff.k; }
           }
+          // Anchor the frame to the cell, independent of hover, hint and
+          // selection transforms. Keep it on the moving piece during a swap.
+          if(SW && (c.gift==='gem'||c.gold)){
+            var edge=Math.max(2,Math.round(CELL*.075));
+            g.save();
+            g.globalAlpha=c.a==null?1:Math.max(0,c.a);
+            g.drawImage(c.gift==='gem'?powerTile():swGold(),px*CELL+edge,py*CELL+edge,CELL-edge*2,CELL-edge*2);
+            g.restore();
+          }
           var hinted = hint && ((x === hint[0] && y === hint[1]) || (x === hint[2] && y === hint[3]));
           if (hinted && noHint) continue;                            // the still board: the two are drawn over it (hintFrame)
           if (hinted && SW) {
@@ -4441,7 +5209,7 @@
           if (hinted) { var hw0 = Math.sin(now / 110) * 0.08; px += (x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2]) * hw0; py += (x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3]) * hw0; }
           // Selected piece in Candy Crush style: draw on top of neighbors with bouncy jelly pulse!
           if (SW && sel && !swapOff && x === sel[0] && y === sel[1]) { selDraw = [c, px * CELL, py * CELL]; continue; }
-          if (SW && hov && !busy && !swapOff && x === hov[0] && y === hov[1] && !fixed(c)) {
+          if (SW && hov && !busy && !swapOff && !c.gold && c.gift!=='gem' && x === hov[0] && y === hov[1] && !fixed(c)) {
             g.save(); g.translate((px + 0.5) * CELL, (py + 0.5) * CELL - 1); g.scale(1.045, 1.045);
             piece(c, -CELL * 0.5, -CELL * 0.5, now, hinted); g.restore();
             continue;
@@ -4450,14 +5218,19 @@
         }
         if (selDraw) {
           var sc0 = selDraw[0], spx = selDraw[1], spy = selDraw[2];
-          var pulse = RM ? 0 : Math.sin(now * 0.0095) * 0.055;
+          var pulse = RM || now-idleAt >= 1200 ? 0 : Math.sin((now-idleAt)*Math.PI/400)*.035;
+          g.save();
+          g.lineWidth = Math.max(2, CELL * .05);
+          g.strokeStyle = sc0.gift==='gem'||sc0.gold?'transparent':'#fff29f';
+          g.beginPath(); g.roundRect(spx+2, spy+2, CELL-4, CELL-4, CELL*.22); g.stroke();
+          g.restore();
           var sx = 1.11 + pulse, sy = 1.11 - pulse;
           g.save();
-          g.translate(spx + CELL * 0.5, spy + CELL * 0.5 - 2);
+          g.translate(spx + CELL * 0.5, spy + CELL * 0.5 - (sc0.gift==='gem'||sc0.gold?0:2));
           g.scale(sx, sy);
           piece(sc0, -CELL * 0.5, -CELL * 0.5, now, false);
           g.restore();
-          if (!RM) {
+          if (!RM && now-idleAt < 1200) {
             var tw0 = twinkle(armed === 'hand' ? '#ffe066' : '#ffffff');
             var a1 = 0.55 + 0.45 * Math.sin(now * 0.011), a2 = 0.55 + 0.45 * Math.cos(now * 0.011 + 1.2);
             var s1 = CELL * (0.20 + a1 * 0.12), s2 = CELL * (0.16 + a2 * 0.10);
@@ -4548,46 +5321,251 @@
         g.strokeText(text, x, y);
         g.fillStyle = col; g.fillText(text, x, y); g.restore();
       }
-      function swBeamSprite(dev, horiz) {
-        return swCanvas('bm_' + (dev ? 'd' : C2 ? '2' : '1') + (horiz ? 'h' : 'v'), horiz ? 8 : 64, horiz ? 64 : 8, function (q, W, H) {
-          var gr = horiz ? q.createLinearGradient(0, 0, 0, H) : q.createLinearGradient(0, 0, W, 0);
-          if (dev) { gr.addColorStop(0, 'rgba(255,92,20,0)'); gr.addColorStop(0.26, 'rgba(255,108,24,.88)'); gr.addColorStop(0.42, 'rgba(255,224,96,.98)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,224,96,.98)'); gr.addColorStop(0.74, 'rgba(255,108,24,.88)'); gr.addColorStop(1, 'rgba(255,92,20,0)'); }
-          else if (C2) { gr.addColorStop(0, 'rgba(255,170,210,0)'); gr.addColorStop(0.28, 'rgba(255,150,200,.75)'); gr.addColorStop(0.42, 'rgba(255,236,214,.95)'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(0.58, 'rgba(255,236,214,.95)'); gr.addColorStop(0.72, 'rgba(255,150,200,.75)'); gr.addColorStop(1, 'rgba(255,170,210,0)'); }
-          else { gr.addColorStop(0, 'rgba(126,240,230,0)'); gr.addColorStop(0.3, 'rgba(255,156,196,.85)'); gr.addColorStop(0.5, '#fff6c8'); gr.addColorStop(0.7, 'rgba(255,214,92,.85)'); gr.addColorStop(1, 'rgba(126,240,230,0)'); }
-          q.fillStyle = gr; q.fillRect(0, 0, W, H);
+      // Pre-bake the high-frequency details of a flash, a jet, and a sugar bead.
+      // All drawing below is in cell coordinates so mini and full views match.
+      function sparkSprite(col) {
+        return swCanvas('spark'+col,144,144,function(q){
+          q.translate(72,72);
+          q.drawImage(c2Bloom(col),-72,-72,144,144);
+          var a=q.createLinearGradient(0,0,66,0);
+          a.addColorStop(0,'#ffffff');a.addColorStop(.28,'#fffadaec');
+          a.addColorStop(.68,col+'b0');a.addColorStop(1,col+'00');
+          q.fillStyle=a;
+          for(var j=0;j<12;j++){
+            var w=j%3?34:68,h=j%3?4:8;
+            q.beginPath();q.moveTo(0,-h);q.quadraticCurveTo(10,-1,w,0);
+            q.quadraticCurveTo(10,1,0,h);q.fill();q.rotate(Math.PI/6);
+          }
+          q.fillStyle='#fff';q.beginPath();q.arc(0,0,8,0,7);q.fill();
         });
       }
-      function swFx(now) {
-        if (fx.beams.length) {
-          var bmDev = isDevil();
-          for (var bi = 0; bi < fx.beams.length; bi++) {
-            var b = fx.beams[bi], L = Math.max(0, b.life);
-            if (b.kind === 'row' || b.kind === 'col') {
-              var horiz = b.kind === 'row', mid = (b.i + 0.5) * CELL, half = CELL * (b.soft ? 0.2 : 0.42) * L + 2;
-              g.globalAlpha = Math.min(1, L * 1.6) * (b.soft ? 0.7 : 1);
-              var spr = swBeamSprite(bmDev, horiz);
-              if (horiz) g.drawImage(spr, 0, mid - half, size, half * 2); else g.drawImage(spr, mid - half, 0, half * 2, sizeH);
-            } else {
-              g.save(); g.globalAlpha = Math.min(1, L * 1.6);
-              var x0 = (b.p[0] + 0.5) * CELL, y0 = (b.p[1] + 0.5) * CELL, x1 = (b.p[2] + 0.5) * CELL, y1 = (b.p[3] + 0.5) * CELL;
-              var nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-              [[10, 'rgba(' + ink() + ',.55)'], [3, '#ffffff']].forEach(function (pen) {
-                g.strokeStyle = pen[1]; g.lineWidth = pen[0]; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x0, y0);
-                for (var k = 1; k < 7; k++) { var f = k / 7, j2 = Math.sin(now / 40 + k * 2.1) * CELL * 0.2; g.lineTo(x0 + (x1 - x0) * f + nx * j2, y0 + (y1 - y0) * f + ny * j2); }
-                g.lineTo(x1, y1); g.stroke();
-              });
-              g.restore();
+      function beamSprite(col){
+        return swCanvas('jet'+col,192,80,function(q){
+          var a=q.createLinearGradient(0,0,0,80);
+          a.addColorStop(0,col+'00');a.addColorStop(.28,col+'b0');
+          a.addColorStop(.42,'#fff7c0');a.addColorStop(.5,'#ffffff');
+          a.addColorStop(.58,'#fff7c0');a.addColorStop(.72,col+'b0');a.addColorStop(1,col+'00');
+          q.fillStyle=a;q.fillRect(0,0,192,80);
+          q.fillStyle='#fff';q.fillRect(0,38,192,4);
+          q.fillRect(22,25,156,2);q.fillRect(0,54,170,2);
+          q.globalCompositeOperation='destination-in';
+          var fade=q.createLinearGradient(0,0,192,0);
+          fade.addColorStop(0,'#fff0');fade.addColorStop(.45,'#fffa');fade.addColorStop(1,'#fff');
+          q.fillStyle=fade;q.fillRect(0,0,192,80);
+        });
+      }
+      function beadSprite(col){
+        return swCanvas('bead'+col,48,48,function(q){
+          var ink=q.createRadialGradient(17,12,1,23,22,22);
+          ink.addColorStop(0,'white');ink.addColorStop(.26,col);
+          ink.addColorStop(.74,col);ink.addColorStop(.92,'#ffffffba');ink.addColorStop(1,col);
+          q.beginPath();q.arc(24,24,21,0,7);q.fillStyle=ink;q.fill();
+          q.fillStyle='#fff';q.beginPath();q.ellipse(17,13,6,3,-.55,0,7);q.fill();
+        });
+      }
+      function paintJet(b,dev){
+        var row=b.kind==='row', n=row?NX:NY;
+        var col=dev?'#ff6025':row?'#ffc42d':'#28deff';
+        var pos=b.from==null?n/2:b.from+.5, age=1-b.life;
+        var distance=RM?n:age*(b.soft?230:390)/(b.travel||20);
+        var spark=sparkSprite(col), jet=beamSprite(col);
+        g.save();g.scale(CELL,CELL);
+        if(row)g.translate(pos,b.i+.5);
+        else{g.translate(b.i+.5,pos);g.rotate(Math.PI/2);}
+        for(var s=-1;s<=1;s+=2){
+          var edge=s<0?pos:n-pos, x=Math.min(edge,distance);
+          var alpha=RM?b.life*.52:Math.max(0,1-(distance-edge)*.155);
+          if(alpha<=0)continue;
+          g.save();g.scale(s,1);g.globalAlpha=Math.min(1,alpha)*(b.soft ? .45 : 1);
+          var width=(b.soft ? .45 : 1.04)*(.4+.6*b.life);
+          g.drawImage(jet,x-Math.min(4,x+.1),-width/2,Math.min(4,x+.1),width);
+          if(!RM){
+            var head=width*1.65;
+            g.drawImage(spark,x-head/2,-head/2,head,head);
+            if(!b.soft && Q>0){
+              for(var j=0;j<7;j++){
+                var d=(distance*.76+j*.43)%2.4;
+                if(d>x)continue;
+                var y=(j%2?1:-1)*(.08+.27*d), u=(1-d/2.5)*.24;
+                g.drawImage(spark,x-d-u/2,y-u/2,u,u);
+              }
             }
           }
-          g.globalAlpha = 1;
-        }
-        fx.rings.forEach(function (r) {
-          var rad = (r.r + 0.5) * CELL * (1.25 - Math.max(0, r.life) * 0.6), L = Math.max(0, r.life);
-          g.save(); g.globalAlpha = Math.min(1, L * 1.5);
-          if (C2) { var rr2 = rad * 1.15; g.drawImage(c2Wave(), (r.x + 0.5) * CELL - rr2, (r.y + 0.5) * CELL - rr2, rr2 * 2, rr2 * 2); }   // 2.0: a soft sugar shockwave
-          else { g.strokeStyle = 'rgb(' + ink() + ')'; g.lineWidth = CELL * 0.18 * L + 2; g.beginPath(); g.arc((r.x + 0.5) * CELL, (r.y + 0.5) * CELL, rad, 0, 7); g.stroke(); }
           g.restore();
-        });
+        }
+        g.restore();
+      }
+      var arcTints=['#28ecff','#ff73ce','#ffc72f','#88ff9a','#91aaff'];
+      function paintArc(b){
+        var p=b.p, x=p[0]+.5,y=p[1]+.5, dx=p[2]-p[0],dy=p[3]-p[1];
+        var len=Math.hypot(dx,dy), age=(1-b.life)*255;
+        if(!len)return;
+        var col=arcTints[(p[2]+3*p[3])%arcTints.length];
+        var u=RM?1:Math.min(1,age/b.travel), tip=u*len;
+        g.save();g.scale(CELL,CELL);g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+        g.globalAlpha=RM ? .25 : Math.min(1,b.life*1.9);
+        g.lineCap='round';g.lineJoin='round';
+        g.beginPath();g.moveTo(0,0);
+        for(var j=1;j<8;j++){
+          var jitter=RM?0:Math.sin(j*2.7+len+age*.042)*.13;
+          g.lineTo(tip*j/8,jitter);
+        }
+        g.lineTo(tip,0);g.strokeStyle=col+'72';g.lineWidth=.21;g.stroke();
+        g.strokeStyle=col;g.lineWidth=.1;g.stroke();g.strokeStyle='#fff';g.lineWidth=.042;g.stroke();
+        if(!RM){
+          g.drawImage(sparkSprite(col),tip-.6,-.6,1.2,1.2);
+          if(u===1){g.strokeStyle=col;g.lineWidth=.045;g.beginPath();g.arc(len,0,.39+.08*b.life,0,7);g.stroke();}
+        }
+        g.restore();
+      }
+      function paintWave(r){
+        var age=1-r.life, base=r.r+.5, radius=base*Math.min(1.2,age*420/135);
+        var col=isDevil()?'#ff7125':r.r>2?'#4ef5ff':'#ffb319';
+        g.save();g.scale(CELL,CELL);g.translate(r.x+.5,r.y+.5);
+        g.globalAlpha=RM ? .28 : Math.min(1,r.life*1.4);
+        var outer=radius+.21;
+        g.drawImage(c2Wave(),-outer,-outer,2*outer,2*outer);
+        if(!RM){
+          g.beginPath();g.arc(0,0,radius,0,7);g.strokeStyle=col+'80';g.lineWidth=.29*r.life;g.stroke();
+          g.strokeStyle='#fffad7';g.lineWidth=.074*r.life;g.stroke();
+          var flash=2.3*r.life;
+          g.drawImage(sparkSprite(col),-flash/2,-flash/2,flash,flash);
+          if(Q>0)for(var j=0;j<14;j++){
+            var a=j*2.4,d=radius*(j%2 ? .83 : 1.09),sz=r.life*(j%3 ? .38 : .62);
+            g.drawImage(sparkSprite(col),d*Math.cos(a)-sz/2,d*Math.sin(a)-sz/2,sz,sz);
+          }
+        }
+        g.restore();
+      }
+      // One small ink stamp is cached per shape/colour. The animation uses the
+      // board's clock, camera and quality budget, never the level RNG.
+      var stamps=Object.create(null), motifs={
+        leaf:'M4 35Q0 5 36 4Q38 38 4 35M6 33L29 11',
+        petal:'M20 38C-7 12 7 -3 20 8C33 -3 47 12 20 38',
+        feather:'M4 37Q3 7 34 3L30 15L22 18L29 18L22 26L14 27L18 29ZM5 36L25 12',
+        star:'M20 2L25 14L38 15L28 24L31 37L20 30L9 37L12 24L2 15L15 14Z',
+        crystal:'M20 2L33 13L22 38L7 25ZM20 2L22 38M8 25L33 13',
+        heart:'M20 36C-14 16 10 -3 20 11C30 -3 54 16 20 36Z',
+        ray:'M20 1L25 15L39 20L25 24L20 39L15 24L1 20L15 15Z',
+        fire:'M20 2Q43 30 24 37Q29 28 18 21Q12 30 18 37Q2 33 8 15L14 19Z',
+        banana:'M4 8Q18 32 36 5C38 38 6 44 4 8Z',
+        note:'M15 27V8L34 4V26C34 35 17 35 22 26Q25 22 30 23V12L19 15V31C18 40 1 38 6 30Q9 26 15 27Z',
+        drop:'M20 3C10 17 -2 32 20 37C42 32 30 17 20 3Z',
+        bubble:'M36 20A16 16 0 1 1 4 20A16 16 0 1 1 36 20M10 19Q11 12 17 10',
+        bolt:'M20 3H33L24 16H34L10 38L15 24H6Z',
+        key:'M13 3H27V37H13ZM13 17H27',
+        paw:'M7 30Q20 5 33 30Q34 38 20 34Q6 38 7 30M10 14a4 4 0 1 1 -8 0a4 4 0 1 1 8 0M24 8a4 4 0 1 1 -8 0a4 4 0 1 1 8 0M38 14a4 4 0 1 1 -8 0a4 4 0 1 1 8 0',
+        curl:'M4 25C-1 0 38 -4 37 22C36 41 8 41 10 21C12 10 28 11 27 21Q25 29 20 23',
+        chip:'M5 10L32 4L36 27L12 36Z',
+        ring:'M37 20A17 17 0 1 1 3 20A17 17 0 1 1 37 20M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20'
+      };
+      var islePops=[
+        ['leaf ffd33e fan','petal ff3660 swirl','feather 32caff drift','ray ffa921 pulse','petal ff619e orbit'],
+        ['star fff3a4 spin','heart ff4651 float','crystal 4ee6ff fan','crystal a8eeff spin','ray ccfaff frost'],
+        ['ray ffd438 pulse','fire ff5226 float','crystal 3adeff pulse','fire ff8a17 fan','fire ff3912 spin'],
+        ['banana ffe041 spin','leaf ff4543 drift','paw 459afe pulse','chip e28d32 fan','banana ffce19 orbit'],
+        ['note ffdb38 float','bolt ff3244 strings','note 4edbff stereo','key fff1be fan','note ff55cc swirl'],
+        ['star ffca29 drift','bubble ff8086 swirl','drop 2ec8ff jet','bubble ffbcd7 float','ray 8bffff orbit'],
+        ['ray ffd33e pulse','heart ff4651 float','star 50dfff spin','chip bc6327 spin','bubble 71fa93 swirl','drop ff9e30 jet','bolt 97f9ff orbit']
+      ];
+      // Indexed like PIECES, including the legacy drinks, pets and frozen pieces.
+      var classicPops=[
+        'curl ff9830 float','bolt a4ff46 spin','paw 61aaff fan','curl dfa6ff swirl',
+        'bolt ffe130 pulse','leaf a6ff42 drift','bolt ff384e stereo','chip c6eeff spin',
+        'paw ffd9ab drift','star ffe433 pulse','heart ff6189 float','paw ff5564 spin',
+        'curl ff9820 swirl','chip 55ef7a pulse','bubble c86aff orbit','ring ff64b0 spin',
+        'drop ffd124 jet','ray ffd454 fan','leaf 54ed91 swirl','star ff9d2b drift',
+        'heart ff4545 fan','fire ff2617 pulse','fire ff843a jet','crystal 7aefff frost'
+      ];
+      function stampFor(spec){
+        if(stamps[spec])return stamps[spec];
+        var words=spec.split(' '), tile=canvas(40,40), ctx=tile.getContext('2d');
+        var form=new Path2D(motifs[words[0]]), color='#'+words[1];
+        var ink=ctx.createLinearGradient(4,3,14,35);
+        ink.addColorStop(0,'#fff'); ink.addColorStop(.4,color); ink.addColorStop(1,color);
+        ctx.fillStyle=ink; ctx.lineJoin='round'; ctx.strokeStyle='#fff9de'; ctx.lineWidth=2.3;
+        ctx.fill(form); ctx.stroke(form);
+        return stamps[spec]={tile:tile,color:color,mode:words[2]};
+      }
+      function popAt(x,y,spec,big){
+        if(!spec || !SW || SIM || RM)return;
+        if(!big && fx.blooms.length>=(Q===0?6:Q===1?12:22))return;
+        fx.blooms.push({x:x,y:y,life:1,stamp:stampFor(spec),big:big});
+      }
+      function drawPop(b){
+        var mode=b.stamp.mode, p=1-b.life, t=p*(2-p), reach=b.big?1.52:1;
+        var count=mode==='frost'?4:Q===0?3:b.big?9:5, size=(.39-.2*p)*reach;
+        g.save();
+        g.translate((b.x+.5)*CELL,(b.y+.5)*CELL); g.scale(CELL,CELL);
+        var light=sparkSprite(b.stamp.color);
+        if(p<.62){
+          var halo=(.85+t*.97)*reach;
+          g.globalAlpha=1-p/.62;
+          g.drawImage(light,-halo,-halo,halo*2,halo*2);
+        }
+        if(Q>0){
+          var angle=b.x*1.3+b.y*2.4, bead=beadSprite(b.stamp.color);
+          var n=Q===2?7:4;
+          for(var q=0;q<n;q++){
+            var a=angle+q*2.4, dist=(.23+1.06*t)*(q%3===0?1.26:.87)*reach;
+            var dx0=dist*Math.cos(a),dy0=dist*Math.sin(a)+p*(p*1.8-1.08);
+            var dia=(q%3===0 ? .34 : .21)*Math.sqrt(b.life);
+            g.globalAlpha=Math.min(1,b.life*1.85);
+            g.drawImage(q%3===2?light:bead,dx0-dia/2,dy0-dia/2,dia,dia);
+          }
+        }
+        g.globalAlpha=Math.min(1,b.life*1.65);
+        g.strokeStyle=b.stamp.color; g.lineWidth=.05*b.life; g.lineCap='round';
+        if(mode==='strings'){
+          for(var j=-1;j<=1;j++){
+            var h=j*.14, vib=Math.sin(p*29)*.7*b.life;
+            g.beginPath(); g.moveTo(-t,h); g.bezierCurveTo(-.45,h+vib,.45,h-vib,t,h); g.stroke();
+          }
+        }else if(mode==='pulse'||mode==='stereo'||mode==='frost'||b.big){
+          for(var side=-1;side<=1;side+=2){
+            var arc=mode==='stereo' ? .86 : 1.6, a0=side===1?0:Math.PI;
+            g.beginPath();g.arc(0,0,(.12+t*.9)*reach,a0-arc,a0+arc);g.stroke();
+          }
+        }
+        for(var i=0;i<count;i++){
+          var u=i/(count-1)-.5, a=6.283*i/count+(b.x+b.y)*.57;
+          var r=(.15+t*(i%2?.84:.68))*reach, rot=a+p*4, dx,dy;
+          if(mode==='swirl'||mode==='orbit'){a+=t*3.4;rot=a; if(mode==='orbit')r=(.32+.5*Math.sin(Math.PI*p))*reach;}
+          if(mode==='frost')a=i*Math.PI*.5+Math.PI*.25;
+          dx=Math.cos(a)*r;dy=Math.sin(a)*r;
+          if(mode==='fan'||mode==='jet'||mode==='drift'){
+            dx=u*t*reach*(mode==='jet'?1.5:2.1);
+            dy=reach*(p*p*1.8-p*((mode==='jet'?3.45:2.6)-Math.abs(u)*1.25));
+            if(mode==='drift'){dx+=.19*Math.sin(7*p+i);dy+=p*.36;}
+            rot=mode==='jet'?u*1.4:rot;
+          }else if(mode==='float'){
+            dx=reach*(u*1.4*t+.13*Math.sin(i+6*p));dy=-r*(i%2?1:1.48);rot=.38*Math.sin(i+5*p);
+          }else if(mode==='stereo'||mode==='strings'){
+            dx=(i%2?1:-1)*t;dy=u*t*1.25;rot=u;
+          }
+          g.save();g.translate(dx,dy);g.rotate(rot);
+          g.drawImage(b.stamp.tile,-size/2,-size/2,size,size);g.restore();
+        }
+        g.restore();
+      }
+      function advanceBlasts(items,dt,ms){
+        var count=0;
+        for(var j=0;j<items.length;j++){
+          var b=items[j], step=dt*1000;
+          if(b.wait){var wait=Math.min(step,b.wait);b.wait-=wait;step-=wait;}
+          b.life-=step/(b.soft?230:b.kind==='zap'?255:ms);
+          if(b.life>0)items[count++]=b;
+        }
+        items.length=count;
+      }
+      function swFx(now) {
+        var dev=isDevil();
+        for(var bi=0;bi<fx.beams.length;bi++){
+          var b=fx.beams[bi];
+          if(b.wait>0)continue;
+          if(b.kind==='zap')paintArc(b);else paintJet(b,dev);
+        }
+        for(var ri=0;ri<fx.rings.length;ri++)if(!fx.rings[ri].wait)paintWave(fx.rings[ri]);
         fx.pix.forEach(function (t) {                                 // the move: a soft ring of dots
           var f = (now - t.t0) / (PIX_STEP * PIX_FRAMES); if (f < 0 || f >= 1) return;
           g.save(); g.globalAlpha = 1 - f;
@@ -4595,11 +5573,8 @@
           g.restore();
         });
         if (fx.blooms.length) {
-          fx.blooms.forEach(function (b) {                              // 2.0: subtle crisp pop without heavy glow wash
-            var L = b.life, r2 = CELL * (0.28 + 0.34 * (1 - L * L));
-            g.globalAlpha = Math.min(0.42, L * 0.5); g.drawImage(c2Bloom(b.col), (b.x + 0.5) * CELL - r2, (b.y + 0.5) * CELL - r2, r2 * 2, r2 * 2);
-          });
-          g.globalAlpha = 1;
+          fx.blooms.forEach(drawPop);
+          g.globalAlpha=1;
         }
         fx.cracks.forEach(function (ck) {
           var L = Math.max(0, ck.life), cx0 = ck.x * CELL, cy0 = ck.y * CELL;
@@ -4637,7 +5612,7 @@
             g.restore(); continue;
           }
           g.globalAlpha = Math.min(1, p.life * 1.4); g.fillStyle = p.star ? '#ffffff' : p.col;   // (only alpha and fill change: no save/restore a piece)
-          if (p.star) { var m = p.s * 3.4; g.drawImage(twinkle('#ffffff'), p.x - m / 2, p.y - m / 2, m, m); }
+          if (p.star) { var m = p.s * (2 + 2.8 * p.life); g.drawImage(twinkle(p.life > .52 ? '#ffffff' : '#ffe59a'), p.x - m / 2, p.y - m / 2, m, m); }
           else if (C2) { var m2 = p.s * 4.4; g.drawImage(c2Bits(p.col), (p.f || 0) * 64, 0, 64, 64, p.x - m2 / 2, p.y - m2 / 2, m2, m2); }   // 2.0: a chip of that sweet
           else { g.beginPath(); g.arc(p.x, p.y, p.s * 0.8, 0, 7); g.fill(); }
         }
@@ -4649,26 +5624,34 @@
           else { g.fillStyle = '#ff6fb6'; g.beginPath(); g.roundRect(c.x, c.y, c.s, c.s, c.s * 0.3); g.fill(); }
           g.restore();
         });
-        fx.bubbles.forEach(function (b) { if (b.life < 0.15) return; swText('+' + b.n, '#ffffff', (b.x + 0.5) * CELL, (b.y + 0.5) * CELL - (1 - b.life) * CELL * 0.5, CELL * 0.28); });
+        fx.bubbles.forEach(function (b) { if (b.wait>0 || b.life < 0.15) return; swText('+' + b.n, '#ffffff', (b.x + 0.5) * CELL, (b.y + 0.5) * CELL - (1 - b.life) * CELL * 0.5, CELL * 0.28); });
         fx.floats.forEach(function (f) { swText(f.text, f.col === '#000080' ? '#bfe0ff' : f.col, f.x, f.y, CELL * 0.3 * f.s); });
         if (fx.fly.length) {
           var crFly = null, scFly = 1;
           for (var fi2 = 0; fi2 < fx.fly.length; fi2++) {
             var f = fx.fly[fi2];
+            if(f.age<0)continue;
             if (f.tx == null) {
               if (!crFly) { crFly = cv.getBoundingClientRect(); scFly = crFly.width ? size / crFly.width : 1; }
-              var gc = w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] img, .sw-chip[data-k="specials"]' : '.pc98-gico');
+              var gc = w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] b' : '.pc98-gico');
               if (gc) { var gr = gc.getBoundingClientRect(); f.tx = (gr.left + gr.width / 2 - crFly.left) * scFly; f.ty = (gr.top + gr.height / 2 - crFly.top) * scFly; }
               else { f.tx = size * 0.35; f.ty = -CELL * 0.6; }
             }
             var tx = f.tx, ty = f.ty, k = Math.min(1, f.age / 0.22), e = k * k;
             var sx0 = (f.x + 0.5) * CELL, sy0 = (f.y + 0.5) * CELL, s2 = CELL * (0.8 - 0.4 * k);
-            var fPic = f.s ? stripedOf(f.t, f.s === 'w' ? 'h' : f.s) : art(f.t);
+            var fPic = f.s === 'b' ? swBomb() : f.s === 'h' || f.s === 'v' ? stripedOf(f.t, f.s) : art(f.t);
+            if(!RM && Q>0){
+              var star=sparkSprite('#ffcb39');
+              for(var n=1;n<=4;n++){
+                var prev=Math.max(0,k-n*.048), width=CELL*(.32-.043*n);
+                g.drawImage(star,sx0+(tx-sx0)*prev*prev-width/2,sy0+(ty-sy0)*prev*prev-Math.sin(prev*Math.PI)*CELL-width/2,width,width);
+              }
+            }
             g.drawImage(fPic, sx0 + (tx - sx0) * e - s2 / 2, sy0 + (ty - sy0) * e - Math.sin(k * Math.PI) * CELL - s2 / 2, s2, s2);
           }
         }
         if (fx.stamp) swText(fx.stamp.t, '#ffd23f', fx.stamp.x, fx.stamp.y, CELL * 0.5);
-        if (fx.word) { var wl = fx.word.life, pop = wl > 0.85 ? 1 + (wl - 0.85) * 2 : 1; swText(fx.word.text, '#ffe066', size / 2, sizeH * 0.42, CELL * 0.62 * pop); }
+        if (fx.word) swText(fx.word.text,'#ffe066',size/2,CELL*.65,Math.min(CELL*.42,size/Math.max(1,fx.word.text.length)));
       }
       function hintRing() {}   // Candy Crush style: pieces pulse & lunge toward each other instead of a blinking box!
       // the MR bomb as pixel art: a dark disc, the six colours stepping round it, "MR" in 3×5 letters
@@ -4683,7 +5666,10 @@
       }
       var striped = {};
       function stripedOf(t, dir) {
-        var key = t + dir; if (C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
+        var local=friendIndex(t)>=0 || !!(isleArt && isleArt[isleSlot(t)]);
+        var key = (local?(altTiles?'trip':'isle')+islandId+'_':'')+t+dir;
+        if(friendIndex(t)>=0)key='friend'+friendIndex(t)+dir;
+        if (!local && C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
         var P0 = art(t), S = SW ? Math.min(128, P0.width) : P0.width, c = canvas(S, S), q = c.getContext('2d');
         if (SW && S >= 32) {
           // Authentic Candy Crush Soda Saga 3D striped candy: smooth spherically-curved glossy white candy stripes wrapping
@@ -4745,10 +5731,14 @@
         q.fillStyle = v; q.fillRect(0, 0, 1, 1); var d = q.getImageData(0, 0, 1, 1).data;
         return (inkRGB = d[0] + ',' + d[1] + ',' + d[2]);
       }
+      var cachedTray, trayBoard, traySize, trayTheme;
       function swBoard() {
+        // Shape stays fixed during a deal. Avoid rebuilding its key on every particle frame.
+        if (cachedTray && trayBoard === G.hole && traySize === sizeH && trayTheme === curTheme) return cachedTray;
+        trayBoard = G.hole; traySize = sizeH; trayTheme = curTheme;
         var holes = G.hole ? G.hole.map(function (r) { return r.map(function (v) { return v ? 1 : 0; }).join(''); }).join('') : '';
         var pal = THEME_PAL[curTheme] || THEME_PAL.classic;
-        return swCanvas('b_' + curTheme + '_' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
+        return cachedTray = swCanvas('b_' + NX + '_' + curTheme + '_' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
           // One deep opaque panel in the world's ink, a rounded tile per cell a hair lighter (the user's picture): the pieces stand out, the scene stays round the board
           var u = W / NX, gp = 0.8 * K, H2 = q.canvas.height;
           var bg = q.createLinearGradient(0, 0, 0, H2);
@@ -4760,7 +5750,13 @@
             if (G.hole && G.hole[y][x]) continue;
             var alt = (x + y) & 1, cx = x * u + gp, cy = y * u + gp, cw = u - gp * 2, rr = 5 * K;
             q.fillStyle = alt ? pal.a1 : pal.a0;
-            q.beginPath(); q.roundRect(cx, cy, cw, cw, rr); q.fill();
+            var bevel = q.createLinearGradient(0, cy, 0, cy + cw);
+            bevel.addColorStop(0, 'rgba(255,215,223,.22)');
+            bevel.addColorStop(.10, 'rgba(255,255,255,.045)');
+            bevel.addColorStop(.70, 'rgba(62,15,62,.02)');
+            bevel.addColorStop(1, 'rgba(27,4,36,.28)');
+            q.beginPath(); q.roundRect(cx, cy, cw, cw, Math.min(u * .17, rr * 1.7)); q.fill();
+            q.fillStyle = bevel; q.fill();
           }
         });
       }
@@ -4942,7 +5938,7 @@
         });
       }
       // colored glossy 3D soda bottle matching the piece/monster's color: matching it raises the soda level!
-      var BOTTLE_Z = 1.34;   // a bottle stands taller than its cell
+      var BOTTLE_Z = 1.06;   // leave a gap between stacked bottles
       function swBottle(t) {
         if (C3) {
           var bk = (isMagma() || t === 22) && C3.bot_magma ? 'bot_magma' : (isFrozen() || t === 23) && C3.bot_frozen ? 'bot_frozen' : t === 21 ? (C3.bot_magma || C3.bot20 ? (C3.bot_magma ? 'bot_magma' : 'bot20') : null) : t === 18 ? 'bot18' : t === 19 ? 'bot19' : t === 20 ? 'bot20' : null;
@@ -5080,10 +6076,11 @@
         });
       }
       function swGold() {
-        if (C2) return c2Fit('g2', 1.2, function () { var c = canvas(256, 256); c2Frame(c.getContext('2d'), 28); return c; });   // the same frame; the star is drawn over it
-        return swCanvas('g', 128, 128, function (q) {
-          var a = q.createRadialGradient(64, 64, 30, 64, 64, 64); a.addColorStop(0, 'rgba(255,214,80,0)'); a.addColorStop(0.75, 'rgba(255,214,80,.55)'); a.addColorStop(1, 'rgba(255,214,80,0)');
-          q.fillStyle = a; q.fillRect(0, 0, 128, 128);
+        return swCanvas('g',128,128,function(q){
+          var rim=q.createLinearGradient(0,0,0,128);
+          rim.addColorStop(0,'#fff78b');rim.addColorStop(.52,'#ffc333');rim.addColorStop(1,'#ff912a');
+          q.beginPath();q.roundRect(6,6,116,116,23);
+          q.fillStyle='#ffcb4038';q.fill();q.strokeStyle=rim;q.lineWidth=7;q.stroke();
         });
       }
       // an ice block — OR 3D Volcanic Obsidian Rock on Devil levels — OR 3D Cinnamon Swirl Wafer Roll on Spicy Chili levels!
@@ -5117,6 +6114,41 @@
           }
         });
       }
+      // One cached gold tile for the island powers. Draw underneath the matching sweet.
+      var goldPowerTile;
+      function powerTile() {
+        if (goldPowerTile) return goldPowerTile;
+        var tile = canvas(128,128), ctx = tile.getContext('2d');
+        var fill = ctx.createLinearGradient(0,0,0,128);
+        fill.addColorStop(0,'#ffec89'); fill.addColorStop(1,'#ffad17');
+        ctx.beginPath(); ctx.roundRect(4,4,120,120,23);
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 6; ctx.stroke();
+        return goldPowerTile = tile;
+      }
+      // Individual sprites have different transparent margins. Measure their visible
+      // bounds once per decoded sprite, never read pixels from the live board.
+      var sweetCentres = new WeakMap(), probe;
+      function sweetCentre(pic) {
+        var centre = sweetCentres.get(pic);
+        if (centre) return centre;
+        var n = 128;
+        if (!probe) probe = canvas(n,n).getContext('2d',{willReadFrequently:true});
+        probe.clearRect(0,0,n,n);
+        probe.drawImage(pic,0,0,n,n);
+        var data = probe.getImageData(0,0,n,n).data;
+        var l = n, r = -1, t = n, b = -1;
+        for (var y=0, i=3; y<n; y++) for (var x=0; x<n; x++, i+=4) {
+          if (data[i] < 100) continue;
+          if (x<l) l=x;
+          if (x>r) r=x;
+          if (y<t) t=y;
+          b=y;
+        }
+        centre = {x:(l+r+1)/(2*n), y:(t+b+1)/(2*n)};
+        sweetCentres.set(pic,centre);
+        return centre;
+      }
       function pieceSW(c, px, py, now) {
         if (c.t === HOLE) return;
         var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.88 * k;   // the spec: a piece is 88 % of its cell
@@ -5125,8 +6157,7 @@
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
         if (alpha !== 1) g.globalAlpha = alpha;
         // soft contact drop shadow under visible pieces (skip fading-out exploded pieces for extra explosion FPS)
-        if (alpha > 0.28) g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
-        if (c.gold) g.drawImage(swGold(), px - CELL * 0.1, py - CELL * 0.1, CELL * 1.2, CELL * 1.2);
+        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
         else if (c.t === CHOC) g.drawImage(swChoc(), X, Y, sw, shh);
         else if (c.t === BEAN) g.drawImage(swBean(), X, Y, sw, shh);
@@ -5152,8 +6183,21 @@
             }
           }
           var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.s === 'w' ? ((isFrozen() || c.t === 23) && C3 && C3.snowflake ? 0.62 : 0.8) : c.bottle ? BOTTLE_Z : 1;
-          if (pic) g.drawImage(pic, X + sw * (1 - z) / 2, Y + shh * (1 - z) / 2, sw * z, shh * z);
-          if (c.gold) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4a00'; g.lineWidth = 2; g.font = '900 ' + Math.round(CELL * 0.32) + 'px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('★', px + CELL * 0.82, py + CELL * 0.2); g.fillText('★', px + CELL * 0.82, py + CELL * 0.2); }
+          if (c.gift === 'gem' || c.gold) z *= .81;
+          if (pic) {
+            var centre = sweetCentre(pic);
+            g.drawImage(pic, X + sw * (.5 - centre.x * z), Y + shh * (.5 - centre.y * z), sw * z, shh * z);
+          }
+          if (c.gift && c.gift !== 'gem') {
+            g.save();
+            g.translate(px+CELL*.74,py+CELL*.74);
+            g.fillStyle=c.gift==='clock'?'#974311':'#552584';
+            g.strokeStyle=c.gift==='clock'?'#ffe481':'#92edff';
+            g.lineWidth=CELL*.045; g.beginPath(); g.arc(0,0,CELL*.2,0,Math.PI*2); g.fill(); g.stroke();
+            g.textAlign='center'; g.textBaseline='middle'; g.font='900 '+Math.round(CELL*.23)+'px system-ui';
+            g.fillStyle='#fff'; g.fillText(c.gift==='clock'?'+2':'✕',0,0);
+            g.restore();
+          }
           if (c.lock) {
             var lpad = isDevil() && C3 && C3.devil_cage ? CELL * 0.04 : 0;
             g.drawImage(swLock(), px - lpad, py - lpad, CELL + lpad * 2, CELL + lpad * 2);
@@ -5170,6 +6214,7 @@
       }
       // chocolate: a square of dark chocolate in four pieces, lit from the top left
       function swChoc() {
+        if(isleArt && isleArt[3])return isleArt[3];
         if (C2) return c2Fit('choc');
         return swCanvas('choc', 128, 128, function (q) {
           q.save(); q.shadowColor = 'rgba(0,0,0,.35)'; q.shadowBlur = 6; q.shadowOffsetY = 4; q.fillStyle = '#4a2a16'; q.beginPath(); q.roundRect(8, 8, 112, 112, 16); q.fill(); q.restore();
@@ -5226,9 +6271,9 @@
           return '<img alt="" src="' + kindPic.jelly + '">';
         }
         if (k === 'jelly' || k === 'score') return '<i class="sw-k-' + k + '"></i>';
-        if (k === 'specials') return '<img alt="" src="' + stripedOf(G.set[0], 'h').toDataURL() + '">';
+        if (k === 'specials') return '<span class="sw-make" aria-label="Izveido īpašās konfektes">4+</span>';
         if (k === 'boss') return '<img alt="" src="assets/candy/s/boss.webp?v=2">';
-        var ck = k + (C3 ? '_3' : '') + (isDevil() ? '_d' : '') + (isFrozen() ? '_f' : '') + (isCinnamon() ? '_c' : '');
+        var ck = k + (isleArt && k==='choc'?curTheme:'') + (C3 ? '_3' : '') + (isDevil() ? '_d' : '') + (isFrozen() ? '_f' : '') + (isCinnamon() ? '_c' : '');
         if (!kindPic[ck]) kindPic[ck] = (k === 'ice' ? (isCinnamon() && C3 && C3.cinnamon_roll ? C3.cinnamon_roll : isDevil() && C3 && C3.obsidian_rock ? C3.obsidian_rock : swIce(2))
           : k === 'choc' ? swChoc() : k === 'beans' ? swBean()
           : k === 'soda' ? (isMagma() && C3 && C3.bot_magma ? C3.bot_magma : isFrozen() && C3 && C3.bot_frozen ? C3.bot_frozen : isMagma() && C3 && C3.bot20 ? C3.bot20 : C3 && C3.bot18 ? C3.bot18 : swBottle(18))
@@ -5243,6 +6288,7 @@
         var host = w.el.querySelector('.sw-goals');
         host.innerHTML = G.def.goals.filter(function (k) { return k !== 'score'; }).map(function (k) {
           if (k === 'boss') return '<div class="sw-chip sw-bossbar" data-k="boss">' + kindIcon('boss') + '<span class="sw-btrack"><i class="sw-bfill" style="width:100%"></i></span><b>' + (G.bossHp || G.bossMax || 110) + '</b></div>';
+          if (k === 'specials') return '<div class="sw-chip" data-k="specials" title="Saliec 4 vai 5 vienādas konfektes rindā vai veido T vai L formu">' + kindIcon(k) + '<span class="sw-make-label">Īpašās<span> konfektes</span></span><b>0</b></div>';
           return '<div class="sw-chip" data-k="' + k + '">' + kindIcon(k) + '<b>0</b></div>';
         }).join('');
       }
@@ -5271,7 +6317,6 @@
           } else if (c.s === 'h' || c.s === 'v') {                    // an X-ray: the candy itself striped, a soft glow round it
             g.drawImage(stripedOf(c.t, c.s), px + ox, py + oy, sw, shh);
           } else g.drawImage(PIECES[c.t], px + ox, py + oy, sw, shh);
-          if (c.gold) { g.fillStyle = '#ffcf3a'; g.font = '900 ' + Math.round(CELL * 0.3) + 'px Tahoma, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', px + CELL * 0.8, py + CELL * 0.2); }
         }
         g.globalAlpha = 1; g.imageSmoothingEnabled = false;
       }
@@ -5280,7 +6325,7 @@
       function tick(now) {
         raf = 0;
         // Low quality: while only effects move (no tween), every other frame is skipped: 30 fps for the sparks
-        if (Q === 0 && !anim.length && (qOdd = !qOdd)) { qHalf = true; raf = requestAnimationFrame(tick); return; }
+        if ((Q === 0 || (sel && !busy && !fxActive())) && !anim.length && (qOdd = !qOdd)) { qHalf = true; raf = requestAnimationFrame(tick); return; }
         if (last && SW) {   // the frames the computer makes while something moves: slow for 1.5 s steps down, quick for 6 s steps up
           var ms = (now - last) / (qHalf ? 2 : 1);
           if (ms < 100) qEma = qEma ? qEma * 0.9 + ms * 0.1 : ms;   // longer: the loop was resting, not slow
@@ -5302,11 +6347,11 @@
           if (pi === P.length - 1) P.length = pn;
         }
         if (fx.floats.length) { fx.floats.forEach(function (f) { f.y -= dt * 48; f.life -= dt * 1.4; }); fx.floats = fx.floats.filter(function (f) { return f.life > 0; }); }
-        if (fx.beams.length) { fx.beams.forEach(function (b) { b.life -= dt * (b.kind === 'zap' ? 2.8 : b.soft ? 4.2 : 3.4); }); fx.beams = fx.beams.filter(function (b) { return b.life > 0; }); }
+        if(fx.beams.length)advanceBlasts(fx.beams,dt,390);
         if (fx.pix.length) fx.pix = fx.pix.filter(function (t) { return now - t.t0 < PIX_STEP * PIX_FRAMES; });
-        if (fx.rings.length) { fx.rings.forEach(function (r) { r.life -= dt * 3.1; }); fx.rings = fx.rings.filter(function (r) { return r.life > 0; }); }
-        if (fx.bubbles.length) { fx.bubbles.forEach(function (b) { b.life -= dt * 2.8; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; }); }
-        if (fx.blooms.length) { fx.blooms.forEach(function (b) { b.life -= dt * 4.4; }); fx.blooms = fx.blooms.filter(function (b) { return b.life > 0; }); }
+        if(fx.rings.length)advanceBlasts(fx.rings,dt,420);
+        if (fx.bubbles.length) { fx.bubbles.forEach(function (b) { if(b.wait>0)b.wait-=dt*1000;else b.life -= dt * 2.8; }); fx.bubbles = fx.bubbles.filter(function (b) { return b.life > 0; }); }
+        if (fx.blooms.length) { fx.blooms.forEach(function (b) { b.life -= dt * (b.big ? 1.65 : 2.3); }); fx.blooms = fx.blooms.filter(function (b) { return b.life > 0; }); }
         if (fx.chunks.length) { fx.chunks.forEach(function (c) { c.life -= dt * 1.3; if (!c.edge) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 900 * dt; } }); fx.chunks = fx.chunks.filter(function (c) { return c.life > 0; }); }
         if (fx.cracks.length) { fx.cracks.forEach(function (ck) { ck.life -= dt * 5.0; }); fx.cracks = fx.cracks.filter(function (ck) { return ck.life > 0; }); }
         if (SW) {
@@ -5338,20 +6383,20 @@
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
-        var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (!!sel || sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
+        var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
         if (anim.length || fxActive() || !G.over) {
           if (!raf) {
-            if (anim.length || fxActive() || (SW && sel && !RM) || (liquidAlive && Q >= 1)) raf = requestAnimationFrame(tick);
-            else if (liquidAlive) { clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) raf = requestAnimationFrame(tick); }, 33); }
-            else raf = requestAnimationFrame(idle);
+            if (anim.length || fxActive() || (SW && sel && now-idleAt < 1200 && !RM && !sheetUp())) raf = requestAnimationFrame(tick);
+            else if (liquidAlive) { clearTimeout(idleT); last=0; idleT=setTimeout(function(){if(wins.candy && !raf && !G.over)raf=requestAnimationFrame(tick);},Q===0?48:20); }
+            else { idlePending = true; raf = requestAnimationFrame(idle); }
           }
         }
       }
       // nothing moving: check for the hint once a second instead of every frame
       // (only when the hint is due: no drawing at all while the board just stands there)
-      var idleT = 0;
+      var idleT = 0, idlePending = false;
       function idle() {
-        raf = 0;
+        idlePending = false; raf = 0;
         if (anim.length || fxActive()) { raf = requestAnimationFrame(tick); return; }   // a move begun in the frame it went quiet (kick saw raf taken): it would never be drawn, the board frozen
         if (G.over || !wins.candy) return;   // nothing more till a new level (it kicks)
         if (SW && !RM && !SIM && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames)) {
@@ -5359,6 +6404,7 @@
           clearTimeout(idleT); idleT = setTimeout(function () { if (wins.candy && !raf && !G.over) { last = 0; raf = requestAnimationFrame(tick); } }, 33);
           return;
         }
+        if (sel) return; // the highlight stays until the next input
         var due = idleAt + 7000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
         clearTimeout(idleT); idleT = setTimeout(function () {   // one waiting at a time; asleep till the hint is due, not woken every second (a sheet or a choice open: looked at again in 1 s)
           if (!wins.candy || raf) return;
@@ -5396,7 +6442,7 @@
       if (SW) {
         w.el.querySelector('[data-c="who"]').addEventListener('click', function () { if (!busy) whoSheet(); });
         w.el.querySelector('[data-c="snd"]').addEventListener('click', function () {   // the sounds on and off, kept on this computer
-          sfxOff = !sfxOff; try { localStorage.setItem('minkaCandySfxOff', sfxOff ? '1' : '0'); } catch (_e) {}
+          toggleCandyMute(); if(sfxOff && workshop)workshop.mute();
           this.setAttribute('aria-pressed', String(!sfxOff)); this.innerHTML = sndIco(); if (!sfxOff) snd('select');
           emitHud();
         });
@@ -5452,7 +6498,7 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+      w.onClose = function () { document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
         if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands

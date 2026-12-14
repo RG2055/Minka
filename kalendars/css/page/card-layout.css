@@ -986,3 +986,21 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 @media (prefers-reduced-motion: reduce) {
   .mk-bloom-fx, .mk-bar-energy { display: none !important; }
 }
+.mk-gtool[data-gt="realm0"],.mk-gtool[data-realm="0"]{--isle:url("../../assets/club/textures/realm0.webp");--edge:#085a71}
+.mk-gtool[data-gt="realm1"],.mk-gtool[data-realm="1"]{--isle:url("../../assets/club/textures/realm1.webp");--edge:#1a63b5}
+.mk-gtool[data-gt="realm2"],.mk-gtool[data-realm="2"]{--isle:url("../../assets/club/textures/realm2.webp");--edge:#a42425}
+.mk-gtool[data-gt="realm3"],.mk-gtool[data-realm="3"]{--isle:url("../../assets/club/textures/realm3.webp");--edge:#ab560d}
+.mk-gtool[data-gt="realm4"],.mk-gtool[data-realm="4"]{--isle:url("../../assets/club/textures/realm4.webp");--edge:#b32463}
+.mk-gtool[data-gt="realm5"],.mk-gtool[data-realm="5"]{--isle:url("../../assets/club/textures/realm5.webp");--edge:#016a97}
+
+.mk-gtool:is([data-gt^=realm],[data-realm])::before{border-image:none;border:2px solid #ffeaab;border-radius:50px;background:linear-gradient(#fff5,transparent 30%,var(--edge)),var(--isle) center 43%/cover;box-shadow:inset 0 2px #fff9,0 3px var(--edge),0 5px 8px #2b254155}
+
+.mk-gtool[data-gt="realm6"]{--isle:linear-gradient(#ffce92ab,#a84326bf),url("../../assets/club/salon.webp");--edge:#994226}
+.mk-cl-game[data-c="candy"] .mk-gt-cnt{right:0;top:-4px;max-width:100%;padding:0 2px}
+@container(max-width:440px){
+ .mk-cl-game[data-c="candy"] .mk-gtool{--slot:clamp(18px,8cqw,28px);gap:2px;padding:0 6px}
+ .mk-cl-game[data-c="candy"] .mk-gt-grp{gap:2px}
+ .mk-cl-game[data-c="candy"] :is(.mk-gtb,.mk-gtb-ico){width:var(--slot);height:var(--slot)}
+ .mk-cl-game[data-c="candy"] :is(.mk-ge-game-wrap,.mk-ge-dock-tile.is-sm){width:calc(var(--slot) - 2px);height:calc(var(--slot) - 2px)}
+ .mk-cl-game[data-c="candy"] .mk-gt-cnt{font-size:8px;line-height:12px;min-width:12px;height:12px;top:-5px}
+}

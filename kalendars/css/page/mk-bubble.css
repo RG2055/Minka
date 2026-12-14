@@ -89,7 +89,7 @@
   width: var(--field-w);
   height: 100%;
   pointer-events: auto;
-  background: linear-gradient(180deg, rgba(8, 19, 44, .30) 0%, rgba(10, 22, 50, .18) 74%, transparent 100%);
+  background: linear-gradient(180deg,#03234bea,#044973df 48%,#037099b8 78%,#06355991);
   clip-path: inset(0 -14px);
 }
 .mk-bub-field::before, .mk-bub-field::after {
@@ -98,14 +98,12 @@
   z-index: 2;
   top: 0;
   bottom: 4%;
-  width: clamp(5px, .72cqw, 9px);
+  width: clamp(3px, .43cqw, 6px);
   border-radius: 0 0 6px 6px;
   mask-image: linear-gradient(black 82%, transparent);
   -webkit-mask-image: linear-gradient(black 82%, transparent);
-  background:
-    repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 224, 152, .72) 5px 6.5px, rgba(146, 74, 30, .55) 6.5px 8px),
-    repeating-linear-gradient(-45deg, #c67638 0 5px, #ffcb7d 5px 6.5px, rgba(146, 74, 30, .55) 6.5px 8px);
-  border-inline: 1px solid rgba(255, 220, 148, .85);
+  background: linear-gradient(90deg, #1baaca, #c2ffff 44%, #78d6f4 70%, #167fb5);
+  border-inline: 1px solid #095981;
   box-shadow: 0 0 8px rgba(10, 24, 56, .45);
 }
 .mk-bub-field::before { right: 100%; }
@@ -398,15 +396,15 @@
 .mk-bub.is-stacked .mk-bub-cab { --top: 58px; }
 .mk-bub.is-stacked .mk-bub-top {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "stars score score score score" "mode lv goal who buttons";
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "stars stars score score score" "home lv goal who buttons";
   grid-template-rows: 24px 28px;
   gap: 1px 5px;
   padding: 3px 8px 4px;
 }
 .mk-bub.is-stacked .mk-bub-pbar { grid-area: stars; width: 64px; }
 .mk-bub.is-stacked .mk-bub-score { grid-area: score; justify-self: start; font-size: 14px; }
-.mk-bub.is-stacked .mk-bub-mode { grid-area: mode; margin-left: 0; }
+.mk-bub.is-stacked .mk-bub-mode { display:none; }
 .mk-bub.is-stacked .mk-bub-lv { grid-area: lv; height: 25px; padding: 0 7px 0 8px; }
 .mk-bub.is-stacked .mk-bub-goal { grid-area: goal; justify-self: center; margin: 0; }
 .mk-bub.is-stacked .mk-bub-who { grid-area: who; }
@@ -670,7 +668,7 @@
   .mk-bub-war .b-cat { bottom: 3%; width: 56%; left: 2%; }
   .mk-bub-war .b-crew { bottom: 3%; width: 62%; right: 0; }
 }
-.mk-bub.is-phone .mk-bub-cab { background-size: 155% 100%; }
+
 
 /* ── Polished Candy Modals, Welcome Door, Level Picker & Leaderboard ── */
 .mk-bub-ov {
@@ -776,7 +774,7 @@
   position: relative;
   display: grid;
   gap: 5px;
-  grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+  grid-template-columns: repeat(5,minmax(0,1fr));
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1502,3 +1500,194 @@
   animation: mk-wx-gust .48s ease-in-out infinite alternate;
 }
 @keyframes mk-wx-gust { 0% { transform: skewX(-12deg) translateX(0); } 100% { transform: skewX(18deg) translateX(7px); } }
+
+@container bub (min-width: 364px) and (max-width:680px){
+  .mk-bub:not(:has(.mk-bub-squad:not([hidden]))) .mk-bub-streak{display:inline-flex;width:auto;gap:3px}
+  .mk-bub:not(:has(.mk-bub-squad:not([hidden]))) .mk-bub-streak img{display:block;width:14px;height:14px}
+}
+.mk-bub .mk-bub-card.mk-bub-welcome .mk-bub-faces{margin-top:5px}
+
+/* Island panoramas are shared by the map strip and the current playfield. */
+.mk-bub-cab[data-ch="1"], .mk-bub-ch[data-scene="1"] { --island: url("../../assets/club/textures/realm0.webp"); }
+.mk-bub-cab[data-ch="2"], .mk-bub-ch[data-scene="2"] { --island: url("../../assets/club/textures/realm5.webp"); }
+.mk-bub-cab[data-ch="3"], .mk-bub-ch[data-scene="3"] { --island: url("../../assets/club/textures/realm2.webp"); }
+.mk-bub-cab[data-ch="4"], .mk-bub-ch[data-scene="4"] { --island: url("../../assets/club/textures/realm1.webp"); }
+.mk-bub-cab[data-ch="5"], .mk-bub-ch[data-scene="5"] { --island: url("../../assets/club/textures/realm3.webp"); }
+.mk-bub-cab[data-ch="6"], .mk-bub-ch[data-scene="6"] { --island: url("../../assets/club/textures/realm4.webp"); }
+.mk-bub-cab[data-ch="casual"] { --island: url("../../assets/club/textures/realm5.webp"); }
+.mk-bub-cab[data-ch] { background-image: var(--island); background-position:center; }
+.mk-bub .mk-bub-top, .mk-bub .mk-bub-bot {
+  background: linear-gradient(#106697,#07416b 88%,#04355b);
+  border-color:#79dafa;
+}
+.mk-bub.is-stacked .mk-bub-home {grid-area:home}
+.mk-bub.is-stacked .mk-bub-score {margin-left:8px; max-width:calc(100% - var(--clearance));}
+.mk-bub .mk-bub-goal {font-size:clamp(12px,1.55cqw,15px);padding:3px 9px 3px 5px;gap:4px;}
+.mk-bub-lv small {margin-left:0}
+.mk-bub.is-stacked .mk-bub-lv b {font-size:13px}
+.mk-bub.is-pro.is-stacked .mk-bub-goal {grid-column:2/4}
+.mk-bub.is-pro .mk-bub-miss {display:inline-flex}
+.mk-bub.is-pro .mk-bub-miss::before {content:'↓';color:#ffdc62}
+.mk-bub-tip {
+  pointer-events:none; position:absolute; z-index:2; left:50%; transform:translateX(-50%);
+  top:calc(100% + var(--hint-y, 0px)); white-space:nowrap; border-radius:20px; color:white; background:#04335de8;
+  border:1px solid #62e2f599; font-size:clamp(11px,1.5cqw,15px); padding:5px 11px;
+}
+.mk-bub.is-stacked .mk-bub-tip {
+  top:7px;left:auto;right:calc(var(--clearance) + 8px);transform:none;
+  font-size:11px;background:none;border:none;padding:0;color:#ffe89e;
+}
+.mk-bub-card:not(.mk-bub-welcome) {
+  border-radius:22px; background:linear-gradient(#fffdf5,#fff0e2);
+  border:3px solid #ffbd87;box-shadow:0 10px 24px #02234b66;
+}
+.mk-bub-card .mk-bub-x {background:#d82567;color:white;}
+.mk-bub-ranking {font-size:12px;color:#76415b}
+.mk-bub-card.mk-bub-mapcard {
+  width:min(100%,480px);max-width:480px;height:100%;max-height:620px;
+  padding:12px;gap:10px;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto;
+}
+.mk-bub-mapcard h3 {align-self:center;font-size:19px;padding-inline:24px;}
+.mk-bub-mapcard h3 small {font-size:12px;margin-left:6px;vertical-align:middle}
+.mk-bub-mapcard .mk-bub-chs {
+  display:flex;flex-direction:column;position:relative;max-height:none;align-content:start;scrollbar-width:thin;
+  overscroll-behavior:contain;gap:12px;grid-template-columns:minmax(0,1fr);
+}
+.mk-bub-mapcard .mk-bub-ch {padding:0;gap:0;overflow:hidden;flex:none;min-height:0;background:#fffcf6;}
+.mk-bub-ch .mk-bub-ch-hd {background:linear-gradient(90deg,#042956ef,#04295699 70%,#01265066),var(--island) center 40%/cover;color:white;padding:6px 9px;gap:6px;}
+.mk-bub-ch .mk-bub-ch-hd b {color:white;font-size:14px}
+.mk-bub-ch .mk-bub-ch-hd small {color:#fff1b7;margin-top:3px;font-size:11px}
+.mk-bub-ch .mk-bub-ch-hd strong {margin-left:auto;background:#00254cc9;padding:4px 7px;border-radius:20px;font-size:12px;}
+.mk-bub-ch .mk-bub-lvs {padding:8px;gap:6px}
+.mk-bub-mapcard .mk-bub-lvb {min-height:37px;gap:1px;font-size:14px;position:relative;}
+.mk-bub-mapcard .mk-bub-lvb:disabled {background:#e5eff5;color:#4f6479;opacity:1}
+.mk-bub-mapcard .mk-bub-lvb.is-guard {background:#ffdfbe;color:#883425}
+.mk-bub-mapcard .mk-bub-lvb.is-relay {background:#ffefb6;color:#825306}
+.mk-bub-mapcard .mk-bub-lvb.is-island {background:#bceee4;color:#065f61}
+.mk-bub-mapcard .mk-bub-lvb.is-now {background:linear-gradient(#ff5598,#cc195c);color:white;box-shadow:0 2px 6px #ac164344}
+.mk-bub-mapcard .mk-bub-lvb.is-now small {color:#fff397}
+.mk-bub-card .mk-bub-btn {min-height:37px}
+.mk-bub-mfoot [data-menu="resume"] {background:#08715a}
+@container bub (max-width:410px) {
+  .mk-bub.is-stacked .mk-bub-goal {font-size:11px;padding:3px 6px;gap:3px}
+  .mk-bub-mfoot {gap:4px}
+  .mk-bub .mk-bub-mpill {padding:0 7px;font-size:11px}
+  .mk-bub-card.mk-bub-mapcard {padding:8px}
+  .mk-bub-mapcard .mk-bub-lvs {gap:4px;padding:5px}
+  .mk-bub-ch .mk-bub-ch-hd b {font-size:12px}
+  .mk-bub-card .mk-bub-btn {padding:6px 10px}
+}
+@container bub (max-width:335px) {
+  .mk-bub.is-stacked .mk-bub-who {display:none}
+  .mk-bub.is-stacked .mk-bub-top {grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"stars stars score score" "home lv goal buttons"}
+  .mk-bub.is-pro .mk-bub-streak {display:none!important}
+  .mk-bub-mfoot svg {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .mk-bub-mapcard,.mk-bub-card:has(.mk-bub-scorebox) {animation:bub-reveal .23s ease-out both}
+  .mk-bub-stars img.is-on {animation:bub-reveal .31s cubic-bezier(.14,.8,.42,1.38) both}
+  .mk-bub-stars img:nth-child(2){animation-delay:.11s}
+  .mk-bub-stars img:nth-child(3){animation-delay:.22s}
+}
+@keyframes bub-reveal {from{opacity:0;transform:translateY(8px) scale(.93)}to{opacity:1;transform:none}}
+
+.mk-bub-mwho span {max-width:16cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-bub .mk-bub-mplay {white-space:nowrap;padding-inline:4px}
+.mk-bub .mk-bub-mcard-rib {padding-inline:3px}
+.mk-bub:not(.is-pro) .mk-bub-miss {display:none}
+.mk-bub-card .mk-bub-ch-hd {overflow:hidden}
+.mk-bub-ch .mk-bub-ch-hd div {min-width:0}
+@container bub (max-width:480px) {
+  .mk-bub-mwho span {display:none}
+  .mk-bub .mk-bub-mwho {width:32px;padding:0}
+  .mk-bub-mlogo {padding:6px 12px}
+  .mk-bub-mlogo span {font-size:14px}
+  .mk-bub-mhead {margin-top:16px}
+}
+@container bub (max-width:360px) {
+  .mk-bub .mk-bub-mlogo span {font-size:12px}
+  .mk-bub .mk-bub-mhead {margin-top:20px}
+  .mk-bub-tip {font-size:10px;padding:4px 7px}
+}
+
+.mk-bub:not(.has-boss-space) .mk-bub-bosshud {display:none}
+.mk-bub .mk-bub-bot:has(.mk-bub-squad:not([hidden])) {width:min(100%,620px)}
+.mk-bub-mapcard .mk-bub-lvb:disabled {color:#687880}
+.mk-bub-mapcard .mk-bub-lvb:disabled::before,
+.mk-bub-mapcard .mk-bub-lvb:disabled::after {
+  content:"";position:absolute;right:5px;top:7px;width:7px;height:6px;border-radius:2px;background:#38526f77;
+}
+.mk-bub-mapcard .mk-bub-lvb:disabled::before {
+  top:4px;right:6px;box-sizing:border-box;width:5px;height:5px;border:1px solid #38526f77;
+  background:none;border-radius:4px 4px 0 0;
+}
+@container bub (max-width:680px) {
+  .mk-bub-bot .mk-bub-squad {padding:2px 3px;gap:3px}
+  .mk-bub-bot .mk-bub-sq-en {width:23px}
+  .mk-bub-bot .mk-bub-sq-btn em {display:none}
+  .mk-bub-bot .mk-bub-sq-btn {width:24px;height:24px}
+}
+@container scene (max-width:370px) {
+  .mk-bub-cab:has(.mk-bub-squad:not([hidden])) {--bottom:80px!important}
+  .mk-bub-bot:has(.mk-bub-squad:not([hidden])) {
+    display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;
+    grid-template-areas:"squad squad" "boosts controls";gap:3px;padding:2px 9px 5px;
+  }
+  .mk-bub-bot .mk-bub-squad {grid-area:squad;justify-content:center;gap:9px}
+  .mk-bub-bot .mk-bub-boosts {grid-area:boosts}
+  .mk-bub-bot .mk-bub-ctrls {grid-area:controls}
+  .mk-bub .mk-bub-bot .mk-bub-shots {font-size:10px;gap:4px}
+}
+@container scene (max-width:404px) {
+  .mk-bub.is-stacked .mk-bub-tip {left:50%;right:auto;transform:translateX(-50%);color:white;top:calc(100% + var(--hint-y));background:#04335dee;font-size:10px;padding:4px 7px}
+}
+@container scene (max-width:330px) {
+  .mk-bub .mk-bub-mfoot {gap:3px}
+  .mk-bub .mk-bub-mpill {padding:0 6px}
+}
+
+.mk-bub-bot .mk-bub-sq-btn em {bottom:0;right:-2px}
+.mk-bub-bot .mk-bub-sq-btn {flex:none}
+.mk-bub .mk-bub-card:has(.mk-bub-stars) {width:min(100%,345px);padding:20px 14px;gap:12px}
+.mk-bub-card:has(.mk-bub-stars) h3 {font-size:20px}
+.mk-bub-stars {align-items:end;gap:7px}
+.mk-bub-stars img {width:46px}
+.mk-bub-stars img:nth-child(2) {width:58px;margin-bottom:6px}
+.mk-bub-near {font-size:12px;color:#7a3044}
+.mk-bub-acts [data-m=next] {min-width:94px;font-size:15px}
+.mk-bub:not(.is-stacked):has(.mk-bub-cv:hover) .mk-bub-tip {visibility:hidden}
+@container scene (max-width:404px) {
+  .mk-bub-cab:has(.mk-bub-cv:hover) .mk-bub-tip {visibility:hidden}
+}
+@container scene (max-width:340px) {
+  .mk-bub-acts [data-m=next] {min-width:0}
+  .mk-bub-card .mk-bub-acts button {padding:5px 8px}
+}
+
+/* The reef uses the workshop aquarium's four distinct fish. */
+.mk-bub-war .reef-school {display:none}
+.mk-bub-cab:is([data-ch="2"],[data-ch="casual"]) .mk-bub-war :is(.b-left > :not(.b-king), .b-right, .b-bit),
+.mk-bub-cab:is([data-ch="2"],[data-ch="casual"]) .mk-bub-war:not(.is-boss-lv) .b-king {display:none}
+.mk-bub-cab:is([data-ch="2"],[data-ch="casual"]) .mk-bub-war .reef-school {
+  position:absolute; inset:0; display:block; pointer-events:none;
+}
+.mk-bub-war .reef-school i {
+  background-image:url("../../assets/club/fish_atlas.webp");
+  background-size:400% 100%; aspect-ratio:1; width:min(10%,var(--wing)*.59);
+  filter:drop-shadow(0 5px 5px #00376465);
+}
+.mk-bub-war .reef-school i:first-child {left:calc(var(--wing)*.13);bottom:46%;background-position:0 50%}
+.mk-bub-war .reef-school i:nth-child(2) {right:calc(var(--wing)*.19);bottom:58%;background-position:33.333% 50%;scale:-1 1;animation-delay:-2.2s}
+.mk-bub-war .reef-school i:nth-child(3) {left:calc(var(--wing)*.27);bottom:14%;background-position:66.667% 50%;width:min(7%,var(--wing)*.46);animation-delay:-1s}
+.mk-bub-war .reef-school i:nth-child(4) {right:calc(var(--wing)*.17);bottom:16%;background-position:100% 50%;scale:-1 1;animation-delay:-3.7s}
+.mk-bub-war.is-boss-lv .reef-school i:nth-child(odd) {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .mk-bub-war .reef-school i {animation:reef-swim 6s ease-in-out infinite alternate}
+}
+@keyframes reef-swim {
+  from {transform:translate(-12%,7%) rotate(-5deg)}
+  60% {transform:translate(18%,-14%) rotate(2deg)}
+  to {transform:translate(23%,-5%) rotate(6deg)}
+}
+.mk-bub-cab:is([data-ch="2"],[data-ch="casual"]) .mk-bub-war.is-boss-lv .b-king {left:50%; translate:-50% 0; transform:none; animation:none; border-radius:50%;background-color:#51deea35;box-shadow:inset 0 0 0 2px #d4fcffac,inset 0 0 14px #b6f9ff88}
+.mk-bub-cab:has(> :is(.mk-bub-menu,.mk-bub-ov):not([hidden])) .mk-bub-war {visibility:hidden}

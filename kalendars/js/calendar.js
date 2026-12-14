@@ -2087,6 +2087,16 @@ function filterFullList(btn) {
     return out;
   }
 
+  // The workshop needs the current shift, even when viewing another date.
+  window.__minkaCurrentShiftNames = function() {
+    if (!g_todayStr) return null;
+    const now = g_now();
+    return [store, storeRad].flatMap(source =>
+      getWorkersForDateWithDate(source, g_todayStr)
+        .filter(w => isWorkerActive(w, g_todayStr, now))
+        .map(w => w.name));
+  };
+
   // A compact, read-only roster for summaries that must outlive the visible
   // cards. The grid may hide a worker after their shift ends, but day totals
   // still include everybody assigned to the 08:00–08:00 duty window.

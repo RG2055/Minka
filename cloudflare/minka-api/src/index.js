@@ -636,12 +636,18 @@ function randomToken() {
 
 // Konfektes progress merge (pure): the furthest level and each level's stars keep their highest, the collection and
 // badges are unions of short ids. Anything else in the data is dropped.
+// Challenge IDs have their own bests and stars, but never advance the map.
+const CANDY_ISLAND_END = 1000 + 7 * 30;
+const CANDY_MAIN_END = 2000;
+// Main 1001..2000 uses save IDs 2001..3000, separate from challenge stars.
+const candyLevelId = id => Number.isInteger(id) && ((id >= 1 && id <= CANDY_ISLAND_END) ||
+  (id > 2000 && id <= 1000 + CANDY_MAIN_END));
 function candyMerge(a, b) {
   const ids = (v) => (Array.isArray(v) ? v : []).map((x) => String(x)).filter((x) => /^[a-z0-9_-]{1,32}$/i.test(x));
-  const out = { lv: Math.max(1, Math.min(1000, Math.max(Math.floor(Number(a?.lv) || 1), Math.floor(Number(b?.lv) || 1)))), st: {}, col: [], badge: [] };
+  const out = { lv: Math.max(1, Math.min(CANDY_MAIN_END, Math.max(Math.floor(Number(a?.lv) || 1), Math.floor(Number(b?.lv) || 1)))), st: {}, col: [], badge: [] };
   for (const src of [a?.st, b?.st]) for (const [k, v] of Object.entries(src && typeof src === "object" ? src : {})) {
     const lv = Math.floor(Number(k)), n = Math.floor(Number(v));
-    if (lv >= 1 && lv <= 1000 && n >= 1 && n <= 3) out.st[lv] = Math.max(out.st[lv] || 0, n);
+    if (candyLevelId(lv) && n >= 1 && n <= 3) out.st[lv] = Math.max(out.st[lv] || 0, n);
   }
   out.col = [...new Set([...ids(a?.col), ...ids(b?.col)])].slice(0, 400);
   out.badge = [...new Set([...ids(a?.badge), ...ids(b?.badge)])].slice(0, 400);
@@ -1311,7 +1317,7 @@ async function route(request, env, ctx) {
       const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const level = Math.floor(Number(body?.level)), add = Math.floor(Number(body?.add));
       if (!name) return json(request, { ok: false, error: "name required" }, 400);
-      if (!Number.isFinite(level) || level < 1 || level > 1000) return json(request, { ok: false, error: "bad level" }, 400);
+      if (!Number.isFinite(level) || level < 1 || (body?.playId === undefined ? level > 1000 : !candyLevelId(level))) return json(request, { ok: false, error: "bad level" }, 400);
       // v2: { name, level, score, stars, playId }. The play is counted once whatever the retries; the player's points
       // grow only by what beats this level's own best, so replaying one level cannot pile points up.
       if (body?.playId !== undefined) {
@@ -1324,7 +1330,7 @@ async function route(request, env, ctx) {
         // already counted changes nothing, a failed batch changes nothing and the retry counts it
         const [pts] = await env.DB.batch([
           env.DB.prepare(`INSERT INTO candy_players (name, level, points, games, updated_at)
-            SELECT ?2, ?3, MAX(0, ?4 - COALESCE((SELECT best FROM candy_level_best WHERE name = ?2 AND level = ?3), 0)), 1, ?5 WHERE ${fresh}
+            SELECT ?2, CASE WHEN ?3 > 2000 THEN ?3 - 1000 WHEN ?3 > 1000 THEN 1 ELSE ?3 END, MAX(0, ?4 - COALESCE((SELECT best FROM candy_level_best WHERE name = ?2 AND level = ?3), 0)), 1, ?5 WHERE ${fresh}
             ON CONFLICT(name) DO UPDATE SET level = MAX(candy_players.level, excluded.level), points = candy_players.points + excluded.points,
             games = candy_players.games + 1, updated_at = excluded.updated_at`).bind(playId, name, level, score, now),
           env.DB.prepare(`INSERT INTO candy_level_best (name, level, best, stars, updated_at) SELECT ?2, ?3, ?4, ?6, ?5 WHERE ${fresh}
@@ -1349,6 +1355,25 @@ async function route(request, env, ctx) {
       const nameOf = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const parse = (t) => { try { const o = JSON.parse(t); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
       if (method === "GET") {
+        // A replay, a queued progress upload and a confirmed play can all
+        // refer to the same leg. Count it once at its best star rating.
+        if (url.searchParams.get("challenges") === "1") {
+          const totals = new Map();
+          const add = (name, level, stars) => {
+            if (!Number.isInteger(level) || level <= 1000 || level > CANDY_ISLAND_END ||
+                !Number.isInteger(stars) || stars < 1 || stars > 3) return;
+            if (!totals.has(name)) totals.set(name, {});
+            const st = totals.get(name);
+            st[level] = Math.max(st[level] || 0, stars);
+          };
+          const saves = await env.DB.prepare("SELECT name, json_extract(data, '$.st') AS stars FROM candy_progress WHERE json_valid(data)").all();
+          for (const r of saves.results || []) {
+            for (const [lv, stars] of Object.entries(parse(r.stars))) add(r.name, Number(lv), stars);
+          }
+          const plays = await env.DB.prepare("SELECT name, level, stars FROM candy_level_best WHERE level > 1000 AND level <= ?1 AND stars > 0").bind(CANDY_ISLAND_END).all();
+          for (const r of plays.results || []) add(r.name, r.level, r.stars);
+          return json(request, { ok: true, players: Array.from(totals, ([name, st]) => ({ name, st })) });
+        }
         // ?coffee=1: every player's Kafijas pasaule progress, for its records
         if (url.searchParams.get("coffee") === "1") {
           const rows = await env.DB.prepare("SELECT name, data FROM candy_progress WHERE data LIKE '%\"cw\"%' ORDER BY updated_at DESC LIMIT 300").all();
@@ -1357,7 +1382,14 @@ async function route(request, env, ctx) {
         const name = nameOf(url.searchParams.get("name"));
         if (!name) return json(request, { ok: false, error: "name required" }, 400);
         const row = await env.DB.prepare("SELECT data FROM candy_progress WHERE name = ?1").bind(name).first();
-        return json(request, { ok: true, data: candyMerge({}, parse(row?.data || "{}")) });
+        // A confirmed play may have arrived before its separate progress upload.
+        const records = await env.DB.prepare("SELECT level, best, stars FROM candy_level_best WHERE name = ?1").bind(name).all();
+        const bests = {}, st = {};
+        for (const r of records.results || []) {
+          bests[r.level] = r.best;
+          if (r.level > 1000) st[r.level] = r.stars;
+        }
+        return json(request, { ok: true, data: candyMerge({st}, parse(row?.data || "{}")), bests });
       }
       const body = await readJson(request);
       const name = nameOf(body?.name);

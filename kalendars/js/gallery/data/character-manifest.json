@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "ecosystem": "RG Galerija x Red Devil's Sugar Crush",
+  "currency": {
+    "id": "candy_points",
+    "label": "Candy Points",
+    "icon": "🍬"
+  },
+  "catEnergyStates": {
+    "sleep": {
+      "id": "sleep",
+      "label": "Guļ",
+      "color": "#60a5fa",
+      "badgeBg": "rgba(30, 58, 138, 0.88)",
+      "icon": "Zzz",
+      "behavior": "curled_rest",
+      "tailSpeed": 0.4,
+      "bounceAmp": 0.004
+    },
+    "energized": {
+      "id": "energized",
+      "label": "Enerģizēts",
+      "color": "#38f6ff",
+      "badgeBg": "rgba(8, 145, 178, 0.88)",
+      "icon": "⚡",
+      "behavior": "glow_patrol",
+      "tailSpeed": 4.2,
+      "bounceAmp": 0.022
+    },
+    "hungry": {
+      "id": "hungry",
+      "label": "Izsalcis",
+      "color": "#fbbf24",
+      "badgeBg": "rgba(180, 83, 9, 0.90)",
+      "icon": "🐟",
+      "behavior": "beg_look_up",
+      "tailSpeed": 1.6,
+      "bounceAmp": 0.008
+    },
+    "happy": {
+      "id": "happy",
+      "label": "Priecīgs",
+      "color": "#4ade80",
+      "badgeBg": "rgba(22, 101, 52, 0.88)",
+      "icon": "❤",
+      "behavior": "purr_hop",
+      "tailSpeed": 3.2,
+      "bounceAmp": 0.018
+    },
+    "angry": {
+      "id": "angry",
+      "label": "Dusmīgs",
+      "color": "#f87171",
+      "badgeBg": "rgba(153, 27, 27, 0.92)",
+      "icon": "💢",
+      "behavior": "grumpy_shake",
+      "tailSpeed": 6.5,
+      "bounceAmp": 0.005
+    },
+    "hyper": {
+      "id": "hyper",
+      "label": "Hiperaktīvs",
+      "color": "#f472b6",
+      "badgeBg": "rgba(157, 23, 77, 0.90)",
+      "icon": "★",
+      "behavior": "zoomie_bounce",
+      "tailSpeed": 8.5,
+      "bounceAmp": 0.055
+    }
+  },
+  "sharedCharacters": [
+    { "id": "mascot", "name": "Sarkanais Velniņš", "role": "sugar_crush_host", "renderMode": "3d_articulated" },
+    { "id": "coffee_boss", "name": "Coffee Boss", "role": "lofbergs_boss", "renderMode": "3d_articulated" },
+    { "id": "lacis", "name": "Lācis", "role": "cafe_regular", "renderMode": "3d_articulated" },
+    { "id": "zakis", "name": "Zaķis", "role": "leonardo_host", "renderMode": "3d_articulated" },
+    { "id": "aksi", "name": "Aksi", "role": "aquarium_keeper", "renderMode": "3d_articulated" }
+  ]
+}

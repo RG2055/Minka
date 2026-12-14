@@ -146,7 +146,7 @@
     { id: 'candy', name: 'Konfektes', note: 'Konfektes 98', game: 'candy', inMenu: false },
     { id: 'runner', name: 'Saldumu Burbuļi', note: 'Saldumu Burbuļi', game: 'runner', inMenu: false },
     { id: 'catnap', name: 'Kaķu miegs', note: 'Kaķu miegs', game: 'catnap', inMenu: false },
-    { id: 'club', name: 'Saldumu Klubs', note: 'Kafejnīca, galerija un arkāde', game: 'club', inMenu: false }
+
   ];
   function clampOwn(o) {
     o = o || {};
@@ -250,7 +250,7 @@
     } catch (_e) {}
     return b;
   }
-  function gameOn() { var c = centerNow(); return (c === 'candy' || c === 'runner' || c === 'catnap' || c === 'club') && current().mood !== false; }
+  function gameOn() { var c = centerNow(); return (c === 'candy' || c === 'runner' || c === 'catnap') && current().mood !== false; }
   function gameSpan() {
     // (the host ends this frame above its dock already: a further 64 px "for the dock" left an empty band under the game, as
     // it did under the walls, f07f8134)
@@ -368,7 +368,7 @@
   var CANDY_ICON = gameIconWrap('assets/candy/ui/ico-candy.webp?v=5', 'mk-cl-candy-img');
   var RUN_ICON = gameIconWrap('assets/candy/ui/ico-bubble.webp?v=3', '');
   var NAP_ICON = gameIconWrap('assets/candy/ui/ico-catnap.webp?v=3', '');
-  var CLUB_ICON = gameIconWrap('assets/candy/ui/ico-club.webp?v=1', '');
+
   var OPT_ICON = '<span class="mk-ge-dock-tile is-opt">' + geSvgOptions() + '</span>';
   var bar = document.createElement('div');
   bar.className = 'mk-cl-bar';
@@ -378,7 +378,7 @@
     '<button type="button" class="mk-cl-candy" aria-pressed="false" aria-label="Konfektes: spēle noskaņas vietā" title="Konfektes">' + CANDY_ICON + '</button>' +
     '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Saldumu Burbuļi: spēle noskaņas vietā" title="Saldumu Burbuļi">' + RUN_ICON + '</button>' +
     '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs">' + NAP_ICON + '</button>' +
-    '<button type="button" class="mk-cl-run mk-cl-club" aria-pressed="false" aria-label="Saldumu Klubs: kafejnīca, galerija un arkāde" title="Saldumu Klubs">' + CLUB_ICON + '</button>' +
+
     '<button type="button" class="mk-cl-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Opcijas un izkārtojums" title="Opcijas">' + OPT_ICON + '</button>';
 
   // Upgrade the Draw (.mx-draw-tap) and Chat (.rg-pulse-write--comment) dock tiles to Google 2026 layered SVGs
@@ -444,8 +444,7 @@
   var napBtn = bar.querySelector('.mk-cl-nap');
   napBtn.addEventListener('click', function () { setCenter(centerNow() === 'catnap' ? 'mood' : 'catnap'); });
   newsBadge('catnap', napBtn, 'Kaķu miegs: spēle noskaņas vietā', null, 'minkaCatNapSeenV1', '/api/catnap/players', 'minkaCatNapPlayed', function (r) { return +r.level || 0; });
-  var clubBtn = bar.querySelector('.mk-cl-club');
-  clubBtn.addEventListener('click', function () { setCenter(centerNow() === 'club' ? 'mood' : 'club'); });
+  window.__mkOpenClub = function () { setCenter('candy'); };
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
   // while the app idled): three breaths when the bar appears, when another day is opened and under the pointer;
   // the CSS animation itself is as it was (card-layout.css), only its class comes and goes. No timer.
@@ -887,15 +886,16 @@
      it as before. Kept like the quick switch: this computer until 8:00. */
   var CENTER = KEY + 'center';
   function normalizeCenterId(id) {
+    if (id === 'club') return 'candy';
     if (!id) return null;
     if (LEGACY_CENTER[id]) id = LEGACY_CENTER[id];
     return byCenter(id) ? id : null;
   }
   function centerNow() {
-    try { var v = JSON.parse(localStorage.getItem(CENTER) || 'null'); var lid = v && v.until > Date.now() ? normalizeCenterId(v.id) : null; if (lid && lid !== 'club') return lid; } catch (_e) {}
+    try { var v = JSON.parse(localStorage.getItem(CENTER) || 'null'); var lid = v && v.until > Date.now() ? normalizeCenterId(v.id) : null; if (lid) return lid; } catch (_e) {}
     var st = profile();
     var pid = st && st.cardCenter ? normalizeCenterId(st.cardCenter) : null;
-    return (pid !== 'club' && pid) || 'mood';   // Saldumu Klubs: the button is there, the club opens later
+    return pid || 'mood';
   }
   function byCenter(id) {
     if (LEGACY_CENTER[id]) id = LEGACY_CENTER[id];
@@ -903,7 +903,6 @@
     return null;
   }
   function setCenter(id) {
-    if (id === 'club') return;   // Saldumu Klubs: nothing yet, the game comes in a later release
     var wasGame = gameOn();
     // the mood too is a choice of its own (removing the key let the account's saved centre come back at once)
     try { localStorage.setItem(CENTER, JSON.stringify({ id: id, until: nextHandover(Date.now()) })); } catch (_e) {}
@@ -1042,7 +1041,8 @@
   // (the same game goes on in its new box: each game follows its box by itself, and Konfektes keeps its count of columns)
   function setGameMax(on) { if (on === gameMaxNow()) return; try { localStorage.setItem(MAX_KEY, on ? '1' : '0'); } catch (_e) {} schedulePlace(); }
   function gameThemeMap(th, gameId) {
-    if (gameId && gameId !== 'candy') return (gameId === 'catnap' || gameId === 'club') ? 'donut' : gameId === 'mines' ? 'frozen' : 'classic';
+    if (gameId && gameId !== 'candy') return (gameId === 'catnap') ? 'donut' : gameId === 'mines' ? 'frozen' : 'classic';
+    if (/^realm[0-6]$/.test(th)) return th;
     if (th === 'frozen' || th === 'ice') return 'frozen';
     if (th === 'devil') return 'devil';
     if (th === 'soda' || th === 'mint') return 'soda';
@@ -1069,7 +1069,7 @@
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes">' + gameIconWrap('assets/candy/ui/ico-candy.webp?v=5', '') + gtNews('candy') + '</button>'
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Saldumu Burbuļi" aria-label="Saldumu Burbuļi">' + gameIconWrap('assets/candy/ui/ico-bubble.webp?v=3', '') + gtNews('runner') + '</button>'
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs">' + gameIconWrap('assets/candy/ui/ico-catnap.webp?v=3', '') + gtNews('catnap') + '</button>'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'club' ? ' is-on' : '') + '" data-gt="game:club" title="Saldumu Klubs" aria-label="Saldumu Klubs">' + gameIconWrap('assets/candy/ui/ico-club.webp?v=1', '') + '</button>'
+
       + '</div>'
       + '<div class="mk-gt-grp is-right">'
       + '<button type="button" class="mk-gtb-ico is-vol" data-gt="sound" title="Skaņa" aria-label="Skaņa" aria-pressed="true"></button>'
@@ -1158,7 +1158,7 @@
     candyBtn.setAttribute('aria-pressed', String(on && id === 'candy'));
     runBtn.setAttribute('aria-pressed', String(on && id === 'runner'));
     napBtn.setAttribute('aria-pressed', String(on && id === 'catnap'));
-    clubBtn.setAttribute('aria-pressed', String(on && id === 'club'));
+
     // The game in the usual grid (Režģis): the mood card is one cell of two columns among the cards; for
     // the game it takes four and the height down to the switch, and the cards close up in the rest
     // (card-layout.css mk-cl-game-grid).
@@ -1210,27 +1210,12 @@
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261214sw1', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261214rl1', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
-  var BUB_SRC = 'js/page/mk-bubble.js?v=20261213pt1', bubLoad = null;
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261214rl1', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261212cn7', napLoad = null;
-  var CLUB_SRC = 'js/page/mood-gallery-3d.js?v=20261213salon3d2', clubLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
-    if (app === 'club') {
-      if (!clubLoad) clubLoad = new Promise(function (ok, no) {
-        if (window.MinkaGallery3D) { ok(); return; }
-        var sc = document.createElement('script'); sc.src = CLUB_SRC; sc.onload = ok; sc.onerror = function () { clubLoad = null; no(); }; document.head.appendChild(sc);
-      });
-      clubLoad.then(function () {
-        if (!box.isConnected || game || centerNow() !== 'club') return;
-        var opts = window.__mkGalleryOpts ? window.__mkGalleryOpts(null) : { me: { name: window.MinkaMyAnimal ? window.MinkaMyAnimal() : 'Es' } };
-        opts.mount = box;
-        opts.loadCandy = loadPC;
-        game = window.MinkaGallery3D.open(opts);
-      }, function () {});
-      return;
-    }
     if (app === 'catnap') {   // its own file and pictures, fetched on the first opening
       if (!napLoad) napLoad = new Promise(function (ok, no) {
         if (window.MinkaCatNap) { ok(); return; }
@@ -1262,7 +1247,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261211sb40', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261214rl1', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;
@@ -1853,7 +1838,7 @@
     if (el.classList.contains('mx-draw-tap') || el.getAttribute('data-gt') === 'draw') return ['#FFB5E8', '#FFE921'];
     if (el.classList.contains('rg-pulse-write--comment') || el.getAttribute('data-gt') === 'chat') return ['#78C9FF', '#0EBC5F'];
     if (el.classList.contains('mk-cl-candy') || el.getAttribute('data-gt') === 'game:candy') return ['#FFB5E8', '#FEC700'];
-    if (el.classList.contains('mk-cl-club') || el.getAttribute('data-gt') === 'game:club') return ['#FFB5E8', '#78C9FF'];
+
     if (el.classList.contains('mk-cl-nap') || el.getAttribute('data-gt') === 'game:catnap') return ['#A9A8FF', '#78C9FF'];
     if (el.classList.contains('mk-cl-run') || el.getAttribute('data-gt') === 'game:runner') return ['#FFB5E8', '#FFBE00'];
     return ['#A9A8FF', '#76BBFF'];

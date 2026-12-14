@@ -1037,7 +1037,8 @@ document.addEventListener('keydown', (e) => {
   if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
   const target = e.target;
   if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || (target.closest && target.closest('#grafiks-scroller, [role="dialog"], dialog')))) return;
-  if (document.querySelector('#worker-modal.open, #full-list-modal.open, #nsOverlay.open, #mcal-overlay.is-open, dialog[open], .mk-stats[data-state="open"]')) return;
+  if (window.MinkaGallery3D && typeof window.MinkaGallery3D.isOpen === 'function' && window.MinkaGallery3D.isOpen()) return;
+  if (document.querySelector('#worker-modal.open, #full-list-modal.open, #nsOverlay.open, #mcal-overlay.is-open, dialog[open], .mk-stats[data-state="open"], .mx-cp-root')) return;
   e.preventDefault();
   const dir = e.key === 'ArrowLeft' ? -1 : 1;
   if (document.documentElement.classList.contains('mk-hx') && typeof g_stepDay === 'function') g_stepDay(dir);

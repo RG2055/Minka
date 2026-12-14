@@ -141,6 +141,7 @@
     if (!IMG[src]) {
       var im = new Image();
       im.decoding = 'async';
+      im.onload = function () { if (repaintAfterLoad) repaintAfterLoad(); };
       im.src = src;
       IMG[src] = im;
     }
@@ -242,26 +243,8 @@
     STRIPED[key] = out;
     return out;
   }
-  function preloadAll() {
-    TILES.forEach(function (t) { if (t.src) getImg(t.src); });
-    BOOST_DEFS.forEach(function (b) { getImg(b.src); });
-    [
-      'obs-ice-v2.webp?v=2', 'obs-lava.webp?v=2', 'obs-caramel.webp?v=2', 'obs-dirt.webp?v=2', 'obs-cage.webp?v=2',
-      'conv-straight.webp?v=2', 'conv-turn.webp?v=2', 'portal-a.webp?v=3', 'portal-b.webp?v=3',
-      'valve-brass.webp?v=2', 'machine-off.webp?v=2', 'machine-on.webp?v=2',
-      'tile-foambub.webp?v=3', 'tile-rainbow.webp?v=2',
-      'ico-fever-bat.webp?v=2', 'ico-goldbean.webp?v=1', 'ico-goldcup.webp?v=1', 'hud-shield.webp?v=2',
-      'vfx-flybean.webp?v=1', 'vfx-steamjet.webp?v=2', 'vfx-crossblast.webp?v=2',
-      'cw-moskisi-sheet.webp?v=1',
-      'boss-0-sheet5.webp?v=2', 'boss-1-sheet5.webp?v=1', 'boss-2-sheet5.webp?v=1', 'boss-3-sheet5.webp?v=1', 'boss-4-sheet5.webp?v=1',
-      'bc-vfx-target.webp?v=1',
-      'bc-proj-bean.webp?v=1', 'bc-proj-rocket.webp?v=1', 'bc-proj-moskitis.webp?v=1', 'bc-proj-jelly.webp?v=1',
-      'bc-vfx-spark.webp?v=1', 'bc-vfx-ring.webp?v=1', 'bc-vfx-crater.webp?v=1', 'bc-vfx-puddle.webp?v=1',
-      'bc-vfx-lightning.webp?v=1', 'bc-vfx-aura.webp?v=1', 'bc-vfx-confetti.webp?v=1',
-      'bc-obs-jelly.webp?v=1', 'bc-obs-icelock.webp?v=1',
-      'bc-loot-chest.webp?v=1', 'bc-loot-goldbean.webp?v=1', 'bc-loot-cluster.webp?v=1', 'bc-ui-stars.webp?v=1'
-    ].forEach(function (f) { getImg(ASSET + f); });
-  }
+  // The map uses ordinary DOM images. Canvas tiles and overlays load on first use.
+  var repaintAfterLoad = null;
 
   /* ── Per-Player Coffee World Progress Store ── */
   function readAllProg() {
@@ -302,6 +285,40 @@
       if ((p.stars[k] || 0) < remote.stars[k]) { p.stars[k] = remote.stars[k]; changed = true; }
     });
     if (changed) saveProg(name, p);
+  }
+  // Keep the list available offline, but distinguish this device from a successful sync.
+  function refreshRecords(list, pull, paint) {
+    var status = document.createElement('div'), pending = false;
+    status.className = 'cw-sync';
+    status.setAttribute('role', 'status');
+    list.parentNode.insertBefore(status, list);
+    function refresh() {
+      if (pending) return;
+      pending = true;
+      status.hidden = false;
+      status.textContent = 'Atjauno kolēģu rekordus…';
+      var timer = setTimeout(function () {
+        if (list.isConnected) status.textContent = 'Gaida serveri. Pagaidām redzami saglabātie rezultāti.';
+      }, 2400);
+      Promise.resolve().then(pull).catch(function () { return false; }).then(function (ok) {
+        clearTimeout(timer);
+        pending = false;
+        if (!list.isConnected) return;
+        status.hidden = !!ok;
+        if (!ok) {
+          status.textContent = 'Redzami tikai šajā ierīcē saglabātie rekordi. ';
+          var retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = 'Atjaunot';
+          retry.onclick = refresh;
+          status.appendChild(retry);
+        }
+        paint();
+      });
+    }
+    refresh();
+    if (getLeaderboard().length) paint();
+    else list.textContent = '';
   }
   function getLeaderboard() {
     var all = readAllProg(), rows = [];
@@ -458,7 +475,7 @@
       moskisiWeight: modeMoskWeight[modeKey] || 0.12,
       moskisiTarget: modeMoskTarget[modeKey] || 5,
       moves: isBoss ? (biome.moves + tier) : Math.max(18, (modeMoves[modeKey] || 22) - Math.floor(bi * 0.5)),
-      beanNeed: isBoss ? Math.min(48, biome.beans + tier * 3) : Math.min(54, (modeGoals[modeKey] || 30) + bi * 2 + tier * 3),
+      beanNeed: clamped<=4 ? [14,18,21,15][clamped-1] : isBoss ? Math.min(48, biome.beans + tier * 3) : Math.min(54, (modeGoals[modeKey] || 30) + bi * 2 + tier * 3),
       bossHp: isBoss ? Math.round(biome.hp * (1 + tier * 0.28)) : 0,
       shieldMax: isBoss && biome.mech === 'shield' ? (1100 + tier * 250) : (isBoss && biome.mech === 'ice' ? (750 + tier * 180) : 0)
     };
@@ -545,19 +562,19 @@
         modal.innerHTML = '<div class="cw-ci-box">' + headHtml
           + '<div class="cw-ci-body">'
           + '<div class="cw-ci-left">'
-          + '<div class="cw-ci-bub">Kafijas pasaulē <br>ieeja tikai <br>ar kafiju!</div>'
+          + '<div class="cw-ci-bub">Lai spēlētu, <br>atzīmē savu <br>kafiju!</div>'
           + '<div class="cw-ci-boss-stage"><img class="cw-ci-boss" src="' + ASSET + 'ci-boss-stop.webp?v=1" alt=""></div>'
           + '</div>'
           + '<div class="cw-ci-grid">' + gridHtml + '</div>'
           + '</div>'
-          + '<button type="button" class="cw-ci-cta" data-ci="save"><img src="' + ASSET + 'drink-cupcoffee.webp?v=1" alt="">ATZĪMĒT KAFIJU</button>'
+          + '<button type="button" class="cw-ci-cta" data-ci="save"><img src="' + ASSET + 'drink-cupcoffee.webp?v=1" alt="">Atzīmēt kafiju un spēlēt</button>'
           + '</div>';
       } else {
         var chosen = CHECKIN_DRINKS.find(function (x) { return x.id === selected; }) || CHECKIN_DRINKS[0];
         modal.innerHTML = '<div class="cw-ci-box">' + headHtml
           + '<div class="cw-ci-body">'
           + '<div class="cw-ci-left">'
-          + '<div class="cw-ci-bub">Super! <br>Tagad vari ieiet!</div>'
+          + '<div class="cw-ci-bub">Atzīmēts!</div>'
           + '<div class="cw-ci-boss-stage">'
           + '<span class="cw-ci-portal"></span>'
           + '<img class="cw-ci-boss" src="' + ASSET + 'ci-boss-welcome.webp?v=1" alt="">'
@@ -605,9 +622,16 @@
       }
       if (e.target.closest('[data-ci="save"]') && !checkedIn) {
         checkedIn = true;
-        logCoffeeNow(player, selected);
+        if(!computeGate(player).unlocked)logCoffeeNow(player,selected);
+        const current=computeGate(player);
+        if(!current.unlocked){
+          checkedIn=false;
+          modal.querySelector('.cw-ci-bub').textContent='Atzīme nav saņemta. Pārbaudi kalendāru.';
+          return;
+        }
         sfx('playCoffeeUnlock');
-        render();
+        closeModal();
+        onEnterCoffee(current);
         return;
       }
       if (e.target.closest('[data-ci="enter"]')) {
@@ -656,8 +680,8 @@
 
       var profBarHtml = ctx.openTab
         ? '<div class="cw-prof-bar" role="navigation" aria-label="Profila iespējas">'
-          + '<button type="button" class="cw-prof-btn" data-a="tab:village" title="Mošķīšu ciemats, palīgi & veikals"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><span>Ciemats</span>' + (ctx.vilDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
-          + '<button type="button" class="cw-prof-btn" data-a="tab:events" title="Dienas izaicinājumi & Laimes rats"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span>Izaicinājumi</span>' + (ctx.evDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
+          + '<button type="button" class="cw-prof-btn" data-a="tab:village" title="Mošķīšu ciemats, palīgi & veikals"><img src="assets/candy/ui/ico-house.webp?v=4" alt=""><i class="cw-scene" aria-hidden="true"></i><span>Ciemats</span><small>Aprīko palīgus</small>' + (ctx.vilDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
+          + '<button type="button" class="cw-prof-btn" data-a="tab:events" title="Dienas izaicinājumi & Laimes rats"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><i class="cw-scene" aria-hidden="true"></i><span>Izaicinājumi</span><small>Papildu līmeņi</small>' + (ctx.evDot ? '<i class="cw-prof-dot"></i>' : '') + '</button>'
           + '<button type="button" class="cw-prof-btn" data-a="tab:records" title="Kolēģu rekordi"><img src="assets/candy/ui/btn-records.webp?v=1" alt=""><span>Rekordi</span></button>'
           + '</div>'
         : '';
@@ -780,7 +804,7 @@
       }, 780));
     }
     var devilLines = ['Spied SPĒLĒT!', 'Saldumi gaida!', 'Aiziet spēlē!'];
-    var bossLockLines = ['Kur mana kafija?', 'Tikai ar kafiju!', 'Iedzer kafiju!'];
+    var bossLockLines = ['Vispirms atzīmē kafiju!'];
     var bossOpenLines = ['CĪŅĀ!', 'Gatavs cīņai!', 'Parādi spēku!'];
 
     function setMascot(who, pose, text, opts) {
@@ -860,7 +884,7 @@
         if (gate.unlocked) {
           setMascot('boss', 'hype', 'CĪŅĀ!', { hover: true, fx: true });
         } else {
-          setMascot('boss', 'idle', 'Tikai ar kafiju!', { hover: false, shake: true, fx: false });
+          setMascot('boss', 'idle', 'Atzīmē kafiju!', { hover: false, shake: true, fx: false });
         }
       });
       coffeeCard.addEventListener('mouseleave', function () {
@@ -915,30 +939,15 @@
         ctx.openWho && ctx.openWho();
       } else if (a === 'coffee') {
         gate = computeGate(player);
-        if (gate.unlocked) {
-          launching = true;
-          clearTimeout(teaseT); clearTimeout(idleT);
+        function playCoffee(current){
+          if(!current.unlocked || !ov.isConnected)return;
+          launching=true;
           sfx('playBeanShoot');
-          var showBossHype = bossWrap && getComputedStyle(bossWrap).display !== 'none';
-          if (showBossHype) {
-            setMascot('boss', 'hype', 'CĪŅĀ!', { hover: true, fx: true });
-            hypeT = setTimeout(function () {
-              if (!ov.isConnected) return;
-              cleanup();
-              openMap(ctx, gate);
-            }, 350);
-          } else {
-            cleanup();
-            openMap(ctx, gate);
-          }
-        } else {
-          // Sneaky surprise: ONLY upon clicking SPĒLĒT does Espresso Giant pop up demanding coffee check-in!
-          sfx('playLocked');
-          openCoffeeCheckin(ctx, ov, gate, function (gNow) {
-            cleanup();
-            openMap(ctx, gNow);
-          });
+          cleanup();
+          startBattle(ctx,Math.min(MAX_LV,getProg(player).unlocked),current);
         }
+        if(gate.unlocked)playCoffee(gate);
+        else if(!ov.classList.contains('has-ci'))openCoffeeCheckin(ctx,ov,gate,playCoffee);
       }
     });
 
@@ -964,21 +973,25 @@
   }
 
   /* ── 2. COFFEE WORLD 20-CHAPTER 100-LEVEL SAGA MAP ── */
+  function grantStreak(player,p,gate) {
+    if(gate.streakBonus && p.streakClaimDay!==gate.day){
+      p.boosts.bomb=(p.boosts.bomb||0)+1;
+      p.streakClaimDay=gate.day;
+      saveProg(player,p);
+    }
+  }
+
   function openMap(ctx, gate) {
     var host = ctx.host;
     if (!host) return;
-    preloadAll();
     closeAll(host);
 
     var player = ctx.player || '';
-    gate = gate || computeGate(player);
+    gate = computeGate(player);
+    if(!gate.unlocked)return openSelector(ctx);
     var p = getProg(player);
 
-    if (gate.streakBonus && p.streakClaimDay !== gate.day) {
-      p.boosts.bomb = (p.boosts.bomb || 0) + 1;
-      p.streakClaimDay = gate.day;
-      saveProg(player, p);
-    }
+    grantStreak(player,p,gate);
 
     var shell = document.createElement('div');
     shell.className = 'cw-shell';
@@ -1039,6 +1052,7 @@
       + '<span class="cw-stat" title="Zelta pupiņas"><img src="' + ASSET + 'ico-goldbean.webp?v=1" alt=""><b data-el="mbeans">' + p.beans + '</b></span>'
       + '<span class="cw-stat" title="Uzvarētie bosi (Zelta kausi)"><img src="' + ASSET + 'ico-goldcup.webp?v=1" alt=""><b>' + p.cups + '</b></span>'
       + '</div>'
+      + '<button type="button" class="cw-continue" data-a="continue">Spēlēt ' + Math.min(MAX_LV, p.unlocked) + '</button>'
       + '<div class="cw-top-r">'
       + '<button type="button" class="cw-back" data-a="crec" title="Kafijas pasaules reitings"><img src="' + ASSET + 'ico-goldcup.webp?v=1" alt="">Reitings</button>'
       + '<span class="cw-stat" title="Kafijas pasaule"><img src="' + ASSET + 'ico-goldbean.webp?v=1" alt=""><b>' + Math.min(MAX_LV, p.unlocked) + '/' + MAX_LV + '</b></span>'
@@ -1048,14 +1062,26 @@
     host.appendChild(shell);
 
     var curEl = shell.querySelector('.cw-node.is-cur');
-    if (curEl) setTimeout(function () { try { curEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_e) {} }, 60);
+    if (curEl) requestAnimationFrame(function () {
+      if (!curEl.isConnected) return;
+      var scroll = shell.querySelector('.cw-map-scroll');
+      var node = curEl.getBoundingClientRect(), view = scroll.getBoundingClientRect();
+      if (node.bottom > view.bottom) scroll.scrollTop += node.top - view.top - (view.height - node.height) / 2;
+    });
 
     shell.addEventListener('click', function (e) {
       var back = e.target.closest('[data-a="worlds"]');
       if (back) { sfx('playClick'); openSelector(ctx); return; }
       if (e.target.closest('[data-a="crec"]')) { sfx('playClick'); openCoffeeRecords(ctx, shell); return; }
+      if (e.target.closest('[data-a="continue"]')) {
+        sfx('playClick');
+        startBattle(ctx, Math.min(MAX_LV, getProg(player).unlocked), gate);
+        return;
+      }
       var cr = e.target.closest('[data-a="crate"]');
       if (cr && !cr.disabled) {
+        p = getProg(player);
+        if (p.crateClaimDay === gate.day) return;
         sfx('playChestOpen');
         p.crateClaimDay = gate.day;
         var gifts = [
@@ -1110,7 +1136,8 @@
       + '</div>';
     mapShell.appendChild(ov);
     // colleagues who played on other computers come from the server, then the list is drawn again
-    if (ctx.pullBoard) ctx.pullBoard().then(function () { var ol = ov.isConnected && ov.querySelector('.cw-lb-list'); if (ol) ol.innerHTML = listOf(); });
+    var ol = ov.querySelector('.cw-lb-list');
+    refreshRecords(ol, ctx.pullBoard, function () { ol.innerHTML = listOf(); });
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('[data-a="close"]')) { sfx('playClick'); ov.remove(); }
     });
@@ -1161,12 +1188,13 @@
   function startBattle(ctx, lv, gate) {
     var host = ctx.host;
     if (!host) return;
-    preloadAll();
     closeAll(host);
 
     var player = ctx.player || '';
-    gate = gate || computeGate(player);
+    gate = computeGate(player);
+    if(!gate.unlocked)return openSelector(ctx);
     var p = getProg(player);
+    grantStreak(player,p,gate);
     var def = levelDef(lv);
     var b = def.biome;
     var modeKey = def.modeKey; // 'boss' | 'stream' | 'portal' | 'foam' | 'mine'
@@ -1191,6 +1219,7 @@
     var goldTarget = null; // Tactical Boss Reticle { r, c }: matching through it fires ×2.5 Super-Rocket & delays boss attack!
     var goldTargetTurn = 0;
     var feverMeter = gate.startFullCombo ? 75 : 0; // 0..100
+    var feverStarted=false;
     var feverLeft = 0; // active Fever Mode ×3 turns!
     var bonusX2 = gate.startFullCombo ? 3 : 0; // 2nd cup daily ×2 start boost
     var lastMoveAt = Date.now();
@@ -1214,7 +1243,10 @@
     var rafId = 0;
     var lastTs = 0;
     var animT = 0;
-    var ambRaf = 0;
+    var ambRaf = 0, ambWait = 0, boardWait = 0;
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var ambientOnly = false, tray;
+    var particleLimit = navigator.hardwareConcurrency <= 4 ? 40 : 88;
     var hintTimer = 0;
 
     /* ── Special Shaped Board Masks & Layouts for the 4 Normal Mechanics ── */
@@ -1327,6 +1359,52 @@
         { t: 3, w: 0.15 }, { t: 5, w: 0.14 }, { t: bossMosk, w: 0.17 }
       ];
     })();
+
+    // Each ticket uses an ingredient that can actually fall in this deal.
+    var ingredients = levelPool.filter(function (t) { return t.t > 0 && t.t < 8; });
+    var orderType = ingredients[lv % ingredients.length].t;
+    var orderNeed = 6, orderCount = 0, ticketNo=0;
+    var orderHtml = '<div class="cw-order" title="Savāc 6 gabalus un saņem 2 papildu gājienus">'
+      + '<span>Pasūtījums</span><img src="' + TILES[orderType].src + '" alt="' + esc(TILES[orderType].name) + '">'
+      + '<b>0/6</b><em>+2 gāj.</em></div>';
+    function fillOrder(amount) {
+      if (!amount || orderCount === orderNeed) return;
+      orderCount = Math.min(orderNeed, orderCount + amount);
+      var ready = orderCount === orderNeed;
+      shell.querySelectorAll('.cw-order').forEach(function (ticket) {
+        ticket.querySelector('b').textContent = ready ? '✓' : orderCount + '/' + orderNeed;
+        ticket.classList.toggle('is-ready', ready);
+      });
+      if(!ready)return;
+      sfx('playComboFull');
+      if(ticketNo===0){
+        moves+=2;
+        setMascot('cheer','+2 gājieni!',1100);
+      }else if(ticketNo===1){
+        if(feverLeft)feverLeft+=2;
+        else addFever(100);
+      }else{
+        if(def.isBoss)bossFrozen+=2;
+        else moves+=3;
+        popText(def.isBoss?'Boss atpūšas 2 gājienus':'+3 gājieni','#fff58a');
+        return;
+      }
+      ticketNo++;
+      orderNeed=6+ticketNo;
+      orderCount=0;
+      orderType=ingredients[(lv+ticketNo)%ingredients.length].t;
+      shell.querySelectorAll('.cw-order').forEach(function(ticket){
+        ticket.classList.remove('is-ready');
+        var icon=ticket.querySelector('img');
+        icon.src=TILES[orderType].src;
+        icon.alt=TILES[orderType].name;
+        ticket.querySelector('b').textContent='0/'+orderNeed;
+        var prize=ticketNo===1?'Drudzis ×3':def.isBoss?'Pauze ×2':'+3 gāj.';
+        ticket.querySelector('em').textContent=prize;
+        ticket.title='Savāc '+orderNeed+' — '+prize;
+        if(!reduced && ticket.animate)ticket.animate([{transform:'scale(.88)'},{transform:'scale(1)'}],{duration:260});
+      });
+    }
 
     function randType() {
       var r = Math.random(), acc = 0;
@@ -1504,6 +1582,7 @@
       + '<div class="cw-sm-hud">'
       + '<span class="cw-sm-moves" data-el="sm-mvbox"><b data-el="sm-mv">' + moves + '</b> gāj.</span>'
       + '<span class="cw-sm-goal"><img src="' + goalIcon + '" alt=""><b data-el="sm-goal">0 / ' + def.beanNeed + '</b></span>'
+      + orderHtml
       + '<div class="cw-sm-fever" data-el="sm-fbox"><img src="' + ASSET + 'ico-fever-bat.webp?v=2" alt=""><div class="cw-fever-track"><i class="cw-fever-fill" data-el="sm-ffill"></i></div><em data-el="sm-ftxt">×1</em></div>'
       + '</div>'
       + bossHeroHtml
@@ -1530,6 +1609,7 @@
       + '</div>'
       + '</div>'
       + '<div class="cw-mech-tip" data-el="mtip">' + esc(def.isBoss ? ('Pretuzbrukums pēc ' + bossAttackCd + ' gāj.') : def.mode.short + ': ' + def.mode.sub) + '</div>'
+      + orderHtml
       + '<div class="cw-boosters" data-el="bsts">' + boostsHtml + '</div>'
       + '</aside>'
       + '</div></div>';
@@ -1660,6 +1740,7 @@
       ended = true;
       busy = true;
       hp = 0;
+      commitVictory();
       clearTimeout(hintTimer);
       clearTimeout(bossIdleTimer);
       syncHud();
@@ -1827,6 +1908,8 @@
     var CPAD = isShaped ? 6 : 0;
     function fitCanvas() {
       if (!bslot || !cv) return;
+      if (ambCv) { ambCv.width = shell.clientWidth; ambCv.height = shell.clientHeight; }
+      tray = null;
       var r = bslot.getBoundingClientRect();
       var padX = (r.width < 460 ? 22 : 30) + CPAD * 2;
       var padY = (r.height < 260 ? 20 : 28) + CPAD * 2;
@@ -1931,8 +2014,9 @@
     /* ── Visual FX Spawners ── */
     function spawnBurst(r, c, col, n) {
       var cx = (c + 0.5) * CELL, cy = (r + 0.5) * CELL;
-      popRings.push({ x: cx, y: cy, r: CELL * 0.16, maxR: CELL * 0.62, col: col || '#FFE066', t: 0, dur: 0.34 });
-      for (var i = 0; i < (n || 6); i++) {
+      if (reduced) return;
+      if (popRings.length < 20) popRings.push({ x: cx, y: cy, r: CELL * 0.16, maxR: CELL * 0.62, col: col || '#FFE066', t: 0, dur: 0.34 });
+      for (var i = 0; i < (n || 6) && particles.length < particleLimit; i++) {
         var ang = Math.random() * Math.PI * 2;
         var spd = 1.4 + Math.random() * 2.8;
         particles.push({
@@ -2060,6 +2144,7 @@
       feverMeter = Math.min(100, feverMeter + pts);
       if (feverMeter >= 100) {
         feverMeter = 0;
+        feverStarted=busy;
         feverLeft = 3;
         sfx('playFeverStart');
         setMascot('cheer', 'DRUDZIS ×3!', 1200);
@@ -2070,7 +2155,7 @@
     }
 
     /* ── Damage Obstacle / Collect Hidden Golden Bean / Charge Machines & Valves ── */
-    function damageObstacleAt(r, c, toClearSet) {
+    function damageObstacleAt(r, c, toClearSet, enqueue) {
       if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
       var cell = grid[r][c];
       if (!cell) return;
@@ -2091,7 +2176,7 @@
           shakeBoard(false);
           popText('TVAIKA STRŪKLA!', '#FFF4C2');
           for (var cc = 0; cc < COLS; cc++) {
-            if (!grid[r][cc].prop && !grid[r][cc].void) toClearSet[r + ',' + cc] = true;
+            if (!grid[r][cc].prop && !grid[r][cc].void) enqueue(r + ',' + cc);
           }
         } else {
           sfx('playCoffeeUnlock');
@@ -2105,7 +2190,7 @@
         sfx('playValveBlast');
         spawnFxWave('cross', r, c, 0);
         shakeBoard();
-        popText('⚙️ TVAika ĶĒDES SPRĀDZIENS!', '#FFE278');
+        popText('⚙️ Tvaika vilnis!', '#FFE278');
         var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
         for (var d = 0; d < dirs.length; d++) {
           for (var step = 1; step <= 5; step++) {
@@ -2113,9 +2198,9 @@
             if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) break;
             if (grid[nr][nc].void) continue;
             if (grid[nr][nc].prop === 'valve') {
-              damageObstacleAt(nr, nc, toClearSet);
+              damageObstacleAt(nr, nc, toClearSet, enqueue);
             } else if (!grid[nr][nc].prop) {
-              toClearSet[nr + ',' + nc] = true;
+              enqueue(nr + ',' + nc);
             }
           }
         }
@@ -2184,15 +2269,18 @@
 
     /* ── Resolve Matches + Specials + Cascades + Conveyor Stream + Gravity ── */
     function clearCells(keyMap, cascadeStep, spawnSpecials) {
-      var queue = Object.keys(keyMap);
+      var queue = Object.keys(keyMap), cursor=0;
+      function enqueue(key){
+        if(!keyMap[key]){keyMap[key]=true;queue.push(key);}
+      }
       var processed = Object.create(null);
-      var clearedCount = 0;
+      var clearedCount = 0, orderHits = 0;
       var beanHits = 0;
       var moskHits = 0;
       var clearedPts = [];
 
-      while (queue.length > 0) {
-        var k = queue.shift();
+      while (cursor<queue.length) {
+        var k = queue[cursor++];
         if (processed[k]) continue;
         processed[k] = true;
         var rc = k.split(',').map(Number);
@@ -2202,8 +2290,7 @@
 
         // If cell has dirt/ice/cage obstacle, damage it; if it's still standing, don't erase underlying tile yet
         if (cell.obs) {
-          damageObstacleAt(r, c, keyMap);
-          Object.keys(keyMap).forEach(function (nk) { if (!processed[nk]) queue.push(nk); });
+          damageObstacleAt(r, c, keyMap, enqueue);
           if (cell.obs) continue;
         }
 
@@ -2236,12 +2323,12 @@
           if (ar >= 0 && ar < ROWS && ac >= 0 && ac < COLS) {
             var nb = grid[ar][ac];
             if (nb && (nb.prop === 'machine' || nb.prop === 'valve' || nb.obs === 'jelly' || nb.obs === 'ice' || nb.obs === 'foam' || nb.obs === 'mocha' || nb.obs === 'dirt' || nb.obs === 'cage')) {
-              damageObstacleAt(ar, ac, keyMap);
-              Object.keys(keyMap).forEach(function (nk2) { if (!processed[nk2]) queue.push(nk2); });
+              damageObstacleAt(ar, ac, keyMap, enqueue);
             }
           }
         }
 
+        if (cell.type === orderType) orderHits++;
         // Count Roasted Beans (in non-mine levels; in mine levels, Golden Beans come from dirt!)
         if (cell.type === 0 && modeKey !== 'mine') {
           beans++;
@@ -2332,6 +2419,7 @@
         }
         startAnim();
       }
+      fillOrder(orderHits);
       // Tactical Golden Target lifecycle: spawn every 2 turns if cleared, or relocate after 3 turns
       goldTargetTurn++;
       if (!goldTarget && goldTargetTurn >= 2) {
@@ -2575,6 +2663,7 @@
         sfx('playWin');
         setMascot('win', 'UZVARA!');
         syncHud();
+        commitVictory();
         setTimeout(showVictory, 750);
         return true;
       }
@@ -2592,6 +2681,7 @@
 
     /* ── Cascade Loop + Post-Turn Conveyor & Boss Actions ── */
     function resolveCascade(step, afterStream) {
+      if (ended) return;
       var groups = findMatchGroups();
       if (groups.length === 0) {
         // After normal matches settle, advance Espresso Conveyor Stream once and re-check for bonus cascades!
@@ -2610,7 +2700,8 @@
         ensureMovesAvailable();
         if (!checkEnd()) {
           if (def.isBoss) runBossTurn();
-          if (feverLeft > 0) feverLeft--;
+          if (feverLeft > 0 && !feverStarted) feverLeft--;
+          feverStarted=false;
           if (bonusX2 > 0) bonusX2--;
           busy = false;
           syncHud();
@@ -2736,6 +2827,7 @@
 
     /* ── Booster Execution ── */
     function useTargetedBooster(id, r, c) {
+      p = getProg(player);
       if ((p.boosts[id] || 0) <= 0 || busy || ended) return;
       p.boosts[id]--;
       saveProg(player, p);
@@ -2780,10 +2872,13 @@
     }
 
     /* ── Victory & Lose Modals (with Interactive Chest SFX!) ── */
-    function showVictory() {
-      var earnedStars = moves >= 8 ? 3 : moves >= 3 ? 2 : 1;
-      var rewardBeans = def.isBoss ? 15 : 5;
-      var rewardCups = def.isBoss ? 1 : 0;
+    var earnedStars, rewardBeans, rewardCups;
+    function commitVictory() {
+      if (earnedStars) return;
+      p = getProg(player);
+      earnedStars = moves >= 8 ? 3 : moves >= 3 ? 2 : 1;
+      rewardBeans = def.isBoss ? 15 : 5;
+      rewardCups = def.isBoss ? 1 : 0;
       p.stars[lv] = Math.max(p.stars[lv] || 0, earnedStars);
       if (lv >= p.unlocked && lv < MAX_LV) p.unlocked = lv + 1;
       p.beans = (p.beans || 0) + rewardBeans;
@@ -2800,6 +2895,9 @@
       saveProg(player, p);
       if (ctx.onProgress) try { ctx.onProgress(p); } catch (_e) {}
 
+    }
+    function showVictory() {
+      if (!shell.isConnected) return;
       var ov = document.createElement('div');
       ov.className = 'cw-portal-ov';
       var starsHtml = earnedStars === 3
@@ -2810,36 +2908,22 @@
       ov.innerHTML = '<div class="cw-portal-card">'
         + '<div class="cw-win-stars">' + starsHtml + '</div>'
         + '<h3>' + (def.isBoss ? ('UZVARA! BOSS SAKAUTS!') : ('LĪMENIS ' + lv + ' IZIETS!')) + '</h3>'
-        + '<div class="cw-win-chest-wrap" data-el="cwrap">'
-        + '<span class="cw-win-confetti" aria-hidden="true"></span>'
-        + '<img data-el="chest" src="' + ASSET + 'bc-loot-chest.webp?v=1" alt="" style="width:126px;height:114px;object-fit:contain;cursor:pointer;animation:swChestReady 1.2s ease-in-out infinite">'
-        + '</div>'
-        + '<p data-el="chint">Uzspied uz lādes, lai atvērtu balvu!</p>'
-        + '<div class="cw-portal-loot" data-el="cloot" style="opacity:.52;transition:opacity .25s ease">'
+        + '<div class="cw-takehome">'+(def.isBoss?[0,2]:[lv%5]).map(function(i){
+          return '<span><img src="'+BOOST_DEFS[i].src+'" alt="">+1 '+BOOST_DEFS[i].name+'</span>';
+        }).join('')+'</div>'
+        + '<div class="cw-portal-loot">'
         + '<span><img src="' + ASSET + 'bc-loot-goldbean.webp?v=1" alt="">+' + rewardBeans + ' Zelta pupiņas</span>'
         + (rewardCups ? '<span><img src="' + ASSET + 'ico-goldcup.webp?v=1" alt="">+1 Zelta kauss</span>' : '')
         + '<span><img src="' + ASSET + 'bc-loot-cluster.webp?v=1" alt="">+' + fmt(score) + ' PTS</span>'
         + '</div>'
         + '<div class="cw-portal-acts">'
         + '<button type="button" class="cw-back" data-a="map" style="height:40px;padding:0 16px">Karte</button>'
-        + (lv < MAX_LV ? '<button type="button" class="cw-cta is-play-gold is-modal" data-a="next">NĀKAMAIS!</button>' : '')
+        + '<button type="button" class="cw-back" data-a="retry">Vēlreiz</button>'
+        + (lv < MAX_LV ? '<button type="button" class="cw-cta is-play-gold is-modal" data-a="next">Tālāk</button>' : '')
         + '</div></div>';
       shell.appendChild(ov);
-      var chestOpened = false;
-      ov.addEventListener('click', function (e) {
-        var ch = e.target.closest('[data-el="chest"]');
-        if (ch && !chestOpened) {
-          chestOpened = true;
-          sfx('playChestOpen');
-          ch.style.animation = 'swWinPop .4s ease';
-          var cw2 = ov.querySelector('[data-el="cwrap"]');
-          if (cw2) cw2.classList.add('is-open');
-          var hint = ov.querySelector('[data-el="chint"]');
-          if (hint) hint.textContent = 'BALVA SAŅEMTA! +1 Boosteris krātuvē!';
-          var loot = ov.querySelector('[data-el="cloot"]');
-          if (loot) loot.style.opacity = '1';
-          return;
-        }
+      ov.addEventListener('click', function(e) {
+        if(e.target.closest('[data-a="retry"]')){startBattle(ctx,lv,gate);return;}
         if (e.target.closest('[data-a="map"]')) { sfx('playClick'); openMap(ctx, gate); }
         else if (e.target.closest('[data-a="next"]')) { sfx('playClick'); startBattle(ctx, lv + 1, gate); }
       });
@@ -2974,6 +3058,8 @@
       var bst = e.target.closest('.cw-bst[data-bst]');
       if (bst && !bst.disabled && !busy && !ended) {
         var id = bst.dataset.bst;
+        p = getProg(player);
+        if (!(p.boosts[id] > 0)) { syncHud(); return; }
         if (id === 'syrup') {
           p.boosts.syrup--;
           saveProg(player, p);
@@ -2989,8 +3075,8 @@
         } else if (id === 'moka') {
           p.boosts.moka--;
           saveProg(player, p);
-          feverMeter = 100;
-          addFever(1);
+          if(feverLeft)feverLeft+=3;
+          else addFever(100);
           syncHud();
         } else {
           sfx('playClick');
@@ -3016,73 +3102,93 @@
       return drawImgFit(getImg(src), x, y, w, h);
     }
 
-    function draw() {
-      var cw = COLS * CELL, ch = ROWS * CELL;
-      g2d.clearRect(-CPAD - 2, -CPAD - 2, cw + CPAD * 2 + 4, ch + CPAD * 2 + 4);
-
+    function bakeTray() {
+      var layer = document.createElement('canvas');
+      layer.width = cv.width; layer.height = cv.height;
+      var ctx2 = layer.getContext('2d');
+      ctx2.setTransform(g2d.getTransform());
       // 1. Soft biome-tinted checkerboard board background (warm cappuccino lift so brown Espresso mošķītis pops cleanly!)
       var boardPal = [
-        ['rgba(108,64,36,.85)', 'rgba(84,46,24,.89)'],
-        ['rgba(142,102,70,.85)', 'rgba(116,78,50,.89)'],
+        ['#276176', '#18445f'],
+        ['#655166', '#503c51'],
         ['rgba(36,92,130,.85)', 'rgba(24,68,102,.89)'],
         ['rgba(96,46,28,.86)', 'rgba(72,30,18,.90)'],
         ['rgba(86,48,30,.88)', 'rgba(64,32,18,.92)']
-      ][b.id] || ['rgba(108,64,36,.85)', 'rgba(84,46,24,.89)'];
+      ][b.id] || ['#683b2e', '#56302a'];
 
       // Sculpted outer 3D chocolate-gold bevel rim hugging the exact shaped silhouette!
       if (isShaped) {
-        g2d.save();
-        g2d.fillStyle = '#5C2C14';
+        ctx2.save();
+        ctx2.fillStyle = '#5C2C14';
         for (var sr0 = 0; sr0 < ROWS; sr0++) {
           for (var sc0 = 0; sc0 < COLS; sc0++) {
             if (grid[sr0][sc0].void) continue;
-            g2d.fillRect(sc0 * CELL - 4, sr0 * CELL - 4, CELL + 8, CELL + 8);
+            ctx2.fillRect(sc0 * CELL - 4, sr0 * CELL - 4, CELL + 8, CELL + 8);
           }
         }
-        g2d.strokeStyle = '#F2C068';
-        g2d.lineWidth = 2.5;
+        ctx2.strokeStyle = '#F2C068';
+        ctx2.lineWidth = 2.5;
         for (var sr1 = 0; sr1 < ROWS; sr1++) {
           for (var sc1 = 0; sc1 < COLS; sc1++) {
             if (grid[sr1][sc1].void) continue;
             var rx = sc1 * CELL, ry = sr1 * CELL;
             // Draw golden outer highlight ONLY along edges bordering void or canvas rim!
-            if (sr1 === 0 || grid[sr1 - 1][sc1].void) { g2d.beginPath(); g2d.moveTo(rx - 4, ry - 4); g2d.lineTo(rx + CELL + 4, ry - 4); g2d.stroke(); }
-            if (sr1 === ROWS - 1 || grid[sr1 + 1][sc1].void) { g2d.beginPath(); g2d.moveTo(rx - 4, ry + CELL + 4); g2d.lineTo(rx + CELL + 4, ry + CELL + 4); g2d.stroke(); }
-            if (sc1 === 0 || grid[sr1][sc1 - 1].void) { g2d.beginPath(); g2d.moveTo(rx - 4, ry - 4); g2d.lineTo(rx - 4, ry + CELL + 4); g2d.stroke(); }
-            if (sc1 === COLS - 1 || grid[sr1][sc1 + 1].void) { g2d.beginPath(); g2d.moveTo(rx + CELL + 4, ry - 4); g2d.lineTo(rx + CELL + 4, ry + CELL + 4); g2d.stroke(); }
+            if (sr1 === 0 || grid[sr1 - 1][sc1].void) { ctx2.beginPath(); ctx2.moveTo(rx - 4, ry - 4); ctx2.lineTo(rx + CELL + 4, ry - 4); ctx2.stroke(); }
+            if (sr1 === ROWS - 1 || grid[sr1 + 1][sc1].void) { ctx2.beginPath(); ctx2.moveTo(rx - 4, ry + CELL + 4); ctx2.lineTo(rx + CELL + 4, ry + CELL + 4); ctx2.stroke(); }
+            if (sc1 === 0 || grid[sr1][sc1 - 1].void) { ctx2.beginPath(); ctx2.moveTo(rx - 4, ry - 4); ctx2.lineTo(rx - 4, ry + CELL + 4); ctx2.stroke(); }
+            if (sc1 === COLS - 1 || grid[sr1][sc1 + 1].void) { ctx2.beginPath(); ctx2.moveTo(rx + CELL + 4, ry - 4); ctx2.lineTo(rx + CELL + 4, ry + CELL + 4); ctx2.stroke(); }
           }
         }
-        g2d.restore();
+        ctx2.restore();
       }
 
       for (var r = 0; r < ROWS; r++) {
         for (var c = 0; c < COLS; c++) {
           if (grid[r][c].void) continue;
           var x = c * CELL, y = r * CELL;
-          g2d.fillStyle = ((r + c) % 2 === 0) ? boardPal[0] : boardPal[1];
-          g2d.fillRect(x, y, CELL, CELL);
+          ctx2.fillStyle = ((r + c) % 2 === 0) ? boardPal[0] : boardPal[1];
+          ctx2.fillRect(x, y, CELL, CELL);
+          var glaze = ctx2.createLinearGradient(0, y, 0, y + CELL);
+          glaze.addColorStop(0, 'rgba(255,215,164,.29)');
+          glaze.addColorStop(.12, 'rgba(255,210,171,.11)');
+          glaze.addColorStop(.83, 'rgba(35,10,9,.05)');
+          glaze.addColorStop(1, 'rgba(27,8,7,.35)');
+          ctx2.fillStyle = glaze;
+          ctx2.beginPath();
+          if (ctx2.roundRect) ctx2.roundRect(x+1, y+1, CELL-2, CELL-2, CELL*.15);
+          else ctx2.rect(x+1, y+1, CELL-2, CELL-2);
+          ctx2.fill();
 
           // Reverse Foam Gravity upward column tint + subtle clean upward chevron watermark (never clashes with tiles!)
           if (modeKey === 'foam' && reverseCols[c]) {
-            g2d.fillStyle = 'rgba(255, 250, 236, .14)';
-            g2d.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
-            g2d.save();
-            g2d.strokeStyle = 'rgba(255, 248, 224, .22)';
-            g2d.lineWidth = 2;
-            g2d.lineCap = 'round';
-            g2d.lineJoin = 'round';
+            ctx2.fillStyle = 'rgba(255, 250, 236, .14)';
+            ctx2.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+            ctx2.save();
+            ctx2.strokeStyle = 'rgba(255, 248, 224, .22)';
+            ctx2.lineWidth = 2;
+            ctx2.lineCap = 'round';
+            ctx2.lineJoin = 'round';
             var ux = x + CELL * 0.5, uy = y + CELL * 0.5, ur = CELL * 0.16;
-            g2d.beginPath();
-            g2d.moveTo(ux - ur, uy + ur * 0.45);
-            g2d.lineTo(ux, uy - ur * 0.55);
-            g2d.lineTo(ux + ur, uy + ur * 0.45);
-            g2d.stroke();
-            g2d.restore();
+            ctx2.beginPath();
+            ctx2.moveTo(ux - ur, uy + ur * 0.45);
+            ctx2.lineTo(ux, uy - ur * 0.55);
+            ctx2.lineTo(ux + ur, uy + ur * 0.45);
+            ctx2.stroke();
+            ctx2.restore();
           }
 
           // (Espresso River is rendered as one seamless flowing stream right after the checkerboard!)
         }
       }
+
+      return layer;
+    }
+    function draw() {
+      var cw = COLS * CELL, ch = ROWS * CELL;
+      g2d.clearRect(-CPAD - 2, -CPAD - 2, cw + CPAD * 2 + 4, ch + CPAD * 2 + 4);
+
+      if (!tray) tray = bakeTray();
+      g2d.drawImage(tray, -CPAD, -CPAD, cw + 2 * CPAD, ch + 2 * CPAD);
 
       // 1b. Seamless Flowing Espresso River (creamy latte banks + rich espresso liquid + animated crema current!)
       if (modeKey === 'stream' && streamPath.length >= 4) {
@@ -3506,7 +3612,15 @@
         g2d.globalAlpha = Math.max(0, pt.life);
         g2d.fillStyle = pt.col;
         g2d.beginPath();
-        g2d.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        if (i % 4 === 0) {
+          var gleam = pt.r * (1 + pt.life);
+          g2d.fillStyle = '#fff3b1';
+          g2d.moveTo(pt.x, pt.y - gleam);
+          g2d.quadraticCurveTo(pt.x, pt.y, pt.x + gleam, pt.y);
+          g2d.quadraticCurveTo(pt.x, pt.y, pt.x, pt.y + gleam);
+          g2d.quadraticCurveTo(pt.x, pt.y, pt.x - gleam, pt.y);
+          g2d.quadraticCurveTo(pt.x, pt.y, pt.x, pt.y - gleam);
+        } else g2d.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2);
         g2d.fill();
         g2d.restore();
       }
@@ -3526,6 +3640,7 @@
     }
 
     function step(ts) {
+      if (!shell.isConnected) { rafId = 0; return; }
       if (!lastTs) lastTs = ts;
       var dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
@@ -3577,7 +3692,7 @@
       }
       for (var i = particles.length - 1; i >= 0; i--) {
         var pt = particles[i];
-        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14; pt.life -= dt / pt.max;
+        pt.x += pt.vx * dt * 60; pt.y += pt.vy * dt * 60; pt.vy += 8.4 * dt; pt.life -= dt / pt.max;
         if (pt.life <= 0) particles.splice(i, 1); else active = true;
       }
       for (var j = flyBeans.length - 1; j >= 0; j--) {
@@ -3588,15 +3703,20 @@
         fxWaves[w].t += dt;
         if (fxWaves[w].t >= fxWaves[w].dur) fxWaves.splice(w, 1); else active = true;
       }
-      if (hintPair && !busy && !ended) active = true;
-      if ((modeKey === 'portal' || modeKey === 'stream') && !ended) active = true;
-      if (def.isBoss && goldTarget && !ended) active = true;
-      if (feverLeft > 0 && !ended) active = true;
+      ambientOnly = !active;
+      if (!ended && !reduced && (hintPair || modeKey === 'portal' || modeKey === 'stream' || goldTarget || feverLeft > 0)) active = true;
       draw();
-      if (active) rafId = requestAnimationFrame(step);
+      if (active && ambientOnly && !busy) {
+        rafId = 0;
+        boardWait = setTimeout(function () { boardWait = 0; rafId = requestAnimationFrame(step); }, 53);
+      } else if (active) rafId = requestAnimationFrame(step);
       else { rafId = 0; lastTs = 0; }
     }
-    function startAnim() { if (!rafId) rafId = requestAnimationFrame(step); }
+    function startAnim() {
+      clearTimeout(boardWait); boardWait = 0;
+      ambientOnly = false;
+      if (!rafId && shell.isConnected) rafId = requestAnimationFrame(step);
+    }
 
     /* ── Lightweight Ambient Biome Atmosphere (Steam / Foam / Snow / Embers / Caramel Sparkles) ── */
     var ambCv = $('amb');
@@ -3612,14 +3732,11 @@
         ph: Math.random() * Math.PI * 2
       });
     }
-    var ambLast = 0;
     function tickAmbient(ts) {
-      if (!ambCv || !ambCtx || !shell.isConnected) return;
-      ambRaf = requestAnimationFrame(tickAmbient);
-      if (document.hidden || ts - ambLast < 34) return; // ~30 FPS ultra-light for hospital PCs!
-      ambLast = ts;
-      var rw = shell.clientWidth || 400, rh = shell.clientHeight || 300;
-      if (ambCv.width !== rw || ambCv.height !== rh) { ambCv.width = rw; ambCv.height = rh; }
+      if (!ambCv || !ambCtx || !shell.isConnected || ended || reduced) return;
+      ambWait = setTimeout(function () { ambRaf = requestAnimationFrame(tickAmbient); }, 62);
+      if (document.hidden) return;
+      var rw = ambCv.width, rh = ambCv.height;
       ambCtx.clearRect(0, 0, rw, rh);
       var col = b.id === 2 ? '#E8FAFF' : b.id === 3 ? '#FF9A38' : b.id === 4 ? '#FFD866' : b.id === 1 ? '#FFFDF8' : '#FFE8B6';
       ambCtx.fillStyle = col;
@@ -3645,9 +3762,8 @@
     syncHud();
     resetIdleHint();
     if (modeKey === 'portal' || modeKey === 'stream' || (def.isBoss && goldTarget)) startAnim();
-    ambRaf = requestAnimationFrame(tickAmbient);
-    setTimeout(draw, 180);
-    setTimeout(draw, 520);
+    if(!reduced)ambRaf = requestAnimationFrame(tickAmbient);
+    repaintAfterLoad = startAnim;
 
     var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fitCanvas) : null;
     if (ro) ro.observe(shell);
@@ -3703,7 +3819,10 @@
     }
 
     function cleanup() {
+      ended = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (repaintAfterLoad === startAnim) repaintAfterLoad = null;
+      clearTimeout(ambWait); clearTimeout(boardWait);
       if (ambRaf) cancelAnimationFrame(ambRaf);
       if (ro) ro.disconnect();
       clearTimeout(poseTimer); clearTimeout(mascTimer); clearTimeout(quipTimer); clearTimeout(hintTimer); clearTimeout(bossIdleTimer); clearTimeout(flashTimer);
@@ -3730,6 +3849,7 @@
     refreshGate: refreshGate,
     getProg: getProg,
     mergeRemoteProg: mergeRemoteProg,
+    refreshRecords: refreshRecords,
     getLeaderboard: getLeaderboard
   };
 })();

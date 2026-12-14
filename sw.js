@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.642-pt1';
+const CACHE = 'minka-4.7.643-rl1';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
@@ -100,7 +100,7 @@ function migrateOldCaches() {
         for (const req of latest.values()) {
           // Never carry over code assets: unversioned .js/.css/.html change in place between releases. (Until the
           // old cache is gone the fetch handler looks for code in this version's cache only.)
-          if (/\.(js|css|html)(\?|$)/i.test(req.url)) continue;
+          if (/\.(m?js|css|html)(\?|$)/i.test(req.url) || /scene_manifest\.json(\?|$)/i.test(req.url)) continue;
           if (await fresh.match(req)) continue;
           const res = await old.match(req);
           // Opaque entries (cross-origin no-cors) may be a cached error:
