@@ -139,3 +139,80 @@ test('reopening an unchanged night plan retries history after a timeout',async()
   h.reply(1,stats(50));await tick();
   assert.match(h.box.innerHTML,/Vēsture: 50 naktis/);
 });
+
+test('reusing a warm panel skips the rewrite but still responds to content changes',async()=>{
+  const h=setup({age:1000});
+  let writes=0, emoji='';
+  h.c.roomEmoji=()=>emoji;
+  h.c.emojiMarkup=s=>s;
+  Object.defineProperty(h.box,'innerHTML',{set(){writes++;}});
+  h.c.nsRenderStats(slots('ALPHA'));await tick();
+  h.c.nsRenderStats(slots('ALPHA'));await tick();
+  assert.equal(writes,1);
+  emoji='⭐'; h.c.nsRenderStats(slots('ALPHA'));
+  h.c.nsRenderStats([{w:{name:'ALPHA',fs:73}}]);
+  h.c.nsRenderStats(slots('BETA'));
+  assert.equal(writes,4);
+  await h.advance(12*3600000);
+  h.c.nsRenderStats(slots('BETA'));await tick();
+  assert.equal(writes,5,'expired status must appear');
+  h.reply(0,stats(40));await tick();
+  assert.equal(writes,6);
+});
+
+test('a late response cannot replace newer history from another tab',async()=>{
+  const h=setup();
+  h.c.nsRenderStats(slots('ALPHA'));await tick();
+  h.storage.set('minkaNightStatsV1',JSON.stringify({at:h.c.Date.now(),data:stats(99)}));
+  h.c.nsForgetStats();
+  h.reply(0,stats(2));await tick();
+  assert.equal(h.c.window.MinkaNightStats.read().nights,99);
+  assert.equal(JSON.parse(h.storage.get('minkaNightStatsV1')).data.nights,99);
+  assert.match(h.box.innerHTML,/Vēsture: 99 naktis/);
+});
+
+test('a fresh malformed or future-dated entry cannot suppress the request',async()=>{
+  for (const raw of ['{',JSON.stringify({at:1800000000001,data:stats(5)}),JSON.stringify({at:1800000000000,data:{ok:true,parts:[]}})]){
+    const h=setup();
+    h.storage.set('minkaNightStatsV1',raw);
+    h.c.nsWarmStats();await tick();
+    assert.equal(h.requests.length,1);
+    h.reply(0,stats(22));await tick();
+    assert.equal(h.c.window.MinkaNightStats.read().nights,22);
+  }
+});
+
+test('the demo cannot overwrite live history, roster, or other fixture-backed storage',()=>{
+  const server=fs.readFileSync(new URL('../../scripts/local-audit-server.mjs',import.meta.url),'utf8');
+  const code=server.slice(server.indexOf(' const fixtureKeys='),server.indexOf(' // ?visible='));
+  class Storage {
+    values=new Map();
+    getItem(k){return this.values.get(k);}
+    setItem(k,v){this.values.set(k,v);}
+    removeItem(k){this.values.delete(k);}
+  }
+  const sessionStorage=new Storage(),store=new Storage();
+  sessionStorage.setItem('minka_api_token_v1','example');
+  const keys=['minkaNightStatsV1','minka_schedule_cache_v3','minkaFatigueV1','mkWorkerSkinsV1','minkaNightSplitByDateV1'];
+  for(const key of keys)store.setItem(key,'original');
+  let storage;
+  vm.runInNewContext(code,{Storage,sessionStorage,window:{addEventListener(type,fn){if(type==='storage')storage=fn;}}});
+  const vote={key:'minka:audit:minkaShiftPulseV2'};
+  storage(vote);
+  assert.equal(vote.key,'minkaShiftPulseV2');
+  let stopped=false;
+  storage({key:'minkaNightStatsV1',stopImmediatePropagation(){stopped=true;}});
+  assert.equal(stopped,true);
+  const preference={key:'mkRadioViz'};
+  storage(preference);
+  assert.equal(preference.key,'mkRadioViz');
+  assert.equal(sessionStorage.values.get('minka_api_token_v1'),'example');
+  assert.equal(sessionStorage.getItem('minka_api_token_v1'),'local-fixture-only');
+  for(const key of keys){
+    assert.equal(store.getItem(key),undefined);
+    store.setItem(key,'demo');
+    assert.equal(store.getItem(key),'demo');
+    store.removeItem(key);
+    assert.equal(store.values.get(key),'original');
+  }
+});

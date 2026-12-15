@@ -12,6 +12,30 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const fixture=String.raw`(()=>{
  const q=new URLSearchParams(location.search), baseline=false, cold=q.has('cold');
  const delayMs=Math.max(0,Math.min(60000,Number(q.get('delay')||1000)));
+ // The demo and live preview can run sequentially on the same origin. Keep
+ // fixture-backed storage separate in this test document, including the first
+ // roster paint and the inputs read by V17. No test branches in application code.
+ const fixtureKeys=new Set([
+   'minka_api_token_v1','minka_schedule_cache_v3','minka_schedule_cache_ts_v3',
+   'minka_rad_schedule_cache_v1','minka_rad_schedule_cache_ts_v1','minkaFatigueV1',
+   'minkaNightStatsV1','minkaNightSplitByDateV1','mkWorkerSkinsV1','minka_emoji_v1','minka_emoji_v2',
+   'minkaCoffeeCountsV1','minkaCoffeeDetailsV1','minkaShiftPulseV2','minkaShiftPulsePendingV2'
+ ]);
+ const fixturePrefix='minka:audit:';
+ for(const method of ['getItem','setItem','removeItem']){
+   const native=Storage.prototype[method];
+   Storage.prototype[method]=function(key,...args){
+     return native.call(this,fixtureKeys.has(key)?fixturePrefix+key:key,...args);
+   };
+ }
+ // Other fixture frames should receive the application's usual storage keys.
+ window.addEventListener('storage',event=>{
+   if(!event.key)return;
+   if(fixtureKeys.has(event.key)){event.stopImmediatePropagation();return;}
+   if(!event.key.startsWith(fixturePrefix))return;
+   const key=event.key.slice(fixturePrefix.length);
+   if(fixtureKeys.has(key))Object.defineProperty(event,'key',{value:key});
+ },true);
  sessionStorage.setItem('minka_api_token_v1','local-fixture-only');
  // ?visible=1: behave as a visible tab even in a hidden preview pane (timers otherwise pause).
  if(q.has('visible')){Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'});}

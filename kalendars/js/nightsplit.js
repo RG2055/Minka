@@ -669,7 +669,8 @@
   }
 
   function nsCachedStats(){
-    if(_nsStats) return _nsStats;
+    if(_nsStats && _nsStatsAt<=Date.now()) return _nsStats;
+    _nsStats=null;
     try{
       var cached=JSON.parse(localStorage.getItem(NS_STATS_CACHE_KEY)||'null');
       if(cached && nsValidStats(cached.data) && Number(cached.at)>0 && Number(cached.at)<=Date.now()){
@@ -680,15 +681,27 @@
     return _nsStats;
   }
 
+  // One reader and one in-flight request for Nakts, sorting and the daybook.
+  // A null return means there is no asynchronous work to subscribe to.
+  window.MinkaNightStats={read:nsCachedStats,refresh:nsStatsFetch};
+  function nsForgetStats(){
+    _nsStats=null;
+    _nsStatsAt=_nsStatsRetryAt=0;
+    _nsStatsPromise=null; // a reply started before the change must not overwrite it
+  }
   function nsStatsFetch(){
     var cached=nsCachedStats();
-    if(cached && Date.now()-_nsStatsAt<NS_STATS_TTL) return Promise.resolve(cached);
+    if(cached && Date.now()-_nsStatsAt<NS_STATS_TTL) return null;
     if(_nsStatsPromise) return _nsStatsPromise;
-    if(Date.now()<_nsStatsRetryAt) return Promise.resolve(cached);
-    var api=(window.MinkaApi && typeof window.MinkaApi.apiFetch==='function' && window.MinkaApi.getToken && window.MinkaApi.getToken())
-      ? window.MinkaApi
-      : null;
-    if(!api) return Promise.resolve(cached);
+    if(Date.now()<_nsStatsRetryAt) return null;
+    var api=window.MinkaApi;
+    try{
+      if(!api?.getToken?.()) {
+        api=window.parent?.MinkaApi;
+        if(!api?.getToken?.()) return null;
+      }
+    }catch(_e){return null;}
+    if(typeof api.apiFetch!=='function') return null;
     var controller=typeof AbortController==='function'?new AbortController():null;
     var timeout;
     var deadline=new Promise(function(_resolve,reject){
@@ -708,20 +721,23 @@
       if(!nsValidStats(data)) throw new Error('Invalid night history');
       return data;
     });
-    _nsStatsPromise=Promise.race([request,deadline]).then(function(data){
+    var job=Promise.race([request,deadline]).then(function(data){
+      if(_nsStatsPromise!==job) return nsCachedStats();
       _nsStats=data;
       _nsStatsAt=Date.now();
       _nsStatsRetryAt=0;
       try{localStorage.setItem(NS_STATS_CACHE_KEY,JSON.stringify({at:_nsStatsAt,data:data}));}catch(_e){}
       return data;
     }).catch(function(){
+      if(_nsStatsPromise!==job) return nsCachedStats();
       _nsStatsRetryAt=Date.now()+30000;
       return _nsStats;
     }).finally(function(){
       clearTimeout(timeout);
-      _nsStatsPromise=null;
+      if(_nsStatsPromise===job) _nsStatsPromise=null;
     });
-    return _nsStatsPromise;
+    _nsStatsPromise=job;
+    return job;
   }
 
   function nsWarmStats(){
@@ -789,10 +805,19 @@
       return a.name.localeCompare(b.name,'lv',{sensitivity:'base'});
     });
     var version=++_nsStatsRenderVersion;
-    if(!people.length){ box.innerHTML='<div class="ns-stats-load">Nav cilvēku</div>'; return; }
+    if(!people.length){ box._nsHistory=null; box.innerHTML='<div class="ns-stats-load">Nav cilvēku</div>'; return; }
     function paint(stats){
       if(version!==_nsStatsRenderVersion || document.getElementById('nsStatsBody')!==box) return;
-      if(!stats || !stats.parts){ box.innerHTML='<div class="ns-stats-load">Vēsturi neizdevās ielādēt. Mēģini atvērt paneli pēc brīža.</div>'; return; }
+      if(!stats || !stats.parts){ box._nsHistory=null; box.innerHTML='<div class="ns-stats-load">Vēsturi neizdevās ielādēt. Mēģini atvērt paneli pēc brīža.</div>'; return; }
+      // A reopened panel reuses these rows. Keep only the inputs for this box.
+      var saved=Date.now()-_nsStatsAt>=NS_STATS_TTL;
+      people.forEach(function(person){
+        var emoji=roomEmoji(person.name);
+        person.icon=emoji ? emojiMarkup(emoji) : '';
+      });
+      var key=JSON.stringify(people);
+      var last=box._nsHistory;
+      if(last && last.stats===stats && last.saved===saved && last.key===key) return;
       var rows=people.map(function(person){
         var nm=person.name;
         var currentPart=person.currentPart;
@@ -825,7 +850,7 @@
             +'<strong>'+currentPart+'</strong><span>DAĻA</span>'
           +'</div>'
           +'<div class="ns-stat-person">'
-            +'<div class="ns-stat-name" title="'+escHtml(nm)+'"><span>'+escHtml(short)+'</span>'+(roomEmoji(nm)?'<span class="ns-stat-emoji" aria-hidden="true">'+emojiMarkup(roomEmoji(nm))+'</span>':'')+'</div>'   // the name as a pill, as in the statistics' Gultas
+            +'<div class="ns-stat-name" title="'+escHtml(nm)+'"><span>'+escHtml(short)+'</span>'+(person.icon?'<span class="ns-stat-emoji" aria-hidden="true">'+person.icon+'</span>':'')+'</div>'   // the name as a pill, as in the statistics' Gultas
             +'<div class="ns-stat-fav">'+favTxt+'</div>'
           +'</div>'
           +'<div class="ns-stat-bars">'+bars+'</div>'
@@ -834,22 +859,24 @@
       }).join('');
       var nights=Number(stats.nights);
       nights=Number.isFinite(nights) ? Math.max(0, Math.min(100000, Math.round(nights))) : 0;
-      var saved=Date.now()-_nsStatsAt>=NS_STATS_TTL;
       var age=saved?', saglabāta '+new Date(_nsStatsAt).toLocaleString('lv-LV'):'';
       // the rows share the column's height (CSS reads --ns-rows on .ns-stats-box; set on the body it was never seen and the count stayed 4)
       var rowsHost=(typeof box.closest==='function' && box.closest('.ns-stats-box')) || box;
-      if(rowsHost.style) rowsHost.style.setProperty('--ns-rows', String((rows.match(/class="ns-stat-row"/g)||[]).length||4));
+      if(rowsHost.style) rowsHost.style.setProperty('--ns-rows', String(people.length));
       var one=function(n){ return n%10===1 && n%100!==11; };   // Latvian: 1, 21, 191 take the singular
       // the server counts a night nobody rearranged with the beds the panel showed (night-stats.js), so parts and beds share the nights
       var bedNights=Number(stats.bedNights), shown=Number.isFinite(bedNights) ? nights-Math.round(bedNights) : 0;
       var bedTitle=shown>0 ? ' title="Gultas nemainītas '+shown+(one(shown)?' naktī':' naktīs')+': ieskaitītas, kā tika rādītas"' : '';
+      box._nsHistory={stats:stats,saved:saved,key:key};
       box.innerHTML=rows+'<div class="ns-stats-foot"'+bedTitle+'>Vēsture: '+nights+(one(nights)?' nakts':' naktis')+escHtml(age)+'</div>';
     }
     // Paint valid local history synchronously, including an older snapshot.
     // Slow refreshes never replace useful rows with an empty loading panel.
     var cached=nsCachedStats();
     if(cached) paint(cached);
-    nsStatsFetch().then(paint);
+    var job=nsStatsFetch();
+    if(job) job.then(function(data){ if(!cached || data!==cached) paint(data); });
+    else if(!cached) paint(null);
   }
 
   function bedCareNormalize(raw){
@@ -2263,7 +2290,7 @@
   function freqOrder(workers){
     var N=(workers||[]).length;
     if(!N) return [];
-    var stats=_nsStats;
+    var stats=nsCachedStats();
     if(!stats || !stats.parts) return fat(workers);
     var people=workers.map(function(w){
       var nm=String((w&&w.name)||'').trim();
@@ -2282,7 +2309,7 @@
   // Used only as the default when no manual bed arrangement is saved for the date.
   function statsBedOrder(names){
     names=(names||[]).slice(0,4);
-    var stats=_nsStats;
+    var stats=nsCachedStats();
     if(!stats || !stats.beds) return names.slice(0,4);
     var BK=ROOM_BED_KEYS;
     var cells=[];
@@ -4335,6 +4362,13 @@
     if(window.requestIdleCallback) window.requestIdleCallback(nsWarmStats,{timeout:2000});
     else setTimeout(nsWarmStats,0);
     document.addEventListener('minka:auth-ok',nsWarmStats);
+    document.addEventListener('minka:auth-required',nsForgetStats);
+    window.addEventListener('storage',function(e){
+      if(e.key!==NS_STATS_CACHE_KEY && e.key!==null) return;
+      nsForgetStats();
+      if(window.__nsOverlayOpen && st) nsRenderStats(st.sl);
+      window.MinkaDaybookStats?.refreshNight?.();
+    });
     document.addEventListener('visibilitychange',nsWarmStats);
     window.addEventListener('daySelected',function(){setTimeout(update,200);});
     setTimeout(update,600);setTimeout(update,1500);
@@ -4420,7 +4454,7 @@
       if(!st)return;
       _nsSortMode='freq';
       // Frequency needs the history stats — fetch (cached) then re-sort.
-      nsStatsFetch().then(function(){
+      Promise.resolve(nsStatsFetch()).then(function(){
         if(!st)return;
         st.sl=calc(freqOrder(st.sl.map(function(s){return s.w;})),st.sh,st.ei);
         saveCurrentDayState();

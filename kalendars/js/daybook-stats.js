@@ -22,8 +22,6 @@
   if (IS_RAD) { delete DETAILS.bolus; delete DETAILS.night; }
   // Long lists show this many rows, the rest behind "Rādīt visus".
   var CAP = 8;
-  var NIGHT_STATS_KEY = 'minkaNightStatsV1';
-  var NIGHT_STATS_TTL = 12 * 3600 * 1000;
   var BEDS = [['main_left_top', 'Galvenā', 'augšā'], ['main_right_top', 'Galvenā', 'pa labi'], ['main_left_bottom', 'Galvenā', 'apakšā'], ['nmp_center', 'Jaunais NMP', '']];
   var mkKey = (window.__mkKey || function (k) { return k; });            // /rad: own mood storage
   var PULSE_KEY = mkKey('minkaShiftPulseV2');
@@ -900,26 +898,25 @@
      Who takes which part of the night and which bed: the night panel's
      all-time history (the /api/ns-stats summary it caches), plus this month's
      night shifts from the schedule. */
-  var nightJob = null, nightTried = 0;
-  function nightStats() {
-    var c = readJson(NIGHT_STATS_KEY);
-    return c && c.data && c.data.parts && typeof c.data.parts === 'object' ? { data: c.data, at: Number(c.at) || 0 } : null;
+  // The daybook joins the panel's refresh, including its timeout and retry.
+  var nightJob = null;
+  function refreshNight() {
+    if (modalOpen() && state.tab === 'night' && !state.day && !state.person) render();
   }
-  function ensureNight() {
-    var have = nightStats();
-    if ((have && Date.now() - have.at < NIGHT_STATS_TTL) || nightJob || Date.now() - nightTried < 60000) return;
-    var api = null;
-    try { if (window.MinkaApi && window.MinkaApi.getToken && window.MinkaApi.getToken()) api = window.MinkaApi; } catch (_e) {}
-    try { if (!api && window.parent !== window && window.parent.MinkaApi && window.parent.MinkaApi.getToken()) api = window.parent.MinkaApi; } catch (_e) {}
-    if (!api || typeof api.apiFetch !== 'function') return;
-    nightTried = Date.now();
-    nightJob = Promise.resolve().then(function () { return api.apiFetch('/api/ns-stats'); })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data || !data.ok || !data.parts) return;
-        writeJson(NIGHT_STATS_KEY, { at: Date.now(), data: data });
-        if (modalOpen() && state.tab === 'night' && !state.day && !state.person) render();
-      }).catch(function () {}).then(function () { nightJob = null; });
+  function nightStats() {
+    var history = window.MinkaNightStats;
+    if (!history) return null;
+    var current = history.read();
+    var job = history.refresh();
+    if (job && nightJob !== job) {
+      nightJob = job;
+      job.then(function (data) {
+        if (nightJob !== job) return;
+        nightJob = null;
+        if (!current || data !== current) refreshNight();
+      });
+    }
+    return current;
   }
   // Where the bed is: the night rooms in small (css/page/mk-rooms.css, shared with the night history); this bed lit.
   function bedMap(key) {
@@ -928,7 +925,7 @@
       + '<span class="mk-rm is-nmp">' + bed('nmp_center', 'is-c') + '</span></span>';
   }
   function nightView(b) {
-    var got = nightStats(), st = got && got.data;
+    var st = nightStats();
     var groupOf = {};
     shiftsAll().forEach(function (e) { groupOf[M.norm(e.name)] = e.group; });
     // This month's nights from the schedule (a 24h shift includes the night).
@@ -1401,7 +1398,6 @@
       ensureRatings(elapsedDays(b.rows, b.today).map(function (r) { return r.day; }));
     }
     ensureRadio(state.month);
-    if (state.tab === 'night' && !state.day && !state.person) ensureNight();
     if (state.tab === 'fatigue' && !state.day && !state.person) ensureFatigue();
     // Coffee days come from the API on demand; opening the stats (or a month)
     // pulls the month's missing days, a day view pulls its own day.
@@ -1461,6 +1457,7 @@
   // Outside callers (late data, levels.js, the modal opener) only refresh.
   window.MinkaDaybookStats = {
     render: function () { render(chrome && modalOpen() ? 'refresh' : null); },
+    refreshNight: refreshNight,
     back: back,
     reset: function () { chrome = null; },
     personHero: function (name, month, opts) { return personHero(name, month, opts).html; }

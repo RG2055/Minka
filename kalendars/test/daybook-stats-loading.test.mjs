@@ -146,3 +146,30 @@ test('retry in a day detail fetches that day and keeps the detail open', async (
   assert.match(h.wrap.innerHTML, /Dienas sajūta/);
   assert.doesNotMatch(h.wrap.innerHTML, /Mēģināt vēlreiz/);
 });
+
+test('daybook and night panel share the pending request and one result even if storage is full',async()=>{
+  const h=harness();
+  const src=read('nightsplit.js');
+  const box={innerHTML:''}, get=h.c.document.getElementById;
+  h.c.document.getElementById=id=>id==='nsStatsBody'?box:get(id);
+  const api=[];
+  Object.assign(h.c,{setTimeout,clearTimeout,AbortController,roomEmoji:()=>'',escHtml:String,
+    MinkaApi:{getToken:()=>'fixture',apiFetch:path=>new Promise(resolve=>api.push({path,resolve}))},
+    __mkStatsOpenTab:'night'});
+  const write=h.c.localStorage.setItem;
+  h.c.localStorage.setItem=(key,value)=>{
+    if(key==='minkaNightStatsV1') throw Error('storage full');
+    write(key,value);
+  };
+  vm.runInContext(src.slice(src.indexOf('  var NS_STATS_API_PATH='),src.indexOf('  function bedCareNormalize')),h.c);
+  h.c.nsWarmStats();
+  h.render();h.render();
+  h.c.nsRenderStats([{w:{name:'ALPHA',fs:42}}]);await tick();
+  assert.deepEqual(api.map(q=>q.path),['/api/ns-stats']);
+  assert.match(h.wrap.innerHTML,/Ielādē nakts vēsturi/);
+  api[0].resolve({ok:true,json:async()=>({ok:true,nights:37,parts:{ALPHA:[4,3,2,1]},beds:{}})});
+  await h.settle();await tick();
+  assert.match(h.wrap.innerHTML,/apkopota vēsture par<\/small><b>37<\/b>/);
+  assert.match(box.innerHTML,/Vēsture: 37 naktis/);
+  assert.equal(api.length,1);
+});

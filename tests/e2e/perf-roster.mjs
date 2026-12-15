@@ -43,8 +43,9 @@ for(let n=0;n<+runs;n++) for(const scenario of mode.split(',')){
   document.addEventListener('minka:storeReady',()=>window.probe.store++);
   if(window===top){
    if(['warm','changed'].includes(scenario)) {
-    localStorage.setItem('minka_schedule_cache_v3',JSON.stringify(schedule));
-    localStorage.setItem('minkaFatigueV1',JSON.stringify(pre));
+    // Init scripts run before the synthetic server installs its storage namespace.
+    localStorage.setItem('minka:audit:minka_schedule_cache_v3',JSON.stringify(schedule));
+    localStorage.setItem('minka:audit:minkaFatigueV1',JSON.stringify(pre));
    }
    window.addEventListener('message',e=>{if(e.data?.type==='minka:appReady')window.probe.ready??=Math.round(performance.now())});
    new PerformanceObserver(es=>{for(const e of es.getEntries())window.probe.lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true});
