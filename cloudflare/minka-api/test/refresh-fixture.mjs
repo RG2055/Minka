@@ -19,6 +19,7 @@ export function localWorker(schedule, migrated = true) {
       const params = Object.fromEntries(args.map((x, i) => [i+1, x]));
       const result = statement[method](...(args.length ? [params] : []));
       count('sql');
+      if (method === 'all' && sql.includes('FROM bolus_entries')) count('bolusRows', result.length);
       if (method === 'all' && sql.includes('FROM night_stats_log')) count('historyRows', result.length);
       if (result?.body && args[0] === 'schedule') count('scheduleBytes', Buffer.byteLength(result.body));
       return result;
@@ -33,7 +34,7 @@ export function localWorker(schedule, migrated = true) {
         return {results};
       },
       run: async () => { await turn(); return {meta: execute('run')}; },
-      execute
+      execute, read: /^SELECT /i.test(sql.trim())
     };
   }
   const env = {
@@ -42,7 +43,7 @@ export function localWorker(schedule, migrated = true) {
       await hooks.beforeBatch?.();
       db.exec('BEGIN');
       try {
-        const results = items.map(s => ({meta: s.execute('run')}));
+        const results = items.map(s => s.read ? {results: s.execute('all')} : {meta: s.execute('run')});
         db.exec('COMMIT');
         return results;
       } catch (e) { db.exec('ROLLBACK'); throw e; }

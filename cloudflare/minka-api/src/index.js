@@ -568,10 +568,27 @@ function bolusMedia(row) {
   };
 }
 
-async function readBolus(env) {
-  const rows = await env.DB.prepare(
-    "SELECT room, ts, name, left_conc, left_ml, nacl_ml, right_conc, right_ml FROM bolus_entries ORDER BY ts DESC, id ASC"
-  ).all();
+const BOLUS_HISTORY = "SELECT room, ts, name, left_conc, left_ml, nacl_ml, right_conc, right_ml FROM bolus_entries ORDER BY ts DESC, id ASC";
+
+async function readBolus(request, db, known) {
+  let rows, rev;
+  if (known !== null) {
+    // One transaction and one round trip. LIMIT 0 skips the history scan and
+    // sort entirely, even when an older row was edited or the last row removed.
+    try {
+      const [version, history] = await db.batch([
+        db.prepare("SELECT rev FROM bolus_revision WHERE id = 1"),
+        db.prepare(BOLUS_HISTORY + " LIMIT CASE WHEN (SELECT rev FROM bolus_revision WHERE id = 1) = ?1 THEN 0 ELSE -1 END").bind(known)
+      ]);
+      rev = version.results[0]?.rev;
+      rows = history;
+    } catch (e) {
+      if (!String(e).includes("no such table: bolus_revision")) throw e;
+    }
+  }
+  const headers = rev ? { "x-bolus-revision": rev, "access-control-expose-headers": "x-bolus-revision" } : {};
+  if (rev && rev === known) return jsonText(request, null, 204, headers);
+  if (!rows) rows = await db.prepare(BOLUS_HISTORY).all();
   const out = { ge: { changedAt: null, history: [] }, philips: { changedAt: null, history: [] } };
   for (const row of rows.results || []) {
     const room = out[row.room];
@@ -579,7 +596,7 @@ async function readBolus(env) {
     room.history.push({ ts: Number(row.ts), name: String(row.name || "Anonīms"), media: bolusMedia(row) });
     if (!room.changedAt || row.ts > room.changedAt) room.changedAt = Number(row.ts);
   }
-  return out;
+  return json(request, out, 200, headers);
 }
 
 // Keeps the sheet archive complete; failures are logged, never shown.
@@ -1784,7 +1801,7 @@ async function route(request, env, ctx) {
     }
 
     if (url.pathname === "/api/bolus" && method === "GET") {
-      return json(request, await readBolus(env));
+      return readBolus(request, env.DB, url.searchParams.get("rev"));
     }
 
     if (url.pathname === "/api/bolus" && method === "POST") {

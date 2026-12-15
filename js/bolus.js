@@ -333,6 +333,7 @@
     _bcSync();
   }
   function _markLocalWrite(roomId) {
+    _invalidateBolus();
     _lastLocalWriteAt[roomId] = Date.now();
   }
   function _markLocalHistWrite(roomId) {
@@ -403,6 +404,12 @@
     return (Date.now() - (_lastLocalWriteAt[roomId] || 0)) > 15000;
   }
   var _pullPromise = null;
+  // Only a fully reconciled, in-memory pair of rooms may accept a 204.
+  var _revision = '', _generation = 0;
+  function _invalidateBolus() {
+    _revision = '';
+    _generation++;
+  }
   // Pēc pārlūka vēstures/datu dzēšanas ierīcē nav nekā saglabāta, un pirmais
   // Apps Script pieprasījums (auksts savienojums/skripts) var ilgt ilgāk par 20 s.
   // Kamēr neesam saņēmuši datus, gaidām ilgāk un mēģinām atkal drīz, nevis
@@ -421,16 +428,30 @@
       // No cache: 'no-store' here: the API answers no-store itself, and
       // Chrome skips its cached CORS preflight for no-store requests.
       return fetch(url, { headers: _bolusHeaders(false), signal: controller.signal });
-    }).then(function(r) { if (!r.ok) throw new Error('Bolus read failed'); return r.json(); });
+    }).then(async function(r) {
+      if (!r.ok) throw new Error('Bolus read failed');
+      var rev = r.headers && r.headers.get('x-bolus-revision');
+      if (r.status === 204) {
+        if (!rev || url !== BOLUS_API + '?rev=' + rev) throw new Error('Unexpected Bolus revision');
+        return null;
+      }
+      return { data: await r.json(), rev: rev || '' };
+    });
     return Promise.race([request, deadline]).finally(function() { clearTimeout(timer); });
   }
   function _kvPull(cb) {
     if (_pullPromise) return _pullPromise.then(function(changed) { if (changed && cb) cb(); return changed; });
     if (window.__minkaHasApiAuth && !window.__minkaHasApiAuth()) return;
-    var readStartedAt = Date.now();
-    // A fixed URL: the reply is no-store already, and a timestamp in the URL
-    // would force a fresh CORS preflight on every poll.
-    _pullPromise = _readBolusJson(BOLUS_API).then(function(remote) {
+    var readStartedAt = Date.now(), generation = _generation;
+    _pullPromise = _readBolusJson(BOLUS_API + '?rev=' + _revision).then(function(reply) {
+      if (generation !== _generation) return false;
+      if (!reply) {
+        // A draft may have deferred adoption of the latest rack on the last read.
+        var adopted = false;
+        ROOMS.forEach(function(r) { if (_syncMediaFromHistory(r.id)) adopted = true; });
+        return adopted;
+      }
+      var remote = reply.data, complete = true;
       if (!remote || typeof remote !== 'object') return;
       // The first successful read must repaint once (the history leaves its
       // "Ielādē…" state), but only real differences are written back to storage.
@@ -439,7 +460,7 @@
       _pullRetryDelay = 4000;
       ROOMS.forEach(function(r) {
         var rem = remote[r.id], loc = _state[r.id];
-        if (!rem || (_lastLocalWriteAt[r.id] || 0) >= readStartedAt || (_lastLocalHistWriteAt[r.id] || 0) >= readStartedAt) return;
+        if (!rem || (_lastLocalWriteAt[r.id] || 0) >= readStartedAt || (_lastLocalHistWriteAt[r.id] || 0) >= readStartedAt) { complete = false; return; }
         if (Array.isArray(rem.history) && _remoteHistOverwriteAllowed(r.id) && _remoteOverwriteAllowed(r.id)) {
           // Until the updated Apps Script deployment is live, an older server
           // returns matching history rows without the new media fields. Keep
@@ -467,12 +488,16 @@
           var topTs = top ? (top.ts || top) : null;
           if (topTs !== loc.changedAt) { _state[r.id] = { changedAt: topTs }; changed = true; }
           if (historyChanged) changed = true;
-        } else if (rem.changedAt && _remoteOverwriteAllowed(r.id) && (!loc.changedAt || rem.changedAt > loc.changedAt)) {
-          _state[r.id] = { changedAt: rem.changedAt }; changed = true;
+        } else {
+          complete = false;
+          if (rem.changedAt && _remoteOverwriteAllowed(r.id) && (!loc.changedAt || rem.changedAt > loc.changedAt)) {
+            _state[r.id] = { changedAt: rem.changedAt }; changed = true;
+          }
         }
       });
       ROOMS.forEach(function(r) { if (_syncMediaFromHistory(r.id)) changed = true; });
       if (changed) { _save(); _saveHistory(); }
+      _revision = complete && /^[A-F0-9]{32}$/.test(reply.rev) ? reply.rev : '';
       return changed || firstPull;
     }).catch(function(){
       _mkToast('Bolusa datu ielāde neizdevās', 'error');
@@ -1780,6 +1805,7 @@
       try {
         var d = evt.data;
         if (!d || d.type !== 'bolus' || !d.state) return;
+        _invalidateBolus();
         var ch = false;
         ROOMS.forEach(function(r){
           var rem=d.state[r.id],loc=_state[r.id];
