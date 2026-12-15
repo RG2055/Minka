@@ -795,6 +795,7 @@
     var CANDY_WEEK_KEY = 'minkaCandyWeekV1';
     function candy() {
       if (wins.candy) { front('candy'); return; }
+      var today = rigaDay();
       try { candySounds(); } catch (_e) {}
       // Lazy-load Coffee World CSS + SoundManager + JS on demand (zero startup cost!)
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
@@ -1648,6 +1649,7 @@
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
       w.el.querySelector('.pc98-best').textContent = best;
       function newGame() {
+        syncDay();
         runOwner = player;
         if (SW && HQ) { newLevel(); if (w.refit) w.refit(); return; }
         // the day's board for everyone in the gallery's game; with levels every game is a new one
@@ -1780,7 +1782,7 @@
       }
       // the week: seven boxes, Monday first, each with the stars that day earned on this computer
       function weekStore() { try { return JSON.parse(localStorage.getItem(CANDY_WEEK_KEY) || '{}') || {}; } catch (_e) { return {}; } }
-      function saveWeek(n) { var st = weekStore(); if ((st[today] || 0) >= n) return; st[today] = n; var keys = Object.keys(st).sort(); while (keys.length > 21) delete st[keys.shift()]; try { localStorage.setItem(CANDY_WEEK_KEY, JSON.stringify(st)); } catch (_e) {} paintWeek(); }
+      function saveWeek(n) { syncDay(); var st = weekStore(); if ((st[today] || 0) >= n) return; st[today] = n; var keys = Object.keys(st).sort(); while (keys.length > 21) delete st[keys.shift()]; try { localStorage.setItem(CANDY_WEEK_KEY, JSON.stringify(st)); } catch (_e) {} paintWeek(); }
       function paintWeek() {
         var st = weekStore(), d = new Date(today + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7, html = '', L = ['P', 'O', 'T', 'C', 'P', 'S', 'S'];
         d.setUTCDate(d.getUTCDate() - dow);
@@ -2625,25 +2627,31 @@
         var la = w.el.querySelector('.sw-lvava'); if (la) la.innerHTML = faceHtml(player);
       }
       // the records: the server's list with this computer's own entries over it (higher wins), best level first
-      function loadBoard() {
+      function loadBoard(onRemote) {
         var a = api();
         var merge = function (list) {
           var local = store(BOARD_KEY);
           var by = {};
           (list || []).forEach(function (p) { if (p && p.name) by[p.name] = { name: p.name, level: +p.level || 1, points: +p.points || 0 }; });
           Object.keys(local).forEach(function (n) { var l = local[n], s0 = by[n]; by[n] = { name: n, level: Math.max(s0 ? s0.level : 1, +l.level || 1), points: Math.max(s0 ? s0.points : 0, +l.points || 0) }; });
-          boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.points - x.points || y.level - x.level; });
+          boardCache = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return y.points - x.points || y.level - x.level || x.name.localeCompare(y.name,'lv'); });
           paintLiveLb();
           return boardCache;
         };
         if (!a) return Promise.resolve(merge([]));
-        return a.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) { return merge(d && d.ok ? d.players : []); }, function () { return merge([]); });
+        return a.apiFetch('/api/candy/players').then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok && onRemote) onRemote(); return merge(d && d.ok ? d.players : []); }, function () { return merge([]); });
       }
       function boardOf(name) { return (boardCache || []).filter(function (p) { return p.name === name; })[0] || null; }
       // a level made: the player's level and points to this computer and to everyone's records
       // The outbox: a made level (its own id, so a retry is never counted twice: minka-api candy_plays) and the player's
       // progress wait on this computer until the server has them; sent at once, again on open and when the net returns.
-      var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false, islandRetryAt = 0;
+      var OUT_KEY = 'minkaCandyOutboxV1', outBusy = false, islandRetryAt = 0, outRetry, outDelay = 5000;
+      function retryPlays(delay) {
+        if (!w.el.isConnected) return;
+        clearTimeout(outRetry);
+        outRetry = setTimeout(sendOut, delay || outDelay);
+        outDelay = Math.min(120000, outDelay * 2);
+      }
       function outbox(item) { var q = store(OUT_KEY).q || []; if (item.k === 'prog') q = q.filter(function (x) { return !(x.k === 'prog' && x.name === item.name); }); q.push(item); keep(OUT_KEY, { q: q.slice(-300) }); sendOut(); }
       function progOf(name) {
         var st = {}, lv = 1;
@@ -2653,10 +2661,11 @@
         return cw ? { lv: lv, st: st, cw: { unlocked: cw.unlocked, stars: cw.stars, beans: cw.beans, cups: cw.cups, bestScore: cw.bestScore || 0 } } : { lv: lv, st: st };
       }
       function sendOut() {
+        clearTimeout(outRetry);
         var a = api(), q = store(OUT_KEY).q || [];
         if (!a || outBusy || !q.length) return;
         var it = q.find(function (item) { return !(item.level>1000 && Date.now()<islandRetryAt); });
-        if (!it) return;
+        if (!it) { retryPlays(Math.max(1000,islandRetryAt-Date.now())); return; }
         outBusy = true;
         var req = it.k === 'prog' ? ['/api/candy/progress', { name: it.name, data: progOf(it.name) }] : ['/api/candy/players', { name: it.name, level: it.level, score: it.score, stars: it.stars, playId: it.id }];
         a.apiFetch(req[0], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req[1]) }).then(async function (r) {
@@ -2671,8 +2680,8 @@
           }
           if (!r.ok && (r.status < 400 || r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429)) throw new Error('later');
           var left = (store(OUT_KEY).q || []).filter(function (x) { return x !== it && !(x.id && x.id === it.id) && !(x.k === 'prog' && it.k === 'prog' && x.name === it.name && x.at === it.at); });
-          keep(OUT_KEY, { q: left }); outBusy = false; sendOut();
-        }).catch(function () { outBusy = false; });
+          keep(OUT_KEY, { q: left }); outDelay = 5000; outBusy = false; sendOut();
+        }).catch(function () { outBusy = false; retryPlays(); });
       }
       // the player's progress from the server (another computer may have more stars or a further level): highest wins
       function pullProg(name) {
@@ -2724,11 +2733,25 @@
         }).catch(function () { return false; });
       }
       function personalKey(name) { return 'minkaCandyLevelBestsV1|' + name; }
+      // A finished play belongs to its completion day. Pending requests retain their original day.
+      function syncDay() {
+        var day = rigaDay();
+        if (day === today) return;
+        today = day;
+        var daily = store('minkaCandyDayV1|' + player);
+        total = daily.day === day ? daily.points || 0 : 0;
+        var high = store(BEST_KEY);
+        best = high.day === day ? high.score || 0 : 0;
+        w.el.querySelector('.pc98-best').textContent = best;
+        social.top = null;
+      }
       function recordPlay(score, stars) {
+        syncDay();
         var id = G.bonus || mainId(G.level), key = G.daily ? 'd'+today : id;
         var best = store(personalKey(player)), was = best[key] || 0, gain = Math.max(0, score - was);
         if (gain) { best[key] = score; keep(personalKey(player),best); }
-        total += score;
+        var latest = store('minkaCandyDayV1|' + player);
+        total = Math.max(total, latest.day === today ? latest.points || 0 : 0) + score;
         keep('minkaCandyDayV1|' + player, {day:today, points:total});
         social.post(total);
         if (!player || G.daily) return was;
@@ -2815,9 +2838,9 @@
       function choose(name) {
         player = name;
         sessionLevel = 0;
+        syncDay();
         var dailyTotal = store('minkaCandyDayV1|' + name);
         total = dailyTotal.day === today ? dailyTotal.points || 0 : 0;
-        social.sent = 0;
         paintLiveLb();
         keep(PLAYER_KEY, { name: name }); choosing = false;
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
@@ -3029,21 +3052,37 @@
           };
         }
       }
-      function weekCup(o) {
-        var a = api(), ol = o.querySelector('.sw-board');
-        var paint = function (cup) {
-          if (!ol.isConnected) return;
-          ol.innerHTML = cup && cup.length ? cup.map(function (p, i) {
-            return recordRow(i, p.name, (+p.days || 0) + (p.days === 1 ? ' diena' : ' dienas'), fmtScore(+p.points));
-          }).join('') : '<li class="sw-bnone">' + (cup ? 'Šonedēļ neviens vēl nav atrisinājis dienas mīklu.' : 'Nevar ielādēt. Pamēģini vēlāk.') + '</li>';
-          updateRankLink(ol);
-        };
-        if (!a) { paint(null); return; }
-        function readCup() {
-          return a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
+      function periodBoard(o, mode) {
+        var a = api(), ol = o.querySelector('.sw-board'), rev = 0, daily = mode === 'today';
+        function message(text) { ol.innerHTML = '<li class="sw-bnone">' + text + '</li>'; }
+        if (!a) { message('Lai skatītu kopīgos rekordus, pieslēdzies RG.'); return; }
+        async function readPeriod() {
+          var current = ++rev, day = rigaDay();
+          try {
+            var path = daily ? '/api/candy?day=' + day + '&name=' + encodeURIComponent(player || me.name || 'Anonīms') : '/api/candy/week';
+            var response = await a.apiFetch(path), d = await response.json();
+            if (!response.ok || !d.ok) throw Error();
+            if (current !== rev || !ol.isConnected || day !== rigaDay()) return;
+            var rows = daily ? d.top : d.cup;
+            if (!rows.length) message(daily ? 'Šodien vēl nav rezultātu.' : 'Šonedēļ vēl nav rezultātu.');
+            else ol.innerHTML = rows.map(function (p,i) {
+              var detail = daily ? (p.score === rows[0].score ? 'Līderis' : '−' + fmtScore(rows[0].score - p.score)) : p.days + (p.days === 1 ? ' diena' : ' dienas');
+              return recordRow(i, p.name, detail, fmtScore(daily ? p.score : p.points));
+            }).join('');
+            window.MinkaRecords?.mark(ol,daily ? 'daily' : 'week',rows,daily ? day : d.from);
+            updateRankLink(ol);
+          } catch (_) {
+            if (current === rev && ol.isConnected) {
+              message('Nevar ielādēt. ');
+              var button = document.createElement('button');
+              button.type = 'button'; button.className = 'sw-chipb'; button.textContent = 'Mēģināt vēlreiz';
+              button.onclick = function () { button.disabled = true; readPeriod(); };
+              ol.firstElementChild.appendChild(button);
+            }
+          }
         }
-        readCup();
-        window.MinkaWatchBoard?.(ol, ['daily'], readCup);
+        readPeriod();
+        window.MinkaWatchBoard?.(ol, ['daily'], readPeriod);
       }
       /* ── MOŠĶĪŠU PASAULE: World Saga Map, Laimes Rats, Ciemats, Izaicinājumi, Rekordi ── */
       function sagaTopHtml(m, now, guestRec) {
@@ -3410,6 +3449,7 @@
               var detail=all?'Pabeigtas salas '+r.finished+' / '+islands.length:complete?'Sala pabeigta!':'Atlikušie līmeņi '+(ISLAND_SIZE-r.done);
               return recordRow(i,r.name,detail,(complete?'✓ ':'')+r.done+' / '+(all?islandCount:ISLAND_SIZE)+'<small>★ '+r.stars+'</small>',complete);
             }).join('') || '<li class="sw-bnone">'+(online?'Vēl nav pabeigts neviens līmenis.':'Ierīcē nav rezultātu. Kopējie rekordi nav pieejami.')+'</li>';
+            if (online) window.MinkaRecords?.mark(ol,'island-'+selected,rows);
             updateRankLink(ol);
           }
           picker.onchange=paint;
@@ -3432,13 +3472,15 @@
           if (io) io.disconnect();
           var view = {
             all: ['Pamatlīmenis', 'Punkti', 'Saskaita labāko rezultātu katrā pamatlīmenī un salu mīklā.'],
-            week: ['Spēļu dienas', 'Punkti', 'Nedēļas topā ieskaita trīs labākos dienas mīklu rezultātus.'],
+            today: ['Līdz 1. vietai', 'Punkti', 'Šodienas labākie rezultāti līdz pusnaktij pēc Rīgas laika.'],
+            week: ['Spēļu dienas', 'Punkti', 'Saskaita trīs labāko dienu punktus no pirmdienas līdz svētdienai.'],
             coffee: ['Līmenis', 'Kausi un pupiņas', 'Vispirms salīdzina zelta kausus, pēc tam pupiņas un līmeni.'],
             challenges: ['Progress', 'Līmeņi', '']
           }[recMode];
           body.innerHTML = '<div class="sw-subpane sw-recs" data-mode="' + recMode + '">'
             + '<div class="sw-doortools" role="group" aria-label="Rekordi">'
             + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Rekordi</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'today' ? ' is-on' : '') + '" data-x="rec:today" aria-pressed="' + (recMode === 'today') + '">Šodien</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'week' ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + (recMode === 'week') + '">Šonedēļ</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="">Kafijas pasaule</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'challenges' ? ' is-on' : '') + '" data-x="rec:challenges" aria-pressed="' + (recMode === 'challenges') + '">Izaicinājumi</button></div>'
@@ -3447,7 +3489,7 @@
             + '<div class="sw-standings"><div class="sw-rank-head"><span>Vieta</span><span>Spēlētājs</span><span>' + view[0] + '</span><span>' + view[1] + '</span></div>'
             + '<ol class="sw-board" aria-label="Rekordi"><li class="sw-bnone">Ielādē…</li></ol></div></div>';
           if (recMode === 'challenges') { challengeBoard();return; }
-          if (recMode === 'week') { weekCup(body); return; }
+          if (recMode === 'week' || recMode === 'today') { periodBoard(body, recMode); return; }
           if (recMode === 'coffee') {
             var olC = body.querySelector('.sw-board'); if (!olC) return;
             var paintC = function () {
@@ -3458,6 +3500,7 @@
                   + '<span class="sw-cw-stat" title="Zelta pupiņas"><img src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="Pupiņas"><b>' + fmtScore(r.beans) + '</b></span></div>';
                 return recordRow(i, r.name, r.level, badge, false, 'Līmenis');
               }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
+              if (cwRows.length && olC.parentNode.querySelector('.cw-sync')?.hidden) window.MinkaRecords?.mark(olC,'coffee',cwRows);
               updateRankLink(olC);
             };
             cwReady.then(function () {
@@ -3469,13 +3512,15 @@
           }
           var ol = body.querySelector('.sw-board');
           function readPlayers() {
-            return loadBoard().then(function (list) {
+            var confirmed = false;
+            return loadBoard(function () { confirmed = true; }).then(function (list) {
               if (!ol || !ol.isConnected) return;
               var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
               try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
               ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
                 return recordRow(i, p.name, p.level, fmtScore(p.points), false, 'Pamatlīmenis');
               }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
+              if (confirmed) window.MinkaRecords?.mark(ol,'candy',list);
               updateRankLink(ol);
             });
           }
@@ -3497,7 +3542,8 @@
           if (!x) return;
           if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); else if (fromHub) openWorldSelector(); }); return; }
           if (x === 'who') { leave(function () { whoSheet(); }); return; }
-          if (guestRec && x !== 'rec:all' && x !== 'rec:week' && x !== 'rec:coffee' && x !== 'rec:challenges') { leave(function () { whoSheet(); }); return; }
+          var recordsTab = /^rec:(all|today|week|coffee|challenges)$/.test(x);
+          if (guestRec && !recordsTab) { leave(function () { whoSheet(); }); return; }
           if (/^isle:[0-7]$/.test(x)) {
             var i=Number(x.slice(5));
             leave(function(){choosing=false; enterSweet({bonus:1001+i*ISLAND_SIZE+explored(i)%ISLAND_SIZE});});
@@ -3507,7 +3553,7 @@
           if (x === 'daily') { leave(function () { choosing = false; enterSweet({ daily: true }); }); return; }
           if (x === 'spin') { openSpinModal(card, refreshChrome); return; }
           if (x.indexOf('tab:') === 0) { var oldT2 = card.querySelector('.sw-stoast'); if (oldT2) oldT2.remove(); tab = x.slice(4); renderTab(); return; }
-          if (x === 'rec:all' || x === 'rec:week' || x === 'rec:coffee' || x === 'rec:challenges') { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
+          if (recordsTab) { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
           if (x === 'go:coffee') { leave(function () { if (!player || isAnonPlayer(player)) whoSheet(); else openWorldSelector(); }); return; }
           if (x.indexOf('chest:') === 0) {
             var clv = +x.slice(6), mm = metaLoad();
@@ -3670,6 +3716,7 @@
           w.el.querySelector('.pc98-well').appendChild(over);
           return;
         }
+        syncDay();
         if (G.score > best) { best = G.score; try { localStorage.setItem(BEST_KEY, JSON.stringify({ day: today, score: best })); } catch (_e) {} }
         w.el.querySelector('.pc98-best').textContent = best;
         snd('goal');
@@ -4258,6 +4305,7 @@
       }
       // o: { level, seed, daily: the day's puzzle, assist: the help the player chose after failing (said on its button) }
       function newLevel(o) {
+        syncDay();
         sel = drag = hov = null;
         hoverScales.clear();
         o = o || {};
@@ -4802,6 +4850,7 @@
       // made: stars by points, the next level opened, today's points to the day's table
       function levelDone() {
         if (G.over) return;
+        syncDay();
         if (G.bonus) return boxEnd(true);
         G.over = true; hint = null;
         saveRun();   // the level is over: its kept run goes
@@ -4893,15 +4942,19 @@
         return st.n;
       }
       var social = {
-        top: null, sent: 0,
+        top: null,
         post: function (score) {
-          var a = api(); if (!a || score <= social.sent) return;
-          social.sent = score;
-          submit(score).then(function () { social.load(); }, function () {});
+          if (!score || SIM) return;
+          submit(score).catch(function () {});
         },
         load: function () {
           var a = api(); if (!a) return;
-          a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { social.top = d.top || []; social.paint(); } }).catch(function () {});
+          var day = rigaDay(), who = (SW && player) || me.name || 'Anonīms';
+          a.apiFetch('/api/candy?day=' + day + '&name=' + encodeURIComponent(who)).then(function (r) { return r.json(); }).then(function (d) {
+            if (d && d.ok && day === rigaDay() && who === ((SW && player) || me.name || 'Anonīms')) {
+              social.top = d.top || []; social.paint();
+            }
+          }).catch(function () {});
         },
         paint: function () {
           var host = w.el.querySelector('.sw-rank'); if (!host || !social.top) return;
@@ -4917,22 +4970,35 @@
           if (top) top.innerHTML = t.slice(0, 5).map(function (e, i) { return '<li' + (e.me ? ' class="is-me"' : '') + '><i>' + (i + 1) + '</i><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('');
         }
       };
+      function onScoreSaved(e) { if (e.detail === 'daily') social.load(); }
+      window.addEventListener('minkaScoreSaved',onScoreSaved);
       function submit(score) {
-        var a = api(); if (!a || !score) return Promise.reject();
-        return a.apiFetch('/api/candy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: today, score: score, name: (SW && player) || me.name || 'Anonīms' }) });
+        if (!score || SIM) return Promise.resolve(false);
+        var body = {day:rigaDay(), score:score, name:(SW && player) || me.name || 'Anonīms'};
+        if (window.MinkaRecords) return window.MinkaRecords.enqueue('daily',body);
+        var a = api();
+        if (!a) return Promise.resolve(false);
+        return a.apiFetch('/api/candy', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)}).then(function (r) {
+          if (r.ok) social.load();
+          return r.ok;
+        });
       }
       function table(head) {
-        var a = api(), id = 'table';
+        syncDay();
+        var a = api(), id = 'table', revision = 0;
         var t = win(id, 'Dienas tabula', 'trophy', '<div class="pc98-table"><p>' + esc(head || 'Šodienas labākie') + '</p><ol class="pc98-top"><li>Ielādē…</li></ol></div><div class="pc98-btns"><button type="button" class="pc98-btn is-default">Labi</button></div>', 300, 420, 70);
         t.el.querySelector('.pc98-btn').addEventListener('click', function () { closeWin(id); });
         var list = t.el.querySelector('.pc98-top');
         if (head) t.el.querySelector('p').textContent = head;
         if (!a) { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; return; }
         function readDaily() {
-          return a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
+          var day = rigaDay(), request = ++revision;
+          return a.apiFetch('/api/candy?day=' + day + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
             if (!d || !d.ok) throw new Error();
+            if (request !== revision || day !== rigaDay() || !list.isConnected) return;
             list.innerHTML = d.top.length ? d.top.map(function (e) { return '<li' + (e.me ? ' class="is-me"' : '') + '><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('') : '<li>Šodien vēl neviens nav spēlējis. Esi pirmais!</li>';
-          }).catch(function () { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
+            window.MinkaRecords?.mark(list,'daily',d.top,day);
+          }).catch(function () { if (request === revision && list.isConnected) list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
         }
         readDaily();
         window.MinkaWatchBoard?.(list, ['daily'], readDaily);
@@ -6824,7 +6890,7 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+      w.onClose = function () { clearTimeout(outRetry); window.removeEventListener('minkaScoreSaved',onScoreSaved); if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
         if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands

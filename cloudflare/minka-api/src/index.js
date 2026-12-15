@@ -813,7 +813,7 @@ function candyWeekCup(rows) {
   const by = new Map();
   for (const r of rows) { const l = by.get(r.name) || []; l.push(Number(r.score) || 0); by.set(r.name, l); }
   return [...by].map(([name, l]) => ({ name, points: l.sort((x, y) => y - x).slice(0, 3).reduce((s, x) => s + x, 0), days: l.length }))
-    .sort((x, y) => y.points - x.points).slice(0, 50);
+    .sort((x, y) => y.points - x.points || x.name.localeCompare(y.name, 'lv')).slice(0, 50);
 }
 
 async function sha256Hex(text) {
@@ -1479,7 +1479,10 @@ async function route(request, env, ctx) {
       // Riga's calendar day in summer and winter time alike (as the gallery's own rigaDay)
       const rigaFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" });
       const riga = (ms) => rigaFmt.format(ms);
-      const okDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (d === riga(Date.now()) || d === riga(Date.now() - 86400000));
+      // Subtract a calendar date, not 24 elapsed hours across Riga's DST switch.
+      const today = riga(Date.now());
+      const yesterday = new Date(Date.parse(today + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+      const okDay = (d) => d === today || d === yesterday;
       // one computer is shared by the people at work: each name on it is its own row (the name chosen in the game)
       const cleanName = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const voterOf = async (name) => (await sha256Hex("candy:" + (request.headers.get("authorization") || "") + "|" + name)).slice(0, 32);
@@ -1487,14 +1490,15 @@ async function route(request, env, ctx) {
         const voter = await voterOf(cleanName(url.searchParams.get("name")) || "Anonīms");
         const day = String(url.searchParams.get("day") || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(request, { ok: false, error: "day required" }, 400);
-        const rows = await env.DB.prepare("SELECT name, score, voter FROM candy_scores WHERE day = ?1 ORDER BY score DESC, created_at ASC LIMIT 10").bind(day).all();
+        const rows = await env.DB.prepare("SELECT name, score, voter FROM candy_scores WHERE day = ?1 ORDER BY score DESC, created_at ASC, name ASC, voter ASC LIMIT 10").bind(day).all();
         return json(request, { ok: true, day, top: (rows.results || []).map((r) => ({ name: r.name, score: Number(r.score) || 0, me: r.voter === voter })) });
       }
       const body = await readJson(request);
       const day = String(body?.day || ""), score = Math.floor(Number(body?.score));
       const name = cleanName(body?.name) || "Anonīms", voter = await voterOf(name);
       if (!okDay(day)) return json(request, { ok: false, error: "day not open" }, 400);
-      if (!Number.isFinite(score) || score < 0 || score > 500000) return json(request, { ok: false, error: "bad score" }, 400);
+      // A whole day's cumulative total, not the score of one level.
+      if (!Number.isSafeInteger(score) || score < 0 || score > 2147483647) return json(request, { ok: false, error: "bad score" }, 400);
       await env.DB.prepare(`INSERT INTO candy_scores (day, voter, name, score, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
         ON CONFLICT(day, voter) DO UPDATE SET name = excluded.name, score = MAX(candy_scores.score, excluded.score),
         created_at = CASE WHEN excluded.score > candy_scores.score THEN excluded.created_at ELSE candy_scores.created_at END`).bind(day, voter, name, score, Date.now()).run();

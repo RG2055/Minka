@@ -392,15 +392,21 @@
     return a.apiFetch('/api/catnap/players').then(function (r) { return r.json(); }).then(function (d) { return (boardCache = d && d.ok ? d.players : boardCache || []); }, function () { return boardCache || []; });
   }
   function levelOf(name) { var p = (boardCache || []).filter(function (x) { return x.name === name; })[0]; return p ? p.level : 0; }
+  var retrySend, retryDelay = 5000;
   function sendOut() {
+    clearTimeout(retrySend);
     var a = capi(), q = (store(OUT) || {}).q || [];
     if (!a || outBusy || !q.length) return;
     outBusy = true; var it = q[0];
     a.apiFetch('/api/catnap/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(it) }).then(function (r) {
       // kept for another try: no login, too many, the server down; dropped: a request the server will never take
       if (!r.ok && (r.status < 400 || r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429)) throw new Error('later');
-      store(OUT, { q: ((store(OUT) || {}).q || []).filter(function (x) { return !(x.name === it.name && x.level <= it.level); }) }); outBusy = false; sendOut();
-    }).catch(function () { outBusy = false; });
+      store(OUT, { q: ((store(OUT) || {}).q || []).filter(function (x) { return !(x.name === it.name && x.level <= it.level); }) }); retryDelay = 5000; outBusy = false; sendOut();
+    }).catch(function () {
+      outBusy = false;
+      retrySend = setTimeout(sendOut, retryDelay);
+      retryDelay = Math.min(120000, retryDelay * 2);
+    });
   }
   function outbox(name, level) {   // one entry a name, its furthest level
     var q = ((store(OUT) || {}).q || []).filter(function (x) { return x.name !== name || x.level > level; });
@@ -1121,6 +1127,7 @@
             return '<li' + (p.name === who ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i>' + pic(p.name) + '</i><span title="' + esc(p.name) + '">' + esc(p.name.replace(/^Anonīm(ā|ais) /, '')) + '</span>'
               + '<em>' + p.level + '</em></li>';
           }).join('') : '<li class="cn-bnone">Vēl neviens nav pabeidzis līmeni</li>';
+          if (boardCache) window.MinkaRecords?.mark(ol,'catnap',rows);
           var me = ol.querySelector('.is-me'); if (!live && me) me.scrollIntoView({ block: 'nearest' });
           });
         }

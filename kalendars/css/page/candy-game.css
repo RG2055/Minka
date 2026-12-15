@@ -3003,7 +3003,7 @@
   gap:6px; background:linear-gradient(#ffedf3,#ffdfeb);
 }
 .pc98-embed .sw-candy.sw-hud .sw-recs .sw-doortools {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
+  display:grid; grid-template-columns:1fr 1fr 1fr 1.7fr 1.4fr; gap:5px;
 }
 .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga .sw-recs .sw-chipb:not(:disabled) {
   justify-content:center; padding:0 4px; white-space:nowrap; height:35px;
@@ -3093,8 +3093,10 @@
   .pc98-embed .sw-recs .sw-rank-jump {padding:6px 8px}
   .pc98-embed .sw-candy.sw-hud .sw-recs .sw-chip-ico {display:none}
 }
-@container records (max-width:500px) {
-  .pc98-embed .sw-candy.sw-hud .sw-recs .sw-doortools {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+@container records (max-width:550px) {
+  .pc98-embed .sw-candy.sw-hud .sw-recs .sw-doortools {grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .pc98-embed .sw-recs .sw-doortools button {grid-column:span 2}
+  .pc98-embed .sw-recs .sw-doortools button:nth-last-child(-n+2) {grid-column:span 3}
   .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga .sw-recs .sw-chipb:not(:disabled) {height:29px;font-size:13px}
   .pc98-embed .sw-recs .sw-challenge-filter {flex-direction:column;align-items:flex-start;gap:3px}
   .pc98-embed .sw-recs .sw-challenge-filter small {padding-left:4px;text-align:left}

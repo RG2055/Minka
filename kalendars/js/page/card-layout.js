@@ -1222,8 +1222,19 @@
   window.MinkaWatchBoard = function (node, topics, read) {
     if (stopBoard) stopBoard();
     var api = window.MinkaApi;
-    if (!node || !api || !api.base || !api.getToken() || !window.WebSocket) return;
-    var socket, pending, timer, stopped, reading, again;
+    if (!node || !api || !api.base || !api.getToken()) return;
+    var socket, pending, timer, stopped, reading, again, rollover;
+    function nextDay() {
+      if (!topics.includes('daily')) return;
+      var fmt = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Riga', year:'numeric', month:'2-digit', day:'2-digit'});
+      var now = Date.now(), day = fmt.format(now);
+      var lo = now, hi = now + 26 * 3600000;
+      while (hi-lo > 500) {
+        var mid = Math.floor((lo+hi)/2);
+        if (fmt.format(mid) === day) lo = mid; else hi = mid;
+      }
+      rollover = setTimeout(function () { if (open()) { refresh(); nextDay(); } }, hi-now+100);
+    }
     function open() { return !stopped && node.isConnected && !node.closest('[hidden]'); }
     function refresh() {
       if (!open() || document.hidden) return;
@@ -1244,6 +1255,7 @@
     var removed = new MutationObserver(function () { if (!open()) stop(); });
     function stop() {
       stopped = true;
+      clearTimeout(rollover);
       disconnect();
       removed.disconnect();
       document.removeEventListener('visibilitychange', resume);
@@ -1259,6 +1271,7 @@
     }
     async function connect() {
       if (socket || pending || !open() || document.hidden || !navigator.onLine || !api.getToken()) return;
+      if (!window.WebSocket) { retry(); return; }
       var controller = pending = new AbortController();
       try {
         var res = await api.apiFetch('/api/games/live', {method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
@@ -1285,14 +1298,15 @@
       window.addEventListener('offline', disconnect);
       window.addEventListener('pagehide', disconnect);
       window.addEventListener('pageshow', resume);
+      nextDay();
       connect();
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215g2', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215g3', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
-  var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g1', bubLoad = null;
-  var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g1', napLoad = null;
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g3', bubLoad = null;
+  var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g3', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
     if (app === 'catnap') {   // its own file and pictures, fetched on the first opening
@@ -1326,7 +1340,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261215rl6', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261215g3', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;

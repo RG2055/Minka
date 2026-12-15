@@ -1030,3 +1030,21 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
  .mk-cl-game[data-c="candy"] :is(.mk-ge-game-wrap,.mk-ge-dock-tile.is-sm){width:calc(var(--slot) - 2px);height:calc(var(--slot) - 2px)}
  .mk-cl-game[data-c="candy"] .mk-gt-cnt{font-size:8px;line-height:12px;min-width:12px;height:12px;top:-5px}
 }
+
+/* The marker lives in the name column. Even long names keep the score and place in their own tracks. */
+:is(.sw-board,.pc98-top,.cn-board,.mk-bub-lb) li > span > small.rg-place {
+  display:inline-flex; align-items:center; justify-content:center;
+  box-sizing:border-box; vertical-align:middle; white-space:nowrap;
+  padding:0 5px; height:19px; margin:0 6px 1px 0; border-radius:6px;
+  font:750 12px/1 'Google Sans',system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  background:#ccf6e5; color:#00593f;
+}
+:is(.sw-board,.pc98-top,.cn-board,.mk-bub-lb) li > span > small.rg-down {
+  background:#ffe0dc; color:#922e24;
+}
+#rg-score-status {
+  position:fixed; z-index:2147483646; pointer-events:none; inset:auto 0 max(18px,env(safe-area-inset-bottom));
+  width:fit-content; max-width:min(420px,85vw); margin:auto; padding:10px 16px;
+  font:600 14px/1.35 'Google Sans',system-ui,sans-serif; color:white; background:#262534;
+  box-shadow:0 4px 18px #0002; border-radius:14px;
+}

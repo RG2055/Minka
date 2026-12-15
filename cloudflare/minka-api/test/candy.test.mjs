@@ -191,3 +191,22 @@ test("main levels 1001 and 2000 never overwrite the first island", async () => {
   const challenge = (await (await call("GET","/api/candy/progress?challenges=1")).json()).players.find(p=>p.name===name);
   assert.deepEqual(challenge.st,{1001:1});
 });
+
+test("the day total can exceed 500000 while individual level limits still apply", async () => {
+  const name = "High score";
+  assert.equal((await call("POST","/api/candy",{name,day:today,score:754900})).status,200);
+  assert.equal((await call("POST","/api/candy",{name,day:today,score:50})).status,200);
+  const table = await (await call("GET","/api/candy?day="+today)).json();
+  assert.equal(table.top.find(row=>row.name===name).score,754900);
+  assert.equal((await call("POST","/api/candy/players",{name,level:2,score:754900,playId:"bad-level-score"})).status,400);
+});
+
+test('the previous Riga calendar date stays open on both DST changes', async t => {
+  t.mock.method(Date,'now',()=>Date.parse('2026-03-29T21:15:00Z')); // 00:15 on Monday
+  const post = day => call('POST','/api/candy',{day,score:400,name:'DST'});
+  assert.equal((await post('2026-03-29')).status,200);
+  assert.equal((await post('2026-03-28')).status,400);
+  Date.now.mock.mockImplementation(()=>Date.parse('2026-10-25T21:15:00Z')); // 23:15 on Sunday
+  assert.equal((await post('2026-10-24')).status,200);
+  assert.equal((await post('2026-10-23')).status,400);
+});

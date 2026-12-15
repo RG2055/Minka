@@ -401,8 +401,11 @@
     }).catch(function () {});
   }
   function pushBoard(who, r) {
+    if (!r.points && !r.proBest) return;
+    var body = {name:who, level:r.level, stars:r.stars, points:r.points, proBest:r.proBest};
+    if (window.MinkaRecords) return window.MinkaRecords.enqueue('bubble',body);
     var a = api();
-    if (a && (r.points || r.proBest)) a.apiFetch('/api/bubble/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: who, level: r.level, stars: r.stars, points: r.points, proBest: r.proBest }) }).catch(function () {});
+    if (a) a.apiFetch('/api/bubble/players', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)}).catch(function () {});
   }
   function loadBoard(mode) {
     try {
@@ -416,9 +419,9 @@
         return { name: name, level: +r.level || 1, stars: +r.stars || 0, points: +r.points || 0, proBest: +r.proBest || 0 };
       });
       if (mode === 'pro') {
-        return arr.filter(function (x) { return x.proBest > 0; }).sort(function (a, b) { return b.proBest - a.proBest; });
+        return arr.filter(function (x) { return x.proBest > 0; }).sort(function (a, b) { return b.proBest - a.proBest || a.name.localeCompare(b.name,'lv'); });
       }
-      return arr.sort(function (a, b) { return b.points - a.points || b.level - a.level || b.stars - a.stars; });
+      return arr.sort(function (a, b) { return b.points - a.points || b.level - a.level || b.stars - a.stars || a.name.localeCompare(b.name,'lv'); });
     } catch (_e) { return []; }
   }
   function updateBoard(who, p) {
@@ -3141,7 +3144,10 @@
       }).join('') : '<li class="mk-bub-lb-empty">Vēl nav ierakstu. Esi pirmais!</li>';
       if (fresh) {
         var board = ovEl.querySelector('.mk-bub-lb');
-        if (board && board.dataset.tab === mode) board.innerHTML = rowsHtml;
+        if (board && board.dataset.tab === mode) {
+          board.innerHTML = rowsHtml;
+          window.MinkaRecords?.mark(board,'bubble-'+mode,list);
+        }
         return;
       }
       ovEl.innerHTML =
