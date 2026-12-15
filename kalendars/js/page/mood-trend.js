@@ -1253,41 +1253,65 @@
     var todo = staleDays();
     if (!todo.length || fetching) return;
     fetching = true;
-    var index = 0, changed = false;
-    function worker() {
-      return (async function () {
-        while (index < todo.length) {
-          var day = todo[index++];
-          try {
-            var r = await fetch(base + '/api/feedback?date=' + day + '&messages=0', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-            if (!r.ok) throw new Error();
+    var months = new Map(), changed = false;
+    todo.forEach(function (day) {
+      var key = day.slice(0,7);
+      if (!months.has(key)) months.set(key, []);
+      months.get(key).push(day);
+    });
+    async function read(days, key) {
+      try {
+        var batch = days.length > 2 && await window.MinkaFeedbackReads.month(base, key);
+        var results = {};
+        for (var day of days) {
+          if (batch) results[day] = batch[day];
+          else {
+            var r = await fetch(base + '/api/feedback?date=' + day + '&messages=0', {cache:'no-store',signal:AbortSignal.timeout(10000)});
+            if (!r.ok) throw Error();
             var data = await r.json();
-            if (!data || data.ok !== true) throw new Error();
-            var all = readJson(PULSE_KEY), pending = readJson(PENDING_KEY)[day] || {};
-            var counts = all[day] || {};
-            MOODS.forEach(function (mood) {
-              counts[mood.key] = Math.max(0, Number(data.ratings && data.ratings[mood.key]) || 0) + Math.max(0, Number(pending[mood.key]) || 0);
-            });
-            all[day] = counts;
-            writeJson(PULSE_KEY, all);
-            var fetched = readJson(FETCHED_KEY);
-            fetched[day] = Date.now();
-            // Keep the bookkeeping bounded to the visible window and a margin: never a day being
-            // shown (a date browsed months back), else it is forgotten as soon as it loads and asked
-            // for again at once, thousands of times a second.
-            var oldest = todo.reduce(function (a, b) { return b < a ? b : a; }, addDays(liveDay(), -60));
-            Object.keys(fetched).forEach(function (k) { if (k < oldest) delete fetched[k]; });
-            writeJson(FETCHED_KEY, fetched);
-            changed = true;
-          } catch (_e) { fetchRetryAt = Date.now() + 5 * 60000; }
+            if (!data.ok) throw Error();
+            results[day] = data;
+          }
+          if (!results[day] || !results[day].ratings) throw Error();
         }
-      })();
+        var all = readJson(PULSE_KEY), pending = readJson(PENDING_KEY), fetched = readJson(FETCHED_KEY);
+        var selected = model().selected;
+        days.forEach(function (d) {
+          if (d === selected || invalidated.has(d)) return;
+          var counts = all[d] || {};
+          MOODS.forEach(function (m) {
+            counts[m.key] = Math.max(0, +results[d].ratings[m.key] || 0) + Math.max(0, +(pending[d] || {})[m.key] || 0);
+          });
+          all[d] = counts;
+          fetched[d] = Date.now();
+        });
+        var oldest = todo.reduce(function (a,b) { return b < a ? b : a; }, addDays(liveDay(), -60));
+        Object.keys(fetched).forEach(function (k) { if (k < oldest) delete fetched[k]; });
+        writeJson(PULSE_KEY, all);
+        writeJson(FETCHED_KEY, fetched);
+        changed = true;
+      } catch (_e) { fetchRetryAt = Date.now() + 5 * 60000; }
     }
-    Promise.all([worker(), worker()]).then(function () {
+    Promise.all(Array.from(months, function (pair) { return read(pair[1], pair[0]); })).then(function () {
       fetching = false;
+      invalidated.clear();
       if (changed) paint();
     });
   }
+  var invalidated = new Set();
+  document.addEventListener('rg:change', function (event) {
+    var hit = /^rating:(\d{4}-\d{2}-\d{2})$/.exec(event.detail);
+    if (!hit && event.detail !== 'resume') return;
+    var dates = hit ? [hit[1]] : model().rows.map(function (row) { return row.day; });
+    var fetched = readJson(FETCHED_KEY);
+    dates.forEach(function (day) {
+      delete fetched[day];
+      if (fetching) invalidated.add(day);
+    });
+    writeJson(FETCHED_KEY, fetched);
+    fetchRetryAt = 0;
+    scheduleFetch();
+  });
 
   // Remember where the tapped reaction was; paintCounts() → paint() runs in
   // the same click and turns it into the flight.

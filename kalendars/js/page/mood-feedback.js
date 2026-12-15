@@ -379,8 +379,7 @@
     // this computer's switches as they stood when asking: the answer includes them (each is sent as it happens)
     var localAtAsk = {}, own = radioLocalPlays();
     Object.keys(own).forEach(function (dk) { localAtAsk[dk] = own[dk].n; });
-    fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    window.MinkaFeedbackReads.radio(base, range)
       .then(function (d) { if (d && d.ok) { monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); monthRadio.localAt = localAtAsk; paintMonth(true); } })
       .catch(function () { monthRadio.at = Date.now(); monthRadio.key = range.from; })
       .then(function () {

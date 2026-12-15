@@ -125,8 +125,7 @@
     if (cached && Date.now() - cached.at < 5 * 60000) return;
     var range = M.monthRange(month);
     var got = false;
-    radioJob = fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    radioJob = window.MinkaFeedbackReads.radio(base, range)
       .then(function (data) { if (data && data.ok) { remoteRadio[month] = { at: Date.now(), days: data.days || [] }; got = true; } })
       .catch(function () {})
       .then(function () {
