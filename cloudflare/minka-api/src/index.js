@@ -255,7 +255,7 @@ function cleanSkinValue(value) {
   // One optional centre-card finish, separate from the legacy wf: layout.
   const finishes = parts.filter(part => part.startsWith("u2:"));
   if (finishes.length > 1 || parts.length - finishes.length > 24 || parts.filter(part => part.startsWith("wf:")).length > 1 || parts.filter(part => part.startsWith("dp:")).length > 1
-    || parts.some((part) => !SKIN_PART_RE.test(part) && !/^u2:[0gm][0ho]$/.test(part) && !validCardFacePart(part))) return "";
+    || parts.some((part) => !SKIN_PART_RE.test(part) && !/^u2:[0gm][0ho]s?$/.test(part) && !validCardFacePart(part))) return "";
   return skin;
 }
 
@@ -1723,7 +1723,7 @@ async function route(request, env, ctx) {
       // Old clients ignore unknown parts when they save a different field.
       // Keep the finish unless a capable editor removed it or the card was cleared.
       if (skin && skin !== "av:1" && body.lookVersion !== 2 && !/(^|;)u2:/.test(skin)) {
-        const finish = String(skins[worker] || "").split(";").find(part => /^u2:[0gm][0ho]$/.test(part));
+        const finish = String(skins[worker] || "").split(";").find(part => /^u2:[0gm][0ho]s?$/.test(part));
         if (finish) {
           skin = cleanSkinValue(skin + ";" + finish);
           if (!skin) return json(request, { ok: false, error: "invalid skin" }, 400);

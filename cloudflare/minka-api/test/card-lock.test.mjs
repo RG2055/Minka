@@ -60,9 +60,11 @@ test("centre-card finish survives a legacy edit and respects PIN, validation and
   env.MINKA_EMOJI.put = async (k, v) => { if (k === "skins:v1") saved = v; };
   const write = (skin, opts = {}) => call("/api/skins", { worker, skin, ...opts });
   const base = "img:akmens-slaneklis;na:0.45;nf:e;bd:abc";
-  for (const bad of ["u2:g", "u2:mx", "u2:go;u2:mh", "u2:ooo"]) {
+  for (const bad of ["u2:g", "u2:mx", "u2:go;u2:mh", "u2:ooo", "u2:ghss"]) {
     assert.equal((await write(base + ";" + bad)).status, 400);
   }
+  assert.equal((await write("emo:b0-1f98a;u2:00s", {lookVersion:2})).status, 200);
+  assert.equal(JSON.parse(saved)[worker], "emo:b0-1f98a;u2:00s");
   assert.equal((await write(base + ";u2:go", {lookVersion:2})).status, 200);
   assert.equal((await write(base + ";sf:a")).status, 200);
   assert.equal(JSON.parse(saved)[worker], base + ";sf:a;u2:go");

@@ -76,7 +76,7 @@
     tools && tools.querySelectorAll('.mk-skin-tool-head').forEach(function (h) {
       var t = h.textContent.trim();
       // short tile titles: the tile's own controls say the rest
-      if (/^Stikla tonis/.test(t) || t === 'Cipars') h.textContent = 'Cipari';
+      if (/^Stikla tonis/.test(t) || t === 'Cipars') h.textContent = 'Ciparu redzamība';
       else if (t === 'Teksts') h.textContent = 'Teksts';
     });
     var look = face.querySelector('.wf-look .wf-label'); if (look && look.firstChild) look.firstChild.textContent = 'Kartītes tonis ';
@@ -92,9 +92,14 @@
       var wmHome = bg.querySelector('[data-bg-panel="emoji"]'), wmSwitch = emojiTool.querySelector('.mk-switch'), wmRange = emojiTool.querySelector('.mk-emoji-op');
       if (wmHome && wmSwitch && wmRange) {
         var wm = document.createElement('div'); wm.className = 'org-wm'; wm.title = 'Blāvs emoji aiz cipara';
-        var wb = wmSwitch.querySelector('b'); if (wb) wb.textContent = 'Aiz cipara';
+        var wb = wmSwitch.querySelector('b'); if (wb) wb.textContent = 'Ūdenszīme aiz cipara';
         wm.append(wmSwitch, wmRange); var wv = emojiTool.querySelector('.mk-emoji-op-val'); if (wv) wm.append(wv);
-        wmHome.append(wm);
+        var custom = document.createElement('div'); custom.className = 'rg-wm-adjust';
+        custom.append(wmRange, wv);
+        var negative = emojiTool.querySelector('.mk-chk');
+        if (negative) custom.append(negative);
+        wm.append(custom);
+        wmHome.prepend(wm);
       }
       emojiTool.hidden = true;
     }
@@ -226,7 +231,7 @@
     var left = document.createElement('div'); left.className = 'org-left';
     if (shell && editor.parentNode === shell) shell.insertBefore(left, editor);
     var leftTop = document.createElement('div'); leftTop.className = 'org-left-top';
-    [q('.mk-skin-quick'), q('.rg-look-open'), q('.mk-contrast')].forEach(function (n) { if (n) leftTop.append(n); });
+    [q('.mk-skin-quick'), q('.mk-contrast')].forEach(function (n) { if (n) leftTop.append(n); });
     left.append(leftTop);
     function slot(tab, nodes) {
       var d = document.createElement('div'); d.className = 'org-slot'; d.dataset.tab = tab;
@@ -361,7 +366,11 @@
       var ditherFace = card.matches('[data-watch-face="dither"]');
       lock(face.querySelector('.wf-metal'), ditherFace ? 'Dither izkārtojumam ir savs punktotais ietvars akcenta krāsā: to maini ar Akcenta krāsu.' : '');
       lock(face.querySelector('.wf-finish'), ditherFace ? 'Dither izkārtojumā cipari ir punktoti, tāpēc stils tos nemaina.' : dither ? 'Ar Dither efektu cipari ir punktoti, tāpēc materiāls tos nemaina. Ciparu krāsu maini ar Akcenta krāsu, Ciparu krāsu vai Izkārtojums → Šī elementa krāsa.' : '');
-      lock(host.querySelector('.org-wm'), dither ? 'Ar Dither efektu emoji aiz cipara netiek rādīts.' : '');
+      var wm = host.querySelector('.org-wm'), mark = card.querySelector('.mk-mid-bg-emoji');
+      var reason = dither ? 'Dither paslēpj ūdenszīmi.' : !mark ? 'Šai kartītei nav emoji ūdenszīmes.'
+        : mark.hidden ? 'Šis fons vai izkārtojums paslēpj ūdenszīmi.' : '';
+      lock(wm, reason);
+      if (wm) wm.inert = !!reason;
       // Tonēts: one hue over the whole card decides the number and text colours.
       var tinted = card.getAttribute('data-full-tint') === 'tinted', tools = colorsBox.querySelectorAll('.mk-skin-tool');
       lock(tools[0], tinted ? 'Tonētajā izskatā ciparu krāsu nosaka tonis (zemāk: Kartītes tonis).' : '');

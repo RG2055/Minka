@@ -642,7 +642,7 @@ function normName(n) {
     if (skin.t === 'hue' && parseRgbTriplet(skin.rgb)) return Promise.resolve(harmonyFromColors([parseRgbTriplet(skin.rgb)]));
     if (skin.t === 'img' && skin.id) return sampleImagePalette(stockSkinUrl(skin.id));
     if (skin.t === 'art' && skin.id && artUrl(skin.id)) return sampleImagePalette(artUrl(skin.id));
-    if (skin.t === 'emo' && skin.id) { var ps = emoSpec(skin.id); if (ps) return emoPaint(ps).then(sampleImagePalette, function () { return fallbackHarmony(); }); }
+    if (skin.t === 'emo' && skin.id) { var ps = centreEmoji(skin.id, null, skin.softEmoji); if (ps) return emoPaint(ps).then(sampleImagePalette, function () { return fallbackHarmony(); }); }
     return Promise.resolve(fallbackHarmony());
   }
   // Share the existing small-image palette sampler with contrast controls.
@@ -662,7 +662,7 @@ function normName(n) {
     // Cipara krāsa bez efekta, efekta tinte ar to (tā ir tas pats "num" lauks).
     if (ink) skin.num = ink.join(',');
     else if (!opts.keepAccent) skin.num = pal.num;
-    skin.numA = '1';
+    if (skin.numA == null) skin.numA = '1';
     skin.txt = fx === 'ditherpaper' ? '20,20,20' : pal.txt;
     var f = skin.face;
     if (f) {
@@ -776,7 +776,13 @@ function normName(n) {
     var emoji = own || emoFromCodes(m[4]); if (!emoji) return null;
     return { layout: m[1], style: +m[2], emoji: emoji, key: m[1] + m[2] + '|' + emoji };
   }
+  function centreEmoji(id, owner, soft) {
+    var spec = emoSpec(id, owner);
+    if (spec && soft) { spec.soft = true; spec.key = 'soft|' + spec.key; }
+    return spec;
+  }
   function emoPaint(spec) {
+    if (emoReady[spec.key]) return Promise.resolve(emoReady[spec.key]);
     if (emoPending[spec.key]) return emoPending[spec.key];
     var S = 384, font = function (px) { return px + 'px ' + (spec.style === 1 ? '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' : '"Fluent Emoji Gaps","Fluent Emoji Color","Apple Color Emoji","Segoe UI Emoji",sans-serif'); };
     var picture = null;
@@ -795,6 +801,10 @@ function normName(n) {
         for (var row = 0; row * 96 < S + 96; row++) for (var col = -1; col * 96 < S + 96; col++) {
           lg.save(); lg.translate(col * 96 + (row % 2 ? 48 : 0) + 24, row * 96 + 30); lg.rotate((row + col) % 2 ? .14 : -.14); put(0, 0, picture ? 66 : 58); lg.restore();
         }
+      } else if (spec.soft) {
+        // Keep the centre clear for the shift number and leave space for the bottom chips.
+        if (spec.layout === 'c') put(S * .82, S * .72, picture ? 175 : 152);
+        else put(S * .73, S * .57, picture ? 152 : 132);
       } else if (spec.layout === 'c') put(S * .74, S * .78, picture ? 460 : 430);
       else put(S / 2, S * .54, picture ? 270 : 250);
       var img = lg.getImageData(0, 0, S, S), d = img.data, sr = 0, sg = 0, sb = 0, sa = 0;
@@ -815,12 +825,18 @@ function normName(n) {
       else if (spec.style === 3) { grd.addColorStop(0, '#3e4a5e'); grd.addColorStop(1, '#171c26'); }
       else { grd.addColorStop(0, mix(avg, .5)); grd.addColorStop(1, mix(avg, .82)); }
       g.fillStyle = grd; g.fillRect(0, 0, S, S);
-      g.globalAlpha = spec.layout === 'p' ? .85 : 1; g.drawImage(L, 0, 0); g.globalAlpha = 1;
+      g.globalAlpha = spec.soft ? (spec.layout === 'p' ? .17 : .38) : spec.layout === 'p' ? .85 : 1; g.drawImage(L, 0, 0); g.globalAlpha = 1;
       var url = c.toDataURL('image/webp', .86); if (!/^data:image\/webp/.test(url)) url = c.toDataURL('image/png');
       c.width = c.height = L.width = L.height = 1;
-      emoReady[spec.key] = url; delete emoPending[spec.key];
+      // A sequence of different picks must not retain a session's worth of data URLs.
+      var keys = Object.keys(emoReady);
+      if (keys.length >= 64) {
+        delete paletteCache[emoReady[keys[0]]];
+        delete emoReady[keys[0]];
+      }
+      emoReady[spec.key] = url;
       return url;
-    });
+    }).finally(function() { delete emoPending[spec.key]; });
     return emoPending[spec.key];
   }
   function emoOwner(el) { var w = el && el.getAttribute && (el.getAttribute('data-worker') || el.getAttribute('data-next-worker') || el.getAttribute('data-emo-owner')); return w || ''; }
@@ -927,6 +943,7 @@ function normName(n) {
     var sk = JSON.parse(JSON.stringify((window.mkGetWorkerSkin && window.mkGetWorkerSkin(name)) || {}));
     var cur = sk.t === 'emo' ? /^([bcp])([0-3])/.exec(String(sk.id || '')) : null;
     pushUndo(name, window.mkGetWorkerSkin(name));
+    if (!cur) { sk.softEmoji = true; if (sk.em == null) sk.em = '0'; }
     sk.t = 'emo'; sk.id = (cur ? cur[1] + cur[2] : 'b0') + 'm-' + emoTail(em); delete sk.rgb;
     setSkin(name, sk);
     var k = normName(name);
@@ -991,7 +1008,7 @@ function normName(n) {
       var material=window.MinkaFindCardMaterial(skin.id);
       el.style.setProperty('--mk-skin-img', "url('" + stockSkinUrl(skin.id) + "')"+(material&&material.background?','+material.background:''));
     } else if (skin.t === 'emo' && skin.id) {
-      var es = emoSpec(skin.id, emoOwner(el));
+      var es = centreEmoji(skin.id, emoOwner(el), skin.softEmoji && el.classList.contains('mk-mid-card'));
       if (es) {
         el.classList.add('mk-has-skin');
         el.__emoKey = es.key;
@@ -1078,7 +1095,7 @@ function normName(n) {
     if (window.__minkaSideFaces) window.__minkaSideFaces(k);
   }
   function hasAny(sk) { return !!(sk && (sk.t || sk.num || sk.txt || sk.em != null || sk.emn != null || sk.es || sk.te || sk.u2 || sk.nf || sk.ez || sk.fx || sk.face || sk.bed || sk.bp || sk.bq || sk.sf || sk.fa)); }
-  function storeSkinLocal(name, skin) {
+  function storeSkinLocal(name, skin, finishOnly) {
     cloudRevision++;
     localEdited = true;
     var all = loadAll(true);
@@ -1086,11 +1103,15 @@ function normName(n) {
     // A copy: the editor keeps mutating its draft, the stored map must not follow it.
     if (hasAny(skin)) all[k] = JSON.parse(JSON.stringify(skin)); else delete all[k];
     saveAll(all);
-    applyToCards(k);
+    if (!finishOnly) { applyToCards(k); return; }
+    document.querySelectorAll('#grafiks-list .mk-mid-card[data-worker]').forEach(function(card) {
+      if (normName(card.dataset.worker) !== k) return;
+      if (skin && skin.u2) card.dataset.look2 = skin.u2; else delete card.dataset.look2;
+    });
   }
-  function setSkin(name, skin, debounceCloud) {
+  function setSkin(name, skin, debounceCloud, finishOnly) {
     var k = normName(name);
-    storeSkinLocal(name, skin);
+    storeSkinLocal(name, skin, finishOnly);
     if (cloudTimers[k]) clearTimeout(cloudTimers[k]);
     if (debounceCloud) {
       var pendingSkin = skin ? JSON.parse(JSON.stringify(skin)) : null;
@@ -1192,7 +1213,9 @@ function normName(n) {
       if (/^\d{1,2}$/.test(String(sk.bq || ''))) p.push('bq:' + sk.bq);
       if (/^[a-z](-[a-z0-9-]{1,40})?$/.test(String(sk.sf || ''))) p.push('sf:' + sk.sf);
       if (/^-?\d{1,2},\d{7,9}$/.test(String(sk.fa || ''))) p.push('fa:' + sk.fa);   // the person's own correction to their fatigue (fatigue.js manualShift)   // the side card's face, with its pet (mk-side-faces.js)
-      if (/^[0gm][0ho]$/.test(sk.u2)) p.push('u2:' + sk.u2);
+      var finish = /^[0gm][0ho]$/.test(sk.u2) ? sk.u2 : '00';
+      if (sk.t === 'emo' && sk.softEmoji) finish += 's';
+      if (finish !== '00') p.push('u2:' + finish);
       if (sk.face && window.MinkaCardFaceModel) p.push('wf:' + window.MinkaCardFaceModel.pack(sk.face));
     }
     if (window.MinkaCardAddons && typeof window.MinkaCardAddons.get === 'function') {
@@ -1235,7 +1258,10 @@ function normName(n) {
       else if (part.indexOf('bq:') === 0) { if (/^\d{1,2}$/.test(part.slice(3))) sk.bq = part.slice(3); }
       else if (part.indexOf('sf:') === 0) { if (/^[a-z](-[a-z0-9-]{1,40})?$/.test(part.slice(3))) sk.sf = part.slice(3); }
       else if (part.indexOf('fa:') === 0) { if (/^-?\d{1,2},\d{7,9}$/.test(part.slice(3))) sk.fa = part.slice(3); }
-      else if (/^u2:[0gm][0ho]$/.test(part)) sk.u2 = part.slice(3);
+      else if (/^u2:[0gm][0ho]s?$/.test(part)) {
+        if (part.slice(3,5) !== '00') sk.u2 = part.slice(3,5);
+        if (part[5] === 's') sk.softEmoji = true;
+      }
       else if (part.indexOf('wf:') === 0 && window.MinkaCardFaceModel) { sk.face = window.MinkaCardFaceModel.unpack(part.slice(3)); }
       else if (part === 'av:1') { addonVersion = 1; }
       else if (part.indexOf('ad:') === 0) {
@@ -1658,6 +1684,10 @@ function normName(n) {
     if (!host || !host.firstChild) return;
     if (host.__flushLive) host.__flushLive();   // a colour still being dragged is saved, not lost
     host.__flushLive = null;
+    if (host.__contrastQuiet) {
+      host.removeEventListener('mk-skin-quiet', host.__contrastQuiet);
+      host.__contrastQuiet = null;
+    }
     paletteRevision++;   // a pending auto-palette result must not re-render the hidden editor
     if (host.__bundleIO) { host.__bundleIO.disconnect(); host.__bundleIO = null; }
     ['__orgRO', '__orgSel', '__orgMO'].forEach(function(key) {
@@ -1701,8 +1731,8 @@ function normName(n) {
         previewSizeSource = Array.prototype.find.call(rosterCards, function(card) { return card.classList.contains(role); }) || rosterCards[0];
       }
     }
-    var emVal = draft.em != null ? Math.round(parseFloat(draft.em) * 100) : 13;
-    var emShown = draft.em !== '0';
+    var emVal = draft.em != null ? Math.round(parseFloat(draft.em) * 100) : (draft.face ? 10 : 12);
+    var emShown = emVal > 0;
     if (draft.t === 'img' && SCENIC_IDS[draft.id]) {
       activeImageGroup = 0;
     } else if (draft.t === 'img' && draft.id) {
@@ -1720,7 +1750,6 @@ function normName(n) {
       + '<button type="button" class="mk-skin-undo" aria-label="Atsaukt pēdējo izmaiņu" title="Atsaukt"' + (undoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
       + '<button type="button" class="mk-contrast-btn" aria-expanded="' + contrastOpen + '" aria-label="Kontrasts: vai viss labi salasāms" title="Kontrasts"><b>Aa</b><i class="mk-contrast-dot" aria-hidden="true"></i></button>'
       + '</div>'
-      + '<button type="button" class="rg-look-open" aria-haspopup="dialog"><i aria-hidden="true"></i>Ietvars un salasāmība<span aria-hidden="true">›</span></button>'
       + '<section class="mk-contrast" aria-label="Kontrasts"' + (contrastOpen ? '' : ' hidden') + '><p class="mk-contrast-wait">Mēra…</p></section>'
       + '<div class="mk-auto-palette"><div><strong>Auto krāsas</strong><small>Saskaņo ciparus, tekstu, efekta tinti, ietvaru un dekoru ar fonu</small></div>'
       + '<label class="mk-auto-toggle"><input type="checkbox" class="mk-auto-palette-toggle"' + (autoPaletteEnabled ? ' checked' : '') + '><span></span><b>Auto</b></label>'
@@ -1743,7 +1772,7 @@ function normName(n) {
     html += '<section class="mk-skin-section' + (activeSkinSection === 'details' ? ' is-active' : '') + '" data-skin-panel="details"><div class="mk-skin-section-head"><strong>Krāsas un efekti</strong></div><div class="mk-skin-tools">';
     html += '<div class="mk-skin-tool"><div class="mk-skin-tool-head">' + (draft.face ? 'Stikla tonis un cipara redzamība' : 'Cipars') + '</div><div class="mk-skin-custom">'
       + '<input type="color" class="mk-num-color" value="' + numberHex(draft) + '" title="Cipara krāsa">'
-      + '<input type="range" class="mk-num-alpha" min="15" max="100" step="5" value="' + Math.round((draft.numA != null ? +draft.numA : 1) * 100) + '">'
+      + '<input type="range" class="mk-num-alpha" aria-label="Ciparu redzamība" min="15" max="100" step="5" value="' + Math.round((draft.numA != null ? +draft.numA : 1) * 100) + '">'
       + '<span class="mk-num-alpha-val">' + Math.round((draft.numA != null ? +draft.numA : 1) * 100) + '%</span>'
       + '</div></div>';
     html += '<div class="mk-skin-tool mk-skin-tool-text"><div class="mk-skin-tool-head">Teksts</div><div class="mk-skin-custom">'
@@ -1756,15 +1785,16 @@ function normName(n) {
     // Fonts: each tile writes the person's own first name in that style.
     var nfFirst = String(name || '').trim().split(/\s+/)[0] || 'Vārds';
     nfFirst = nfFirst.charAt(0).toUpperCase() + nfFirst.slice(1).toLowerCase();
-    html += '<div class="mk-skin-tool mk-skin-tool-namestyle"><div class="mk-skin-tool-head">Fonts</div>'
+    html += '<div class="mk-skin-tool mk-skin-tool-namestyle"><div class="mk-skin-tool-head">Vārda fonts</div>'
       + '<div class="mk-nf-grid" role="group" aria-label="Kartītes fonts">' + NAME_STYLES.map(function (o) {
-          return '<button type="button" data-name-style="' + o[0] + '" aria-pressed="' + ((draft.nf || '').toLowerCase() === o[0]) + '"><i class="mk-nf-sample' + (o[0] ? ' mk-nf-' + o[0] : '') + '" aria-hidden="true">' + skinEsc(nfFirst) + '</i><b>' + o[1] + '</b></button>';
+          return '<button type="button" data-name-style="' + o[0] + '" aria-pressed="' + ((draft.nf || '').toLowerCase() === o[0]) + '"><i class="mk-nf-sample' + (o[0] ? ' mk-nf-' + o[0] : '') + '" aria-hidden="true">' + skinEsc(nfFirst.length > 7 ? nfFirst.slice(0, 4) + '…' : nfFirst) + '</i><b>' + o[1] + '</b></button>';
         }).join('') + '</div>'
+      + (draft.face && draft.face.fonts && draft.face.fonts.name ? '<button type="button" class="rg-font-inherit">Vārdam ir atsevišķs fonts. Lietot kartītes fontu</button>' : '')
       + '<label class="mk-switch mk-nf-only-switch"><input type="checkbox" class="mk-nf-only-toggle"' + (draft.nf && draft.nf !== draft.nf.toLowerCase() ? ' checked' : '') + (draft.nf ? '' : ' disabled') + '><span></span><b>Tikai vārdam</b></label>'
       + '</div>';
     html += '<div class="mk-skin-tool mk-skin-tool-emoji"><div class="mk-skin-tool-head">Emoji fonā</div><div class="mk-skin-custom">'
       + '<label class="mk-switch"><input type="checkbox" class="mk-emoji-show"' + (emShown ? ' checked' : '') + '><span></span><b>Rādīt</b></label>'
-      + '<input type="range" class="mk-emoji-op" min="4" max="60" step="2" value="' + (emShown ? emVal : 13) + '"' + (emShown ? '' : ' disabled') + '>'
+      + '<input type="range" class="mk-emoji-op" aria-label="Ūdenszīmes redzamība" min="4" max="60" step="1" value="' + (emShown ? emVal : 8) + '"' + (emShown ? '' : ' disabled') + '>'
       + '<span class="mk-emoji-op-val">' + (emShown ? emVal : 0) + '%</span>'
       + '<label class="mk-chk"><input type="checkbox" class="mk-emoji-neg"' + (draft.emn === '0' ? '' : ' checked') + '> Negatīvs</label>'
       + '<div class="mk-emoji-style" role="group" aria-label="Emoji izskats">' + [['', 'Fluent', ''], ['s', 'Sistēmas', 'mk-emoji-sys'], ['b', 'Melns', 'mk-emoji-black'], ['w', 'Balts', 'mk-emoji-white']].map(function (o) {
@@ -1843,11 +1873,13 @@ function normName(n) {
     var emoShown = emoNow ? (emoNow[3] && myEmoji ? myEmoji : (emoSpecNow || {}).emoji || (emoPic ? 'pic' : '')) : myEmoji;
     var emoGlyph = function (n) { return emoPic ? emoPic.repeat(n) : skinEsc(emoShown).repeat(n); };
     var emoMine = !!emoNow && !!emoNow[3];
-    html += '<div class="mk-bg-panel mk-bg-emoji" data-bg-panel="emoji"><div class="mk-bg-emoji-head">Emoji fonā</div>'
+    html += '<div class="mk-bg-panel mk-bg-emoji" data-bg-panel="emoji"><div class="mk-bg-emoji-head">Emoji kā fona attēls</div>'
       + '<div class="mk-bg-emoji-which">'
       + (myEmoji ? '<button type="button" class="mk-bg-emoji-mine" aria-pressed="' + emoMine + '"><i>' + (my3d ? '<img src="' + skinEsc(window.MinkaEmoji3D.url(my3d, 128)) + '" alt="">' : skinEsc(myEmoji)) + '</i><b>Mans emoji</b></button>' : '')
-      + '<button type="button" class="mk-bg-emoji-other" aria-expanded="false" aria-pressed="' + (!!emoNow && !emoMine) + '"><i>' + (emoNow && !emoMine ? emoGlyph(1) : '＋') + '</i><b>' + (emoNow && !emoMine ? 'Cits emoji' : 'Izvēlēties citu') + '</b></button>'
+      + '<button type="button" class="mk-bg-emoji-other" aria-expanded="false" aria-pressed="' + (!!emoNow && !emoMine) + '"><i>' + (emoNow && !emoMine ? emoGlyph(1) : '＋') + '</i><b>' + (emoNow && !emoMine ? 'Mainīt emoji' : 'Izvēlēties emoji') + '</b></button>'
       + '</div>'
+      + (emoNow ? '<div class="rg-emo-options"><label class="mk-switch"><input class="rg-emo-soft" type="checkbox"' + (draft.softEmoji ? ' checked' : '') + '><span></span><b>Maigs fons</b></label>'
+        + '<button type="button" class="rg-emo-clear" aria-label="Noņemt emoji fonu">Noņemt fonu</button></div>' : '')
       + '<div class="mk-bg-emoji-pop" hidden><div class="mk-bg-emoji-tabs" role="tablist" aria-label="Emoji grupas"></div><div class="mk-bg-emoji-grid"></div></div>'
       + (emoShown
         ? '<div class="mk-bg-emoji-layouts" role="group" aria-label="Emoji fona izkārtojums">' + [['b', 'Viens'], ['c', 'Stūrī'], ['p', 'Raksts']].map(function (l) {
@@ -1980,74 +2012,6 @@ function normName(n) {
     function rememberForUndo() { pushUndo(name, window.mkGetWorkerSkin(name)); }
     livePreview(true);
 
-    // Stage both treatments against the same snapshot. No save, colour pass or
-    // mutation of the real card until the user applies the selection.
-    host.querySelector('.rg-look-open').addEventListener('click', function() {
-      flushLive();
-      var initial = draft.u2 || '00', code = initial;
-      var dialog = document.createElement('dialog');
-      dialog.className = 'rg-look';
-      dialog.setAttribute('aria-label', 'Ietvars un salasāmība');
-      var blocked = !draft.face ? 'Izvēlies kartītes izkārtojumu, lai pievienotu ietvaru.'
-        : draft.face.metal === 12 ? 'Sadaļā Krāsas izvēlies ietvara toni, lai redzētu materiālu.'
-        : /^(winamp|dither)$/.test(draft.face.face) ? 'Šim izkārtojumam ir savs ietvars.' : '';
-      function choices(index, title, opts) {
-        return '<fieldset><legend>' + title + '</legend><div>' + opts.map(function(opt) {
-          return '<button type="button" data-choice="' + index + opt[0] + '"' + (blocked && !index && opt[0] !== '0' ? ' disabled' : '') + '>'
-            + (index ? '<i aria-hidden="true">Aa</i>' : '<i aria-hidden="true"></i>') + opt[1] + '</button>';
-        }).join('') + '</div></fieldset>';
-      }
-      dialog.innerHTML = '<header><b>Ietvars un salasāmība</b><button type="button" data-back aria-label="Aizvērt">×</button></header>'
-        + '<div class="rg-compare"><div><div class="grid-view mk-preset-stage" inert></div>Pašlaik</div><div><div class="grid-view mk-preset-stage" inert></div>Priekšskatījums</div></div>'
-        + choices(0, 'Ietvars', [['0','Oriģināls'],['g','Matēts stikls'],['m','Metāls']])
-        + (blocked ? '<p>' + blocked + '</p>' : '')
-        + choices(1, 'Vārds un uzvārds', [['0','Oriģināls'],['h','Ēna'],['o','Kontūra']])
-        + '<p>Ciparu redzamība paliek ' + Math.round((draft.numA == null ? 1 : +draft.numA) * 100) + '%.</p>'
-        + '<footer><button type="button" data-back>Atcelt</button><button type="button" data-apply>Lietot</button></footer>';
-      var candidate;
-      dialog.querySelectorAll('.mk-preset-stage').forEach(function(stage) {
-        stage.id = 'grafiks-list';
-        var card = prev.cloneNode(true);
-        card.classList.remove('wf-scaled-preview','mk-skin-preview-real','wf-editing','wf-live');
-        card.classList.add('mk-preset-card');
-        card.querySelectorAll('.wf-selected').forEach(function(el) { el.classList.remove('wf-selected'); });
-        card.querySelectorAll('canvas').forEach(function(el,i) {
-          var source = prev.querySelectorAll('canvas')[i];
-          if (source.width && source.height) el.getContext('2d').drawImage(source,0,0);
-        });
-        stage.append(card);
-        candidate = card;
-      });
-      var apply = dialog.querySelector('[data-apply]');
-      function paint() {
-        dialog.querySelectorAll('[data-choice]').forEach(function(b) {
-          var key = b.dataset.choice;
-          b.setAttribute('aria-pressed', String(code[key[0]] === key[1]));
-        });
-        candidate.dataset.look2 = code;
-        apply.disabled = code === initial;
-      }
-      dialog.addEventListener('click', function(e) {
-        var b = e.target.closest('button');
-        if (!b || b.disabled) return;
-        var key = b.dataset.choice;
-        if (key) {
-          code = key[0] === '0' ? key[1] + code[1] : code[0] + key[1];
-          paint(); return;
-        }
-        dialog.close();
-        if (b !== apply || host.dataset.wmGate || !host.contains(prev) || name !== currentWorkerName()) return;
-        rememberForUndo();
-        if (code === '00') delete draft.u2; else draft.u2 = code;
-        commit();
-      });
-      dialog.addEventListener('keydown', function(e) { if (e.key === 'Escape') e.stopPropagation(); });
-      dialog.addEventListener('close', function() { dialog.remove(); }, { once:true });
-      host.append(dialog);
-      paint();
-      dialog.showModal();
-    });
-
     var remixBtn = host.querySelector('.mk-remix');
     remixBtn.addEventListener('click', function() {
       if (remixBtn.getAttribute('aria-busy') === 'true') return;
@@ -2140,7 +2104,7 @@ function normName(n) {
         if (host.__onContrast) try { host.__onContrast(rep); } catch (_e) {}
       }).catch(function() {});
     }
-    function badge(ok, label) { return '<span class="mk-c-badge ' + (ok ? 'is-pass' : 'is-fail') + '"><b>' + (ok ? 'Pass ✓' : 'Fail ✕') + '</b><small>' + label + '</small></span>'; }
+    function badge(ok, label) { return '<span class="mk-c-badge ' + (ok ? 'is-pass' : 'is-fail') + '"><b>' + (ok ? 'Der ✓' : 'Vājš ✕') + '</b><small>' + label + '</small></span>'; }
     function renderContrast(rep) {
       var fails = rep.parts.filter(function(p) { return !p.pass; });
       if (cBtn) {
@@ -2169,11 +2133,11 @@ function normName(n) {
           + '<span class="mk-contrast-sw" style="background:' + p.bg + ';color:' + p.fg + '">Aa</span>'
           + '<span class="mk-contrast-name">' + skinEsc(p.label) + '<small>' + (p.large ? 'liels teksts, vajag 3' : 'mazs teksts, vajag 4,5') + '</small></span>'
           + '<b class="mk-contrast-ratio">' + p.ratio.toFixed(2) + '</b>'
-          + (p.pass ? '<span class="mk-c-mini is-pass">Pass ✓</span>'
+          + (p.pass ? '<span class="mk-c-mini is-pass">Der ✓</span>'
             : can ? '<button type="button" class="mk-contrast-fix" data-contrast-fix="' + p.key + '" title="Mainīt uz ' + sg.color + '"><i style="background:' + sg.color + '"></i>Mainīt</button>'
             : sg && !sg.reaches && plateOk(p.key) ? '<button type="button" class="mk-contrast-fix" data-contrast-plate="' + p.key + '" title="Tumša plāksne aiz šī elementa">Plāksne</button>'
             : sg && !sg.reaches && darkOk ? '<button type="button" class="mk-contrast-fix mk-contrast-dark" title="Tumšs tonis nomierina raibo fonu">Tumšs tonis</button>'
-            : '<span class="mk-c-mini is-fail">Fail ✕</span>')
+            : '<span class="mk-c-mini is-fail">Vājš ✕</span>')
           + (sg && !sg.reaches ? '<p class="mk-contrast-note">Fons zem šī ir ļoti raibs: labāk pārvieto to vai izvēlies mierīgāku efektu.</p>' : '')
           + '</li>';
       });
@@ -2385,7 +2349,7 @@ function normName(n) {
 
     // Emoji fons: which emoji, a layout or a look sets it (keeping the rest); the picture is
     // drawn first, so the auto colours can read it.
-    function setEmojiBg(layout, look, pick) {
+    function setEmojiBg(layout, look, pick, soft) {
       var mine = window.MinkaEmoji && window.MinkaEmoji.get ? window.MinkaEmoji.get(name) : '';
       var cur = draft.t === 'emo' ? /^([bcp])([0-3])(m?)-(.+)$/.exec(String(draft.id || '')) : null;
       var follow = pick ? pick === 'mine' : cur ? !!cur[3] : !!mine;
@@ -2396,25 +2360,45 @@ function normName(n) {
         : cur ? cur[4] : mine ? window.mkEmojiBackground.tail(mine) : '';
       if (!tail) return;
       var id = (layout || (cur ? cur[1] : 'b')) + (look != null ? look : (cur ? cur[2] : '0')) + (follow && mine ? 'm' : '') + '-' + tail;
-      rememberForUndo();
-      draft = Object.assign({}, draft, { t: 'emo', id: id }); delete draft.rgb;
-      var sp = window.mkEmojiBackground.spec(id, name);
-      (sp ? window.mkEmojiBackground.paint(sp) : Promise.resolve()).then(function () { applySuggestedPaletteThenCommit(); }, function () { commit(); });
+      if (soft == null) soft = cur ? !!draft.softEmoji : true;
+      if (cur && draft.id === id && !!draft.softEmoji === soft) return;
+      var sp = centreEmoji(id, name, soft);
+      if (!sp) return;
+      var revision = ++paletteRevision;
+      window.mkEmojiBackground.paint(sp).then(function () {
+        if (revision !== paletteRevision || !host.contains(prev)) return;
+        rememberForUndo();
+        if (!cur && draft.em == null) draft.em = '0';
+        if (soft) draft.softEmoji = true; else delete draft.softEmoji;
+        draft.t = 'emo'; draft.id = id; delete draft.rgb;
+        applySuggestedPaletteThenCommit();
+      }, function () {
+        if (revision === paletteRevision) emoOther.querySelector('b').textContent = 'Neizdevās. Mēģini vēlreiz';
+      });
     }
     host.querySelectorAll('[data-emo-layout]').forEach(function (b) { b.addEventListener('click', function () { setEmojiBg(b.dataset.emoLayout, null); }); });
     host.querySelectorAll('[data-emo-look]').forEach(function (b) { b.addEventListener('click', function () { setEmojiBg(null, b.dataset.emoLook); }); });
+    var softEmoji = host.querySelector('.rg-emo-soft');
+    if (softEmoji) softEmoji.addEventListener('change', function() { setEmojiBg(null, null, null, softEmoji.checked); });
+    var clearEmoji = host.querySelector('.rg-emo-clear');
+    if (clearEmoji) clearEmoji.addEventListener('click', function() {
+      rememberForUndo(); delete draft.t; delete draft.id; delete draft.softEmoji; applySuggestedPaletteThenCommit();
+    });
     var emoMineBtn = host.querySelector('.mk-bg-emoji-mine');
     if (emoMineBtn) emoMineBtn.addEventListener('click', function () { setEmojiBg(null, null, 'mine'); });
     // "Cits emoji": the Fluent set by group, built when first opened
     var emoOther = host.querySelector('.mk-bg-emoji-other'), emoPop = host.querySelector('.mk-bg-emoji-pop');
     if (emoOther && emoPop) {
-      var cat = window.MinkaEmoji && window.MinkaEmoji.catalogue ? window.MinkaEmoji.catalogue() : null;
-      var groups = cat ? cat.sections.filter(function (g) { return g.id !== 'all' && cat.bySection[g.id] && cat.bySection[g.id].length; }) : [];
-      var E3 = window.MinkaEmoji3D;
-      if (E3) E3.sets.forEach(function (st) { var first = E3.list(st[0])[0]; if (first) groups.push({ id: '3d-' + st[0], set: st[0], title: st[1], icon: E3.url(first.id, 128) }); });
+      var cat, groups, E3 = window.MinkaEmoji3D;
+      function loadGroups() {
+        cat = window.MinkaEmoji && window.MinkaEmoji.catalogue ? window.MinkaEmoji.catalogue() : null;
+        groups = cat ? cat.sections.filter(function (g) { return g.id !== 'all' && cat.bySection[g.id] && cat.bySection[g.id].length; }) : [];
+        if (E3) E3.sets.forEach(function (st) { var first = E3.list(st[0])[0]; if (first) groups.push({ id: '3d-' + st[0], set: st[0], title: st[1], icon: E3.url(first.id, 128) }); });
+      }
       var paintGroup = function (id) {
         emoPop.querySelectorAll('[data-emo-group]').forEach(function (t) { var on = t.dataset.emoGroup === id; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', String(on)); });
         var g = groups.filter(function (x) { return x.id === id; })[0];
+        emoPop.querySelector('.mk-bg-emoji-grid').scrollTop = 0;
         emoPop.querySelector('.mk-bg-emoji-grid').innerHTML = g && g.set
           ? E3.list(g.set).map(function (it) { return '<button type="button" class="is-pic" data-emo-pick="x' + it.id + '" title="' + skinEsc(it.label) + '"><img loading="lazy" decoding="async" src="' + skinEsc(E3.url(it.id, 128)) + '" alt=""></button>'; }).join('')
           : (cat.bySection[id] || []).map(function (e) { return '<button type="button" data-emo-pick="' + skinEsc(e) + '" title="' + skinEsc(cat.names[e] || '') + '">' + skinEsc(e) + '</button>'; }).join('');
@@ -2422,7 +2406,8 @@ function normName(n) {
       emoOther.addEventListener('click', function () {
         var open = emoPop.hidden;
         emoPop.hidden = !open; emoOther.setAttribute('aria-expanded', String(open));
-        if (open && cat && !emoPop.dataset.built) {
+        if (open && !groups) loadGroups();
+        if (open && groups.length && !emoPop.dataset.built) {
           emoPop.dataset.built = '1';
           emoPop.querySelector('.mk-bg-emoji-tabs').innerHTML = groups.map(function (g) { return '<button type="button" role="tab" data-emo-group="' + g.id + '" title="' + skinEsc(g.title) + '">' + (g.icon ? '<img src="' + skinEsc(g.icon) + '" alt="">' : skinEsc(g.label)) + '</button>'; }).join('');
           paintGroup(groups.length > 4 ? groups[3].id : (groups[0] || {}).id);
@@ -2590,6 +2575,7 @@ function normName(n) {
       var b = event.target.closest('.mk-skin-thumb[data-skin]');
       if (!b || (draft.t === 'img' && draft.id === b.dataset.skin)) return;
       rememberForUndo();
+      if (draft.em == null) draft.em = '0';
       draft.t = 'img'; draft.id = b.dataset.skin; delete draft.rgb;
       applySuggestedPaletteThenCommit();
     });
@@ -2631,10 +2617,19 @@ function normName(n) {
     txtInp.addEventListener('input', function() { disableAutoPalette(); draft.txt = hexToRgb(txtInp.value); persistLive(); });
     txtInp.addEventListener('change', commit);
     host.querySelector('.mk-txt-clear').addEventListener('click', function() { disableAutoPalette(); delete draft.txt; commit(); });
+    // One undo step per gesture, even when the editor persists a long drag in between.
+    [numInp, bgInp, txtInp, aInp, host.querySelector('.mk-emoji-op')].forEach(function(input) {
+      var dragging = false;
+      input.addEventListener('input', function() {
+        if (!dragging) { rememberForUndo(); dragging = true; }
+      }, true);
+      input.addEventListener('change', function() { dragging = false; }, true);
+    });
     var emShow = host.querySelector('.mk-emoji-show');
     var emOp = host.querySelector('.mk-emoji-op');
     var emOpVal = host.querySelector('.mk-emoji-op-val');
     emShow.addEventListener('change', function() {
+      rememberForUndo();
       if (emShow.checked) { draft.em = String((+emOp.value / 100).toFixed(2)); }
       else { draft.em = '0'; }
       commit();
@@ -2646,6 +2641,7 @@ function normName(n) {
     });
     emOp.addEventListener('change', commit);
     host.querySelector('.mk-emoji-neg').addEventListener('change', function(ev) {
+      rememberForUndo();
       if (ev.target.checked) delete draft.emn; else draft.emn = '0';
       commit();
     });
@@ -2657,6 +2653,10 @@ function normName(n) {
         commit();
       });
     });
+    var inheritFont = host.querySelector('.rg-font-inherit');
+    if (inheritFont) inheritFont.addEventListener('click', function() {
+      rememberForUndo(); draft.face.fonts.name = ''; commit();
+    });
     var nfOnly = host.querySelector('.mk-nf-only-toggle');
     if (nfOnly) nfOnly.addEventListener('change', function () {
       if (!draft.nf) return;
@@ -2666,6 +2666,7 @@ function normName(n) {
     });
     host.querySelectorAll('[data-txt-fx]').forEach(function (b) {
       b.addEventListener('click', function () {
+        rememberForUndo();
         if (b.dataset.txtFx) draft.te = b.dataset.txtFx; else delete draft.te;
         commit();
       });
@@ -2674,6 +2675,7 @@ function normName(n) {
     host.querySelectorAll('[data-emoji-style]').forEach(function (b) {
       b.addEventListener('click', function () {
         disableAutoPalette();
+        rememberForUndo();
         if (b.dataset.emojiStyle) draft.es = b.dataset.emojiStyle; else delete draft.es;
         commit();
       });
@@ -2709,7 +2711,7 @@ function normName(n) {
       var numInput = host.querySelector('.mk-num-color'); if (numInput) numInput.value = numberHex(draft);
     }
     function setInk(rgb) {
-      draft.num = rgb.join(','); draft.numA = '1';
+      draft.num = rgb.join(','); if (draft.numA == null) draft.numA = '1';
       if (draft.face && draft.face.face === 'dither') draft.face.tint = hexOf(rgb);
       if (draft.fx === 'ditherpaper') draft.txt = '20,20,20';
       syncInks();
@@ -2779,6 +2781,8 @@ function normName(n) {
     fxSize.addEventListener('change', function() { if (!/^(dither|xray|halftone|duotone|ascii|focus|poster|split|mosaic|bricks|lines|led|pixelate|cmyk|riso|pointillism|heatmap|threshold|outline|posterize)/.test(draft.fx || '')) commit(); });
     // "Everything" includes the decoration; Atsaukt brings both back.
     host.querySelector('.mk-skin-clear').addEventListener('click', function() {
+      if (!window.confirm('Noņemt visu kartītes izskatu un dekorus? Izmaiņu varēs atsaukt.')) return;
+      cancelLive();
       rememberForUndo();
       draft = {};
       setAddonQuiet(name, null);
@@ -2795,6 +2799,7 @@ function normName(n) {
           if (!INK_FX.test(draft.fx || '') || face.face === 'dither') draft.num = hexToRgb('#'+face.tint);
           host.querySelector('.mk-num-color').value = numberHex(draft);
         } else delete draft.face;
+        if (updateRim) updateRim();
         disableAutoPalette(); persistLive();
       },
       depth: function(value){draft.depth=value;persistLive();},
@@ -2807,5 +2812,60 @@ function normName(n) {
       // change made a moment ago has not reached yet: the first press was undone)
       commit: function() { commit(); }
     });
+
+    // Keep the large live card in view. These choices only change CSS on this
+    // worker's centre cards and never rebuild the picker or create comparison clones.
+    function finishButtons(parent, index, label, options) {
+      if (!parent) return;
+      var group = document.createElement('div');
+      group.className = 'rg-finish';
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label', label);
+      function sync() {
+        var current = (draft.u2 || '00')[index];
+        group.querySelectorAll('button').forEach(function(b) {
+          b.setAttribute('aria-pressed', String(b.dataset.choice[1] === current));
+        });
+      }
+      group.innerHTML = options.map(function(opt) {
+        return '<button type="button" data-choice="' + index + opt[0] + '"><i aria-hidden="true">'
+          + (index ? 'Aa' : '') + '</i>' + opt[1] + '</button>';
+      }).join('');
+      group.addEventListener('click', function(event) {
+        var b = event.target.closest('button');
+        if (!b || b.disabled || host.dataset.wmGate || !host.contains(prev)) return;
+        var current = draft.u2 || '00', value = b.dataset.choice[1];
+        var code = index ? current[0] + value : value + current[1];
+        if (code === current) return;
+        flushLive();
+        rememberForUndo();
+        if (code === '00') delete draft.u2; else draft.u2 = code;
+        if (draft.u2) prev.dataset.look2 = code; else delete prev.dataset.look2;
+        sync();
+        host.querySelector('.mk-skin-undo').disabled = false;
+        setSkin(name, hasAny(draft) ? draft : null, true, true);
+      });
+      sync();
+      if (index) {
+        var title = document.createElement('span');
+        title.className = 'rg-finish-label'; title.textContent = label;
+        parent.append(title, group);
+      } else {
+        parent.querySelector('.wf-label').after(group);
+        var note = document.createElement('small'); note.className = 'rg-rim-note'; group.after(note);
+        updateRim = function() {
+          var f = draft.face;
+          var reason = !f ? 'Vispirms izvēlies izkārtojumu vai ietvara toni.'
+            : f.metal === 12 ? 'Lai izvēlētos materiālu, vispirms izvēlies toni.'
+            : /^(winamp|dither)$/.test(f.face) ? 'Šim izkārtojumam ir savs ietvars.' : '';
+          note.textContent = reason; note.hidden = !reason;
+          group.querySelectorAll('button').forEach(function(b) { b.disabled = !!reason; });
+        };
+        updateRim();
+      }
+    }
+    var updateRim;
+    finishButtons(host.querySelector('.wf-metal'), 0, 'Ietvara materiāls', [['0','Klasisks'],['g','Matēts stikls'],['m','Metāls']]);
+    finishButtons(host.querySelector('.mk-skin-tool-text'), 1, 'Vārds un uzvārds', [['0','Kā tekstam'],['h','Ēna'],['o','Kontūra']]);
   };
 })();
