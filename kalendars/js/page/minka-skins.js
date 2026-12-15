@@ -1077,7 +1077,7 @@ function normName(n) {
     // the side card's face (the look's "sf" part) is put on the card and drawn by calendar.js and mk-side-faces.js
     if (window.__minkaSideFaces) window.__minkaSideFaces(k);
   }
-  function hasAny(sk) { return !!(sk && (sk.t || sk.num || sk.txt || sk.em != null || sk.emn != null || sk.es || sk.te || sk.nf || sk.ez || sk.fx || sk.face || sk.bed || sk.bp || sk.bq || sk.sf || sk.fa)); }
+  function hasAny(sk) { return !!(sk && (sk.t || sk.num || sk.txt || sk.em != null || sk.emn != null || sk.es || sk.te || sk.u2 || sk.nf || sk.ez || sk.fx || sk.face || sk.bed || sk.bp || sk.bq || sk.sf || sk.fa)); }
   function storeSkinLocal(name, skin) {
     cloudRevision++;
     localEdited = true;
@@ -1192,6 +1192,7 @@ function normName(n) {
       if (/^\d{1,2}$/.test(String(sk.bq || ''))) p.push('bq:' + sk.bq);
       if (/^[a-z](-[a-z0-9-]{1,40})?$/.test(String(sk.sf || ''))) p.push('sf:' + sk.sf);
       if (/^-?\d{1,2},\d{7,9}$/.test(String(sk.fa || ''))) p.push('fa:' + sk.fa);   // the person's own correction to their fatigue (fatigue.js manualShift)   // the side card's face, with its pet (mk-side-faces.js)
+      if (/^[0gm][0ho]$/.test(sk.u2)) p.push('u2:' + sk.u2);
       if (sk.face && window.MinkaCardFaceModel) p.push('wf:' + window.MinkaCardFaceModel.pack(sk.face));
     }
     if (window.MinkaCardAddons && typeof window.MinkaCardAddons.get === 'function') {
@@ -1234,6 +1235,7 @@ function normName(n) {
       else if (part.indexOf('bq:') === 0) { if (/^\d{1,2}$/.test(part.slice(3))) sk.bq = part.slice(3); }
       else if (part.indexOf('sf:') === 0) { if (/^[a-z](-[a-z0-9-]{1,40})?$/.test(part.slice(3))) sk.sf = part.slice(3); }
       else if (part.indexOf('fa:') === 0) { if (/^-?\d{1,2},\d{7,9}$/.test(part.slice(3))) sk.fa = part.slice(3); }
+      else if (/^u2:[0gm][0ho]$/.test(part)) sk.u2 = part.slice(3);
       else if (part.indexOf('wf:') === 0 && window.MinkaCardFaceModel) { sk.face = window.MinkaCardFaceModel.unpack(part.slice(3)); }
       else if (part === 'av:1') { addonVersion = 1; }
       else if (part.indexOf('ad:') === 0) {
@@ -1276,7 +1278,7 @@ function normName(n) {
     var revision = ++cloudRevision, chainKey = normName(name);
     cloudWrites++;
     var packed = packSkin(sk, name) || null, sent = packed;
-    function post(value, worker) { sent = value; return window.MinkaApi.apiFetch('/api/skins', { method: 'POST', json: { worker: worker || cloudWorkerName(name), skin: value, mediaSession: window.MinkaCardLock ? window.MinkaCardLock.token() : undefined } }); }
+    function post(value, worker) { sent = value; return window.MinkaApi.apiFetch('/api/skins', { method: 'POST', json: { worker: worker || cloudWorkerName(name), skin: value, lookVersion: 2, mediaSession: window.MinkaCardLock ? window.MinkaCardLock.token() : undefined } }); }
     // The same person saved under an older spelling of the name (one identity, normName):
     // that copy gets the same look, else its old decoration comes back on the next pull.
     var aliases = (cloudKeys[normName(name)] || []).filter(function(k) { return k !== cloudWorkerName(name); });
@@ -1286,7 +1288,7 @@ function normName(n) {
       // An API that does not know the lens position yet (fp:) refuses the whole
       // look: send it again without that part, so everything else still syncs.
       .then(function(r) {
-        if (r.ok || r.status !== 400 || !packed) return r;
+        if (r.ok || r.status !== 400 || !packed || /(^|;)u2:/.test(packed)) return r;
         var lean = packed.split(';').filter(function(x) { return !/^(fp|tm|bd|bp|bq|sf|fa):/.test(x); });
         var firstAd = lean.findIndex(function(x) { return x.indexOf('ad:') === 0; });
         var single = lean.filter(function(x, i) { return x.indexOf('ad:') !== 0 || i === firstAd; });

@@ -843,6 +843,9 @@
   });
   function apply(card, skin) {
     if (!card || !card.matches('.mk-mid-card, .mk-skin-preview-real')) return;
+    // Optional rim and lettering are local to the centre card and its previews.
+    if (skin && skin.u2) card.dataset.look2 = skin.u2;
+    else if (card.dataset.look2) delete card.dataset.look2;
     card.classList.add('mk-face-classic');
     var number = card.querySelector('.mk-mid-hours');
     if (number) { number.style.removeProperty('color'); number.style.removeProperty('-webkit-text-fill-color'); }

@@ -52,3 +52,27 @@ test("unlocked cards stay open to everyone", async () => {
   assert.equal((await call("/api/card-lock", { worker: "TESTA LIETOTAJS", locked: false, mediaSession: OWNER })).status, 200);
   assert.equal((await call("/api/emoji", { worker: "TESTA LIETOTAJS", emoji: "🍕" })).status, 200);
 });
+
+test("centre-card finish survives a legacy edit and respects PIN, validation and explicit reset", async () => {
+  let saved = "{}";
+  const worker = "TESTA LIETOTAJS";
+  env.MINKA_EMOJI.get = async () => saved;
+  env.MINKA_EMOJI.put = async (k, v) => { if (k === "skins:v1") saved = v; };
+  const write = (skin, opts = {}) => call("/api/skins", { worker, skin, ...opts });
+  const base = "img:akmens-slaneklis;na:0.45;nf:e;bd:abc";
+  for (const bad of ["u2:g", "u2:mx", "u2:go;u2:mh", "u2:ooo"]) {
+    assert.equal((await write(base + ";" + bad)).status, 400);
+  }
+  assert.equal((await write(base + ";u2:go", {lookVersion:2})).status, 200);
+  assert.equal((await write(base + ";sf:a")).status, 200);
+  assert.equal(JSON.parse(saved)[worker], base + ";sf:a;u2:go");
+  await call("/api/card-lock", {worker,locked:true,mediaSession:OWNER});
+  assert.equal((await write(base + ";u2:mh",{lookVersion:2})).status,423);
+  assert.equal(JSON.parse(saved)[worker], base + ";sf:a;u2:go");
+  assert.equal((await write(base,{lookVersion:2,mediaSession:OWNER})).status,200);
+  assert.equal(JSON.parse(saved)[worker],base);
+  await call("/api/card-lock", {worker,locked:false,mediaSession:OWNER});
+  await write(base + ";u2:mh");
+  await write(null);
+  assert.equal(JSON.parse(saved)[worker],undefined);
+});
