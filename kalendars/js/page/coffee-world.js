@@ -317,6 +317,9 @@
       });
     }
     refresh();
+    window.MinkaWatchBoard?.(list, ['progress'], function () {
+      return pull().then(function (ok) { if (ok && list.isConnected) { status.hidden = true; paint(); } });
+    });
     if (getLeaderboard().length) paint();
     else list.textContent = '';
   }

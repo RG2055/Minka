@@ -810,7 +810,7 @@
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261215rl2'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261215g1'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -2989,7 +2989,7 @@
       function updateRankLink(ol) {
         var panel = ol.closest('.sw-recs'), me = ol.querySelector('.is-me'), jump = panel.querySelector('.sw-rank-jump');
         var table = panel.querySelector('.sw-standings');
-        table.scrollTop = 0;
+        if (!ol.dataset.loaded) { table.scrollTop = 0; ol.dataset.loaded = "1"; }
         jump.hidden = !me;
         if (me) {
           jump.textContent = 'Mana vieta (' + me.querySelector('b').textContent + ')';
@@ -3009,7 +3009,11 @@
           updateRankLink(ol);
         };
         if (!a) { paint(null); return; }
-        a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
+        function readCup() {
+          return a.apiFetch('/api/candy/week').then(function (r) { return r.json(); }).then(function (d) { paint(d && d.ok ? d.cup || [] : null); }, function () { paint(null); });
+        }
+        readCup();
+        window.MinkaWatchBoard?.(ol, ['daily'], readCup);
       }
       /* ── MOŠĶĪŠU PASAULE: World Saga Map, Laimes Rats, Ciemats, Izaicinājumi, Rekordi ── */
       function sagaTopHtml(m, now, guestRec) {
@@ -3386,9 +3390,13 @@
           if(people.size)paint();
           var client=api();
           if(!client){paint();return;}
-          client.apiFetch('/api/candy/progress?challenges=1',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
-            if(d && d.ok && Array.isArray(d.players)){online=true;d.players.forEach(function(p){merge(p.name,p.st);});}
-          }).catch(function(){}).then(paint);
+          function readChallenges() {
+            return client.apiFetch('/api/candy/progress?challenges=1',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+              if(d && d.ok && Array.isArray(d.players)){online=true;d.players.forEach(function(p){merge(p.name,p.st);});}
+            }).catch(function(){}).then(paint);
+          }
+          readChallenges();
+          window.MinkaWatchBoard?.(ol, ['candy', 'progress'], readChallenges);
         }
         var renderRecords = function () {
           if (io) io.disconnect();
@@ -3430,15 +3438,19 @@
             return;
           }
           var ol = body.querySelector('.sw-board');
-          loadBoard().then(function (list) {
-            if (!ol || !ol.isConnected) return;
-            var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
-            try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
-            ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
-              return recordRow(i, p.name, p.level, fmtScore(p.points), false, 'Pamatlīmenis');
-            }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
-            updateRankLink(ol);
-          });
+          function readPlayers() {
+            return loadBoard().then(function (list) {
+              if (!ol || !ol.isConnected) return;
+              var seen = {}; list.forEach(function (p) { seen[p.name] = p.points; }); keep('minkaCandySeenV1', seen);
+              try { window.dispatchEvent(new CustomEvent('minkaCandyPlayed')); } catch (_e) {}
+              ol.innerHTML = list.length ? list.slice(0, 50).map(function (p, i) {
+                return recordRow(i, p.name, p.level, fmtScore(p.points), false, 'Pamatlīmenis');
+              }).join('') : '<li class="sw-bnone">Vēl neviens nav pabeidzis līmeni. Esi pirmais!</li>';
+              updateRankLink(ol);
+            });
+          }
+          readPlayers();
+          window.MinkaWatchBoard?.(ol, ['candy'], readPlayers);
         };
 
         var renderTab = function () {
@@ -4877,10 +4889,14 @@
         var list = t.el.querySelector('.pc98-top');
         if (head) t.el.querySelector('p').textContent = head;
         if (!a) { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; return; }
-        a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
-          if (!d || !d.ok) throw new Error();
-          list.innerHTML = d.top.length ? d.top.map(function (e) { return '<li' + (e.me ? ' class="is-me"' : '') + '><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('') : '<li>Šodien vēl neviens nav spēlējis. Esi pirmais!</li>';
-        }).catch(function () { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
+        function readDaily() {
+          return a.apiFetch('/api/candy?day=' + today + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d || !d.ok) throw new Error();
+            list.innerHTML = d.top.length ? d.top.map(function (e) { return '<li' + (e.me ? ' class="is-me"' : '') + '><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('') : '<li>Šodien vēl neviens nav spēlējis. Esi pirmais!</li>';
+          }).catch(function () { list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
+        }
+        readDaily();
+        window.MinkaWatchBoard?.(list, ['daily'], readDaily);
       }
       function help() {
         var id = 'help';

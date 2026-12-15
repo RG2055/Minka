@@ -393,7 +393,7 @@
   function pullBoard(done) {
     var a = api();
     if (!a) return;
-    a.apiFetch('/api/bubble/players').then(function (r) { return r.json(); }).then(function (d) {
+    return a.apiFetch('/api/bubble/players').then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.ok) return;
       serverBoard = {};
       (d.players || []).forEach(function (p) { serverBoard[p.name] = p; });
@@ -3121,7 +3121,6 @@
       whoMode = whoMode === 'door' || whoMode === 'records' ? 'records' : null;
       if (!fresh) {
         Sound.playClick();
-        pullBoard(function () { if (!ovEl.hidden && ovEl.querySelector('.mk-bub-lb[data-tab="' + (tab === 'pro' ? 'pro' : 'levels') + '"]')) openLeaderboard(tab, true); });
       }
       var mode = tab === 'pro' ? 'pro' : 'levels';
       var list = loadBoard(mode);
@@ -3140,6 +3139,11 @@
           + '<strong>' + (mode === 'pro' ? r.proBest : r.points).toLocaleString('lv') + '</strong>'
           + '</li>';
       }).join('') : '<li class="mk-bub-lb-empty">Vēl nav ierakstu. Esi pirmais!</li>';
+      if (fresh) {
+        var board = ovEl.querySelector('.mk-bub-lb');
+        if (board && board.dataset.tab === mode) board.innerHTML = rowsHtml;
+        return;
+      }
       ovEl.innerHTML =
         '<div class="mk-bub-card">'
         + '<button type="button" class="mk-bub-x" data-m="close" aria-label="Aizvērt">✕</button>'
@@ -3155,6 +3159,12 @@
           + '<button type="button" class="mk-bub-btn" data-m="close">Turpināt</button>'
         + '</div></div>';
       ovEl.hidden = false;
+      var target = ovEl.querySelector('.mk-bub-lb');
+      function refreshBoard() {
+        return pullBoard(function () { if (target.isConnected && !ovEl.hidden) openLeaderboard(tab, true); });
+      }
+      refreshBoard();
+      window.MinkaWatchBoard?.(target, ['bubble'], refreshBoard);
     }
 
     function openLevelPicker() {

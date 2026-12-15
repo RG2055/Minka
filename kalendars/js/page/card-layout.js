@@ -1216,11 +1216,83 @@
   }
   var centerMood = null, centerBox = '', settleUntil = 0, settleTimer = 0;
   function settled() { settleUntil = 0; centerEl.classList.remove('is-settling'); }
+  // The game stream is separate from RG. Only a mounted records window
+  // needs it. Incoming messages can refresh a list, never the active game.
+  var stopBoard;
+  window.MinkaWatchBoard = function (node, topics, read) {
+    if (stopBoard) stopBoard();
+    var api = window.MinkaApi;
+    if (!node || !api || !api.base || !api.getToken() || !window.WebSocket) return;
+    var socket, pending, timer, stopped, reading, again;
+    function open() { return !stopped && node.isConnected && !node.closest('[hidden]'); }
+    function refresh() {
+      if (!open() || document.hidden) return;
+      if (reading) { again = true; return; }
+      reading = true;
+      Promise.resolve().then(read).catch(function () {}).finally(function () {
+        reading = false;
+        if (again) { again = false; refresh(); }
+      });
+    }
+    function disconnect() {
+      clearTimeout(timer);
+      if (pending) pending.abort();
+      pending = null;
+      if (socket) socket.close(1000);
+      socket = null;
+    }
+    var removed = new MutationObserver(function () { if (!open()) stop(); });
+    function stop() {
+      stopped = true;
+      disconnect();
+      removed.disconnect();
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('offline', disconnect);
+      window.removeEventListener('pagehide', disconnect);
+      window.removeEventListener('pageshow', resume);
+      if (stopBoard === stop) stopBoard = null;
+    }
+    function retry() {
+      clearTimeout(timer);
+      if (open() && !document.hidden) timer = setTimeout(function () { refresh(); connect(); }, 30000);
+    }
+    async function connect() {
+      if (socket || pending || !open() || document.hidden || !navigator.onLine || !api.getToken()) return;
+      var controller = pending = new AbortController();
+      try {
+        var res = await api.apiFetch('/api/games/live', {method:'POST',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+        if (!res.ok) { retry(); return; }
+        var ticket = (await res.json()).ticket;
+        if (controller.signal.aborted || !ticket || document.hidden || !open()) return;
+        var ws = socket = new WebSocket(api.base.replace(/^http/, 'ws') + '/api/games/live', ticket);
+        ws.onopen = function () { if (socket === ws) refresh(); };
+        ws.onmessage = function (e) { if (socket === ws && topics.includes(e.data)) refresh(); };
+        ws.onclose = function () { if (socket === ws) { socket = null; retry(); } };
+      } catch (_e) { if (!controller.signal.aborted) retry(); }
+      finally { if (pending === controller) pending = null; }
+    }
+    function resume() { if (document.hidden) disconnect(); else connect(); }
+    stopBoard = stop;
+    queueMicrotask(function () {
+      if (!open()) { stop(); return; }
+      // Watch removal and hidden flags only, never the animated subtree.
+      for (var el = node; el; el = el.parentElement) {
+        removed.observe(el, {childList:el !== node,attributes:true,attributeFilter:['hidden']});
+      }
+      document.addEventListener('visibilitychange', resume);
+      window.addEventListener('online', resume);
+      window.addEventListener('offline', disconnect);
+      window.addEventListener('pagehide', disconnect);
+      window.addEventListener('pageshow', resume);
+      connect();
+    });
+  };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215rl6', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215g1', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
-  var BUB_SRC = 'js/page/mk-bubble.js?v=20261215rl2', bubLoad = null;
-  var NAP_SRC = 'js/page/mk-catnap.js?v=20261215rl2', napLoad = null;
+  var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g1', bubLoad = null;
+  var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g1', napLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
     if (app === 'catnap') {   // its own file and pictures, fetched on the first opening

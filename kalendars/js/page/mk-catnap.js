@@ -1107,7 +1107,11 @@
         el.innerHTML = '<div class="cn-dcard"><div class="cn-dtop"><b class="cn-dh">Rekordi</b>'
           + '<button type="button" class="cn-pill cn-sq" data-x="back" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 19 5 17.6 10.6 12 5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6z"/></svg></button></div>'
           + '<ol class="cn-board"><li class="cn-bnone">Ielādē</li></ol></div>';
-        loadBoard().then(function (list) {
+        var boardRead = 0;
+        function readRecords(live) {
+          var rev = ++boardRead;
+          return loadBoard().then(function (list) {
+          if (rev !== boardRead || !el.isConnected) return;
           var ol = el.querySelector('.cn-board'); if (closed || !ol) return;
           var by = {}; list.forEach(function (p) { by[p.name] = p.level; });
           if (who) by[who] = Math.max(by[who] || 0, (store(saveKey()) || {}).lv || 1);   // this computer's own level, before the server has it
@@ -1117,8 +1121,11 @@
             return '<li' + (p.name === who ? ' class="is-me"' : '') + '><b>' + (i + 1) + '</b><i>' + pic(p.name) + '</i><span title="' + esc(p.name) + '">' + esc(p.name.replace(/^Anonīm(ā|ais) /, '')) + '</span>'
               + '<em>' + p.level + '</em></li>';
           }).join('') : '<li class="cn-bnone">Vēl neviens nav pabeidzis līmeni</li>';
-          var me = ol.querySelector('.is-me'); if (me) me.scrollIntoView({ block: 'nearest' });
-        });
+          var me = ol.querySelector('.is-me'); if (!live && me) me.scrollIntoView({ block: 'nearest' });
+          });
+        }
+        readRecords(false);
+        window.MinkaWatchBoard?.(el, ['catnap'], function () { return readRecords(true); });
       } else if (!find) {
         var firsts = {}; duty.forEach(function (raw) { var f0 = nice(raw).split(' ')[0]; firsts[f0] = (firsts[f0] || 0) + 1; });
         var label = function (n) { var p = n.split(' '); return firsts[p[0]] > 1 && p[1] ? p[0] + ' ' + p[p.length - 1].charAt(0) + '.' : p[0]; };   // two Viktorijas: "Viktorija B.", "Viktorija P."

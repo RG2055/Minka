@@ -332,9 +332,9 @@ function appsScriptUrl(base, env, params) {
   return url.toString();
 }
 
-function hint(env, ctx, topic) {
+function hint(env, ctx, topic, channel = "bolus") {
   if (env.BOLUS_LIVE) ctx.waitUntil(Promise.resolve()
-    .then(() => env.BOLUS_LIVE.getByName("bolus").changed(topic))
+    .then(() => env.BOLUS_LIVE.getByName(channel).changed(topic))
     .catch(() => console.warn("Live notification unavailable")));
 }
 
@@ -1158,12 +1158,13 @@ async function route(request, env, ctx) {
 
     // Browser upgrades cannot set Authorization. Only accept an origin-bound,
     // single-use ticket issued by the authenticated HTTP endpoint below.
-    if (url.pathname === "/api/bolus/live" && method === "GET") {
+    const channel = url.pathname === "/api/bolus/live" ? "bolus" : url.pathname === "/api/games/live" ? "games" : null;
+    if (channel && method === "GET") {
       const origin = allowedOrigin(request.headers.get("origin"));
       if (!env.BOLUS_LIVE || !origin || request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
         return json(request, { ok: false }, 403);
       }
-      return env.BOLUS_LIVE.getByName("bolus").fetch(new Request(request.url, { headers: {
+      return env.BOLUS_LIVE.getByName(channel).fetch(new Request(request.url, { headers: {
         upgrade: "websocket", origin,
         "sec-websocket-protocol": request.headers.get("sec-websocket-protocol") || ""
       }}));
@@ -1495,6 +1496,7 @@ async function route(request, env, ctx) {
       await env.DB.prepare(`INSERT INTO candy_scores (day, voter, name, score, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
         ON CONFLICT(day, voter) DO UPDATE SET name = excluded.name, score = MAX(candy_scores.score, excluded.score),
         created_at = CASE WHEN excluded.score > candy_scores.score THEN excluded.created_at ELSE candy_scores.created_at END`).bind(day, voter, name, score, Date.now()).run();
+      hint(env, ctx, "daily", "games");
       return json(request, { ok: true });
     }
 
@@ -1532,12 +1534,14 @@ async function route(request, env, ctx) {
           env.DB.prepare("INSERT INTO candy_plays (play_id, name, level, score, created_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(play_id) DO NOTHING").bind(playId, name, level, score, now)
         ]);
         if (Number(pts?.meta?.changes || 0) !== 1) return json(request, { ok: true, counted: false });
+        hint(env, ctx, "candy", "games");
         return json(request, { ok: true, counted: true });
       }
       if (!Number.isFinite(add) || add < 0 || add > 200000) return json(request, { ok: false, error: "bad points" }, 400);
       await env.DB.prepare(`INSERT INTO candy_players (name, level, points, games, updated_at) VALUES (?1, ?2, ?3, 1, ?4)
         ON CONFLICT(name) DO UPDATE SET level = MAX(candy_players.level, excluded.level), points = candy_players.points + excluded.points,
         games = candy_players.games + 1, updated_at = excluded.updated_at`).bind(name, level, add, Date.now()).run();
+      hint(env, ctx, "candy", "games");
       return json(request, { ok: true });
     }
 
@@ -1594,6 +1598,7 @@ async function route(request, env, ctx) {
       if (text.length > 48000) return json(request, { ok: false, error: "too big" }, 413);
       await env.DB.prepare(`INSERT INTO candy_progress (name, data, updated_at) VALUES (?1, ?2, ?3)
         ON CONFLICT(name) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).bind(name, text, Date.now()).run();
+      if (text !== row?.data) hint(env, ctx, "progress", "games");
       return json(request, { ok: true, data });
     }
 
@@ -1613,6 +1618,7 @@ async function route(request, env, ctx) {
       await env.DB.prepare(`INSERT INTO catnap_players (name, level, updated_at) VALUES (?1, ?2, ?3)
         ON CONFLICT(name) DO UPDATE SET level = MAX(catnap_players.level, excluded.level),
         updated_at = CASE WHEN excluded.level > catnap_players.level THEN excluded.updated_at ELSE catnap_players.updated_at END`).bind(name, level, Date.now()).run();
+      hint(env, ctx, "catnap", "games");
       return json(request, { ok: true });
     }
 
@@ -1633,6 +1639,7 @@ async function route(request, env, ctx) {
       await env.DB.prepare(`INSERT INTO bubble_players (name, level, stars, points, pro_best, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
         ON CONFLICT(name) DO UPDATE SET level = MAX(bubble_players.level, excluded.level), stars = MAX(bubble_players.stars, excluded.stars),
         points = MAX(bubble_players.points, excluded.points), pro_best = MAX(bubble_players.pro_best, excluded.pro_best), updated_at = excluded.updated_at`).bind(name, level, stars, points, proBest, Date.now()).run();
+      hint(env, ctx, "bubble", "games");
       return json(request, { ok: true });
     }
 
@@ -1945,10 +1952,10 @@ async function route(request, env, ctx) {
       return jsonText(request, row.body);
     }
 
-    if (url.pathname === "/api/bolus/live" && method === "POST") {
+    if (channel && method === "POST") {
       const origin = allowedOrigin(request.headers.get("origin"));
       if (!env.BOLUS_LIVE || !origin) return json(request, { ok: false }, 403);
-      const ticket = await env.BOLUS_LIVE.getByName("bolus").ticket(origin);
+      const ticket = await env.BOLUS_LIVE.getByName(channel).ticket(origin);
       return json(request, { ticket });
     }
 
