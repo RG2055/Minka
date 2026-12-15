@@ -21,5 +21,7 @@ jobs:
           node scripts/privacy-check.mjs --range HEAD
       - name: Regression tests
         run: node --test kalendars/test/*.test.mjs
+      - name: Install pinned browser minifier
+        run: npm ci --ignore-scripts --prefix scripts/pack
       - name: Build dist and check every referenced file exists
         run: node scripts/build-pages.mjs

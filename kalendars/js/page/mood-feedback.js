@@ -4034,9 +4034,10 @@
       window.MinkaCardAddons.applyRosterNow();
     }
     var sizedAt = measure ? performance.now() : 0;
-    // Synchronous, and it drops any solve queued for the next frame — the day
-    // switch must not pay for the same geometry pass twice.
-    runMoodSectionLayout();
+    // During startup the header and corridor have not necessarily mounted
+    // yet. Coalesce the solve with the first frame; switches stay synchronous.
+    if (document.documentElement.classList.contains('mk-schedule-booting')) scheduleMoodSectionLayout();
+    else runMoodSectionLayout();
     // The paint was skipped above because a day switch queues its own refresh.
     // A rebuild without one (a shift ended, the tab came back) would leave the
     // finished worker's bubble on the mood card: refresh from the new cards.

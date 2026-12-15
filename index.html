@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="lv">
 <head>
+<link rel="preconnect" href="https://api.rgapp.page" crossorigin>
 <meta charset="utf-8">
 <script>
 /* /rad: the same app for radiologists and residents (?app=rad). Their own
@@ -1074,7 +1075,9 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
 (function(){
   var loader = document.getElementById('mk-app-loader');
   var startedAt = Date.now();
-  var minVisibleMs = 1240;
+  // Keep the intro hand-off and Rad animation. A returning RG session
+  // with no intro can fade as soon as the calendar is actually visible.
+  var minVisibleMs = window.__mkLoaderBg || window.MINKA_APP === 'rad' ? 1240 : 0;
   var hidden = false;
   var paintTimer = 0;
   function hideLoader(){
@@ -1103,7 +1106,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
       var schedule = doc && doc.getElementById('grafiks-list');
       var rgDuty = doc && doc.getElementById('radiographers-duty');
       var rdDuty = doc && doc.getElementById('radiologists-duty');
-      if (!doc || !win || !app) return false;
+      if (!doc || !win || !app || doc.documentElement.classList.contains('mk-schedule-booting')) return false;
       var dateReady = dateTitle && dateTitle.textContent.trim() && dateTitle.textContent.trim() !== '...';
       var dataReady = [schedule, rgDuty, rdDuty].some(function(node){
         return node && (node.children.length > 0 || node.textContent.trim().length > 3);
@@ -1644,7 +1647,7 @@ rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp'].indexOf(s)>=0?s
 /* ──────────────────────────────────────────────
    RADIO LAZY LOAD
 ────────────────────────────────────────────── */
-let _radioScriptsLoaded = false, _radioScriptsLoading = false;
+let _radioScriptsLoaded = false, _radioScriptsLoading = null;
 
 function loadScript(src) {
   return new Promise((res, rej) => {
@@ -1660,8 +1663,8 @@ async function loadAny(urls) {
   return false;
 }
 async function loadRadioScripts() {
-  if (_radioScriptsLoaded || _radioScriptsLoading) return _radioScriptsLoaded;
-  _radioScriptsLoading = true;
+  if (_radioScriptsLoaded) return true;
+  if (_radioScriptsLoading) return _radioScriptsLoading;
   document.querySelectorAll('[data-radio-src]').forEach(function(img) {
     if (img.getAttribute('src')) return;
 
@@ -1676,21 +1679,27 @@ async function loadRadioScripts() {
     _fa.crossOrigin = 'anonymous'; _fa.referrerPolicy = 'no-referrer';
     document.head.appendChild(_fa);
   }
-  await loadAny(['js/radio-metadata.js?v=20261018ehr1']);
-  await loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']);
-  await loadAny(['js/radio-amp-layout.js?v=20261116pn1']);
-  await loadAny(['js/radio-listening.js?v=20260919pixel2']);
-  await loadAny(['js/radio-equalizer.js?v=20261127sd2']);
-  await loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']);
-  await loadAny(['js/radio-pixel.js?v=20260919pixel5']);
-  await loadAny(['js/radio-wheel.js?v=20261129pk1']);
-  await loadAny(['js/radio.js?v=20261215rl2']);
-  await loadAny(['js/radio-max.js?v=20261203tn4']);
-  await loadAny(['js/radio_extras_v4.js?v=20261206rd2']);
-  await loadAny(['js/radio-motion.js?v=20261130nd1']);
-  _radioScriptsLoaded = true;
-  _radioScriptsLoading = false;
-  return true;
+  // All classic scripts are inserted with async=false. The browser can
+  // fetch them together and still executes them in insertion order. A click
+  // racing the idle warm-up waits for the very same set of scripts.
+  _radioScriptsLoading = Promise.all([
+    loadAny(['js/radio-metadata.js?v=20261018ehr1']),
+    loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
+    loadAny(['js/radio-amp-layout.js?v=20261116pn1']),
+    loadAny(['js/radio-listening.js?v=20260919pixel2']),
+    loadAny(['js/radio-equalizer.js?v=20261127sd2']),
+    loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
+    loadAny(['js/radio-pixel.js?v=20260919pixel5']),
+    loadAny(['js/radio-wheel.js?v=20261129pk1']),
+    loadAny(['js/radio.js?v=20261215rl2']),
+    loadAny(['js/radio-max.js?v=20261203tn4']),
+    loadAny(['js/radio_extras_v4.js?v=20261206rd2']),
+    loadAny(['js/radio-motion.js?v=20261130nd1']),
+  ]).then(() => {
+    _radioScriptsLoaded = true;
+    return true;
+  }).finally(() => { _radioScriptsLoading = null; });
+  return _radioScriptsLoading;
 }
 /* A cold first open (scripts not pre-warmed yet, mostly the slower PCs) used
    to start the reveal at once and load radio.js under it: its look and size
@@ -1997,15 +2006,29 @@ window.__mkRadioReveal = mkRadioReveal;
   function prewarm() {
     if (done) return;
     done = true;
+    document.removeEventListener('pointerover', intent, true);
+    document.removeEventListener('focusin', intent, true);
     if (window.isRadioMobileView?.()) return;
     const rw = document.getElementById('radioWindow');
     if (rw && document.body.classList.contains('radio-idle')) rw.style.display = '';
     loadRadioScripts().catch(function () {});
   }
+  // Keep the first interactions clear of radio compilation. Pointer or
+  // keyboard intent starts the same ordered batch immediately.
+  let queued = false;
   function schedule() {
-    if ('requestIdleCallback' in window) requestIdleCallback(prewarm, { timeout: 6000 });
-    else setTimeout(prewarm, 2500);
+    if (queued || done) return;
+    queued = true;
+    setTimeout(function () {
+      if ('requestIdleCallback' in window) requestIdleCallback(prewarm, { timeout: 5000 });
+      else prewarm();
+    }, 900);
   }
+  function intent(e) {
+    if (e.target.closest?.('#radioIdleBtn, #radioToggle')) prewarm();
+  }
+  document.addEventListener('pointerover', intent, true);
+  document.addEventListener('focusin', intent, true);
   window.addEventListener('message', function (e) {
     const frame = document.getElementById('calIframe');
     if (e.origin === window.location.origin && frame && e.source === frame.contentWindow && e.data && e.data.type === 'minka:appReady') schedule();

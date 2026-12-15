@@ -610,7 +610,14 @@
     if (LQ.liquid(ind, bar, t, { animate: flow })) ind.classList.add('is-on'); else dockIndKey = '';
   }
   var placeFrame = 0;
-  function schedulePlace() { if (!placeFrame) placeFrame = requestAnimationFrame(function () { placeFrame = 0; placeBtn(); }); }
+  function schedulePlace() {
+    if (placeFrame) return;
+    placeFrame = 1;
+    function place() { placeFrame = 0; placeBtn(); }
+    // Read the settled box after the header, before the next paint.
+    if (window.MkFrame) MkFrame.fit(place, 2);
+    else requestAnimationFrame(place);
+  }
   // what moves the mood card: a resize, the roster rebuilt (day switch), the layout changed (the
   // cards glide for ~0.5 s), scrolling the corridor, the radio; and its own height
   var moodRO = typeof ResizeObserver === 'function' ? new ResizeObserver(schedulePlace) : null, moodSeen = null;

@@ -42,6 +42,10 @@ await writeFile(path.join(dist, '_headers'), [
   ''
 ].join('\n'));
 
+// Compact the finished copies before computing content hashes or the size budget.
+const { compact } = await import('./pack/compact.mjs');
+const compacted = await compact(dist);
+
 let files = 0, bytes = 0;
 const shipped = [];
 async function walk(dir) {
@@ -70,7 +74,10 @@ async function stampVersions(file, pattern) {
   const stamps = new Map();
   for (const m of text.matchAll(pattern)) {
     const ref = m.groups.ref, target = path.resolve(ref.startsWith('/') ? dist : path.dirname(file), '.' + (ref.startsWith('/') ? '' : '/') + decodeURIComponent(ref.split('?')[0]));
-    if (isLocal(ref) && existsSync(target)) stamps.set(ref, `${ref.replace(/\?v=[\w.-]*/, (v) => v.split('.')[0])}.${await hashOf(target)}`);
+    if (isLocal(ref) && existsSync(target)) {
+      const versioned = ref.includes('?v=') ? ref.replace(/\?v=[\w.-]*/, v => v.split('.')[0]) : ref + '?v=asset';
+      stamps.set(ref, versioned + '.' + await hashOf(target));
+    }
   }
   if (stamps.size) await writeFile(file, text.replace(pattern, (all, ...args) => {
     const { ref } = args.at(-1);
@@ -79,8 +86,17 @@ async function stampVersions(file, pattern) {
   return stamps.size;
 }
 let stamped = 0;
-for (const file of shipped.filter((f) => f.endsWith('.css'))) stamped += await stampVersions(file, /url\(\s*["']?(?<ref>[^"')\s]+\?v=[\w.-]+)/g);
-for (const file of shipped.filter((f) => f.endsWith('.html'))) stamped += await stampVersions(file, /\s(?:src|href)=["'](?<ref>[^"']+\?v=[\w.-]*)/g);   // an empty ?v= too: the server keeps any ?v= a year
+// Font preloads and CSS must resolve to the same immutable URL. These
+// assets can then be reused even before the first SW-controlled visit.
+for (const file of shipped.filter(f => f.endsWith('.css'))) {
+  stamped += await stampVersions(file, /url\(\s*["']?(?<ref>[^"')\s?]+(?:\?v=[\w.-]+|\.woff2|\/rg-clock\/mascot\.webp))(?=["')\s])/g);
+}
+for (const file of shipped.filter(f => f.endsWith('.html'))) {
+  if (file === path.join(dist, 'index.html')) {
+    stamped += await stampVersions(file, /loadAny\(\['(?<ref>js\/radio[\w-]*\.js\?v=[\w.-]+)'/g);
+  }
+  stamped += await stampVersions(file, /\s(?:src|href)=["'](?<ref>[^"'?]+(?:\?v=[\w.-]*|\.woff2))(?=["'])/g);
+}
 
 // Every literal local src/href in shipped HTML and url() in shipped CSS must
 // exist in dist/, and so must the service worker's precache list. Refs built
@@ -113,7 +129,8 @@ if (missing.length) {
 // raise scripts/size-budget.json on purpose, in the same commit, with a reason.
 const budget = JSON.parse(await readFile(path.join(root, 'scripts/size-budget.json'), 'utf8'));
 const over = [], sizes = {};
-for (const [page, limit] of Object.entries(budget.pages)) {
+// Keep the preview budget independent of the minified release budget.
+for (const [page, limit] of Object.entries(compacted ? budget.compactPages : budget.pages)) {
   const file = path.join(dist, page), html = await readFile(file, 'utf8'), seen = new Set();
   let js = 0, css = 0;
   for (const m of html.matchAll(/<(script|link)\b[^>]*>/g)) {

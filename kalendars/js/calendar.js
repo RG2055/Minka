@@ -423,11 +423,8 @@ function hideGrafiksLoader(loader) {
   }, delay);
 }
 
-// Show the calendar once, finished. The cached schedule renders while the page
-// is still being parsed (only ~a quarter of the stylesheets exist by then), so
-// revealing right away showed unstyled cards that re-laid themselves out several
-// times on slow PCs. Wait until parsing is done (every stylesheet is in the DOM,
-// deferred scripts have run), every same-origin stylesheet has loaded and the
+// The roster can be ready before all styles and decorations. Reveal once
+// every same-origin stylesheet has loaded and the
 // fonts and card picture effects are ready — both capped, so neither can keep
 // it hidden for long.
 let grafiksRevealStarted = false;
@@ -469,13 +466,18 @@ function revealGrafiksApp() {
     return Promise.race([F && F.ready ? F.ready() : Promise.resolve(), new Promise(resolve => setTimeout(resolve, 600))])
       .then(() => { try { if (F && F.apply) F.apply(); } catch (_e) {} });
   };
-  const show = () => requestAnimationFrame(() => root.classList.remove('mk-schedule-booting'));
+  const show = () => requestAnimationFrame(() => {
+    root.classList.remove('mk-schedule-booting');
+    document.dispatchEvent(new Event('minka:calendar-revealed'));
+  });
   parsed.then(sheetsLoaded).then(fontsReady).then(effectsReady).then(emojiFramesReady).then(picturesReady).then(show, show);
 }
 
 function notifyHostAppReady() {
-  let attempts = 0;
+  let attempts = 0, retry = 0;
   const tryNotify = () => {
+    clearTimeout(retry);
+    document.removeEventListener('minka:calendar-revealed', tryNotify);
     attempts += 1;
     const title = (document.getElementById('grafiks-dateTitle')?.textContent || '').trim();
     const hasTitle = !!title && title !== '...';
@@ -494,7 +496,10 @@ function notifyHostAppReady() {
       try { window.parent && window.parent.postMessage({ type: 'minka:appReady' }, window.location.origin); } catch(_e) {}
       return;
     }
-    setTimeout(tryNotify, 90);
+    // Wake on the reveal frame. Keep the bounded retry for older shells
+    // and for the safety timeout that removes the boot class directly.
+    if (!revealed) document.addEventListener('minka:calendar-revealed', tryNotify, { once: true });
+    retry = setTimeout(tryNotify, 90);
   };
   try {
     requestAnimationFrame(() => requestAnimationFrame(tryNotify));
@@ -1208,6 +1213,41 @@ function filterFullList(btn) {
     __gInitRetryTimer = setTimeout(function(){ g_init(0, true); }, delayMs);
   }
 
+  function publishWorkerIndex() {
+    // Push workers index to parent for bolus tracker
+    try {
+      var _wIdx = {};
+      for (var _m in store) {
+        var _days = store[_m];
+        if (Array.isArray(_days)) _days.forEach(function(day) {
+          if (day && day.date && Array.isArray(day.workers)) {
+            var seen = {};
+            _wIdx[day.date] = day.workers
+              .filter(function(w){ return w && w.name && !seen[w.name] && (seen[w.name]=1); })
+              .map(function(w){ return String(w.name).trim(); });
+          }
+        });
+      }
+      window.parent.postMessage({ type: 'mk_workers_index', data: _wIdx }, window.location.origin);
+    } catch(_e) {}
+  }
+
+  function finishLiveSchedule(remoteFingerprint) {
+    window.__gDataLoaded = true;
+    __gCacheRendered = true;
+    __gLastFreshAt = Date.now();
+    __gLastRemoteFingerprint = remoteFingerprint;
+    clearTimeout(__gInitRetryTimer);
+    ensureLiveUpdates();
+    if (window.__nsKv) window.__nsKv.startPolling();
+  }
+
+  // The list is hidden during parsing. Build it with the final styles and
+  // synchronous decorators in place, not once for each partial stylesheet set.
+  const rosterParsed = document.readyState === 'loading'
+    ? new Promise(resolve => document.addEventListener('readystatechange', resolve, { once: true }))
+    : null;
+
   async function g_init(retryCount, refreshOnly) {
     retryCount = retryCount || 0;
     if (!__gHasAuth()) {
@@ -1225,11 +1265,30 @@ function filterFullList(btn) {
         if (loaderText) loaderText.textContent = `Mēģinu vēlreiz... (${retryCount})`;
       }
       const cachedAtStart = readCachedSchedule();
+      let painted = '';
+      const deptLoad = fetchDeptDoctors();
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const requestTimeoutMs = 60000;
+      timeoutId = controller ? setTimeout(() => controller.abort(), requestTimeoutMs) : null;
+      const live = (window.MinkaApi
+        ? window.MinkaApi.apiFetch(SCHEDULE_PATH, { signal: controller ? controller.signal : undefined })
+        : fetch(API_URL + '?_=' + Date.now(), { cache: 'no-store', signal: controller ? controller.signal : undefined }))
+        .then(async r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const data = await r.json();
+          if (!data.knownCarryovers || typeof data.knownCarryovers !== 'object' || Array.isArray(data.knownCarryovers)) throw new Error('Schedule exceptions unavailable');
+          await deptLoad;
+          return data;
+        });
+      let liveReady = false;
+      live.then(() => { liveReady = true; }, () => {});
+      if (rosterParsed) await rosterParsed;
+      if (!__gHasAuth()) return;
       // A cache is only a first paint, never a reason to give the live request a
       // shorter deadline. The old 5 s deadline meant a normal profile with a
       // cache repeatedly aborted the Sheets proxy while an incognito profile
       // (no cache, 60 s deadline) received the edited roster.
-      if (cachedAtStart && cachedAtStart.knownCarryovers && !__gCacheRendered && !refreshOnly) {
+      if (!liveReady && cachedAtStart && cachedAtStart.knownCarryovers && !__gCacheRendered && !refreshOnly) {
         try {
           const _now = g_now();
           const effective = new Date(_now);
@@ -1243,6 +1302,7 @@ function filterFullList(btn) {
           patchCrossMonthContinuations(storeRad);
           patchWorkerCanonicalNames(store);
           patchWorkerCanonicalNames(storeRad);
+          const cacheInputs = JSON.stringify([store, storeRad, cachedAtStart.knownCarryovers, deptDays, g_todayStr]);
           patchAdjacentDayContinuations(store);
           patchAdjacentDayContinuations(storeRad);
           patchSplitDutyContinuations(store);
@@ -1275,25 +1335,16 @@ function filterFullList(btn) {
           revealGrafiksApp();
           notifyHostAppReady();
           __gCacheRendered = true;
+          painted = cacheInputs;
           ensureLiveUpdates();
         } catch (cacheError) {
           console.warn('Cached schedule first paint failed:', cacheError);
         }
       }
 
-      const deptLoad = fetchDeptDoctors();
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const requestTimeoutMs = 60000;
-      timeoutId = controller ? setTimeout(() => controller.abort(), requestTimeoutMs) : null;
-      const r = window.MinkaApi
-        ? await window.MinkaApi.apiFetch(SCHEDULE_PATH, { signal: controller ? controller.signal : undefined })
-        : await fetch(API_URL + '?_=' + Date.now(), { cache: 'no-store', signal: controller ? controller.signal : undefined });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      // The timeout stays armed while the body is read (cleared in finally):
-      // a stalled body used to leave the refresh "busy" until a reload.
-      const d = await r.json();
-      if (!d.knownCarryovers || typeof d.knownCarryovers !== 'object' || Array.isArray(d.knownCarryovers)) throw new Error('Schedule exceptions unavailable');
-      await deptLoad;
+      // The timeout stays armed through the body read (cleared in finally).
+      const d = await live;
+      if (!__gHasAuth()) return;
       const remoteFingerprint = __gScheduleFingerprint(d) + '|' + JSON.stringify(deptDays);
       // Background freshness checks are intentionally cheap. Waiting for a
       // small fetch is asynchronous and does not block painting; the expensive
@@ -1314,25 +1365,30 @@ function filterFullList(btn) {
       if (effective.getHours() < 8) effective.setDate(effective.getDate() - 1);
       g_todayStr = `${String(effective.getDate()).padStart(2,'0')}.${String(effective.getMonth()+1).padStart(2,'0')}.${effective.getFullYear()}`;
       window.__g_todayStr = g_todayStr;
-      store = mergeCachedDutyMonths(
+      const fresh = mergeCachedDutyMonths(
         getScheduleChannel(d, 'radiographers'),
         getScheduleChannel(cachedBeforeRefresh, 'radiographers'),
         g_todayStr
       );
-      storeRad = mergeCachedDutyMonths(
+      const freshRad = mergeCachedDutyMonths(
         getScheduleChannel(d, 'radiologists'),
         getScheduleChannel(cachedBeforeRefresh, 'radiologists'),
         g_todayStr
       );
-      patchCrossMonthContinuations(store);
-      patchCrossMonthContinuations(storeRad);
-      patchWorkerCanonicalNames(store);
-      patchWorkerCanonicalNames(storeRad);
-      writeCachedSchedule({
-        ...d,
-        radiographers: store,
-        radiologists: storeRad
-      });
+      patchCrossMonthContinuations(fresh);
+      patchCrossMonthContinuations(freshRad);
+      patchWorkerCanonicalNames(fresh);
+      patchWorkerCanonicalNames(freshRad);
+      writeCachedSchedule({ ...d, radiographers: fresh, radiologists: freshRad });
+      // Same effective inputs before the remaining deterministic patches:
+      // retain the displayed stores, fatigue cache, selection and live timers.
+      if (painted && painted === JSON.stringify([fresh, freshRad, d.knownCarryovers, deptDays, g_todayStr])) {
+        publishWorkerIndex();
+        finishLiveSchedule(remoteFingerprint);
+        return;
+      }
+      store = fresh;
+      storeRad = freshRad;
       patchAdjacentDayContinuations(store);
       patchAdjacentDayContinuations(storeRad);
       patchSplitDutyContinuations(store);
@@ -1345,22 +1401,7 @@ function filterFullList(btn) {
       window.__grafiksStoreRad = storeRad;
       // Signal search that worker data is now available
       document.dispatchEvent(new CustomEvent('minka:storeReady'));
-      // Push workers index to parent for bolus tracker
-      try {
-        var _wIdx = {};
-        for (var _m in store) {
-          var _days = store[_m];
-          if (Array.isArray(_days)) _days.forEach(function(day) {
-            if (day && day.date && Array.isArray(day.workers)) {
-              var seen = {};
-              _wIdx[day.date] = day.workers
-                .filter(function(w){ return w && w.name && !seen[w.name] && (seen[w.name]=1); })
-                .map(function(w){ return String(w.name).trim(); });
-            }
-          });
-        }
-        window.parent.postMessage({ type: 'mk_workers_index', data: _wIdx }, window.location.origin);
-      } catch(_e) {}
+      publishWorkerIndex();
 
       const selectedBeforeRefresh = normalizeDateStr(activeDateStr || '');
       const picker = document.getElementById('grafiks-monthPicker');
@@ -1392,13 +1433,7 @@ function filterFullList(btn) {
       g_updateLive();
       revealGrafiksApp();
       notifyHostAppReady();
-      window.__gDataLoaded = true;
-      __gCacheRendered = true;
-      __gLastFreshAt = Date.now();
-      __gLastRemoteFingerprint = remoteFingerprint;
-      clearTimeout(__gInitRetryTimer);
-      ensureLiveUpdates();
-      if (window.__nsKv) window.__nsKv.startPolling();
+      finishLiveSchedule(remoteFingerprint);
     } catch(e) {
       console.warn('g_init retry:', e);
       const loader = document.getElementById('grafiks-loader');
@@ -1663,8 +1698,16 @@ function filterFullList(btn) {
   // pictures are all in memory, so they switch at once, with no hold at all.
   const g_dayComplete = new Set();
   // the width read once and on resize: reading it in the click forced a style pass of the half-built day
-  let g_viewW = document.documentElement.clientWidth;
-  window.addEventListener('resize', () => { g_viewW = document.documentElement.clientWidth; });
+  // A synthetic resize runs in the middle of header assembly. Do not
+  // synchronously lay out the document to key the neighbour-day cache.
+  let g_viewW = window.innerWidth;
+  function readViewport() { g_viewW = document.documentElement.clientWidth; }
+  function queueViewport() {
+    if (window.MkFrame) MkFrame.measure(readViewport);
+    else requestAnimationFrame(readViewport);
+  }
+  queueViewport();
+  window.addEventListener('resize', queueViewport);
   const g_dayKey = date => normalizeDateStr(date) + '|' + g_viewW;
   function g_noteDayComplete(date) {
     requestAnimationFrame(() => {
@@ -1771,8 +1814,8 @@ function filterFullList(btn) {
       // fraction of a millisecond later — the work was paid for and then
       // discarded. Centering the pill needs nothing from this task, so do it in
       // the next frame, where the layout has to be produced anyway.
-      requestAnimationFrame(() => {
-        if (!p.classList.contains('active')) return;   // a newer click won
+      const centerSelectedDay = () => {
+        if (!p.isConnected || !p.classList.contains('active')) return;   // a newer click won
         const isHx = document.documentElement.classList.contains('mk-hx');
         if (isHx && p.parentElement) {
           const s = p.parentElement.getBoundingClientRect(), r = p.getBoundingClientRect();
@@ -1785,7 +1828,9 @@ function filterFullList(btn) {
           behavior: document.documentElement.classList.contains('mk-low-spec') ? 'auto' : 'smooth',
           block: 'nearest'
         });
-      });
+      };
+      if (window.MkFrame) MkFrame.fit(centerSelectedDay, 0);
+      else requestAnimationFrame(centerSelectedDay);
     }
     const dateTitle = document.getElementById('grafiks-dateTitle');
     if (dateTitle) dateTitle.textContent = date;
@@ -1797,6 +1842,7 @@ function filterFullList(btn) {
     g_updateList();
     const tListDone = phaseMark();
     g_updatePanelsForDate();
+    initialCardsDecorated = !!window.__fatigue;
     const tPanelsDone = phaseMark();
     g_adjustDutyNameFontSize();
     const tFontDone = phaseMark();
@@ -2248,6 +2294,33 @@ function filterFullList(btn) {
       if (Math.abs(dx) < Math.abs(dy) * 1.25) return;
       if (g_stepDay(dx < 0 ? 1 : -1)) markHintUsed();
     }, { passive: true });
+  }
+
+  // One pass per role and displayed month, including the original all-month
+  // fallback. Store identity also covers department and continuation changes.
+  const monthHours = new WeakMap();
+  function monthHoursFor(source, month, name) {
+    const target = String(name || '').trim();
+    if (!source || !target) return 0;
+    const key = month && source[month] ? month : null;
+    let cached = monthHours.get(source);
+    if (!cached || cached.key !== key) {
+      const totals = new Map();
+      for (const m of key ? [key] : safeKeys(source)) {
+        const days = source[m];
+        if (!Array.isArray(days)) continue;
+        for (const day of days) {
+          if (!Array.isArray(day?.workers)) continue;
+          for (const item of day.workers) {
+            const worker = String(item?.name || '').trim();
+            if (worker) totals.set(worker, (totals.get(worker) || 0) + (parseShiftHours(item.shift) || 0));
+          }
+        }
+      }
+      cached = { key, totals };
+      monthHours.set(source, cached);
+    }
+    return cached.totals.get(target) || 0;
   }
 
   function parseShiftHours(shiftValue) {
@@ -3158,9 +3231,15 @@ function filterFullList(btn) {
     return new Date(parts[2], parts[1] - 1, parts[0], hours, minutes, 0, 0).getTime();
   }
 
+  // Published stores are replaced on a roster change. Reuse the result
+  // only until a same-day shift starts, never across days or a clock rewind.
+  const nextShifts = new WeakMap();
   function buildSideScheduleIndex(sourceStore, selectedDateStr, now) {
     const selectedDateNumber = sideDateNumber(selectedDateStr);
     const nowTime = now instanceof Date ? now.getTime() : Date.now();
+    const cached = nextShifts.get(sourceStore);
+    if (cached && cached.date === selectedDateNumber && nowTime >= cached.from && nowTime < cached.until) return cached.index;
+    let until = Infinity;
     const index = new Map();
     const seen = new Set();
 
@@ -3180,6 +3259,7 @@ function filterFullList(btn) {
 
           let meta = index.get(workerName);
           if (!meta) { meta = { next: null }; index.set(workerName, meta); }
+          if (dateNumber === selectedDateNumber && shiftStartTime > nowTime) until = Math.min(until, shiftStartTime);
           const isUpcoming = dateNumber > selectedDateNumber ||
             (dateNumber === selectedDateNumber && shiftStartTime > nowTime);
           if (isUpcoming && (!meta.next || shiftStartTime < meta.next.shiftStartTime)) {
@@ -3188,6 +3268,7 @@ function filterFullList(btn) {
         });
       });
     });
+    if (sourceStore) nextShifts.set(sourceStore, { date: selectedDateNumber, from: nowTime, until, index });
     return index;
   }
 
@@ -5030,7 +5111,11 @@ function filterFullList(btn) {
       return true;
     }
     ruler._mkScrubPct = scrubPct;
-    if (!place()) ruler.classList.add('sl-ruler-pending');
+    // The first ResizeObserver pass happens after layout but before paint.
+    // Avoid measuring an incomplete, hidden header in the parsing task.
+    const waitForLayout = typeof ResizeObserver === 'function' &&
+      document.documentElement.classList.contains('mk-schedule-booting');
+    if (waitForLayout || !place()) ruler.classList.add('sl-ruler-pending');
     else if (isFirst) _playRulerEnter(ruler);
     // Pixel positions follow every width change at once, instead of waiting
     // for the next tick (5 s on weak PCs) and then jumping.
@@ -5042,11 +5127,17 @@ function filterFullList(btn) {
     });
     wrap._mkRulerRO.observe(ruler);
     wrap._mkRulerRO.observe(rNow);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { if (ruler.isConnected) place(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() {
+      if (!ruler.isConnected) return;
+      if (window.MkFrame) MkFrame.fit(() => { if (ruler.isConnected) place(); });
+      else place();
+    });
   }
   function _playRulerEnter(ruler) {
-    ruler.classList.remove('sl-ruler-enter');
-    void ruler.offsetWidth;
+    if (ruler.classList.contains('sl-ruler-enter')) {
+      ruler.classList.remove('sl-ruler-enter');
+      void ruler.offsetWidth;  // restart an animation already in flight
+    }
     ruler.classList.add('sl-ruler-enter');
     clearTimeout(ruler._mkEnterT);
     ruler._mkEnterT = setTimeout(function() { ruler.classList.remove('sl-ruler-enter'); }, 1100);
@@ -5536,15 +5627,14 @@ function filterFullList(btn) {
     });
   };
 
+  let initialCardsDecorated = false;
   function ensureInitialDecorations() {
     if (window.__minkaInitialDecorationsReady) return true;
     if (!window.__fatigue || !activeDateStr) return false;
     const hasCards = !!document.querySelector('#grafiks-list .card, #radiographers-duty .duty-block, #radiologists-duty .duty-block');
     if (!hasCards) return false;
-    // Fatigue and person emoji are baked into several parts of the center and
-    // side markup. Rebuild both once, now that all synchronous decoration data
-    // exists, instead of exposing a partial frame and fixing it two seconds later.
-    try {
+    // Only a provisional draw made before fatigue.js needs a full rebuild.
+    if (!initialCardsDecorated) try {
       g_updateList();
       g_updatePanelsForDate();
     } catch (_e) { return false; }
@@ -5645,23 +5735,7 @@ function filterFullList(btn) {
     }
 
     function getMonthHoursForWorker(workerName, isRd) {
-      const targetStore = isRd ? storeRad : store;
-      const targetName = String(workerName || '').trim();
-      if (!targetName) return 0;
-      let total = 0;
-      const months = activeMonth && targetStore && targetStore[activeMonth] ? [activeMonth] : safeKeys(targetStore);
-      months.forEach(month => {
-        const days = targetStore && targetStore[month];
-        if (!Array.isArray(days)) return;
-        days.forEach(day => {
-          if (!day || !Array.isArray(day.workers)) return;
-          day.workers.forEach(item => {
-            if (!item || String(item.name || '').trim() !== targetName) return;
-            total += parseShiftHours(item.shift) || 0;
-          });
-        });
-      });
-      return total;
+      return monthHoursFor(isRd ? storeRad : store, activeMonth, workerName);
     }
 
     const coffeeStoreKey = 'minkaCoffeeCountsV1';
@@ -7967,17 +8041,33 @@ let workerModalCloseTimer;
 let wmCssP = null, wmCssReady = false;
 function wmCss() {
   if (wmCssP) return wmCssP;
-  wmCssP = new Promise(resolve => {
-    const done = () => { wmCssReady = true; resolve(); };
-    const base = document.getElementById('mk-worker-modal-m3'), l = document.createElement('link');
-    l.rel = 'stylesheet'; l.id = 'mk-worker-modal-tabs'; l.href = 'css/page/mk-worker-modal-tabs.css?v=20261207sd1';
-    l.onload = done; l.onerror = done;
-    if (base) base.insertAdjacentElement('afterend', l); else document.head.append(l);
-    setTimeout(done, 1500);
-  });
+  document.removeEventListener('pointerover', warmWorkerWindow, true);
+  document.removeEventListener('focusin', warmWorkerWindow, true);
+  const base = document.getElementById('mk-worker-modal-m3');
+  const tabs = document.createElement('link');
+  tabs.id = 'mk-worker-modal-tabs';
+  tabs.href = 'css/page/mk-worker-modal-tabs.css?v=20261207sd1';
+  if (base) base.after(tabs); else document.head.append(tabs);
+  // Keep the original cascade slots, including the sheet following tabs.
+  const sheets = [base, tabs, document.getElementById('mk-editor-styles')].filter(Boolean);
+  wmCssP = Promise.all(sheets.map(link => new Promise(resolve => {
+    if (link.sheet) return resolve();
+    link.onload = link.onerror = resolve;
+    link.rel = 'stylesheet';
+    setTimeout(resolve, 1500);
+  }))).then(() => { wmCssReady = true; });
   return wmCssP;
 }
-setTimeout(() => (window.requestIdleCallback || setTimeout)(wmCss, { timeout: 6000 }), 2500);
+function warmWorkerWindow(e) {
+  if (!e.target.closest?.('[data-worker], .duty-block')) return;
+  wmCss();
+}
+document.addEventListener('pointerover', warmWorkerWindow, true);
+document.addEventListener('focusin', warmWorkerWindow, true);
+// Warm while the shell fades, after the calendar's first layout. A tap
+// during the fade waits for this same promise instead of loading twice.
+document.addEventListener('minka:calendar-revealed', wmCss, { once: true });
+setTimeout(() => (window.requestIdleCallback || setTimeout)(wmCss, { timeout: 6000 }), 3500);
 function showWorkerSchedule(workerName, currentShift, opts) {
   if (!wmCssReady) { wmCss().then(() => showWorkerSchedule(workerName, currentShift, opts)); return; }
   // The fatigue curve opens on the month, or on the shift day when the

@@ -68,7 +68,10 @@
   // Development only (a local server, or ?mfcheck): js/mk-frame-check.js watches the reads; nothing of it on rgapp.page
   var check = null, me = document.currentScript;
   if (me && (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]mfcheck\b/.test(location.search))) {
-    var dev = document.createElement('script'); dev.src = me.src.replace('mk-frame.js', 'mk-frame-check.js'); document.head.appendChild(dev);
+    // The parent script's content hash does not describe this file.
+    var dev = document.createElement('script');
+    dev.src = new URL('mk-frame-check.js', me.src).href;
+    document.head.appendChild(dev);
   }
   function flush() {
     if (ro) { ro.disconnect(); ro = null; }

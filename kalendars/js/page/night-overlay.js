@@ -78,12 +78,16 @@
   var _m3Css=null, _m3Done=false;
   function loadM3Css(){
     if(_m3Css) return _m3Css;
-    _m3Css=new Promise(function(resolve){
-      var l=document.createElement('link'); l.rel='stylesheet'; l.href='css/page/ns-m3.css?v=20261207sd1';
-      l.onload=resolve; l.onerror=resolve;   // without it the panel still works, in the older look
-      var brand=document.querySelector('link[href*="nightsplit-brand.css"]');
-      if(brand) brand.after(l); else document.head.append(l);
-    }).then(function(){ _m3Done=true; });
+    var l=document.createElement('link'); l.href='css/page/ns-m3.css?v=20261207sd1';
+    var brand=document.querySelector('link[href*="nightsplit-brand.css"]');
+    if(brand) brand.after(l); else document.head.append(l);
+    _m3Css=Promise.all([brand,l].filter(Boolean).map(function(sheet){
+      return new Promise(function(resolve){
+        if(sheet.sheet) return resolve();
+        sheet.onload=sheet.onerror=resolve;
+        sheet.rel='stylesheet';
+      });
+    })).then(function(){ _m3Done=true; });
     return _m3Css;
   }
   setTimeout(function(){ (window.requestIdleCallback || setTimeout)(loadM3Css, { timeout: 8000 }); }, 3000);
@@ -213,6 +217,7 @@
   window.addEventListener('message', function(e) {
     if(e.origin !== window.location.origin || e.source !== window.parent) return;
     if(e.data && e.data.type==='nsWarm') {
+      loadM3Css();
       ensureNaktsPets();
       // Pre-open warm-up (parent hover): let the parked panel compute its
       // style/layout and decode its pictures now, off the click. It re-parks

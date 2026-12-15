@@ -37,3 +37,5 @@ dist/
 # downloads for scripts/build-*.py
 .cache/
 .radio-candidates.json
+
+/scripts/pack/node_modules/

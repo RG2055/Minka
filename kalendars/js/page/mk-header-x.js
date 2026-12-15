@@ -2476,7 +2476,8 @@
       top.style.removeProperty('--hxt-z');
       Object.keys(TILE).forEach(function (id) { var el = top.querySelector(TILE[id][0]); if (el) { el.style.order = ''; el.removeAttribute('data-hxt-off'); } });
     }
-    fitTiles();
+    // Read the new tile widths with the other pre-paint measurements.
+    fitTilesSoon();
     // The top block's height (mk-integrated-duty-header.js) and the wings' fit follow the layout.
     window.dispatchEvent(new Event('resize'));
   }
@@ -2580,7 +2581,7 @@
     top.classList.toggle('hxt-ts', smallTools && !compact);
     if (zoom < 1) top.style.setProperty('--hxt-z', zoom.toFixed(3)); else top.style.removeProperty('--hxt-z');
   }
-  new MutationObserver(function () { arrangeTiles(); fitTiles(); ['rg', 'rd'].forEach(renderWing); })
+  new MutationObserver(function () { arrangeTiles(); fitTilesSoon(); ['rg', 'rd'].forEach(renderWing); })
     .observe(root, { attributes: true, attributeFilter: ['data-header-layout'] });
 
 

@@ -251,6 +251,8 @@
     syncFatigueCache();
     const store = window.__grafiksStore || null, day = preDay();
     if (!store) return;
+    const first = api.firstFatigue;
+    delete api.firstFatigue;
     const wasOld = !!pre && preCheck() && preOld;
     if (!(pre && preCheck()) || preOld) {
       if (preFetch.store !== store || preFetch.day !== day) { preFetch.store = store; preFetch.day = day; preFetch.tries = 0; }
@@ -258,11 +260,20 @@
       if (preFetch.tries >= 3) return;
       preFetch.tries++; preFetch.busy = true;
       try {
-        const r = await api.apiFetch(PRE_PATH);
-        const text = r.ok ? await r.text() : '';
+        // A completed early response can be used synchronously before the
+        // first card. A slow one never holds up the roster or starts a second GET.
+        let text;
+        if (first) text = first.text ?? await first.pending;
+        else {
+          const r = await api.apiFetch(PRE_PATH);
+          text = r.ok ? await r.text() : '';
+        }
         if (readPre(text)) { preMem = preText = text; try { localStorage.setItem(PRE_KEY, text); } catch (_) { try { localStorage.removeItem(PRE_KEY); } catch (_e) {} } }
       } catch (_) {} finally { preFetch.busy = false; }
       syncFatigueCache();
+      // A cold response is not a previously displayed stand-in. If it
+      // does not match, use the normal local path until the next refresh.
+      if (first && pre && !preCheck()) { preWaitStore = store; preWait = 1; }
       // the previous day's numbers or a stand-in were shown: drawn again from the new result (or the local model)
       if (wasOld && !(preCheck() && preOld)) { clearFatigueCache(); refreshNightFatigue(); }
       preWaitOver();
@@ -2159,7 +2170,10 @@
   document.addEventListener('minka:night-plan-changed', refreshNightFatigue);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNightFatigue(); });
   window.addEventListener('storage', e => { if (!e.key || e.key === 'minkaNightSplitByDateV1') refreshNightFatigue(); if (!e.key || e.key === PRE_KEY) preText = null; });
-  document.addEventListener('minka:storeReady', () => preFetchSoon(0));
+  document.addEventListener('minka:storeReady', () => {
+    if (window.MinkaApi?.firstFatigue) fetchPre().catch(() => preFetchSoon(0));
+    else preFetchSoon(0);
+  });
   preFetchSoon(500);   // the store may have been ready before this script ran
   document.addEventListener('visibilitychange', () => { if (!document.hidden) preFetchSoon(1000); });
 

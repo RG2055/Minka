@@ -86,23 +86,33 @@ await test('coffee picker opens from a card', async()=>{ const p=await cal();
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   ok(!p.__errs.length,'errors: '+p.__errs.join(' | ')); await p.context().close(); });
 
-await test('coffee picker: the day\'s mood faces rate the day through the mood card', async()=>{ const p=await cal();
-  await p.locator('button.mk-coffee-mid').first().click();
-  ok(await waitFor(()=>p.evaluate(()=>document.querySelectorAll('.mk-coffee-picker .mk-coffee-mood [data-mood]').length===5)),'no 5 mood faces in coffee picker');
-  const key=await p.evaluate(()=>document.querySelector('.mk-coffee-picker .mk-coffee-mood [data-mood]').dataset.mood);
-  const before=await p.evaluate(k=>{const d=JSON.parse(localStorage.getItem('minkaShiftPulseV2')||'{}');return Object.values(d).reduce((s,x)=>s+(Number(x&&x[k])||0),0);},key);
-  await p.locator('.mk-coffee-picker .mk-coffee-mood [data-mood]').first().click();
-  ok(await waitFor(()=>p.evaluate(([k,b])=>{const d=JSON.parse(localStorage.getItem('minkaShiftPulseV2')||'{}');return Object.values(d).reduce((s,x)=>s+(Number(x&&x[k])||0),0)>b;},[key,before])),'face tap did not add a vote');
-  ok(await p.evaluate(()=>!!document.querySelector('.mk-coffee-picker')),'picker closed after the mood tap');
-  ok(!p.__errs.length,'errors: '+p.__errs.join(' | ')); await p.context().close(); return 'voted '+key; });
-
-await test('mood rating: tapping a face records a vote', async()=>{ const p=await cal();
-  await p.evaluate(()=>{window.__posts=[];const f=window.fetch;window.fetch=function(u,o){if(o&&o.method==='POST')window.__posts.push(String(typeof u==='string'?u:u.url));return f.apply(this,arguments);};});
-  const before=await p.locator('.rg-pulse-tap').first().evaluate(e=>e.closest('.card').innerText);
-  await p.locator('.rg-pulse-tap').nth(1).click();
-  const changed=await waitFor(async()=>{const posts=await p.evaluate(()=>window.__posts.length); const now=await p.locator('.rg-pulse-tap').first().evaluate(e=>e.closest('.card').innerText); return posts>0||now!==before;});
-  ok(changed,'no POST and no UI change after mood tap'); const posts=await p.evaluate(()=>window.__posts);
-  ok(!p.__errs.length,'errors: '+p.__errs.join(' | ')); await p.context().close(); return 'POSTs: '+posts.join(','); });
+// The M3 control has five detents. The coffee question appears after save.
+for (const coffee of [true,false]) {
+  await test(coffee ? 'coffee picker: rating after save records a vote' : 'mood rating: the dial records a vote',async()=>{
+    ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE),'synthetic server only');
+    const p=await cal();
+    ok(await p.evaluate(()=>!!document.getElementById('audit-result')),'expected synthetic fixture');
+    const scope=coffee?'.mk-coffee-picker':'.rg-feedback-card';
+    if(coffee){
+      await p.locator('button.mk-coffee-mid').first().click();
+      await p.click('.mk-coffee-save');
+    }
+    const dial=p.locator(scope+' .rg-pulse-dial');
+    await dial.waitFor({state:'visible',timeout:6000});
+    ok(await dial.getAttribute('aria-valuemin')==='1' && await dial.getAttribute('aria-valuemax')==='5','missing five-step dial');
+    const votes=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('minkaShiftPulseV2')||'{}')['2026-09-24']?.good||0);
+    const before=await votes();
+    if(coffee)await dial.locator('[data-dial-step="1"]').click();
+    else {
+      await dial.click();
+      await p.locator('[data-mk-dial="good"]').click({timeout:4000});
+    }
+    ok(await waitFor(async()=>await votes()===before+1),'expected one positive vote');
+    ok(await p.locator('.rg-feedback-card .rg-pulse-dial').getAttribute('data-mood')==='good','rating not visible');
+    if(coffee)ok(!await p.locator('.mk-coffee-picker').count(),'question stayed open');
+    ok(!p.__errs.length,'errors: '+p.__errs.join(' | ')); await p.context().close();
+  });
+}
 
 await test('comments panel opens (KOMENTĀRI) and accepts typing', async()=>{ const p=await cal();
   await p.locator('[data-rg-write="comment"]').first().click();
@@ -235,7 +245,7 @@ await test('phone list (?mobile=1) <dialog>: opens from its button, top layer, E
   ok(!p.__errs.length,'errors: '+p.__errs.join(' | ')); await p.context().close(); });
 
 await test('mood panel: fatigue (NOGURUMS) or energy (ENERĢIJA) chip eventually shows', async()=>{ const p=await cal();
-  ok(await waitFor(()=>p.evaluate(()=>/NOGURUMS|ENERĢIJA/i.test(document.querySelector('.card.mk-mid-card-rd')?.innerText||'')),10000),'no NOGURUMS / ENERĢIJA in mood card'); await p.context().close(); });
+  ok(await waitFor(()=>p.evaluate(()=>/NOGURUMS|ENERĢIJA/i.test(document.querySelector('.rg-feedback-card')?.innerText||'')),10000),'no NOGURUMS / ENERĢIJA in mood card'); await p.context().close(); });
 
 await test('main page: calendar iframe loads and dock buttons open panels without errors', async()=>{ const p=await fresh('/index.html');
   const fr=()=>p.frame({url:/kalendars\/index\.html/}); ok(fr(),'no calendar iframe');
@@ -249,15 +259,16 @@ await test('main page: calendar iframe loads and dock buttons open panels withou
 
 await test('cross-frame storage: a vote written by the shell page repaints the calendar mood counts', async()=>{ const p=await fresh('/index.html');
   const fr=p.frame({url:/kalendars\/index\.html/}); ok(fr,'no calendar frame');
-  const before=await fr.evaluate(()=>[...document.querySelectorAll('[data-rg-count]')].map(e=>e.dataset.rgCount+'='+e.textContent).join(','));
+  const readMood=()=>fr.evaluate(()=>document.querySelector('.rg-feedback-card')?.dataset.mood);
+  const before=await readMood();
   // write from the PARENT document so the calendar receives a real storage event
   // Vote for the day the mood card shows (other days are cached there too,
   // e.g. by the team curve, so "the last key" is not necessarily it).
   await p.evaluate(()=>{ const all=JSON.parse(localStorage.getItem('minkaShiftPulseV2')||'{}');
     const frame=document.getElementById('calIframe').contentWindow; const m=String(frame.__activeDateStr||frame.__g_todayStr||'').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
     const days=Object.keys(all); const key=m?m[3]+'-'+m[2]+'-'+m[1]:(days.length?days[days.length-1]:null);
-    all[key]=Object.assign({},all[key]); const react=Object.keys(all[key]).find(k=>k[0]!=='_')||'love'; all[key][react]=(Number(all[key][react])||0)+7; localStorage.setItem('minkaShiftPulseV2',JSON.stringify(all)); window.__votedKey=key+'/'+react; });
-  const changed=await waitFor(async()=>{ const now=await fr.evaluate(()=>[...document.querySelectorAll('[data-rg-count]')].map(e=>e.dataset.rgCount+'='+e.textContent).join(',')); return now!==before; },4000);
+    all[key]=Object.assign({},all[key]); const react='excellent'; all[key][react]=(Number(all[key][react])||0)+7; localStorage.setItem('minkaShiftPulseV2',JSON.stringify(all)); window.__votedKey=key+'/'+react; });
+  const changed=await waitFor(async()=>before!=='excellent'&&await readMood()==='excellent',6000);
   const k=await p.evaluate(()=>window.__votedKey);
   // an unrelated key must not break anything
   await p.evaluate(()=>localStorage.setItem('mkRadioViz','x'+Date.now())); await p.waitForTimeout(300);

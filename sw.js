@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.646-grid3';
+const CACHE = 'minka-4.7.648-perf2';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
@@ -49,8 +49,8 @@ async function fetchVersioned(request) {
 }
 
 self.addEventListener('install', event => {
-  // Precache only the entry shell. Everything else (scripts, css, images,
-  // icons) is runtime-cached on first request by the fetch handler below, so
+  // Precache only the entry shell and three small role icons. Other assets
+  // are runtime-cached on first request by the fetch handler below, so
   // offline keeps working after one normal visit. The old ~35-file addAll
   // downloaded everything in parallel with the page's own requests on every
   // SW update — a noticeable morning-after-update stall on the slow,
@@ -60,6 +60,12 @@ self.addEventListener('install', event => {
       appUrl('./'),
       appUrl('index.html'),
       appUrl('mobile.html'),
+      // The first calendar navigation predates SW control. Without this
+      // HTML the offline iframe has no entry point until a second visit.
+      appUrl('kalendars/index.html'),
+      appUrl('kalendars/data/radiograferi.svg'),
+      appUrl('kalendars/data/radiologi.svg'),
+      appUrl('kalendars/data/rezidenti.svg'),
       appUrl('manifest.json'),
       appUrl('manifest-mobile.json'),
       appUrl('manifest-rad.json'),
