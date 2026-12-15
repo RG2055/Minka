@@ -162,7 +162,7 @@ function ensureDetail(details, worker) {
   return details[worker];
 }
 
-async function readCoffeeEvents(env, whereSql, binds) {
+async function readCoffeeEvents(env, whereSql, binds, strict = false) {
   try {
     // Net all deltas per source so a "minus" (logged with its source) reduces that
     // source's count. Everything except the bookkeeping rows is aggregated:
@@ -183,6 +183,7 @@ async function readCoffeeEvents(env, whereSql, binds) {
       .all();
     return rows.results || [];
   } catch (_e) {
+    if (strict) throw _e;
     // Old deployed D1 databases may not have the details table until the
     // migration is applied. Keep the legacy count API alive.
     return [];
@@ -221,8 +222,8 @@ function allowedOrigin(origin) {
 }
 
 const handler = {
-  async fetch(request, env) {
-    const response = await handler.route(request, env);
+  async fetch(request, env, ctx) {
+    const response = await handler.route(request, env, ctx);
     const origin = allowedOrigin(request.headers.get('origin') || '');
     if (!origin) return response;
     const out = new Response(response.body, response);
@@ -231,7 +232,7 @@ const handler = {
     return out;
   },
 
-  async route(request, env) {
+  async route(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -320,6 +321,18 @@ const handler = {
       const date = cleanDate(url.searchParams.get('date'));
       if (!date) return json({ ok: false, error: 'date required' }, 400);
 
+      let rev;
+      if (url.searchParams.has('rev')) {
+        try {
+          const version = await env.COFFEE_DB.prepare('SELECT rev FROM coffee_revisions WHERE date = ?1').bind(date).first();
+          rev = version?.rev || '0';
+          if (url.searchParams.get('rev') === rev) {
+            return new Response(null,{status:204,headers:{...CORS_HEADERS,'cache-control':'no-store'}});
+          }
+        } catch (e) {
+          if (!String(e).includes('no such table: coffee_revisions')) throw e;
+        }
+      }
       const rows = await env.COFFEE_DB
         .prepare('SELECT worker, count, updated_at FROM coffee_counts WHERE date = ? ORDER BY worker')
         .bind(date)
@@ -332,7 +345,7 @@ const handler = {
         counts[row.worker] = Math.max(0, Number(row.count) || 0);
         updated[row.worker] = Number(row.updated_at) || 0;
       }
-      const eventRows = await readCoffeeEvents(env, 'WHERE date = ?1', [date]);
+      const eventRows = await readCoffeeEvents(env, 'WHERE date = ?1', [date], !!rev);
       for (const row of eventRows) {
         const worker = row.worker;
         const source = cleanSource(row.source);
@@ -359,8 +372,8 @@ const handler = {
           if (Number(row.delta) > 0) list.push([source, Number(row.created_at) || 0]);
           else for (let i = list.length - 1; i >= 0; i--) if (list[i][0] === source) { list.splice(i, 1); break; }
         }
-      } catch (_e) {}
-      return json({ ok: true, date, counts, updated, details, times });
+      } catch (_e) { rev = undefined; }
+      return json({ ok: true, date, counts, updated, details, times, rev });
     }
 
     if (request.method === 'POST') {
@@ -383,7 +396,7 @@ const handler = {
       // NOTE: the update must use the RAW delta (?3), not excluded.count —
       // excluded.count is already clamped to max(0, delta), which silently
       // turned negative deltas into +0 and made "minus a coffee" a no-op.
-      await env.COFFEE_DB
+      const count = env.COFFEE_DB
         .prepare(`
           INSERT INTO coffee_counts (date, worker, count, updated_at)
           VALUES (?1, ?2, max(0, ?3), ?4)
@@ -391,18 +404,23 @@ const handler = {
             count = max(0, coffee_counts.count + ?3),
             updated_at = ?4
         `)
-        .bind(date, worker, delta, now)
-        .run();
-
-      try {
-        await env.COFFEE_DB
+        .bind(date, worker, delta, now);
+      const event = env.COFFEE_DB
           .prepare(`
             INSERT INTO coffee_events (date, worker, source, size, price_cents, delta, created_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
           `)
-          .bind(date, worker, delta > 0 ? source : (hasSource ? source : 'adjustment'), delta > 0 ? size : '', delta > 0 ? priceCents : 0, delta, now)
-          .run();
-      } catch (_e) {}
+          .bind(date, worker, delta > 0 ? source : (hasSource ? source : 'adjustment'), delta > 0 ? size : '', delta > 0 ? priceCents : 0, delta, now);
+      // Counts, drink history and their revision must become visible together.
+      try {
+        await env.COFFEE_DB.batch([count,event]);
+      } catch (e) {
+        if (!String(e).includes('no such table: coffee_events')) throw e;
+        await count.run();
+      }
+      if (ctx && env.RG_LIVE) ctx.waitUntil(Promise.resolve()
+        .then(() => env.RG_LIVE.getByName('bolus').changed('coffee:' + date))
+        .catch(() => console.warn('Coffee notification unavailable')));
 
       if (edgeCache()) await edgeCache().delete(TOTALS_CACHE_KEY).catch(() => {});
 

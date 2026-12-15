@@ -27,3 +27,9 @@ database_id = "c3a19953-62d0-4aeb-9f2d-0223f83b7152"
 [[services]]
 binding = "AUTH"
 service = "minka-api"
+
+# Use the RG stream already connected by the parent PWA.
+[[durable_objects.bindings]]
+name = "RG_LIVE"
+class_name = "BolusLive"
+script_name = "minka-api"

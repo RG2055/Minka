@@ -1465,6 +1465,9 @@ function filterFullList(btn) {
   }
 
   let pollVisibleCoffee;
+  document.addEventListener('rg:change', e => {
+    if (e.detail === 'resume' || e.detail?.startsWith('coffee:')) pollVisibleCoffee?.(e.detail);
+  });
   function ensureLiveUpdates() {
     if (window.__minkaLiveStarted) return;
     window.__minkaLiveStarted = true;
@@ -5999,14 +6002,14 @@ function filterFullList(btn) {
 
     // The cloud's times of the day's drinks ({name: [[source, ms], …]}) replace this device's
     // list, unless this device knows of more drinks (one just added, not yet in the reply).
-    function applyCoffeeTimes(day, times) {
+    function applyCoffeeTimes(day, times, confirmed) {
       if (!day || !times || typeof times !== 'object') return;
       try {
         const data = JSON.parse(localStorage.getItem(coffeeTimesKey) || '{}') || {};
         if (!data[day]) data[day] = {};
         Object.keys(times).forEach(name => {
           const key = getCoffeePersonKey(name), list = Array.isArray(times[name]) ? times[name].filter(e => Array.isArray(e) && e[1] > 0).slice(-64) : [];
-          if (key && list.length >= (data[day][key] || []).length) data[day][key] = list;
+          if (key && (confirmed || list.length >= (data[day][key] || []).length)) data[day][key] = list;
         });
         localStorage.setItem(coffeeTimesKey, JSON.stringify(data));
       } catch (_e) {}
@@ -6031,6 +6034,10 @@ function filterFullList(btn) {
         window.__minkaCoffeeSync = {
           loadedDays: Object.create(null),
           loadingDays: Object.create(null),
+          revisions: Object.create(null),
+          followup: Object.create(null),
+          writes: Object.create(null),
+          epoch: Object.create(null),
           fingerprints: Object.create(null)
         };
       }
@@ -6038,35 +6045,50 @@ function filterFullList(btn) {
     }
 
     function coffeeResponseFingerprint(data) {
-      try { return JSON.stringify([data.counts || {}, data.details || {}]); }
+      try { return JSON.stringify([data.counts || {}, data.details || {}, data.times || {}]); }
       catch (_e) { return ''; }
     }
 
-    function pollCoffeeDay() {
-      if (!document.hidden) syncCoffeeDay(true);
+    function pollCoffeeDay(hint) {
+      if (document.hidden) return;
+      const day = getCoffeeDayKey();
+      if (hint && hint !== 'resume' && hint !== 'coffee:' + day) return;
+      const state = getCoffeeSyncState();
+      if (hint && state.loadingDays[day]) state.followup[day] = true;
+      else syncCoffeeDay(true);
     }
 
     function syncCoffeeDay(refresh = false) {
       const day = getCoffeeDayKey();
       if (!day || day === 'unknown') return;
       const state = getCoffeeSyncState();
-      if (state.loadingDays[day] || (!refresh && state.loadedDays[day])) return;
+      if (state.loadingDays[day] || state.writes[day] || (!refresh && state.loadedDays[day])) return;
+      const epoch = state.epoch[day];
       state.loadingDays[day] = true;
-      coffeeApiFetch('/api/coffee?date=' + encodeURIComponent(day), { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : null)
+      const rev = state.revisions[day] || '';
+      coffeeApiFetch('/api/coffee?date=' + encodeURIComponent(day) + '&rev=' + encodeURIComponent(rev), { cache: 'no-store' })
+        .then(r => r.ok && r.status !== 204 ? r.json() : null)
         .then(data => {
           if (!data || !data.ok || data.date !== day) return;
+          if (epoch !== state.epoch[day]) return;
+          state.revisions[day] = data.rev || '';
           const fingerprint = coffeeResponseFingerprint(data);
           if (refresh && fingerprint && fingerprint === state.fingerprints[day]) return;
           state.fingerprints[day] = fingerprint;
           applyCoffeeCounts(day, data.counts || {});
           applyCoffeeDetails(day, data.details || {});
-          applyCoffeeTimes(day, data.times);
+          applyCoffeeTimes(day, data.times, !!data.rev);
           state.loadedDays[day] = true;
           refreshVisibleCoffeeRows(day);
         })
         .catch(function(){})
-        .finally(function(){ delete state.loadingDays[day]; });
+        .finally(function(){
+          delete state.loadingDays[day];
+          if (state.followup[day]) {
+            delete state.followup[day];
+            if (day === getCoffeeDayKey()) pollCoffeeDay();
+          }
+        });
     }
 
     function postCoffeeDelta(name, delta, card, entry) {
@@ -6081,6 +6103,11 @@ function filterFullList(btn) {
         // Tell the server which source the minus removed, so its per-source total nets.
         body.source = cleanCoffeeSource(entry.source);
       }
+      const state = getCoffeeSyncState();
+      state.epoch[day] = (state.epoch[day] || 0) + 1;
+      state.writes[day] = (state.writes[day] || 0) + 1;
+      delete state.revisions[day];
+      delete state.fingerprints[day];
       coffeeApiFetch('/api/coffee', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -6090,11 +6117,14 @@ function filterFullList(btn) {
         .then(r => r.ok ? r.json() : null)
         .then(data => {
           if (!data || !data.ok || data.date !== day || data.worker !== name) return;
-          applyCoffeeCounts(day, { [name]: data.count });
-          getCoffeeSyncState().loadedDays[day] = true;
+          if (state.writes[day] === 1) applyCoffeeCounts(day, { [name]: data.count });
+          state.loadedDays[day] = true;
           refreshVisibleCoffeeRows(day);
         })
-        .catch(function(){});
+        .catch(function(){})
+        .finally(function(){
+          if (--state.writes[day] === 0 && day === getCoffeeDayKey()) pollCoffeeDay('coffee:' + day);
+        });
     }
 
     function formatCoffeeEuro(cents) {

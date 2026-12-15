@@ -5707,15 +5707,18 @@ window.addEventListener('message', function(e) {
   window.addEventListener('resize', positionPusdienasSheet);
 
   // Dock counts: Narvesen posters and Wolt dishes on sale today, refreshed every 10 minutes.
+  var lastOffers, countsPending = false;
   function loadCounts() {
-    if (document.hidden) return;
-    fetch(ORIGIN + '/api/counts', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
-      if (!c) return;
+    if (document.hidden || countsPending) return;
+    countsPending = true;
+    fetch(ORIGIN + '/api/counts', { cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c || (lastOffers && c.narvesen === lastOffers.narvesen && c.wolt === lastOffers.wolt)) return;
+      lastOffers = c;
       var nv = document.getElementById('pdCountNv'), wo = document.getElementById('pdCountWolt'), btn = document.getElementById('pusdienasDockBtn');
       if (nv) { nv.textContent = c.narvesen; nv.hidden = !c.narvesen; nv.title = 'Narvesen: ' + c.narvesen + ' akcijas'; }
       if (wo) { wo.textContent = c.wolt; wo.hidden = !c.wolt; wo.title = 'Wolt: ' + c.wolt + ' atlaides'; }
       if (btn) btn.setAttribute('aria-label', 'Pusdienas: Narvesen ' + c.narvesen + ' akcijas, Wolt ' + c.wolt + ' atlaides');
-    }).catch(function () {});
+    }).catch(function () {}).finally(function(){ countsPending = false; });
   }
   setTimeout(loadCounts, 1500);
   setInterval(loadCounts, 10 * 60 * 1000);
