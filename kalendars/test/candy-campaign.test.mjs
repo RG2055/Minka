@@ -87,6 +87,19 @@ test('Resume old boards at 10 by 7 without losing progress or dealing a second t
       level: 1, def: game.levelDef(1), moves: 17, score: 280, goal: { t: 1, got: 3, need: 18 },
       set: [0,1,2,3,4], board, hole: grid(()=>false), jelly: grid(()=>0), jCrack: grid(()=>0),
     } };
+    if (cols === 10) {
+      ctx.levelsBest = () => ({level:54});
+      ctx.saved.g.level = 32;
+      assert.equal(ctx.resumeRun({}), false, 'a stale level 32 must not mask unlock 54');
+      ctx.saved.g.level = 54;
+      assert.ok(ctx.resumeRun({}), 'the same level keeps the unfinished board');
+      ctx.saved.g.level = 1;
+      ctx.saved.g.replayThrough = 54;
+      assert.ok(ctx.resumeRun({}), 'deliberate replay is resumable');
+      ctx.levelsBest = () => ({level:55});
+      assert.equal(ctx.resumeRun({}), false, 'newer progress supersedes an old replay');
+      delete ctx.saved.g.replayThrough;
+    }
     assert.ok(ctx.resumeRun({level: 1}));
     const g = ctx.G;
     assert.equal(ctx.NX, 10);
@@ -121,4 +134,42 @@ test('Resume old boards at 10 by 7 without losing progress or dealing a second t
       }
     }
   }
+});
+
+test('Candy sync waits for the selected player and reconciles confirmed main wins only', async () => {
+  const values = new Map(), pending = [], opened = [];
+  const ctx = {
+    MAX_LV:2000, LV_KEY:'L', STARS_KEY:'S', PLAYER_KEY:'P', window:{}, islands:[],
+    cwReady:Promise.resolve(), AbortSignal, overEl:null, w:{}, wins:{}, social:{}, today:'today',
+    sendOut(){}, paintLiveLb(){}, paintWho(){}, paintBoost(){}, boardOf(){}, outbox(){},
+    personalKey:n=>'B|'+n, lvKey:()=> 'L|'+ctx.player, store:k=>values.get(k)||{},
+    keep:(k,v)=>values.set(k,v), progOf:n=>({lv:values.get('L|'+n)?.level||1,st:{}}),
+    api:()=>({apiFetch:()=>new Promise(resolve=>pending.push(data=>resolve({json:()=>data})))}),
+    openWorldSelector:()=>opened.push([ctx.player,ctx.levelsBest().level])
+  };
+  ctx.wins.candy=ctx.w;
+  runInNewContext([
+    section('var sessionLevel =', 'function saveLevels('),
+    section('function pullProg(', 'function cwPullAll('),
+    section('var selection;', 'function whoSheet(')
+  ].join('\n'),ctx);
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  values.set('L|A',{level:32});
+  ctx.choose('A'); await tick();
+  assert.deepEqual(opened,[]);
+  pending.shift()({ok:true,data:{lv:54},bests:{53:5000,1001:3000}});
+  await tick();
+  assert.deepEqual(opened,[['A',54]]);
+  ctx.choose('B'); ctx.choose('C'); await tick();
+  const late=pending.shift();
+  pending.shift()({ok:true,data:{lv:32},bests:{53:100,1240:500}});
+  await tick();
+  late({ok:true,data:{lv:1200},bests:{2222:30}});
+  await tick();
+  assert.deepEqual(opened,[['A',54],['C',54]]);
+  assert.equal(values.get('L|B').level,1223);
+  ctx.choose('A'); await tick();
+  pending.shift()({ok:true,data:{lv:32},bests:{31:50}});
+  await tick();
+  assert.deepEqual(opened.at(-1),['A',54]);
 });

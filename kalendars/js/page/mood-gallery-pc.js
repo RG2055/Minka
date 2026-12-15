@@ -2440,7 +2440,11 @@
         };
         setTimeout(step, 240);
       }
-      function levelsBest() { try { return JSON.parse(localStorage.getItem(lvKey()) || 'null') || { level: 0, score: 0 }; } catch (_e) { return { level: 0, score: 0 }; } }
+      // A shared PC can have an older board, or fail to persist the new level.
+      var sessionLevel = 0;
+      function levelsBest() {
+        return {level: Math.max(sessionLevel, Number(store(lvKey()).level) || 0)};
+      }
       function saveLevels() {
         if (G.level > levelsBest().level) { try { localStorage.setItem(lvKey(), JSON.stringify({ level: G.level })); } catch (_e) {} }
       }
@@ -2673,11 +2677,20 @@
       // the player's progress from the server (another computer may have more stars or a further level): highest wins
       function pullProg(name) {
         var a = api(); if (!a) return Promise.resolve();
-        return a.apiFetch('/api/candy/progress?name=' + encodeURIComponent(name)).then(function (r) { return r.json(); }).then(function (d) {
+        return a.apiFetch('/api/candy/progress?name=' + encodeURIComponent(name), {
+          signal: AbortSignal.timeout(5000)
+        }).then(function (r) { return r.json(); }).then(function (d) {
           if (!d || !d.ok || !d.data) return;
           var mine = progOf(name), st = mine.st, more = false;
-          var best = store(personalKey(name));
-          Object.keys(d.bests || {}).forEach(function (k) { best[k] = Math.max(best[k] || 0, d.bests[k]); });
+          var best = store(personalKey(name)), next = Math.max(mine.lv, d.data.lv || 1);
+          // A confirmed win can precede its progress upload. Skip island IDs.
+          Object.keys(d.bests || {}).forEach(function (id) {
+            best[id] = Math.max(best[id] || 0, d.bests[id]);
+            var n = Number(id);
+            if (n > 2000) n -= 1000;
+            else if (n > 1000) return;
+            if (Number.isInteger(n) && n > 0 && n <= MAX_LV) next = Math.max(next, n + 1);
+          });
           keep(personalKey(name),best);
           Object.keys(d.data.st || {}).forEach(function (k) { if ((st[k] || 0) < d.data.st[k]) { st[k] = d.data.st[k]; more = true; } });
           // A finished leg also restores the route and medal on another computer.
@@ -2688,11 +2701,13 @@
             }
           });
           if (more) keep(STARS_KEY + '|' + name, st);
-          if ((d.data.lv || 1) > mine.lv) keep(LV_KEY + '|' + name, { level: Math.min(MAX_LV, d.data.lv) });
+          next = Math.min(MAX_LV, next);
+          if (next > mine.lv) keep(LV_KEY + '|' + name, { level: next });
           if (d.data.cw && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.mergeRemoteProg(name, d.data.cw);
           var c = mine.cw, sc = d.data.cw || {};
           var cwMore = c && (c.unlocked > (sc.unlocked || 1) || c.beans > (sc.beans || 0) || c.cups > (sc.cups || 0) || (c.bestScore || 0) > (sc.bestScore || 0));
           if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1) || cwMore) outbox({ k: 'prog', name: name, at: Date.now() });
+          return next;
         }).catch(function () {});
       }
       // every colleague's Kafijas pasaule progress into this computer's store (highest wins), for the coffee records
@@ -2796,8 +2811,10 @@
         };
         if (window.MinkaCoffeeWorld) go(); else cwReady.then(go);
       }
+      var selection;
       function choose(name) {
         player = name;
+        sessionLevel = 0;
         var dailyTotal = store('minkaCandyDayV1|' + name);
         total = dailyTotal.day === today ? dailyTotal.points || 0 : 0;
         social.sent = 0;
@@ -2806,8 +2823,21 @@
         var known = boardOf(name), have = levelsBest().level || 0;   // another computer may have taken them further
         if (known && known.level > have) keep(lvKey(), { level: Math.min(MAX_LV, known.level) });
         paintWho(); paintBoost();
-        cwReady.then(function () { pullProg(name); sendOut(); });
-        openWorldSelector();
+        var door = overEl;
+        if (door) {
+          door.setAttribute('aria-busy', 'true');
+          var selected = Array.from(door.querySelectorAll('[data-x]')).find(function (b) { return b.dataset.x === 'p:' + name; });
+          if (selected) selected.disabled = true;
+        }
+        var pending = cwReady.then(function () { sendOut(); return pullProg(name); }).catch(function () { return 0; });
+        selection = pending;
+        pending.then(function (level) {
+          if (selected) selected.disabled = false;
+          if (selection !== pending || wins.candy !== w || player !== name || overEl !== door) return;
+          sessionLevel = level || 0;
+          if (door) door.removeAttribute('aria-busy');
+          openWorldSelector();
+        });
       }
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
       // is someone else), the anonymous play and the whole list (search)
@@ -4187,6 +4217,8 @@
         if (g && (g.bonus||0)!==(o.bonus||0)) return false;
         if (!g || r.v !== RUN_V || !Number.isInteger(r.nx) || r.nx < N || r.nx > NX || r.ny !== NY || !Array.isArray(g.board) || g.board.length !== NY || !g.board.every(function (row) { return Array.isArray(row) && row.length === r.nx; }) || g.over || !(g.moves > 0)) return false;   // out of moves: that try is over, a fresh board
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
+        // A default launch follows the latest unlock. A deliberate map replay can still resume.
+        if (!g.daily && !g.bonus && !o.level && Math.max(g.level, g.replayThrough || 0) < levelsBest().level) return false;
         var curDef = magicLevel(g.level) && g.def && !g.def.magic ? g.def : g.bonus ? boxDef(g.bonus) : g.daily ? dailyDef() : levelDef(g.level);
         if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.lavaPath = !!curDef.lavaPath; g.def.cinnamon = !!curDef.cinnamon; g.def.chili = !!curDef.chili; g.def.theme = curDef.theme || g.def.theme; g.def.devil = !!curDef.devil; g.def.magma = !!curDef.magma; g.def.boss = !!curDef.boss; g.def.frozen = !!curDef.frozen; }
         // Keep the deal and every special already made when resuming an older target.
@@ -4365,6 +4397,10 @@
           });});
           if(candidates.length)candidates[seed%candidates.length].gift='gem';
           if(d.magic && candidates.length>1)candidates[(seed+Math.floor(candidates.length/2))%candidates.length].gift='gem';
+        }
+        if (o.level) {
+          var unlocked = levelsBest().level;
+          if (o.level < unlocked) G.replayThrough = unlocked;
         }
         G.def = d; laid(); saveRun();
       }
@@ -4775,7 +4811,10 @@
         if (SW && G.daily) { var dp = store('minkaCandyDailyPrizeV1'), who = player || '?'; if (dp[who] !== today) { dp[who] = today; keep('minkaCandyDailyPrizeV1', dp); earned = true; } }
         if (!G.daily) {
           saveStars(mainId(G.level), n);
-          if (levelsBest().level <= G.level) { try { localStorage.setItem(lvKey(), JSON.stringify({ level: Math.min(MAX_LV, G.level + 1) })); } catch (_e) {} }
+          if (levelsBest().level <= G.level) {
+            sessionLevel = Math.min(MAX_LV, G.level + 1);
+            keep(lvKey(), { level: sessionLevel });
+          }
         }
         var prize = earned ? giveBoost() : '', last = !G.daily && G.level >= MAX_LV;
         var hardMul = (!G.daily && isHardLevel(G.level)) ? 2 : 1;
