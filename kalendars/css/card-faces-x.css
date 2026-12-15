@@ -200,8 +200,8 @@
 /* Light faces (Gameboy LCD, Punkti, Līnijas): the coffee cup and the analog shift dial
    take the face's ink too — a pale cup and a black disc read badly on paper. */
 @layer mk-fx {
-.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) :is(.mk-coffee-cup,.mk-coffee-cup *,.mk-coffee-mid svg,.mk-coffee-mid svg *) {color:var(--wf-tint) !important;fill:currentColor !important;}
-.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-coffee-mid {color:var(--wf-tint) !important;opacity:1 !important;}
+.card.mk-watch-face:not(.rg-main):is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) :is(.mk-coffee-cup,.mk-coffee-cup *,.mk-coffee-mid svg,.mk-coffee-mid svg *) {color:var(--wf-tint) !important;fill:currentColor !important;}
+.card.mk-watch-face:not(.rg-main):is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-coffee-mid {color:var(--wf-tint) !important;opacity:1 !important;}
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial {color:var(--wf-tint) !important;--dial-ink:var(--wf-tint);--dial-halo:transparent;}
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial:is(.f1,.f2) {background:color-mix(in srgb,var(--wf-tint) 7%,transparent) !important;box-shadow:inset 0 0 0 1.5px var(--wf-tint) !important;}
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial {
@@ -451,7 +451,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       & .mk-coffee-cup[data-cfx] path:not([fill="none"]) {fill:currentColor !important;}
     }
     &.wf-winamp, & .wf-colored[data-wf-part="coffee"], &[data-watch-face="material"], &[data-watch-face="gameboy"], &[data-watch-face="dots"], &[data-watch-face="lines"] {
-      & .mk-coffee-cup {--brew-body:currentColor;--brew-hi:currentColor;}
+      & .mk-coffee-cup:not(.rg-main *) {--brew-body:currentColor;--brew-hi:currentColor;}
     }
     & .mk-cup-glint::before {animation-iteration-count:1 !important;}
     @media(prefers-reduced-motion:no-preference) {
@@ -1105,7 +1105,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     min-width:0!important;min-height:0!important;
     padding:0!important;border:none!important;box-shadow:none!important;
     background:none!important;transition:none!important;
-    &.is-empty {--rg-bubble-width:calc(var(--rg-cup-size) * 1.12)}
+    &.is-empty {--rg-bubble-width:var(--rg-cup-size)}
     & .mk-coffee-step, & .mk-coffee-mid {
       box-sizing:border-box!important;width:100%!important;height:100%!important;
       max-height:none!important;min-height:0!important;min-width:0!important;
@@ -1184,13 +1184,22 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     &:not(.is-empty) .mk-coffee-mid .mk-coffee-cup {
       width:calc(var(--rg-cup-size) * .51)!important;height:calc(var(--rg-cup-size) * .51)!important;
     }
+    /* Legacy LCD and paper rules paint every SVG path with the screen
+       ink. The cup has its own surface, including earned and custom inks. */
+    & .mk-coffee-mid .mk-coffee-cup {
+      & .mk-brew-steam {fill:none!important}
+      & .mk-brew-bowl {fill:var(--brew-body)!important}
+      & .mk-brew-glaze {fill:var(--brew-hi)!important}
+    }
     & .mk-coffee-mid .mk-coffee-cup[data-cfx]:not([data-cfx$="cup"]) path {
       fill:var(--cup-symbol,var(--mark-ink))!important;
       &.mk-cfx-light {fill:var(--cup-highlight,var(--mark-ink))!important}
+      &.mk-cfx-cut {fill:var(--cup-cut,var(--mark-ink))!important}
     }
     &:is(.wf-colored,[data-wf-plate=tinted],[data-wf-plate=light],[data-coffee-contrast=auto] *,[data-coffee-contrast=tint] *,[data-full-tint=tinted] *) {
+      --cup-cut:var(--cup-surface);
       --cup-highlight:color-mix(in srgb,var(--cup-symbol) 60%,var(--cup-surface));
-      & .mk-coffee-cup:not([data-cfx]) {--brew-hi:var(--cup-highlight)}
+      & .mk-coffee-mid .mk-coffee-cup:not([data-cfx]) .mk-brew-glaze {opacity:.55}
     }
     & .mk-coffee-copy {min-width:0!important;flex:0 0 auto!important;background:none!important}
     & .mk-coffee-mid .mk-coffee-num {
@@ -1202,6 +1211,12 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       & .mk-coffee-mid {transition:scale .16s ease-out!important}
       & .mk-coffee-mid:active {scale:.93}
     }
+  }
+  .card.rg-main[data-watch-face=gameboy][data-coffee-contrast=glass]:not([data-full-tint=tinted]) .mk-mid-coffee.is-empty:not(.wf-colored,[data-wf-plate]) .mk-coffee-mid {
+    --cup-symbol:#fff8ee;
+    & .mk-coffee-cup {width:calc(var(--rg-cup-size) * .70)!important;height:calc(var(--rg-cup-size) * .70)!important}
+    background:linear-gradient(145deg,#c83264,#850633)!important;
+    box-shadow:inset 0 1px 1px #fff6,0 1px 1px #38182b,0 0 0 .72cqw #9998a8,0 .9cqw 0 .68cqw #fcfcff!important;
   }
   .card.rg-main.wf-winamp .mk-mid-coffee {--rg-cup-size:calc(var(--u) * 16)}
   .card.rg-main[data-watch-face=material] .mk-mid-coffee {--rg-cup-size:18cqw}

@@ -107,3 +107,19 @@ test('RG follows the last remaining drink, even after caffeine fades, until the 
   live=false;
   assert.equal(mark(),null);
 });
+
+test('picker and card share the cup and gorilla emblems at small sizes', () => {
+  const { card, cup, aura, pickerMark } = fixture();
+  for (const id of ['lofbergs','kongstrong']) {
+    aura(card,id,'');
+    assert.ok(pickerMark(id).includes(cup.innerHTML));
+    if (id === 'kongstrong') assert.match(cup.innerHTML,/mk-cfx-cut/);
+    else {
+      assert.match(cup.innerHTML,/#af82ff/);
+      assert.equal(cup.innerHTML.match(/<path /g).length,2);
+    }
+    assert.match(cup.innerHTML,/mk-cfx-light/);
+    assert.doesNotMatch(cup.innerHTML,/<image|<text/);
+  }
+  assert.equal(pickerMark('mycoffee'),'');
+});

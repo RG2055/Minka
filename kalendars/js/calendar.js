@@ -5602,7 +5602,10 @@ function filterFullList(btn) {
       if (chosen && row.dataset.rgTone==='light' && !cup.dataset.cfx?.endsWith('cup')) {
         svg.style.setProperty('--brew-body',chosen);
         svg.style.setProperty('--brew-hi',chosen);
-        if(cup.dataset.cfx) svg.querySelectorAll('path').forEach(path=>path.setAttribute('fill',chosen));
+        if(cup.dataset.cfx) svg.querySelectorAll('path').forEach(path=>{
+          const shade=path.classList.contains('mk-cfx-cut')?'#131a24':path.classList.contains('mk-cfx-light')?'color-mix(in srgb,'+chosen+' 62%,#131a24)':chosen;
+          path.setAttribute('fill',shade);
+        });
       }
       const tint=chosen || owner.style.getPropertyValue('--rg-drink')
         || owner.closest('.card')?.style.getPropertyValue('--wf-tint');
@@ -6316,24 +6319,11 @@ function filterFullList(btn) {
 
     function coffeeIcon(source) {
       source = cleanCoffeeSource(source);
+      const emblem = window.MkCoffeeFx?.pickerMark?.(source);
+      if (emblem) return emblem;
+      // The effects script is deferred. Keep the same cup on first paint.
       if (source === 'lofbergs') {
-        // Löfbergs — tall purple vending machine: header panel, white wordmark,
-        // a column of cream selection buttons, a side screen and the cup niche.
-        return '<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">'
-          + '<rect x="7" y="2" width="18" height="27" fill="#461c69"/>'
-          + '<rect x="7" y="2" width="18" height="5" fill="#5a2880"/>'
-          + '<rect x="20" y="3" width="3" height="3" fill="#c79fe0"/>'
-          + '<rect x="9" y="8" width="14" height="2" fill="#f1ecf6"/>'
-          + '<rect x="9" y="11" width="7" height="2" fill="#e9d98f"/>'
-          + '<rect x="9" y="14" width="7" height="2" fill="#e9d98f"/>'
-          + '<rect x="9" y="17" width="7" height="2" fill="#e9d98f"/>'
-          + '<rect x="9" y="20" width="7" height="2" fill="#e9d98f"/>'
-          + '<rect x="18" y="11" width="5" height="6" fill="#16203a"/>'
-          + '<rect x="20" y="13" width="2" height="2" fill="#55c7dc"/>'
-          + '<rect x="13" y="23" width="8" height="6" fill="#2a1340"/>'
-          + '<rect x="14" y="24" width="6" height="4" fill="#eef2f8"/>'
-          + '<rect x="14" y="24" width="6" height="1" fill="#7a4a24"/>'
-          + '</svg>';
+        return buildCoffeeCup('filled').replace('<svg ', '<svg style="--brew-body:#af82ff;--brew-hi:#d5baff" ');
       }
       if (source === 'monster') {
         // Monster Energy — black can with the green claw "M".
@@ -6970,11 +6960,9 @@ function filterFullList(btn) {
     function buildCoffeeCup(mode) {
       const filled = mode !== 'hint';
       return `<svg class="mk-coffee-cup${filled ? ' filled' : ' hint'}" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
-        <path class="mk-brew-steam" d="M8.2 6c1.9-2.2-1.6-2.6.1-4.5M12.7 6c1.7-2-.9-2.3.2-3.7" fill="none" stroke="var(--brew-hi,#ffdfb2)" stroke-linecap="round" stroke-width="1.65"/>
-        <path d="M17 9h2.1a3 3 0 0 1 0 6H16" fill="none" stroke="var(--brew-body,#e4a866)" stroke-width="2.3"/>
-        <path d="M2.3 8h16v3.6a7.6 7.6 0 0 1-7.6 7.6H9.9a7.6 7.6 0 0 1-7.6-7.6Z" fill="var(--brew-body,#e4a866)"/>
-        <path d="M3.3 9h11.8C14.3 14.4 10 16.8 6 16.9A8 8 0 0 1 3.3 9Z" fill="var(--brew-hi,#ffdfb2)"/>
-        <path d="M3 21h15" stroke="var(--brew-body,#e4a866)" stroke-width="1.8" stroke-linecap="round"/>
+        <path class="mk-brew-steam" d="M7.6 5.3C9.2 3.8 6.6 3.1 8 1.6M12.6 5.3C14.2 3.8 11.6 3.1 13 1.6" fill="none" stroke="var(--brew-hi,#ffdfb2)" stroke-linecap="round" stroke-width="1.9"/>
+        <path class="mk-brew-bowl" fill-rule="evenodd" d="M3 7.5H18.6C25.8 7.5 24.7 18.5 16.3 18.5Q14.3 22 9.7 22C4.4 22 1.5 18 1.5 11V9Q1.5 7.5 3 7.5ZM18 10Q18 13.4 17.3 15.8C21.5 15.3 22.1 10 18.7 10Z" fill="var(--brew-body,#e4a866)"/>
+        <path class="mk-brew-glaze" d="M3.3 9H14C13.8 14.9 10.1 18 6.6 18.7Q3.3 16.6 3.3 9Z" fill="var(--brew-hi,#ffdfb2)"/>
       </svg>`;
     }
     window.__minkaCupSvg = buildCoffeeCup;

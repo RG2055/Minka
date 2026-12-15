@@ -208,25 +208,43 @@
     return mark(ink, 'M1 3Q10 7 6 21L3 15ZM8 1Q18 7 13 23L10 15ZM15 3Q25 6 20 21L17 14Z',
       light, 'M1 3Q9 6 6 15ZM8 1Q16 5 13 15ZM15 3Q23 6 20 15Z');
   }
+  // Three inks at 24 units. The same paths are used at counter, menu and
+  // animation sizes. Only the card can override them for a personal palette.
+  function emblem(layers) {
+    return svg('0 0 24 24', layers.map(function(layer) {
+      var role = layer[0], ink = layer[1];
+      return '<path class="mk-cfx-' + role + '" fill-rule="evenodd" style="--mark-ink:' + ink
+        + '" fill="' + ink + '" d="' + layer[2] + '"/>';
+    }).join(''));
+  }
+  var purpleCup = mark('#af82ff','M3 7.5H18.6C25.8 7.5 24.7 18.5 16.3 18.5Q14.3 22 9.7 22C4.4 22 1.5 18 1.5 11V9Q1.5 7.5 3 7.5ZM18 10Q18 13.4 17.3 15.8C21.5 15.3 22.1 10 18.7 10Z',
+    '#d5baff','M7 6C9 4 5 3 8 1Q9 0 9 2C8 3 11 5 8 6ZM12 6C14 4 10 3 13 1Q14 0 14 2C13 3 16 5 13 6Z');
+  var gorilla = emblem([
+    ['base','#589eff','M4 7Q5 3 9 2L12 .5L15 2Q19 3 20 7C25 5 25 14 21 15L19 19L16 18L15 21Q12 24 9 21L8 18L5 19L3 15C-1 14-1 5 4 7Z'],
+    ['light','#b7e0ff','M5 7Q8 2 12 2Q16 2 19 7Q14 6 12 9Q10 6 5 7Z'],
+    ['cut','#101e47','M3 9Q5 5 12 9Q19 5 21 9Q21 14 17 15L18 19Q18 23 12 23Q6 23 6 19L7 15Q3 14 3 9Z'],
+    ['light','#f1f8ff','M5 9L10.5 11Q6 14 5 9ZM19 9L13.5 11Q18 14 19 9Z'],
+    ['base','#83c5ff','M6 18Q6 14 9 14Q10 11 12 11Q14 11 15 14Q18 14 18 18Q18 22 12 22Q6 22 6 18Z'],
+    ['cut','#111e3e','M9 14Q12 13 15 14L13 16H11ZM8 19Q12 16 16 19Q12 18.5 8 19Z']
+  ]);
+
   var MARK = {
     mycoffee: mark('#ff6679','M1 6H3V4H9V6H11V8H13V6H15V4H21V6H23V14H21V16H19V18H17V20H15V22H9V20H7V18H5V16H3V14H1Z',
       '#ffc8c3','M4 7H8V9H6V11H4Z'),
     philips: mark('#d99158', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17ZM4 19Q11 17 12 11Q13 5 19 3C27 11 14 28 4 19Z',
       '#ffdaa1', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17Z'),
     narvesen: mark('#ff973e','M4 7H20L18 22H6ZM2 6V3H4V1H20V3H22V6Z','#ffe3bd','M4.5 10H19.5L19 14H5ZM2 6V3H4V1H20V3H22V6Z'),
-    cupcoffee: mark('#e5b696','M2 5H17V7H19A4 4 0 0 1 19 15H16Q14 19 10 19Q2 19 2 11ZM17 9V13H19A2 2 0 0 0 19 9ZM2 20H19L17 22H4Z',
-      '#fff1db','M2 5H14Q14 16 6 18Q2 16 2 11Z'),
+    cupcoffee: mark('#e5b696','M3 5H16Q18 5 18 7H19C26 7 24 17 17 17H16Q14 21 10 21C4 21 2 16 2 8V6Q2 5 3 5ZM18 9.5L17 14.5Q21 14 21 11.5Q21 9.5 18 9.5Z',
+      '#fff1db','M2 7H14Q14 16 6 18Q2 15 2 7Z'),
     monster: clawsMark('#85df37','#d3ff91'),
     monsterultra: clawsMark('#c2d6ef','#ffffff'),
     redbull: mark('#95bfff','M1 18C4 8 11 4 23 3Q22 8 10 11L20 9Q18 14 8 15L15 15Q12 21 3 21Q1 21 1 18Z',
       '#fff4d8','M1 18C4 8 11 4 23 3Q22 8 10 11Q5 13 1 18Z'),
     brite: mark('#a7d92f','M2 14A9 9 0 1 1 20 14A9 9 0 1 1 2 14ZM12 4Q15 0 23 1Q22 7 17 6Z',
       '#fff6a2','M5 13Q5 9 10 8V13ZM12 8Q16 9 17 13H12ZM5 15H10V20Q6 19 5 15ZM12 15H17Q16 19 12 20Z'),
-    lofbergs: mark('#ae89f7','M3 8H21V18Q21 22 17 22H7Q3 22 3 18ZM9 4A3 3 0 1 1 15 4A3 3 0 1 1 9 4Z',
-      '#f2dbff','M3 8H21V11H3ZM7 13H10V18H15V20H7Z'),
+    lofbergs: purpleCup,
     dynamit: mark('#ffb537','M13 1H21L14 10H21L6 23L10 14H3Z','#fff781','M13 1H21L14 10L3 14Z'),
-    kongstrong: mark('#78a6ff','M5 5Q12 -2 19 5L21 8Q25 7 23 13L20 15L18 20Q12 25 6 20L4 15L1 13Q-1 7 3 8ZM5 8L10 10V12L6 11ZM19 8L14 10V12L18 11ZM8 16V18H16V16Z',
-      '#cedfff','M6 6Q12 -2 18 6L12 8Z')
+    kongstrong: gorilla
   };
   // The card and its earned cups use the same path geometry and local inks.
   var TINT = { gold: ['#fff0bf','#f0b736'], diamond: ['#ffffff','#8fc8ec'] };
@@ -477,6 +495,10 @@
   }
 
   window.MkCoffeeFx = {
+    // These two products have legible small emblems as well as product art.
+    pickerMark: function (source) {
+      return source === 'lofbergs' || source === 'kongstrong' ? MARK[source] : '';
+    },
     aura: aura,
     pour: pour,
     gold: goldBurst,
