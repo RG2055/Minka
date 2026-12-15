@@ -52,9 +52,6 @@
     ge:      { changedAt: null },
     philips: { changedAt: null }
   };
-  var _histEdit = { ge: -1, philips: -1 };
-  var _histDel = { ge: -1, philips: -1 };
-  var _histExpanded = { ge: false, philips: false };
   var _history = { ge: [], philips: [] }; // entries: {ts, name}
   var MEDIA_DRAFT_KEY = 'minkaBolusMediaDraftV1';
   function _newMediaDraft() {
@@ -296,15 +293,17 @@
     }).catch(function(){ _mkToast('Bolusa saglabāšana neizdevās', 'error'); });
   }
   // Edit/delete a single history entry on the server.
-  function _kvEntryOp(action, roomId, params) {
+  function _kvEntryOp(action, roomId, params, entry) {
     var body = { action: action, room: roomId, ts: params.ts };
+    if (entry.id) body.id = entry.id;
+    if (entry.name) body.oldName = entry.name;
     if (params.oldTs) body.oldTs = params.oldTs;
     if (params.name !== undefined) body.name = params.name || 'Anonīms';
     _bolusPost(body).then(function(r){ return r.json(); }).then(function(j) {
       if (j && j.ok) _mkToast(action === 'delete_entry' ? 'Ieraksts dzēsts ✓' : 'Ieraksts izlabots ✓', 'ok');
-      else if (j && j.error === 'not_found') _mkToast('Ieraksts serverī nav atrasts — izmaiņa redzama tikai šajā ierīcē', 'error');
-      else _mkToast('Neizdevās saglabāt — izmaiņa redzama tikai šajā ierīcē', 'error');
-    }).catch(function(){ _mkToast('Nav savienojuma — izmaiņa redzama tikai šajā ierīcē', 'error'); });
+      else if (j && (j.error === 'not_found' || j.error === 'conflict')) _mkToast('Izmaiņa nav saglabāta. Pārbaudi aktuālo ierakstu un laiku.', 'error');
+      else _mkToast('Izmaiņa nav apstiprināta. Pārbaudi vēsturi.', 'error');
+    }).catch(function(){ _mkToast('Nav savienojuma. Pārbaudi vēsturi pēc savienojuma atjaunošanas.', 'error'); });
   }
   // The newest history entry drives the ring — recompute after edit/delete
   function _recalcChangedAt(roomId) {
@@ -321,7 +320,7 @@
     _histEdit[roomId] = -1;
     _recalcChangedAt(roomId);
     _save(); _saveHistory(); _render(); _updateLed();
-    _kvEntryOp('edit_entry', roomId, { oldTs: oldTs, ts: newTs, name: safeName });
+    _kvEntryOp('edit_entry', roomId, { oldTs: oldTs, ts: newTs, name: safeName }, entry);
   }
   function _applyHistDelete(roomId, i) {
     var entry = _history[roomId] && _history[roomId][i];
@@ -331,7 +330,7 @@
     _histDel[roomId] = -1;
     _recalcChangedAt(roomId);
     _save(); _saveHistory(); _render(); _updateLed();
-    _kvEntryOp('delete_entry', roomId, { ts: ts });
+    _kvEntryOp('delete_entry', roomId, { ts: ts }, entry);
   }
   // ── Gamification: month leaderboard, champion crown, personal thanks ──
   function _escHtml(v) {
@@ -394,10 +393,12 @@
   var _live = null, _connecting = null;
   function _disconnectLive() {
     if (_connecting) _connecting.abort();
-    if (_live) _live.close();
+    _connecting = null;
+    if (_live) _live.close(1000);
     _live = null;
   }
   async function _connectLive() {
+    if (_live && _live.readyState >= 2) _live = null;
     if (_live || _connecting || document.hidden || !window.WebSocket) return;
     var controller = _connecting = new AbortController();
     var timeout = setTimeout(function() { controller.abort(); }, 10000);
@@ -416,7 +417,7 @@
         if (socket === _live && e.data === 'changed') _requestFresh();
       };
     } catch (e) { /* retry on the next successful poll */ }
-    finally { clearTimeout(timeout); _connecting = null; }
+    finally { clearTimeout(timeout); if (_connecting === controller) _connecting = null; }
   }
   function _requestFresh() {
     if (document.hidden) return;
@@ -425,6 +426,22 @@
     _runSync();
   }
   var _pullPromise = null;
+  var _histEdit = { ge: -1, philips: -1 };
+  var _histDel = { ge: -1, philips: -1 };
+  var _histExpanded = { ge: false, philips: false };
+  // Keep the open form attached to its row even if a different device
+  // prepends an entry. A changed/deleted target requires a fresh selection.
+  function _followEditor(room, next) {
+    var positions = _histEdit[room] >= 0 ? _histEdit : _histDel;
+    if (positions[room] < 0) return;
+    var old = _history[room][positions[room]];
+    var index = old ? next.findIndex(function(row) {
+      return row.ts === old.ts && row.name === old.name && (!old.id || row.id === old.id);
+    }) : -1;
+    positions[room] = index;
+    if (index >= 7) _histExpanded[room] = true;
+    if (index < 0) _mkToast('Ieraksts ir mainīts citā datorā. Pārbaudi vēsturi.', 'error');
+  }
   // Only a fully reconciled, in-memory pair of rooms may accept a 204.
   var _refreshPending = false;
   var _revision = '', _generation = 0, _writes = 0;
@@ -486,28 +503,28 @@
       ROOMS.forEach(function(r) {
         var rem = remote[r.id], loc = _state[r.id];
         if (rem && Array.isArray(rem.history)) {
-          // Until the updated Apps Script deployment is live, an older server
-          // returns matching history rows without the new media fields. Keep
-          // media already recorded on this device instead of erasing it on the
-          // next background refresh.
-          var localMediaByTs = {};
-          (_history[r.id] || []).forEach(function(entry) {
-            var entryTs = entry && (entry.ts || entry);
-            if (entryTs && entry.media) localMediaByTs[String(entryTs)] = entry.media;
-          });
-          rem.history = rem.history.map(function(entry) {
-            var entryTs = entry && (entry.ts || entry);
-            if (entry && typeof entry === 'object' && !entry.media && localMediaByTs[String(entryTs)]) {
-              entry.media = localMediaByTs[String(entryTs)];
-            }
-            return entry;
-          });
+          // Legacy clients can omit media. Only build a lookup if needed.
+          var previous = _history[r.id];
+          if (rem.history.some(function(e) { return e && !e.media; })) {
+            var media = new Map();
+            previous.forEach(function(e) {
+              if (e && e.media) media.set(e.id ? 'id:' + e.id : e.ts, e.media);
+            });
+            rem.history.forEach(function(e) {
+              if (!e || e.media || typeof e !== 'object') return;
+              var saved = media.get('id:' + e.id) || media.get(e.ts);
+              if (saved) e.media = saved;
+            });
+          }
           // History is the source of truth for the ring. After a delete/edit
           // the newest entry can be OLDER than what this device remembers, so
           // accept backward moves too — the old "only newer wins" rule kept a
           // stale ring time forever once its entry was deleted elsewhere.
-          var historyChanged = JSON.stringify(_history[r.id]) !== JSON.stringify(rem.history);
-          if (historyChanged) _history[r.id] = rem.history;
+          var historyChanged = previous.length !== rem.history.length || JSON.stringify(previous) !== JSON.stringify(rem.history);
+          if (historyChanged) {
+            _followEditor(r.id, rem.history);
+            _history[r.id] = rem.history;
+          }
           var top = rem.history[0];
           var topTs = top ? (top.ts || top) : null;
           if (topTs !== loc.changedAt) { _state[r.id] = { changedAt: topTs }; changed = true; }
@@ -546,7 +563,10 @@
   }
   function _runSync() {
     if (document.hidden) return;
-    _kvPull(function(){ if (_open) _render(); _updateLed(); });
+    _kvPull(function(){
+      if (_open) _renderRemote();
+      else _updateLed();
+    });
     _scheduleSync();
   }
   function _load() {
@@ -888,6 +908,24 @@
     ) return null;
     return _laterIfRepeated(dt.getTime());
   }
+  function _renderRemote() {
+    var rooms = document.getElementById('bolus-rooms');
+    if (!rooms) return;
+    // Rendering rebuilds both panels. Preserve in-progress input, including
+    // across a reorder, without reusing any old save/delete button handlers.
+    var fields = rooms.querySelectorAll('.bhe-dt,.bhe-nm,.bnm-date-input,.bnm-time-input,.bname-inp');
+    var active = document.activeElement;
+    _render();
+    fields.forEach(function(old) {
+      var input = rooms.querySelector('.' + old.classList[0] + '[data-room="' + old.dataset.room + '"]');
+      if (!input) return;
+      input.value = old.value;
+      if (old === active) {
+        input.focus({preventScroll:true});
+        if (old.selectionStart !== null) input.setSelectionRange(old.selectionStart, old.selectionEnd);
+      }
+    });
+  }
   function _render() {
     var rooms = document.getElementById('bolus-rooms');
     if (!rooms) return;
@@ -1152,6 +1190,7 @@
         if (ts === null) { _mkToast('Norādi derīgu datumu un laiku', 'error'); return; }
         _state[room].changedAt=ts; _pick[room]=null;
         _calOpen[room]=false; _tpOpen[room]=false; _calView[room]=null;
+        _histEdit[room] = _histDel[room] = -1;
         _history[room].unshift({ts:ts,name:_names[room]||'Anonīms',media:_mediaSnapshot(room)});
         _mediaSyncTs[room] = ts; _saveMediaSync();
         _recordStep[room]=0;
@@ -1248,6 +1287,7 @@
       if (ts === null) { _mkToast('Nederīgs datums vai laiks — gaida DD.MM.GGGG HH:MM', 'error'); return; }
       if (ts !== null) {
         _state[roomId].changedAt = ts;
+        _histEdit[roomId] = _histDel[roomId] = -1;
         _history[roomId].unshift({ ts: ts, name: _names[roomId] || 'Anonīms', media: _mediaSnapshot(roomId) });
         _mediaSyncTs[roomId] = ts; _saveMediaSync();
         _save(); _saveHistory(); _kvPush(roomId); _render(); _updateLed();
@@ -1936,6 +1976,7 @@
         _requestFresh();
       }
     }, { passive: true });
+    window.addEventListener('offline', _disconnectLive);
     window.addEventListener('online', _requestFresh);
     window.addEventListener('pagehide', _disconnectLive);
     window.addEventListener('pageshow', function(e) { if (e.persisted) _requestFresh(); });

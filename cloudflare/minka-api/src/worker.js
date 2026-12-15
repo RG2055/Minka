@@ -38,6 +38,6 @@ export class BolusLive extends DurableObject {
   }
 
   webSocketMessage(socket) { socket.close(1008, "Receive only"); }
-  webSocketClose(socket, code, reason) { socket.close(code, reason); }
+  webSocketClose(socket) { socket.close(1000); }
   webSocketError(socket) { socket.close(1011); }
 }

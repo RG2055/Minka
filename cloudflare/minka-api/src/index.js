@@ -568,7 +568,7 @@ function bolusMedia(row) {
   };
 }
 
-const BOLUS_HISTORY = "SELECT room, ts, name, left_conc, left_ml, nacl_ml, right_conc, right_ml FROM bolus_entries ORDER BY ts DESC, id ASC";
+const BOLUS_HISTORY = "SELECT id, room, ts, name, left_conc, left_ml, nacl_ml, right_conc, right_ml FROM bolus_entries ORDER BY ts DESC, id ASC";
 
 async function readBolus(request, db, known, live) {
   let rows, rev;
@@ -597,7 +597,9 @@ async function readBolus(request, db, known, live) {
   for (const row of rows.results || []) {
     const room = out[row.room];
     if (!room) continue;
-    room.history.push({ ts: Number(row.ts), name: String(row.name || "Anonīms"), media: bolusMedia(row) });
+    const entry = { ts: Number(row.ts), name: String(row.name || "Anonīms"), media: bolusMedia(row) };
+    if (rev) entry.id = row.id;
+    room.history.push(entry);
     if (!room.changedAt || row.ts > room.changedAt) room.changedAt = Number(row.ts);
   }
   return json(request, out, 200, headers);
@@ -648,18 +650,24 @@ async function handleBolusPost(env, ctx, body) {
     const matchTs = bolusTs(action === "edit_entry" ? (body.oldTs || body.ts) : body.ts);
     const nextTs = bolusTs(body.ts);
     if (!matchTs || !nextTs) return { status: 400, body: { ok: false, error: "invalid_timestamp" } };
-    // The sheet matched the newest row of that room and minute; so does this.
+    // The archive targets the last row in that minute. Never silently map
+    // an older selection or a stale edit to another person's new entry.
     const row = await env.DB.prepare("SELECT id, name FROM bolus_entries WHERE room = ?1 AND ts = ?2 ORDER BY id DESC LIMIT 1")
       .bind(room, matchTs).first();
     if (!row) return { status: 404, body: { ok: false, error: "not_found" } };
-    if (action === "delete_entry") {
-      await env.DB.prepare("DELETE FROM bolus_entries WHERE id = ?1").bind(row.id).run();
-      mirrorBolusToSheet(env, ctx, { action, room, ts: String(body.ts) });
-    } else {
-      const who = bolusName(body.name) || bolusName(row.name) || "Anonīms";
-      await env.DB.prepare("UPDATE bolus_entries SET ts = ?2, name = ?3, updated_at = ?4 WHERE id = ?1").bind(row.id, nextTs, who, now).run();
-      mirrorBolusToSheet(env, ctx, { action, room, ts: String(body.ts), oldTs: String(body.oldTs || body.ts), name: who });
-    }
+    const conflict = { status: 409, body: { ok: false, error: "conflict" } };
+    if (body.id !== undefined && body.id !== row.id) return conflict;
+    if (body.oldName !== undefined && body.oldName !== (row.name || "Anonīms")) return conflict;
+    const guard = " WHERE id = ?1 AND name = ?2 AND ts = ?3 AND room = ?4 AND id = (SELECT max(id) FROM bolus_entries WHERE room = ?4 AND ts = ?3)";
+    const who = bolusName(body.name) || bolusName(row.name) || "Anonīms";
+    const result = action === "delete_entry"
+      ? await env.DB.prepare("DELETE FROM bolus_entries" + guard).bind(row.id, row.name, matchTs, room).run()
+      : await env.DB.prepare("UPDATE bolus_entries SET ts = ?5, name = ?6, updated_at = ?7" + guard)
+          .bind(row.id, row.name, matchTs, room, nextTs, who, now).run();
+    if (!result.meta.changes) return conflict;
+    const params = { action, room, ts: String(body.ts) };
+    if (action === "edit_entry") Object.assign(params, { oldTs: String(body.oldTs || body.ts), name: who });
+    mirrorBolusToSheet(env, ctx, params);
     return { status: 200, body: { ok: true, action } };
   }
   return { status: 400, body: { ok: false, error: "invalid_action" } };
