@@ -279,3 +279,22 @@ test('coffee totals accept names colliding with Object.prototype', async () => {
   assert.equal(body.totals.__proto__, 2);
   assert.equal(body.details.constructor.sources.philips, 1);
 });
+
+test('radio metadata timer stops when covered or paused, restarts once and excludes recordings', () => {
+  let hidden = false;
+  const timers = new Map(), c = vm.createContext({
+    radioVisualsInactive: () => hidden, audio: {paused:false}, MK_LOW_SPEC:false,
+    npTimer:null, npLastKey:'', npGeneration:0, npInFlight:null, npMetadataController:null, npStationLogo:'',
+    AbortController, window:{}, stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){},
+    setInterval(fn,ms){timers.set(fn,ms);return fn;}, clearInterval(fn){timers.delete(fn);},fetchNowForStation:async()=>null
+  });
+  vm.runInContext(section(read('js/radio.js'), 'async function updateNowPlaying(', '\nfunction toggleMenu('), c);
+  c.startNowPlaying({prefix:'record'});
+  for(let i=0;i<100;i++){
+    hidden=true; c.syncMetadataPolling(); assert.equal(timers.size,0);
+    hidden=false; c.syncMetadataPolling(); c.syncMetadataPolling();
+    assert.deepEqual([...timers.values()],[8000]);
+  }
+  c.audio.paused=true; c.syncMetadataPolling(); assert.equal(timers.size,0);
+  c.audio.paused=false; c.startNowPlaying({gta:true}); assert.equal(timers.size,0);
+});

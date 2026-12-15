@@ -393,3 +393,20 @@ test('visible intervals stop hidden and resume exactly once', () => {
   }
   assert.equal(calls,101);
 });
+
+test('skin readers share one snapshot and invalidate only for relevant external changes', () => {
+  const client = skinClient(), c = client.context;
+  let reads = 0, raw = '{}';
+  c.localStorage.getItem = key => { if (key === 'mkWorkerSkinsV1') { reads++; return raw; } return null; };
+  const emit = key => client.document.dispatchEvent({type:'storage', key});
+  emit(null);
+  for (let i=0;i<100;i++) c.mkGetWorkerSkin('ANNA');
+  emit('other'); c.mkGetWorkerSkin('ANNA');
+  assert.equal(reads,1);
+  raw = JSON.stringify({ANNA:{txt:'10,20,30'}});
+  emit('mkWorkerSkinsV1');
+  assert.equal(c.mkGetWorkerSkin('ANNA').txt,'10,20,30');
+  assert.equal(reads,2);
+  raw = '{}'; emit(null);
+  assert.equal(c.mkGetWorkerSkin('ANNA'),null);
+});

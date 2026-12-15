@@ -390,17 +390,21 @@
   var PRESET_GROUPS=[['all','Visi'],['new','Jaunumi'],['dithart','Dither māksla'],['layouts','Jauni izkārtojumi'],['names','Vārdu stili'],['vapor','Vaporwave'],['fx','Efekti'],['poster','Plakāti'],['dither','Dither'],['wildlife','Dzīvnieki'],['botanical','Ziedi un augi'],['ocean','Ūdens'],['landscape','Ainavas un nakts'],['numbers','Ciparu efekti'],['collection','Citi foto']];
   function presetInGroup(p,group){return group==='all'||(group==='new'?p.isNew:p.group===group);}
 
-  /* Every card render asks for its skin: parse the stored map once per change,
-     not once per card (it is ~30 KB of JSON). Callers treat it as read-only;
-     storeSkinLocal mutates it and saves right away, which refreshes the cache. */
-  var loadCache = { raw: null, value: null };
-  function loadAll() {
-    var raw = null;
-    try { raw = localStorage.getItem(KEY) || '{}'; } catch (e) { return {}; }
-    if (raw === loadCache.raw && loadCache.value) return loadCache.value;
-    var value = parseAll(raw);
-    loadCache = { raw: raw, value: value };
-    return value;
+  // Local edits replace this map in saveAll. Other documents signal changes.
+  // Re-read before a write even if the other tab's event is still queued.
+  var loadCache = null;
+  window.addEventListener('storage', function(e) {
+    if (e.key === KEY || e.key === null) loadCache = null;
+  });
+  window.addEventListener('pageshow', function(e) { if (e.persisted) loadCache = null; });
+  function loadAll(forWrite) {
+    if (loadCache && !forWrite) return loadCache.value;
+    try {
+      var raw = localStorage.getItem(KEY) || '{}';
+      if (!loadCache || raw !== loadCache.raw) loadCache = { raw: raw, value: parseAll(raw) };
+      return loadCache.value;
+    }
+    catch (e) { return {}; }
   }
   function parseAll(raw) {
     try {
@@ -423,7 +427,7 @@
   }
   function saveAll(o) {
     try { var raw = JSON.stringify(o); localStorage.setItem(KEY, raw); loadCache = { raw: raw, value: o }; }
-    catch (e) { loadCache = { raw: null, value: null }; }
+    catch (e) { loadCache = null; }
   }
   // A copy of a roster card for the editor: without its place in the corridor or a layout (corridor.js
 // --cs/--cor-x… and its hover state), else the copy is drawn at the corridor's size and spot.
@@ -1077,7 +1081,7 @@ function normName(n) {
   function storeSkinLocal(name, skin) {
     cloudRevision++;
     localEdited = true;
-    var all = loadAll();
+    var all = loadAll(true);
     var k = normName(name);
     // A copy: the editor keeps mutating its draft, the stored map must not follow it.
     if (hasAny(skin)) all[k] = JSON.parse(JSON.stringify(skin)); else delete all[k];
@@ -1390,7 +1394,7 @@ function normName(n) {
       if (!map || typeof map !== 'object' || Array.isArray(map)) return;
       // A response started before a local edit must never restore the old skin.
       if (revision !== cloudRevision || cloudWrites || Object.keys(cloudTimers).length) return;
-      var previous = loadAll();
+      var previous = loadAll(true);
       var all = {};
       var localAddons = window.MinkaCardAddons && typeof window.MinkaCardAddons.getAll === 'function'
         ? window.MinkaCardAddons.getAll() : {};

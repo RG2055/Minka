@@ -141,6 +141,7 @@ window.__mkRadioPlaybackState = function() {
 };
 
 function syncRadioVisualLoops() {
+    syncMetadataPolling();
     window.rgPioneer?.sync();
 }
 window.__mkSyncRadioVisuals = syncRadioVisualLoops;
@@ -206,11 +207,12 @@ let npInFlight = null;
 let npFitTimer = null;
 let npStationLogo = "";
 let npMetadataController = null;
-audio.addEventListener('pause', () => npMetadataController?.abort());
+audio.addEventListener('pause', () => { npMetadataController?.abort(); syncMetadataPolling(); });
 audio.addEventListener('playing', () => {
     if (radioStreamURL) radioHealth.mark(radioStreamURL, true);
     const station = stationsList[currentIndex];
     if (station) void updateNowPlaying(station);
+    syncMetadataPolling();
 });
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) npMetadataController?.abort();
@@ -393,9 +395,6 @@ async function fetchNowForStation(st){
 }
 
 async function updateNowPlaying(st){
-    // Skip the network poll when nobody can see the result: tab hidden, audio
-    // paused, or the radio panel hidden. The interval keeps ticking and resumes
-    // fetching on the next tick once visible/playing again.
     if (radioVisualsInactive() || audio.paused || npInFlight === npGeneration) return;
     const generation = npGeneration;
     if (!npMetadataController || npMetadataController.signal.aborted) npMetadataController = new AbortController();
@@ -418,9 +417,24 @@ async function updateNowPlaying(st){
     }
 }
 
+let npStation = null;
+function syncMetadataPolling(){
+    if (!npStation || radioVisualsInactive() || audio.paused) {
+        clearInterval(npTimer);
+        npTimer = null;
+        return;
+    }
+    if (npTimer) return;
+    const st = npStation;
+    const delay = deriveRRPrefix(st) ? (MK_LOW_SPEC ? 20000 : 8000) : 30000;
+    updateNowPlaying(st);
+    npTimer = setInterval(() => updateNowPlaying(st), delay);
+}
+
 function startNowPlaying(st){
-    if (npTimer) clearInterval(npTimer);
+    clearInterval(npTimer);
     npTimer = null;
+    npStation = null;
     npGeneration++;
     npMetadataController?.abort();
     npMetadataController = new AbortController();
@@ -434,8 +448,8 @@ function startNowPlaying(st){
     const p = deriveRRPrefix(st);
     if (!p && !window.rgRadioMetadata) return;
 
-    updateNowPlaying(st);
-    npTimer = setInterval(() => updateNowPlaying(st), p ? (MK_LOW_SPEC ? 20000 : 8000) : 30000);
+    npStation = st;
+    syncMetadataPolling();
 }
 
 function toggleMenu(forceOpen) {
