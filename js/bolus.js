@@ -742,7 +742,7 @@
           var longName = first.length > 8;
           return '<button class="bwc'+(sel?' bwsel':'')+(champ?' bwchamp':'')+(longName?' bwc-long':'')+'" data-room="'+safeRoomId+'" data-name="'+_escHtml(n)+'" aria-label="'+_escHtml(first)+'">'+
             (champ?'<span class="bwc-crown" aria-hidden="true">👑</span>':'')+
-            '<span class="bwc-label">'+_escHtml(first)+'</span></button>';
+            '<span class="bwc-label" style="--bwc-chars:'+first.length+'">'+_escHtml(first)+'</span></button>';
         }).join('')+
         '<button class="bwc bwcits'+(isCustom?' bwsel':'')+'" data-room="'+safeRoomId+'">Cits</button>'+
         '<button class="bwc bwblank'+(curName==='Anonīms'?' bwsel':'')+'" data-room="'+safeRoomId+'" data-name="Anonīms" title="Saglabāt bez vārda">—</button>'+

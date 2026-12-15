@@ -213,8 +213,22 @@
 .brc:has(.ctmotion-media-stage.is-choosing) .bhist-hdr,.brc:has(.ctmotion-media-stage.is-choosing) .bhist{display:none!important}
 .bwrap{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important}
 .bwc,.bwcits,.bwblank{position:relative!important;width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:clip!important}
-.bwc-label{display:block!important;min-width:0!important;width:100%!important;overflow:visible!important;white-space:nowrap!important;text-overflow:clip!important;text-align:center!important}
-.bwc-long .bwc-label{font-size:10.5px!important;letter-spacing:-.02em!important}
+/* Let the actual room width set the type. The longest names and surname
+   initials may use a second line inside the same button. */
+#bolus-overlay #bolus-sheet .brc[data-room] .bwc[data-name]:not(.bwblank) {
+  container-type:inline-size;
+  padding-inline:4px!important;
+}
+.bwc-label {
+  display:block;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  text-align:center;
+  font-size:clamp(10.5px, calc(128cqi / var(--bwc-chars, 8)), 14px);
+}
+.bwc-long .bwc-label { font-size:10.5px; letter-spacing:-.02em; }
 .bwc-crown{position:absolute!important;right:3px!important;top:2px!important;z-index:1!important;font-size:7px!important;line-height:1!important;pointer-events:none!important}
 #bolus-sheet .brc[data-room] .bwcits,#bolus-sheet .brc[data-room] .bwblank{background:#00519e!important;border-color:#00a9db!important;color:#fff!important;box-shadow:none!important}
 #bolus-sheet .brc[data-room] .bwcits.bwsel,#bolus-sheet .brc[data-room] .bwblank.bwsel{background:#00a3a5!important;border-color:#00a3a5!important;color:#fff!important;box-shadow:none!important}
