@@ -616,7 +616,6 @@
   var NS_STORE_KEY='minkaNightSplitByDateV1';
   var NS_ROOM_LEGACY_STORE_KEY='minkaNightRoomByDateV1';
   var NS_ROOM_KEY_PREFIX='nsrooms::';
-  var NS_ROOM_API_PATH='/api/ns-rooms';
   var NS_BED_CARE_API_PATH='/api/bed-care';
   var NS_BED_CARE_STORE_KEY='minkaBedCareV1';
   var NS_BED_CARE_ITEMS=[{key:'all',label:'Gultas veļa',icon:'▤'}];
@@ -689,9 +688,9 @@
     _nsStatsAt=_nsStatsRetryAt=0;
     _nsStatsPromise=null; // a reply started before the change must not overwrite it
   }
-  function nsStatsFetch(){
+  function nsStatsFetch(force){
     var cached=nsCachedStats();
-    if(cached && Date.now()-_nsStatsAt<NS_STATS_TTL) return null;
+    if(force!==true && cached && Date.now()-_nsStatsAt<NS_STATS_TTL) return null;
     if(_nsStatsPromise) return _nsStatsPromise;
     if(Date.now()<_nsStatsRetryAt) return null;
     var api=window.MinkaApi;
@@ -1383,11 +1382,16 @@
     chalkboardFetch().then(chalkboardRender);
   }
 
-  var _roomBc=null;
   var _roomPolling=false;
-  var _roomPulling={};
   var _roomLastPulledAt={};
-  try{ _roomBc = new BroadcastChannel('minka-ns-rooms-sync'); }catch(_e){}
+  var roomSync=window.__nsKv?.resource('rooms', function(date, remote, force){
+    var payload=normalizeRoomPayload(remote,date);
+    if(!payload) return;
+    var local=loadRoomSavedState(date);
+    if(!force && local && local.savedAt>=payload.savedAt) return;
+    saveRoomSavedState(date,payload);
+    if(date===activeDateKey() && window.__nsOverlayOpen===true) render();
+  });
 
   function activeDateKey(){
     return String(window.__activeDateStr || window.__todayDateStr || '').trim();
@@ -1487,12 +1491,6 @@
       pushRoomState(dk);
     }catch(e){}
   }
-  function activeRoomApi(){
-    if(window.MINKA_APP==='rad')return null;
-    return (window.MinkaApi && typeof window.MinkaApi.apiFetch==='function' && window.MinkaApi.getToken())
-      ? window.MinkaApi
-      : null;
-  }
   function normalizeRoomPayload(data, dateStr){
     if(!data || typeof data!=='object') return null;
     var beds=(data.beds && typeof data.beds==='object') ? data.beds : null;
@@ -1510,61 +1508,22 @@
     };
   }
   function pushRoomState(dateStr){
-    var api=activeRoomApi();
-    if(!api || !dateStr) return;
-    try{
-      var payload=normalizeRoomPayload(loadRoomSavedState(dateStr), dateStr);
-      if(!payload || !payload.date) return;
-      api.apiFetch(NS_ROOM_API_PATH, { method:'POST', json: payload }).catch(function(){});
-      if(_roomBc) try{ _roomBc.postMessage(payload); }catch(_e){}
-    }catch(e){}
+    roomSync?.push(dateStr,normalizeRoomPayload(loadRoomSavedState(dateStr),dateStr));
   }
-  function pullRoomState(dateStr, cb){
-    var api=activeRoomApi();
-    if(!api || !dateStr || _roomPulling[dateStr]) return;
+  function pullRoomState(dateStr){
+    if(!roomSync || !dateStr || document.hidden) return;
     var now=Date.now();
-    // init() performs an immediate pull and two staged paints. Those paints
-    // must not turn into three identical API requests on every startup.
     if(now-(_roomLastPulledAt[dateStr]||0)<8000) return;
     _roomLastPulledAt[dateStr]=now;
-    _roomPulling[dateStr]=true;
-    api.apiFetch(NS_ROOM_API_PATH + '?date=' + encodeURIComponent(dateStr))
-      .then(function(r){ return r.json(); })
-      .then(function(remote){
-        var payload=normalizeRoomPayload(remote, dateStr);
-        if(!payload || !payload.date || !payload.beds) return;
-        var local=loadRoomSavedState(dateStr);
-        if(!local || !local.savedAt || (payload.savedAt && payload.savedAt > local.savedAt)){
-          saveRoomSavedState(dateStr, payload);
-          if(cb) cb(payload);
-        }
-      }).catch(function(){})
-      .finally(function(){ delete _roomPulling[dateStr]; });
+    roomSync.pull(dateStr);
   }
   function startRoomPolling(){
     if(_roomPolling) return;
     _roomPolling=true;
     function refreshActiveRooms(){
       var d=activeDateKey();
-      if(d) pullRoomState(d, function(){
-        if(d===activeDateKey() && window.__nsOverlayOpen===true) render();
-      });
+      if(d) pullRoomState(d);
       refreshSharedCloud(false);
-    }
-    if(_roomBc){
-      _roomBc.onmessage=function(evt){
-        try{
-          var payload=normalizeRoomPayload(evt.data, evt.data && evt.data.date);
-          if(!payload || !payload.date) return;
-          var local=loadRoomSavedState(payload.date);
-          if(!local || !local.savedAt || (payload.savedAt && payload.savedAt > local.savedAt)){
-            saveRoomSavedState(payload.date, payload);
-            if(payload.date===activeDateKey() && window.__nsOverlayOpen===true){
-              try{ render(); }catch(_e){}
-            }
-          }
-        }catch(_e){}
-      };
     }
     refreshActiveRooms();
     setInterval(function(){
@@ -4304,7 +4263,7 @@
     var el=document.getElementById('night-split-panel');if(!el)return;
     try{ window.__todayDateStr = (window.__grafiksTodayStr || window.__todayDateStr || ''); }catch(e){}
     var dk=activeDateKey();
-    if(dk) pullRoomState(dk, function(){ if(dk===activeDateKey() && window.__nsOverlayOpen===true) render(); });
+    if(dk) pullRoomState(dk);
     resetColours(); // reset colour map each time we re-compute for new day
     var wk=getW();
     nsPublishCount(wk.length);
@@ -4361,6 +4320,15 @@
     // This does not wait on, modify, or delay the application loader.
     if(window.requestIdleCallback) window.requestIdleCallback(nsWarmStats,{timeout:2000});
     else setTimeout(nsWarmStats,0);
+    document.addEventListener('rg:night-history',function(){
+      _nsStatsPromise=null;
+      _nsStatsAt=_nsStatsRetryAt=0;
+      var refreshed=nsStatsFetch(true);
+      if(refreshed) refreshed.then(function(){
+        if(window.__nsOverlayOpen && st) nsRenderStats(st.sl);
+        window.MinkaDaybookStats?.refreshNight?.();
+      });
+    });
     document.addEventListener('minka:auth-ok',nsWarmStats);
     document.addEventListener('minka:auth-required',nsForgetStats);
     window.addEventListener('storage',function(e){

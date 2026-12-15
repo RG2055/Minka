@@ -332,6 +332,66 @@ function appsScriptUrl(base, env, params) {
   return url.toString();
 }
 
+function hint(env, ctx, topic) {
+  if (env.BOLUS_LIVE) ctx.waitUntil(Promise.resolve()
+    .then(() => env.BOLUS_LIVE.getByName("bolus").changed(topic))
+    .catch(() => console.warn("Live notification unavailable")));
+}
+
+async function nightState(env, date, kind, known) {
+  if (env.NIGHT_D1 === "1") {
+    const row = await env.DB.prepare(`
+      SELECT revision, CASE WHEN revision = ?3 THEN NULL ELSE body END AS body
+      FROM night_state WHERE date = ?1 AND kind = ?2 AND expires > ?4
+    `).bind(date, kind, known || "", Date.now()).first();
+    if (row) return { rev: row.revision, value: row.body ? JSON.parse(row.body) : null };
+  }
+  // Existing KV keys expire on their original schedule. Never write back a
+  // stale KV snapshot over a versioned D1 row.
+  const key = (kind === "order" ? "ns::" : "nsrooms::") + date;
+  const raw = await env.MINKA_EMOJI.get(key);
+  return { rev: "0", value: raw ? JSON.parse(raw) : {} };
+}
+
+async function commitNight(env, ctx, date, kind, value, previous, ttl) {
+  const db = env.DB, plan = kind === "order";
+  const revision = crypto.randomUUID();
+  const now = Date.now();
+  const row = { date, savedAt: value.savedAt, order: value.order || [], sh: value.sh || 0,
+    ei: value.ei || 0, beds: value.beds || {}, source: "cloudflare" };
+  // All statements are guarded by the writer's unique revision. A losing
+  // writer cannot append statistics, invalidate V17 or send a notification.
+  const tx = [
+    db.prepare(`INSERT INTO night_state(date,kind,revision,body,expires)
+      SELECT ?1,?2,?3,?4,?5 WHERE ?6 = '0' OR EXISTS (
+        SELECT 1 FROM night_state WHERE date=?1 AND kind=?2 AND revision=?6)
+      ON CONFLICT(date,kind) DO UPDATE SET revision=excluded.revision,
+        body=excluded.body, expires=excluded.expires
+      WHERE night_state.revision=?6 OR (night_state.expires<=?7 AND ?6='0')`)
+      .bind(date,kind,revision,JSON.stringify(value),now + ttl * 1000,previous,now),
+    db.prepare(`INSERT INTO night_stats_log(date,saved_at,order_json,sh,ei,beds_json,source)
+      SELECT ?1,?2,?3,?4,?5,?6,'cloudflare' FROM night_state
+      WHERE date=?1 AND kind=?7 AND revision=?8`)
+      .bind(date,row.savedAt,JSON.stringify(row.order),row.sh,row.ei,JSON.stringify(row.beds),kind,revision)
+  ];
+  const dirty = "edited:" + revision;
+  if (plan) {
+    await ensureUpstreamCache(db);
+    tx.push(db.prepare(`INSERT INTO upstream_cache(key, hash, lock_until)
+      SELECT ?1,?2,?3 FROM night_state WHERE date=?4 AND kind='order' AND revision=?5
+      ON CONFLICT(key) DO UPDATE SET hash=excluded.hash, lock_until=excluded.lock_until`)
+      .bind(FATIGUE_KEY,dirty,now + FATIGUE_LEASE_MS,date,revision));
+  }
+  const [write] = await db.batch(tx);
+  if (!write.meta.changes) return null;
+  hint(env,ctx,kind + ":" + date);
+  ctx.waitUntil(archiveNight(env,row));
+  if (plan) ctx.waitUntil(refreshFatigue(env, {dirty, date, plan:value})
+    .then(ready => { if (ready && env.BOLUS_LIVE) return env.BOLUS_LIVE.getByName("bolus").changed("fatigue"); })
+    .catch(() => console.warn("Night model refresh pending")));
+  return revision;
+}
+
 // Night plans and bed layouts are logged in D1 (night_stats_log) and the
 // statistics are computed from it; the sheet keeps receiving a copy as an
 // archive, as it did when it was the only store.
@@ -372,6 +432,10 @@ async function pushNightStats(env, payload, savedPlan) {
   } catch (err) {
     console.error(JSON.stringify({ message: "NS stats log failed", error: String(err) }));
   }
+  await archiveNight(env,row);
+}
+
+async function archiveNight(env,row) {
   try {
     if (!env.NS_STATS_URL) return;
     await fetch(appsScriptUrl(env.NS_STATS_URL, env), {
@@ -923,10 +987,13 @@ async function refreshFatigue(env, edit) {
     if (!validSchedule(schedule)) return false;
     const deptDays = rota ? JSON.parse(rota.dept).days || {} : {};
     const dates = planDates({ schedule, deptDays, now });
-    // A KV read immediately after a save may still return the previous plan.
-    // Only the matching invalidation is allowed to supply the just-written value.
+    const active = new Map();
+    if (env.NIGHT_D1 === "1") {
+      const current = await db.prepare("SELECT date, body FROM night_state WHERE kind='order' AND expires > ?1").bind(now).all();
+      for (const row of current.results) active.set(row.date, JSON.parse(row.body));
+    }
     const stored = await Promise.all(dates.map((d) =>
-      edit?.date === d ? edit.plan : env.MINKA_EMOJI.get("ns::" + d, "json")));
+      edit?.date === d ? edit.plan : active.get(d) || env.MINKA_EMOJI.get("ns::" + d, "json")));
     const plans = {};
     dates.forEach((d, i) => { if (stored[i]) plans[d] = stored[i]; });
     const habit = JSON.parse(await nightStatsBody(db)).parts;
@@ -974,6 +1041,7 @@ async function refreshGrid(env, src) {
 const worker = {
   async scheduled(event, env, ctx) {
     if (event && event.cron === "*/10 * * * *") {
+      if (env.NIGHT_D1 === "1") ctx.waitUntil(env.DB.prepare("DELETE FROM night_state WHERE expires <= ?1").bind(Date.now()).run());
       ctx.waitUntil(Promise.all([...GRID_SOURCES.map((src) => refreshGrid(env, src)), purgeOldRows(env)]));
       return;
     }
@@ -1665,11 +1733,15 @@ async function route(request, env, ctx) {
       return json(request, { ok: true, plan });
     }
 
-    if (url.pathname === "/api/ns-order" && method === "GET") {
+    if ((url.pathname === "/api/ns-order" || url.pathname === "/api/ns-rooms") && method === "GET") {
       const date = cleanNsDate(url.searchParams.get("date"));
       if (!date) return json(request, { ok: false, error: "valid date required" }, 400);
-      const val = await env.MINKA_EMOJI.get("ns::" + date);
-      return json(request, val ? JSON.parse(val) : {});
+      const kind = url.pathname.endsWith("order") ? "order" : "rooms";
+      const known = url.searchParams.get("rev");
+      const {rev,value} = await nightState(env,date,kind,known);
+      if (known === null || env.NIGHT_D1 !== "1") return json(request,value);
+      if (known === rev && (!value || !value.savedAt)) return jsonText(request,null,204);
+      return json(request,{...value, rev});
     }
 
     if (url.pathname === "/api/ns-order" && method === "POST") {
@@ -1677,13 +1749,13 @@ async function route(request, env, ctx) {
       const date = cleanNsDate(body?.date);
       if (!date) return json(request, { ok: false, error: "valid date required" }, 400);
 
-      const previousRaw = await env.MINKA_EMOJI.get("ns::" + date);
-      const previous = previousRaw ? JSON.parse(previousRaw) : null;
-      if (previous?.savedAt > Number(body.savedAt || 0)) return json(request, {ok:false,error:"Newer night plan exists"}, 409);
+      const {value: previous, rev} = await nightState(env,date,"order");
+      if (env.NIGHT_D1 === "1" && body.base !== undefined ? body.base !== rev : previous?.savedAt > Number(body.savedAt || 0))
+        return json(request, {ok:false,error:"Newer night plan exists"}, 409);
       const now = Date.now();
       const current = cleanNightRevision({...body,from:now},now);
       if(!current) return json(request,{ok:false,error:"Invalid night plan"},400);
-      const revisions=mergeNightHistory(previous,body.revisions,current,now);
+      const revisions=mergeNightHistory(previous?.order ? previous : null,body.revisions,current,now);
       if(revisions.length>64) return json(request,{ok:false,error:"Night history limit reached"},409);
       // Retain authenticated plan history for the model's bounded lookback.
       const ttl = nsTtl(date) + 42 * 86400;
@@ -1695,6 +1767,11 @@ async function route(request, env, ctx) {
         mode: body.mode === "freq" ? "freq" : "fatigue",
         savedAt: cleanNsSavedAt(body.savedAt)
       };
+
+      if (env.NIGHT_D1 === "1") {
+        const next = await commitNight(env,ctx,date,"order",orderPayload,rev,ttl);
+        return next ? json(request,{ok:true,rev:next}) : json(request,{ok:false,error:"conflict"},409);
+      }
 
       await env.MINKA_EMOJI.put(
         "ns::" + date,
@@ -1711,13 +1788,6 @@ async function route(request, env, ctx) {
       }, orderPayload));
 
       return json(request, { ok: true });
-    }
-
-    if (url.pathname === "/api/ns-rooms" && method === "GET") {
-      const date = cleanNsDate(url.searchParams.get("date"));
-      if (!date) return json(request, { ok: false, error: "valid date required" }, 400);
-      const val = await env.MINKA_EMOJI.get("nsrooms::" + date);
-      return json(request, val ? JSON.parse(val) : {});
     }
 
     if (url.pathname === "/api/ns-rooms" && method === "POST") {
@@ -1737,6 +1807,14 @@ async function route(request, env, ctx) {
         },
         savedAt: cleanNsSavedAt(body.savedAt)
       };
+
+      if (env.NIGHT_D1 === "1") {
+        const {value: previous,rev} = await nightState(env,date,"rooms");
+        if (body.base !== undefined ? body.base !== rev : previous.savedAt > roomsPayload.savedAt)
+          return json(request,{ok:false,error:"conflict"},409);
+        const next = await commitNight(env,ctx,date,"rooms",roomsPayload,rev,ttl);
+        return next ? json(request,{ok:true,rev:next}) : json(request,{ok:false,error:"conflict"},409);
+      }
 
       await env.MINKA_EMOJI.put(
         "nsrooms::" + date,
@@ -1842,10 +1920,7 @@ async function route(request, env, ctx) {
       const result = await handleBolusPost(env, ctx, body);
       // A missed hint is repaired by polling. Never turn a committed write
       // into a failed save (and a possible duplicate) if the stream is down.
-      if (result.body.ok && env.BOLUS_LIVE) {
-        ctx.waitUntil(Promise.resolve().then(() => env.BOLUS_LIVE.getByName("bolus").changed())
-          .catch(() => console.warn("Bolus notification unavailable")));
-      }
+      if (result.body.ok) hint(env,ctx,"changed");
       return json(request, result.body, result.status);
     }
 

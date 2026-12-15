@@ -2538,99 +2538,116 @@ function filterFullList(btn) {
   }
 
   // ---------------------------------------------------------------------------
-  // Night-split KV sync — push/pull via Cloudflare Worker for cross-device share
-  // ---------------------------------------------------------------------------
-  // Never in /rad: its roster must not write the radiographers' shared plan.
+  // The host owns the only live connection. No names or credentials in hints.
+  window.addEventListener('message', function(e) {
+    if (IS_RAD || e.source !== window.parent || e.origin !== location.origin || e.data?.type !== 'rg:change') return;
+    document.dispatchEvent(new CustomEvent('rg:change', { detail: e.data.topic }));
+  });
+
+  // One read and one serialized writer per date/resource. Only a committed
+  // revision can skip a read. Never apply a GET that predates a local edit.
   window.__nsKv = IS_RAD ? null : (function() {
-    var STORE_KEY = 'minkaNightSplitByDateV1';
-    var _bc = null;
-    var _polling = false;
-    var _pullingDates = Object.create(null);
-    try { _bc = new BroadcastChannel('minka-ns-sync'); } catch(e) {}
+    const key = 'minkaNightSplitByDateV1';
+    const states = new Map();
+    const active = () => String(window.__activeDateStr || window.__todayDateStr || '').trim();
+    let started = false, channel;
+    try { channel = new BroadcastChannel('minka-ns-sync'); } catch (_) {}
 
-    function _api() {
-      return (window.MinkaApi && typeof window.MinkaApi.apiFetch === 'function' && window.MinkaApi.getToken())
-        ? window.MinkaApi : null;
-    }
-    function _activeDateStr() {
-      return String(window.__activeDateStr || window.__todayDateStr || '').trim();
-    }
-
-    function push(dateStr) {
-      var api = _api();
-      if (!api || !dateStr) return;
-      try {
-        var map = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-        var data = map[dateStr];
-        if (!data) return;
-        var payload = { date: dateStr, order: data.order || [], sh: data.sh || 0, ei: data.ei !== undefined ? data.ei : 0, mode: data.mode || 'fatigue', savedAt: data.savedAt || Date.now(), revisions: data.revisions || [] };
-        api.apiFetch('/api/ns-order', { method: 'POST', json: payload }).then(function(r) {
-          if (r.status === 409) pull(dateStr, function() {
-            if (dateStr === _activeDateStr() && window.__ns && window.__ns._update) window.__ns._update();
-          });
-        }).catch(function(){});
-        if (_bc) try { _bc.postMessage(payload); } catch(_e) {}
-      } catch(e) {}
-    }
-
-    function pull(dateStr, cb) {
-      var api = _api();
-      if (!api || !dateStr) return;
-      if (_pullingDates[dateStr]) return;
-      _pullingDates[dateStr] = true;
-      api.apiFetch('/api/ns-order?date=' + encodeURIComponent(dateStr))
-        .then(function(r) { return r.json(); })
-        .then(function(remote) {
-          if (!remote || !Array.isArray(remote.order) || !remote.order.length) return;
-          var map = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-          var local = map[dateStr];
-          if (!local || !local.savedAt || (remote.savedAt && remote.savedAt > local.savedAt) ||
-              (remote.savedAt === local.savedAt && Array.isArray(remote.revisions) && remote.revisions.length && JSON.stringify(remote.revisions) !== JSON.stringify(local.revisions))) {
-            map[dateStr] = window.MinkaNightHistory.receive(local, remote);
-            localStorage.setItem(STORE_KEY, JSON.stringify(map));
-            document.dispatchEvent(new CustomEvent('minka:night-plan-changed'));
-            if (cb) cb();
+    function resource(kind, apply) {
+      function state(date) {
+        const id = kind + ':' + date;
+        if (!states.has(id)) states.set(id, {rev:'', epoch:0});
+        return states.get(id);
+      }
+      const path = '/api/ns-' + kind;
+      async function pull(date, signal = false) {
+        const api = window.MinkaApi;
+        if (!date || !api?.getToken?.() || document.hidden) return;
+        const s = state(date);
+        if (s.busy || s.reading) { if (signal) s.again = true; return; }
+        const epoch = s.epoch;
+        s.reading = true;
+        try {
+          const r = await api.apiFetch(path + '?date=' + encodeURIComponent(date) + '&rev=' + encodeURIComponent(s.rev), {signal:AbortSignal.timeout(15000)});
+          if (!r.ok || r.status === 204) return;
+          const data = await r.json();
+          if (epoch !== s.epoch || !data) return;
+          const changed = data.rev && data.rev !== '0' && s.rev !== data.rev;
+          apply(date, data, !!(changed || s.force));
+          s.rev = data.rev || '';
+          s.force = false;
+          if (changed) document.dispatchEvent(new Event('rg:night-history'));
+        } catch (_) { /* keep the last local snapshot and retry on the next poll */ }
+        finally {
+          s.reading = false;
+          if (s.again && !s.busy) { s.again = false; pull(date); }
+        }
+      }
+      async function push(date, value) {
+        const api = window.MinkaApi;
+        if (!date || !value || !api?.getToken?.()) return;
+        const s = state(date);
+        s.epoch++;
+        s.next = value;
+        if (s.busy) return;
+        s.busy = true;
+        try {
+          while (s.next) {
+            const json = {...s.next, date, base:s.rev || undefined};
+            delete json.rev;
+            s.next = null;
+            const r = await api.apiFetch(path, {method:'POST', json, signal:AbortSignal.timeout(20000)});
+            if (r.status === 409) { s.force = true; s.rev = ''; throw Error('conflict'); }
+            if (!r.ok) throw Error('save');
+            const ack = await r.json();
+            if (!ack.ok) throw Error('save');
+            s.rev = ack.rev || '';
+            channel?.postMessage({date, kind});
           }
-        }).catch(function(){})
-        .finally(function(){ delete _pullingDates[dateStr]; });
+          document.dispatchEvent(new Event('rg:night-history'));
+        } catch (e) {
+          s.next = null;
+          if (typeof _mkToast === 'function') _mkToast(s.force ? 'Nakts plāns ir mainīts. Pārbaudi jaunāko versiju.' : 'Nakts izmaiņa nav apstiprināta. Pārbaudi savienojumu.', 'error');
+        } finally {
+          s.busy = false;
+          s.again = false;
+          if (s.force || s.rev) pull(date,true);
+        }
+      }
+      function notify(topic) {
+        const date = active();
+        if (topic === 'resume' || topic === kind + ':' + date) pull(date,true);
+      }
+      document.addEventListener('rg:change', e => notify(e.detail));
+      channel?.addEventListener('message', e => notify((e.data?.kind || 'order') + ':' + e.data?.date));
+      return {pull,push};
     }
-
+    const order = resource('order', (date,remote,force) => {
+      if (!remote.order?.length) return;
+      const map = JSON.parse(localStorage.getItem(key) || '{}');
+      const local = map[date];
+      if (!force && local?.savedAt > remote.savedAt) return;
+      if (local?.savedAt === remote.savedAt && local.mode === remote.mode &&
+          JSON.stringify(local.revisions) === JSON.stringify(remote.revisions) &&
+          local.sh === remote.sh && local.ei === remote.ei && JSON.stringify(local.order) === JSON.stringify(remote.order)) return;
+      map[date] = window.MinkaNightHistory.receive(local,remote);
+      localStorage.setItem(key,JSON.stringify(map));
+      document.dispatchEvent(new CustomEvent('minka:night-plan-changed'));
+      if (date === active()) {
+        window.__ns?._update?.();
+        window.__nsBarSync?.();
+      }
+    });
+    function push(date) { order.push(date, JSON.parse(localStorage.getItem(key) || '{}')[date]); }
     function startPolling() {
-      if (_polling) return;
-      _polling = true;
-      function refreshActiveOrder() {
-        var d = _activeDateStr();
-        if (!d) return;
-        pull(d, function() {
-          try { if (window.__ns && window.__ns._update) window.__ns._update(); } catch(_e) {}
-          try { if (window.__nsBarSync) window.__nsBarSync(); } catch(_e) {}
-        });
-      }
-      if (_bc) {
-        _bc.onmessage = function(evt) {
-          try {
-            var p = evt.data;
-            if (!p || !p.date || !Array.isArray(p.order)) return;
-            var map = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-            var local = map[p.date];
-            if (!local || !local.savedAt || (p.savedAt && p.savedAt > local.savedAt)) {
-              map[p.date] = window.MinkaNightHistory.receive(local, p);
-              localStorage.setItem(STORE_KEY, JSON.stringify(map));
-            document.dispatchEvent(new CustomEvent('minka:night-plan-changed'));
-              if (p.date === _activeDateStr()) {
-                try { if (window.__ns && window.__ns._update) window.__ns._update(); } catch(_e) {}
-                try { if (window.__nsBarSync) window.__nsBarSync(); } catch(_e) {}
-              }
-            }
-          } catch(_e) {}
-        };
-      }
-      visibleInterval(refreshActiveOrder, 12000);
+      if (started) return;
+      started = true;
+      visibleInterval(() => order.pull(active()),12000);
+      window.addEventListener('daySelected', () => { if (window.__nsOverlayOpen) order.pull(active()); });
+      window.addEventListener('online', () => document.dispatchEvent(new CustomEvent('rg:change',{detail:'resume'})));
     }
-
-    return { push: push, pull: pull, startPolling: startPolling };
+    return {push,pull:order.pull,resource,startPolling};
   })();
-
 
   function initNsBarDrag(segmentsEl) {
     if (!segmentsEl) return;

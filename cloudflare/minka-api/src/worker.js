@@ -2,8 +2,8 @@
 import { DurableObject } from "cloudflare:workers";
 export { default } from "./index.js";
 
-// One stream for the shared GE + Philips log. D1 remains authoritative.
-// A socket can only hear "changed". It can neither read nor write entries.
+// One RG stream for authenticated change hints. D1 remains authoritative.
+// A socket can only receive invalidations. It can neither read nor write entries.
 export class BolusLive extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -31,9 +31,9 @@ export class BolusLive extends DurableObject {
     return new Response(null, { status: 101, webSocket: client, headers: { "sec-websocket-protocol": key } });
   }
 
-  changed() {
+  changed(topic = "changed") {
     for (const socket of this.ctx.getWebSockets()) {
-      try { socket.send("changed"); } catch { /* disconnected during delivery */ }
+      try { socket.send(topic); } catch { /* disconnected during delivery */ }
     }
   }
 

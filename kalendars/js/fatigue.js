@@ -256,7 +256,9 @@
     const first = api.firstFatigue;
     delete api.firstFatigue;
     const wasOld = !!pre && preCheck() && preOld;
-    if (!(pre && preCheck()) || preOld) {
+    const planChanged = preFetch.planChanged || (pre && preCheck() && preStale?.size > 0);
+    if (!(pre && preCheck()) || preOld || planChanged) {
+      preFetch.planChanged = false;
       if (preFetch.store !== store || preFetch.day !== day) { preFetch.store = store; preFetch.day = day; preFetch.tries = 0; }
       // shortcut: a store the server cannot build (a month kept only on this device) stays on the local model
       if (preFetch.tries >= 3) return;
@@ -277,12 +279,12 @@
       // does not match, use the normal local path until the next refresh.
       if (first && pre && !preCheck()) { preWaitStore = store; preWait = 1; }
       // the previous day's numbers or a stand-in were shown: drawn again from the new result (or the local model)
-      if (wasOld && !(preCheck() && preOld)) { clearFatigueCache(); refreshNightFatigue(); }
+      if (planChanged || (wasOld && !(preCheck() && preOld))) { clearFatigueCache(); refreshNightFatigue(); }
       preWaitOver();
     }
     // after 08:00 the server's cron recomputes within two minutes; a miss is tried again in three
     const next = new Date(); next.setHours(8, 3, 0, 0); if (+next <= Date.now()) next.setDate(next.getDate() + 1);
-    preFetchSoon(pre && preCheck() && !preOld ? +next - Date.now() : 180000);
+    preFetchSoon(preFetch.planChanged ? 0 : pre && preCheck() && !preOld && !preStale?.size ? +next - Date.now() : 180000);
   }
 
   function syncFatigueCache() {
@@ -2177,6 +2179,13 @@
     }, 100);
   }
   document.addEventListener('minka:night-plan-changed', refreshNightFatigue);
+  document.addEventListener('rg:change', e => {
+    if (e.detail === 'fatigue' && !document.hidden) {
+      preFetch.planChanged = true;
+      preFetch.tries = 0;
+      preFetchSoon(0);
+    }
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNightFatigue(); });
   window.addEventListener('storage', e => { if (!e.key || e.key === 'minkaNightSplitByDateV1') refreshNightFatigue(); if (!e.key || e.key === PRE_KEY) preText = null; });
   document.addEventListener('minka:storeReady', () => {

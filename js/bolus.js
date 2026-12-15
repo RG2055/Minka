@@ -412,9 +412,17 @@
       var socket = _live = new WebSocket(BOLUS_API.replace(/^https/, 'wss') + '/live', ticket);
       socket.onclose = function() { if (socket === _live) _live = null; };
       // Cover changes between the last GET and the completed handshake.
-      socket.onopen = function() { if (socket === _live) _requestFresh(); };
+      function notifyCalendar(topic) {
+        var frame = document.getElementById('calIframe');
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({type:'rg:change',topic:topic},location.origin);
+      }
+      socket.onopen = function() {
+        if (socket === _live) { _requestFresh(); notifyCalendar('resume'); }
+      };
       socket.onmessage = function(e) {
-        if (socket === _live && e.data === 'changed') _requestFresh();
+        if (socket !== _live) return;
+        if (e.data === 'changed') _requestFresh();
+        else notifyCalendar(e.data);
       };
     } catch (e) { /* retry on the next successful poll */ }
     finally { clearTimeout(timeout); if (_connecting === controller) _connecting = null; }
