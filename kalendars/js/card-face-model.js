@@ -156,6 +156,21 @@
     });
     return v;
   }
+  // Project only known factory positions. Never migrate the stored layout or
+  // infer a new position from a manually moved or resized control.
+  function displayLayout(value) {
+    var v = clean(value);
+    if (v.face === 'gameboy') {
+      [['coffee',28,89,76],['emoji',79,89,76]].forEach(function(old) {
+        var key=old[0], part=v.parts[key];
+        if(part[0]===old[1] && part[1]===old[2] && part[2]===old[3])
+          v.parts[key]=layouts.gameboy[parts.indexOf(key)].slice(0,3).concat(part[3]);
+      });
+    }
+    var cup=v.parts.coffee, base=layouts[v.face][parts.indexOf('coffee')];
+    if(stepperRows[v.face] && effectiveCoffeeMode(v) && cup[0]===base[0] && cup[1]===base[1] && cup[2]===base[2]) fitStepper(v);
+    return v;
+  }
   function preset(face, previous) {
     var value = Object.assign({}, previous || {}, { face: face, parts: null });
     if (!previous) {
@@ -296,5 +311,5 @@
     return value;
   }
 
-  root.MinkaCardFaceModel = { fitStepper: fitStepper, fitDial: fitDial, faces: faces, looks: looks, parts: parts, plateParts: plateParts, fontParts: fontParts, clean: clean, preset: preset, pack: pack, unpack: unpack, fitPart: fitPart, symbolPlacement: symbolPlacement, coffeeColors: coffeeColors, effectiveCoffeeMode: effectiveCoffeeMode };
+  root.MinkaCardFaceModel = { displayLayout: displayLayout, fitStepper: fitStepper, fitDial: fitDial, faces: faces, looks: looks, parts: parts, plateParts: plateParts, fontParts: fontParts, clean: clean, preset: preset, pack: pack, unpack: unpack, fitPart: fitPart, symbolPlacement: symbolPlacement, coffeeColors: coffeeColors, effectiveCoffeeMode: effectiveCoffeeMode };
 })(globalThis);

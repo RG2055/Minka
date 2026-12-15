@@ -1178,7 +1178,7 @@
       + '<div class="mk-addon-coffee" hidden><span>Kafijas skaitlis</span><div class="mk-addon-coffee-stats" role="group" aria-label="Kafijas skaitlis">'
       + COFFEE_STATS.map(function(st) { return '<button type="button" data-coffee-stat="' + st[0] + '">' + esc(st[1]) + '</button>'; }).join('') + '</div></div>'
       + '<div class="mk-addon-look">'
-      + '<div class="mk-addon-look-label">Dekora efekts</div>'
+      + '<button type="button" class="mk-addon-look-label" aria-expanded="false">Dekora efekts<span></span></button>'
       + '<div class="mk-addon-fx" role="group" aria-label="Dekora efekts">' + DECOR_FX.map(function(f) { return '<button type="button" data-decor-fx="' + f[0] + '">' + esc(f[1]) + '</button>'; }).join('') + '</div>'
       + '<div class="mk-addon-tune">'
       + '<label><span>Smalkums</span><input type="range" min="0" max="9" step="1" value="5" data-decor-tune="b" aria-label="Dekora smalkums"><output>5</output></label>'
@@ -1190,6 +1190,8 @@
       + '</div></div>'
       + '<div class="mk-addon-cat-label">Izvēlies dekoru</div>'
       + '<div class="mk-addon-groups">' + groupsHtml + '</div>'
+      + '<input class="mk-addon-find" type="search" placeholder="Meklēt šajā grupā" aria-label="Meklēt dekorus šajā grupā">'
+      + '<div class="mk-addon-empty" role="status" hidden>Nekas nav atrasts. Pamēģini citu vārdu.</div>'
       + '<div class="mk-addon-grid"></div>';
     editor.appendChild(panel);
 
@@ -1342,46 +1344,82 @@
       // each decoration on the card: its picture, and its own ✕ (no separate "remove" to find)
       var html = slots.map(function(c, i) {
         var item = c && ITEM_BY_ID[c.id];
-        return '<span class="mk-addon-slot"><button type="button" data-slot="' + i + '" aria-pressed="' + (i === activeSlot) + '" title="' + esc(item ? item.label : 'Izvēlies dekoru') + '">'
+        return '<span class="mk-addon-slot"><button type="button" data-slot="' + i + '" aria-pressed="' + (i === activeSlot) + '" aria-label="' + esc(item ? item.label : 'Izvēlies dekoru') + '" title="' + esc(item ? item.label : 'Izvēlies dekoru') + '">'
           + (item ? '<img src="' + esc(assetUrl(item, null)) + '" alt="">' : '<i>?</i>') + '<b>' + (i + 1) + '</b></button>'
           + (item ? '<button type="button" class="mk-addon-slot-x" data-slot-remove="' + i + '" aria-label="Noņemt: ' + esc(item.label) + '" title="Noņemt">×</button>' : '') + '</span>';
       }).join('');
       if (slots.length < MAX_ADDONS && slots[slots.length - 1] && slots[slots.length - 1].id) html += '<button type="button" class="mk-addon-slot-add" data-slot-add="1">+ Pievienot</button>';
       if (bar.__html !== html) { bar.innerHTML = html; bar.__html = html; }
     }
-    /* A decoration that joins others finds its own free spot along the card's edge:
-       a few candidate places are tried on the preview (edit time only) and the one
-       that covers the fewest other decorations and card elements wins. */
+    // Only on insertion. Measure once and rank possible positions in memory,
+    // leaving hand-placed art alone. A topper sits above the rim, a charm below.
     function autoPlace() {
-      var slot = activeSlot, item = ITEM_BY_ID[config.id];
+      var slot = activeSlot, initial = config, item = ITEM_BY_ID[initial.id];
       var img = preview && preview.querySelector(':scope > .mk-card-addon[data-slot="' + slot + '"]');
       if (!img || !item || item.group === 'frame' || item.group === 'light') return;
+      var side = initial.side, originalScale = initial.scale;
       function run() {
-        if (!img.isConnected || slots[slot] !== config) return;
-        var W = preview.clientWidth, H = preview.clientHeight;
-        function area(a, b) { var w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); return w > 0 && h > 0 ? w * h : 0; }
-        var others = Array.prototype.filter.call(preview.querySelectorAll(':scope > .mk-card-addon'), function(o) { return o !== img; }).map(function(o) { return o.getBoundingClientRect(); });
-        var parts = Array.prototype.filter.call(preview.querySelectorAll('[data-wf-part]'), function(el) { return !el.hidden && el.getClientRects().length; }).map(function(el) { return el.getBoundingClientRect(); });
-        var card = preview.getBoundingClientRect();
-        var tries = [['right', 0, 0], ['left', 0, 0], ['right', 0, 30], ['left', 0, 30], ['right', 0, 60], ['left', 0, 60], ['right', -32, 0], ['left', 32, 0]];
-        var best = null;
-        tries.forEach(function(t, i) {
-          img.dataset.addonSide = t[0]; img.dataset.addonX = String(t[1]); img.dataset.addonY = String(t[2]);
-          writeAddonGeometry(img, W, H);
-          var r = img.getBoundingClientRect(), score = 0;
-          others.forEach(function(o) { score += area(r, o) * 3; });
-          parts.forEach(function(p) { score += area(r, p); });
-          // Mostly off the card is not a spot either.
-          var inside = area(r, card), total = r.width * r.height || 1;
-          if (inside / total < .35) score += total;
-          score += i * 4;   // prefer the familiar spots on a tie
-          if (!best || score < best.score) best = { score: score, t: t };
+        if (!img.isConnected || activeSlot !== slot || slots[slot] !== initial || config !== initial ||
+            initial.x || initial.y || initial.scale !== originalScale || initial.side !== side || img.dataset.addonId !== item.id) return;
+        var card = preview.getBoundingClientRect(), box = img.getBoundingClientRect();
+        if (!card.width || !card.height || !box.width || !box.height) return;
+        var occupied = [], edge = item.group === 'topper' || item.group === 'charm';
+        var selector = preview.classList.contains('mk-watch-face') ? '[data-wf-part],.hn-pic,.hn-what,.hn-how' :
+          '.name-main,.name-sub,.mk-mid-meta,.mk-mid-coffee,.mk-mid-month,.mk-mid-hours';
+        preview.querySelectorAll(selector + ',:scope > .mk-card-addon:not([data-addon-group="frame"],[data-addon-group="light"])').forEach(function(el) {
+          if (el === img || el.hidden) return;
+          var b = el.getBoundingClientRect();
+          if (b.height && b.width) occupied.push(b);
         });
-        config.side = best.t[0]; config.x = best.t[1]; config.y = best.t[2];
-        slots[slot] = config;
+        // The size/colour rail and its end button occupy the outer right edge.
+        occupied.push({left:card.right-2, right:card.right+38, top:card.top+12,
+          bottom:card.bottom-8, width:40, height:card.height-20});
+        var best, left = side === 'left', inset = card.width * .012;
+        var bottom = item.group === 'object' || item.group === 'toy';
+        var minimum = edge ? originalScale : Math.min(.4, originalScale);
+        for (var step = 0; step <= 8; step++) {
+          var scale = Math.max(minimum, originalScale - .1 * step);
+          var w = box.width * scale / originalScale, h = box.height * scale / originalScale;
+          var x0 = box.left + (box.width-w) * (bottom ? (left ? 0 : 1) : .5);
+          var y0 = box.top + (box.height-h) * (bottom ? 1 : .5);
+          var xs = [x0,card.left-.045*card.width,card.right+.045*card.width-w,card.left+card.width*.5-w*.5];
+          var ys = edge ? [y0] : [y0, card.bottom-h+.035*card.height, card.top-.035*card.height];
+          for (var k=1; k<10; k++) {
+            xs.push(card.left+(card.width-w)*k/10);
+            if (!edge) ys.push(card.top+(card.height-h)*k/10);
+          }
+          xs.forEach(function(x) {
+            ys.forEach(function(y) {
+              var dx = Math.round((x-x0)*100/card.width), dy = Math.round((y-y0)*100/card.height);
+              if (Math.abs(dx)>100 || Math.abs(dy)>100) return;
+              var l=x0+dx*card.width/100, t=y0+dy*card.height/100;
+              var spill=Math.max(0,card.left-l,l+w-card.right)/card.width;
+              if (!edge) spill=Math.max(spill, (card.top-t)/card.height,(t+h-card.bottom)/card.height);
+              if (spill > .066) return;
+              var cost=(Math.abs(dx)+Math.abs(dy))*.002 + step*.085;
+              occupied.forEach(function(b) {
+                var iw=Math.min(l+w+inset,b.right)-Math.max(l-inset,b.left);
+                var ih=Math.min(t+h+inset,b.bottom)-Math.max(t-inset,b.top);
+                if (iw>0 && ih>0) cost+=18*iw*ih/Math.min(w*h,b.width*b.height);
+              });
+              if (!best || cost<best.cost) best={cost:cost,x:dx,y:dy,scale:Math.round(scale*100)/100,
+                center:(l+w/2-card.left)/card.width};
+            });
+          });
+          if (scale === minimum || (best && best.cost < (step+1)*.085)) break;
+        }
+        if (!best || (!best.x && !best.y && best.scale===originalScale)) return;
+        // Keep the side control and transform origin in sync when the best
+        // location is on the other edge. Offsets are relative to that anchor.
+        if (item.group !== 'topper' && (best.center < .5) !== left) {
+          config.side = left ? 'right' : 'left';
+          best.x = Math.round((best.center*2-1)*100-best.x);
+        }
+        config.x=best.x; config.y=best.y; config.scale=best.scale;
         saveSlots(); syncControls(); applyPreview();
       }
-      if (img.complete && img.naturalWidth) requestAnimationFrame(run); else img.addEventListener('load', function() { requestAnimationFrame(run); }, { once: true });
+      if (img.complete && img.naturalWidth) requestAnimationFrame(run);
+      else img.addEventListener('load', function() { requestAnimationFrame(run); }, { once:true });
     }
     function syncControls() {
       var sc = panel.querySelector('.mk-addon-scale'), v = Math.round((Number(config.scale) || 1) * 100);
@@ -1418,7 +1456,26 @@
       selectSlot(+b.dataset.slot);
     });
 
+    var search = panel.querySelector('.mk-addon-find'), empty = panel.querySelector('.mk-addon-empty');
+    function foldLabel(value) {
+      return value.toLocaleLowerCase('lv').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    }
+    search.addEventListener('input', function() {
+      var query=foldLabel(search.value.trim()), hits=0, head=null;
+      panel.querySelectorAll('.mk-addon-grid > *').forEach(function(el) {
+        if (el.classList.contains('mk-addon-sub')) {
+          head=el; el.hidden=true; return;
+        }
+        el.hidden = !!query && !foldLabel(el.title+' '+el.dataset.addonId).includes(query);
+        if (!el.hidden) { hits++; if (head) head.hidden=false; }
+      });
+      empty.hidden=hits!==0;
+    });
+
     function renderGrid() {
+      panel.querySelectorAll('.mk-addon-group').forEach(function(b) {
+        b.setAttribute('aria-pressed',String(b.dataset.addonGroup===activeGroup));
+      });
       var grid = panel.querySelector('.mk-addon-grid');
       var removeButton = panel.querySelector('.mk-addon-remove');
       removeButton.disabled = !(config && config.id);
@@ -1438,6 +1495,7 @@
       grid.dataset.renderedGroup = activeGroup;
       var shown = ITEMS.filter(function(item) { return item.group === activeGroup && !item.hidden; }).map(function(item, n) { return { item: item, n: n }; })
         .sort(function(a, b) { return (SUB_ORDER.indexOf(a.item.sub) - SUB_ORDER.indexOf(b.item.sub)) || (a.n - b.n); }).map(function(x) { return x.item; });
+      search.value=''; search.hidden=shown.length<9; empty.hidden=true;
       var lastSub = null;
       grid.innerHTML = shown.map(function(item) {
         var selected = chosenBase === item.id;
@@ -1471,10 +1529,8 @@
           /* A different kind than the chosen decoration (coffee while an object is
              chosen) goes on the card next to it, while there is room; the same kind
              swaps the chosen one. */
-          var added = false, sameKind = prevItem && ITEM_BY_ID[pickedId].group === prevItem.group;
-          if (!config.id && slots.filter(function(c) { return c && c.id; }).length) added = true;   // a "+ Dekors" slot
+          var sameKind = prevItem && ITEM_BY_ID[pickedId].group === prevItem.group;
           if (prevItem && !sameKind && slots.filter(function(c) { return c && c.id; }).length < MAX_ADDONS) {
-            added = true;
             var usedSides = slots.filter(function(c) { return c.id; }).map(function(c) { return c.side; });
             slots.push(emptySlot(usedSides.indexOf('right') >= 0 && usedSides.indexOf('left') < 0 ? 'left' : 'right'));
             activeSlot = slots.length - 1; config = slots[activeSlot]; prevItem = null;
@@ -1491,7 +1547,7 @@
           syncControls();
           renderGrid();
           applyPreview();
-          if (added) autoPlace();
+          if (!sameKind) autoPlace();
           announceSlot();
         });
       });
@@ -1525,6 +1581,10 @@
       var tune = preview ? parseFloat(preview.style.getPropertyValue('--mk-fx-scale')) : NaN;
       return isFinite(tune) && Math.floor(tune + 1e-6) >= 2;
     }
+    var effectToggle=panel.querySelector('.mk-addon-look-label');
+    effectToggle.addEventListener('click',function() {
+      effectToggle.setAttribute('aria-expanded',String(effectToggle.getAttribute('aria-expanded')!=='true'));
+    });
     function syncLook() {
       var look = panel.querySelector('.mk-addon-look');
       if (!look) return;
@@ -1536,9 +1596,12 @@
       var fullCard = !!item && (item.group === 'frame' || item.group === 'light');
       panel.querySelector('.mk-addon-controls').hidden = fullCard || !(config && config.id);
       var catLabel = panel.querySelector('.mk-addon-cat-label');
-      if (catLabel) catLabel.textContent = config && config.id ? 'Mainīt uz citu' : 'Izvēlies dekoru';
+      if (catLabel) catLabel.textContent = config && config.id ? (slots.length<MAX_ADDONS && item && item.group!==activeGroup ? 'Pievienot dekoru' : 'Mainīt izvēlēto dekoru') : 'Izvēlies dekoru';
       var fx = config.fx || (followsCard() ? 'card' : 'none');
-      look.querySelectorAll('[data-decor-fx]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.decorFx === fx)); });
+      look.querySelectorAll('[data-decor-fx]').forEach(function(b) {
+        b.setAttribute('aria-pressed', String(b.dataset.decorFx === fx));
+        if (b.dataset.decorFx === fx) look.querySelector('.mk-addon-look-label span').textContent=b.textContent;
+      });
       look.querySelectorAll('[data-decor-ink]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.decorInk === (config.color || ''))); });
       look.querySelector('.mk-addon-inks').hidden = DECOR_NO_INK.test(fx);   // the lens and colour effects have their own colours
       // Tuning belongs to the decoration's own effect ("Kā kartītei" uses the card's).
@@ -1629,6 +1692,7 @@
 
     panel.querySelectorAll('[data-addon-side]').forEach(function(button) {
       button.addEventListener('click', function() {
+        if (config.side !== button.dataset.addonSide) config.x = -(config.x || 0);
         config.side = button.dataset.addonSide;
         panel.querySelectorAll('[data-addon-side]').forEach(function(item) { item.classList.toggle('is-active', item === button); });
         if (config.id) { saveSlots(); applyPreview(); }

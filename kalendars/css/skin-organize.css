@@ -1168,3 +1168,89 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
   #worker-modal .rg-align button:is(:hover,:focus-visible) {background:var(--pp-primary,#b2ccff);color:var(--pp-on-primary,#102649)}
   #worker-modal .rg-magnets {margin-top:12px!important}
 }
+
+/* Decorations. Keep the whole gallery keyboard accessible, with a separate
+   remove target and no badges over the artwork. */
+#worker-modal#worker-modal #modal-skin-view .mk-addon-section {
+  --tile:var(--pp-c2,#202833);
+  --selected:var(--pp-primary-c,#314865);
+  --edge:var(--pp-primary,#a8c7fa);
+  & .mk-addon-slots {gap:7px!important;align-items:center}
+  & .mk-addon-slots .mk-addon-slot {
+    display:flex;align-items:center;padding:3px;gap:2px;
+    background:var(--tile);border-radius:16px;
+  }
+  & .mk-addon-slot > button[data-slot], & .mk-addon-slots .mk-addon-slot-add {
+    width:52px!important;height:48px!important;padding:4px!important;
+    border-radius:13px!important;box-shadow:none!important;
+  }
+  & .mk-addon-slot > button[data-slot][aria-pressed="true"] {
+    box-shadow:inset 0 0 0 2px var(--edge)!important;background:var(--selected)!important;border-radius:13px!important;
+  }
+  & .mk-addon-slots .mk-addon-slot-add {width:auto!important;padding:0 12px!important}
+  & .mk-addon-slot b {display:none!important}
+  & .mk-addon-slot img {height:38px;max-width:43px}
+  & .mk-addon-slots .mk-addon-slot-x {
+    position:static!important;width:36px;height:40px;padding:0;transform:none;
+    font:500 19px/1 var(--pp-font,system-ui);background:none;box-shadow:none;color:var(--pp-on-var,#c3cfda);
+  }
+  & .mk-addon-slot-x:hover {background:#80342c!important;color:white!important}
+  & .mk-addon-groups,& .mk-addon-fx {
+    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(107px,1fr));gap:5px!important;
+  }
+  & .mk-addon-fx {grid-template-columns:repeat(auto-fit,minmax(87px,1fr))}
+  & .mk-addon-fx button, & .mk-addon-group {
+    min-height:36px!important;border-radius:10px!important;
+    background:var(--tile)!important;border:none!important;
+    padding:0 9px!important;color:var(--pp-on-var,#c3cfda)!important;
+    font:550 12px/1.25 var(--pp-font,system-ui)!important;
+  }
+  & .mk-addon-fx button {background:var(--pp-c3,#29303c)!important;padding:0 4px!important}
+  & .mk-addon-group {display:flex;align-items:center;justify-content:space-between;gap:3px!important}
+  & .mk-addon-group span {opacity:.85!important;font-size:10px!important;margin:0!important;font-variant-numeric:tabular-nums}
+  & .mk-addon-group.is-active,& .mk-addon-fx button[aria-pressed=true] {
+    color:var(--pp-on-primary,#102237)!important;background:var(--edge)!important;
+  }
+  & .mk-addon-find {
+    box-sizing:border-box;width:100%;margin:12px 0 2px;min-height:40px;
+    border:1px solid #939faf6b;border-radius:12px;background:transparent;
+    color:var(--pp-on,#eff5fd);padding:0 12px;font:500 14px/1.35 var(--pp-font,system-ui);
+  }
+  & .mk-addon-find::placeholder {color:var(--pp-on-var,#bcc9da)}
+  & .mk-addon-empty {padding:16px 0;color:var(--pp-on-var,#bcc9da);font-size:13px}
+  & .mk-addon-grid {grid-template-columns:repeat(auto-fill,minmax(102px,1fr))!important;margin-top:12px}
+  & .mk-addon-grid > [hidden],& .mk-addon-find[hidden] {display:none!important}
+  & .mk-addon-choice {
+    border-radius:15px!important;display:grid;grid-template-rows:66px auto;align-content:start;
+    gap:6px;min-width:0;padding:10px 6px 9px!important;
+    background:radial-gradient(ellipse at 50% 68%,#9fb5cf19,transparent 72%),var(--tile)!important;
+  }
+  & .mk-addon-choice > span {height:66px!important;min-height:0!important;overflow:visible}
+  & .mk-addon-choice b {
+    display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    margin:0!important;white-space:normal;overflow-wrap:anywhere;line-height:1.26!important;
+  }
+  & .mk-addon-choice.is-active::after {display:none!important}
+  & .mk-addon-choice.is-active {background:var(--selected)!important;color:var(--pp-on-primary-c,#e2edff)!important}
+  & .mk-addon-choice.is-active img {filter:drop-shadow(0 3px 3px #0005)}
+  & :is(button,input):focus-visible {outline:2px solid var(--edge)!important;outline-offset:2px}
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    & .mk-addon-choice img {transition:transform .19s ease-out}
+    & .mk-addon-choice:hover img {transform:translateY(-2px) scale(1.05)}
+  }
+}
+
+
+#worker-modal#worker-modal #modal-skin-view .mk-addon-section {
+  & .mk-addon-look:not([hidden]) {padding:6px 12px!important;border-radius:14px}
+  & .mk-addon-look-label {
+    display:flex;align-items:center;width:100%;gap:12px;background:none;border:0;
+    padding:0 3px;min-height:38px;cursor:pointer;
+  }
+  & .mk-addon-look-label span {margin-left:auto;color:var(--edge)}
+  & .mk-addon-look-label::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  & .mk-addon-look-label[aria-expanded=true]::after {transform:rotate(225deg)}
+  & .mk-addon-look-label[aria-expanded=false] ~ * {display:none!important}
+  & .mk-addon-groups {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .mk-addon-fx {padding-bottom:6px}
+}

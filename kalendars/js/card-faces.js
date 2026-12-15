@@ -597,6 +597,47 @@
     }
     return s;
   }
+  function layoutForView(value) {
+    return window.MINKA_APP === 'rad' ? M.clean(value) : M.displayLayout(value);
+  }
+  // Move the glass and its backing in opposite directions. Only the active
+  // illustration receives pointer events and there is no idle animation.
+  function glassDepth(card, enabled) {
+    if (!enabled) {
+      if (card.__releaseGlass) card.__releaseGlass();
+      return;
+    }
+    if (card.__releaseGlass) return;
+    var media=window.matchMedia('(prefers-reduced-motion: reduce)');
+    var frame=0, x=0, y=0;
+    function move(e) {
+      if (media.matches || document.documentElement.dataset.motion==='reduced' ||
+          (e.buttons && card.classList.contains('wf-editing'))) return;
+      x=e.clientX; y=e.clientY;
+      if (frame) return;
+      frame=requestAnimationFrame(function(){
+        frame=0;
+        var r=card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        function unit(v) { return Math.min(1,Math.max(-1,2*v-1)).toFixed(2); }
+        card.style.setProperty('--hn-x',unit((x-r.left)/r.width));
+        card.style.setProperty('--hn-y',unit((y-r.top)/r.height));
+      });
+    }
+    function rest() {
+      cancelAnimationFrame(frame); frame=0;
+      card.style.removeProperty('--hn-x');
+      card.style.removeProperty('--hn-y');
+    }
+    var events={pointermove:move,pointerenter:move,pointerleave:rest,pointercancel:rest};
+    Object.keys(events).forEach(function(k){card.addEventListener(k,events[k],{passive:true});});
+    card.__releaseGlass=function() {
+      rest();
+      Object.keys(events).forEach(function(k){card.removeEventListener(k,events[k]);});
+      delete card.__releaseGlass;
+    };
+  }
+
   function faceArt(face) {
     if (face === 'orbit') return orbitArt();
     var a = '';
@@ -628,13 +669,13 @@
     }
     if (face === 'ticket') {
       // Perforation, printed stock and a striped stub without thousands of line segments.
-      return '<div class="rg-stock-print"><span class="rg-perf"></span><span class="rg-code"></span><span class="rg-print-id">RG</span></div>';
+      return '<div class="rg-stock-print"><span class="rg-perf"></span><span class="rg-code"></span></div>';
     }
     if (face === 'stone') {
       return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><rect x="4" y="4" width="92" height="92" rx="18" stroke-width=".45" opacity=".58"/><path d="M13 25H87 M13 75H87" stroke-width=".36" opacity=".6"/><path d="M44 25h12m-12 50h12" stroke-width="1.2"/></g></svg>';
     }
     if (face === 'cover') {
-      return '<div class="rg-journal"><span class="rg-edition">RG</span><span class="rg-cover-code"></span></div>';
+      return '<div class="rg-journal"></div>';
     }
     if (face === 'dither') {
       return '<div class="rg-pixel-screen"></div>';
@@ -658,7 +699,7 @@
     }
     if (face === 'headneck') {
       // the picture and its words are HTML, sized in cqw with the card
-      return '<img class="hn-pic" src="data/dept-head.webp" alt="" width="400" height="338" decoding="async">'
+      return '<img class="hn-pic" src="data/dept-head-glass.webp" alt="" width="440" height="440" decoding="async">'
         + '<span class="hn-what">Galva un kakls</span><span class="hn-how">Natīvi</span>';
     }
 
@@ -876,8 +917,9 @@
     card.classList.add('mk-face-classic');
     var number = card.querySelector('.mk-mid-hours');
     if (number) { number.style.removeProperty('color'); number.style.removeProperty('-webkit-text-fill-color'); }
-    var config = skin && skin.face ? M.clean(skin.face) : null;
+    var config = skin && skin.face ? layoutForView(skin.face) : null;
     const main = window.MINKA_APP !== 'rad' && !card.matches('.rg-feedback-card,.nsc-full-card');
+    glassDepth(card,main && config && config.face==='headneck');
     card.classList.toggle('rg-main', main);
     card.classList.toggle('rg-standard', main && !config);
     card.classList.toggle('rg-stock', main && !config && !(skin && skin.t));
@@ -1226,14 +1268,14 @@
     function pqa(sel) { var out = Array.prototype.slice.call(panel.querySelectorAll(sel)); adopted.forEach(function (a) { out = out.concat(Array.prototype.slice.call(a.querySelectorAll(sel))); }); return out; }
     currentAdopt = function (el) { if (!el || adopted.indexOf(el) >= 0) return; adopted.push(el); panelHandlers.forEach(function (h) { el.addEventListener(h[0], h[1]); }); mirrorPanel(); };
     function mirrorPanel() { adopted.forEach(function (a) { a.className = a.className.replace(/\bis-(winamp|dither)\b/g, '').trim(); if (panel.classList.contains('is-winamp')) a.classList.add('is-winamp'); if (panel.classList.contains('is-dither')) a.classList.add('is-dither'); }); }
-    var config = M.clean(options.get().face);
+    var config = layoutForView(options.get().face);
     var lastMetal = config.metal === 12 ? 0 : config.metal;
     function selectMetal(value, material) {
       if (value == null) value = lastMetal;
       var existing = options.get().face;
       if (material == null && (existing ? existing.metal === value : value === 12)) return;
       if (value !== 12) lastMetal = value;
-      if (existing) config = M.clean(existing);
+      if (existing) config = layoutForView(existing);
       config.metal = value;
       options.change(M.clean(config,true), 'frame', material);
       syncMetal();
@@ -1315,7 +1357,7 @@
     onPanel('click',function(e){var b=e.target.closest('[data-wf-tab]');if(b)showGroup(b.dataset.wfTab);});
 
     function activate() {
-      config=M.clean(options.get().face);
+      config=layoutForView(options.get().face);
       options.section('face');
       host.querySelectorAll('.mk-skin-main-tab').forEach(function(el){var on=el===tab;el.classList.toggle('is-active',on);el.setAttribute('aria-selected',String(on));});
       host.querySelectorAll('[data-skin-panel]').forEach(function(el){el.classList.toggle('is-active',el===panel);});
@@ -1604,12 +1646,10 @@
       clearContour(el);
       var saved={k:kind};CONTOUR_PROPS.forEach(function(k){saved[k]={v:el.style.getPropertyValue(k),p:el.style.getPropertyPriority(k)};});
       el.__contour=saved;
-      // The numeral: its four corner handles already show it is chosen; an outline traced
-      // around outlined, neon or dotted digits doubled every stroke. Hover outlines only
-      // the solid styles.
+      // The corner handles already mark the numeral. Morphology on a
+      // translucent glyph makes a second stroke at some preview scales.
       if(el.getAttribute('data-wf-part')==='hours'||el.classList.contains('mk-mid-hours')){
-        var fin=+(options.get().face?config.finish:0);
-        if(kind==='sel'||fin>=5){saved.chip=true;return;}
+        saved.chip=true;return;
       }
       if(isChip(el)){
         saved.chip=true;

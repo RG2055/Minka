@@ -343,9 +343,27 @@
     halo.style.cssText = 'position:absolute;inset:-65%;border-radius:50%;background:radial-gradient(' + color + '99,#ffbbbf52 38%,transparent 69%)';
     anchor.appendChild(halo);
     play(halo, [{opacity:0,transform:'scale(.45)'},{opacity:1,transform:'scale(.82)',offset:.28},{opacity:0,transform:'scale(1.2)'}], 520);
-    // When the user has left no space, keep just the pulse on the cup.
-    if (room != null && room < size * .96) return;
-    var lift = room == null ? 1 : Math.min(1, (room/size - .27)/1.34);
+    // On the card the mark springs out of the cup, turns towards the
+    // viewer and lands back on its anchor. The picker keeps its twin sparks.
+    if (room != null) {
+      if (room < size * .96) return;
+      var badge = document.createElement('i');
+      badge.style.cssText='position:absolute;inset:0;filter:drop-shadow(0 1px 1px #11182766)';
+      badge.innerHTML=MARK[source];
+      anchor.appendChild(badge);
+      var rise=Math.min(1.38,room/size-.57);
+      function pose(height, turn, scale) {
+        return 'perspective(96px) translateY('+(-height*rise*size)+'px) rotateY('+turn+'deg) scale('+scale+')';
+      }
+      play(badge,[
+        {opacity:0,transform:pose(0,-68,.25)},
+        {opacity:1,transform:pose(.84,-24,.9),offset:.23},
+        {opacity:1,transform:pose(1,12,1.08),offset:.41},
+        {opacity:1,transform:pose(.89,0,.94),offset:.65},
+        {opacity:0,transform:pose(0,0,.3)}
+      ],535,20);
+      return;
+    }
     [1, -1].forEach(function (side, i) {
       var dot = document.createElement('i');
       var w = Math.round(size * (i ? .46 : .64));
@@ -353,7 +371,7 @@
       dot.innerHTML = MARK[source];
       anchor.appendChild(dot);
       function at(x, y, scale) {
-        return 'translate(' + side*x*size + 'px,' + y*size*lift + 'px) scale(' + scale + ')';
+        return 'translate(' + side*x*size + 'px,' + y*size + 'px) scale(' + scale + ')';
       }
       play(dot, [{opacity:0,transform:at(.3,-.25,.4)}, {opacity:1,transform:at(.6,-.72,1),offset:.26},
         {opacity:.94,transform:at(.76,-1,1),offset:.57}, {opacity:0,transform:at(.78,-1.34,.68)}], 560, i*80);
@@ -388,7 +406,7 @@
     var el = document.createElement('div');
     el.className = 'mk-cfx-pour';
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:7;';
+    el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:29;';
     card.appendChild(el);
     var play = response(card, el);
     if (visible) {
@@ -397,15 +415,16 @@
         + '%;width:' + size + 'px;height:' + size + 'px;margin:' + (-size/2) + 'px';
       el.appendChild(anchor);
       bloom(play, anchor, source, size, room);
-      play(cup, [{scale:'.84'},{scale:'1.12',offset:.42},{scale:'1'}], 410);
+      play(cup,[{scale:'.86'},{scale:'1.21',offset:.23},{scale:'1',offset:.56},
+        {scale:'1.12',offset:.85},{scale:'1'}],620);
     }
     var count = card.querySelector('.mk-coffee-num');
-    if (visible && count) play(count, [{opacity:0,translate:'0 .32em'}, {opacity:1,translate:'0 0'}], 220, 75);
+    if (visible && count) play(count, [{opacity:0,translate:'0 .32em'}, {opacity:1,translate:'0 0'}], 200, 45);
     // A quick rim light acknowledges the change even when the cup is hidden.
     var gleam = document.createElement('i');
-    gleam.style.cssText = 'position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px ' + tone(source) + ',inset 0 0 14px ' + tone(source) + '65';
+    gleam.style.cssText = 'position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px ' + tone(source) + ',inset 0 0 14px ' + tone(source) + '35';
     el.appendChild(gleam);
-    play(gleam,[{opacity:0},{opacity:.94,offset:.19},{opacity:0}],675,0,true);
+    play(gleam,[{opacity:0},{opacity:.68,offset:.19},{opacity:0}],675,0,true);
 
   }
 

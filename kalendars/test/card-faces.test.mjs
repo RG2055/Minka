@@ -358,3 +358,22 @@ test('pinned coffee has room on new faces and leaves manually moved parts alone'
     assert.deepEqual(compact.parts.hours, [41, 47, 58, 1]);
   }
 });
+
+test('legacy console controls and pinned steppers project without rewriting a save', () => {
+  const consoleFace = M.preset('gameboy');
+  consoleFace.parts.coffee = [28,89,76,1];
+  consoleFace.parts.emoji = [79,89,76,0];
+  const before = M.pack(consoleFace);
+  const projected = M.displayLayout(consoleFace);
+  assert.deepEqual(projected.parts.coffee, [28,88,84,1]);
+  assert.deepEqual(projected.parts.emoji, [71,88,72,0]);
+  assert.equal(M.pack(consoleFace), before);
+  assert.equal(M.pack(M.unpack(before)), before);
+  for (const face of ['classic','gameboy','stone','ticket','lines','dither']) {
+    const saved = M.preset(face);
+    saved.coffeeMode = saved.coffeeExplicit = 1;
+    assert.deepEqual(M.displayLayout(saved).parts.coffee, M.preset(face,saved).parts.coffee);
+    saved.parts.coffee = [42,75,60,1];
+    assert.deepEqual(M.displayLayout(saved).parts, saved.parts);
+  }
+});
