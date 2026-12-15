@@ -1214,7 +1214,8 @@
     var roster = rosterCard(card);
     opts.share = roster;
     var lensJob = want === 'focus' || want === 'split' ? url(src, { box: box, dot: 1 / sharp, pos: pos, mode: want === 'split' ? 'vivid' : 'focus', normalize: want !== 'split', contrast: con(want === 'split' ? 1.04 : 1.1), sharpen: +(.25 / fine).toFixed(2), stale: opts.stale, share: opts.share }) : null;
-    var lens = lensJob ? lensJob.then(ready) : null;
+    // Observe failure immediately, even if a newer skin supersedes the main image.
+    var lens = lensJob ? lensJob.then(ready).catch(function () { return null; }) : null;
     if (!lens) clearFocus(card);
     if (want === 'poster') showPoster(card); else clearPoster(card);
     // Already made (same day, same size, or kept from before): set it now, in
@@ -1231,7 +1232,7 @@
       if (card.dataset.mkDitherKey !== key) return;
       card.style.setProperty('--mk-skin-dither', 'url("' + u + '")');
       card.classList.add('mk-has-dither');
-      if (lens) return lens.then(function (lu) { if (roster) { keepRecent(recentLens, like, lu); ensureKept(src, lensJob, lu); } if (card.dataset.mkDitherKey === key) showFocus(card, lu); }, function () {});
+      if (lens) return lens.then(function (lu) { if (!lu) return; if (roster) { keepRecent(recentLens, like, lu); ensureKept(src, lensJob, lu); } if (card.dataset.mkDitherKey === key) showFocus(card, lu); }, function () {});
     }, function () {
       // Pixels not readable (a host without CORS): show the plain picture instead.
       if (card.dataset.mkDitherKey === key) { clearSkin(card); card.classList.add('mk-dither-failed'); }
