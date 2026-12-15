@@ -632,55 +632,6 @@
     var s = total % 60;
     return { hm: h + 'h ' + ('0'+m).slice(-2) + 'm', sec: ('0'+s).slice(-2) + 's' };
   }
-  function _fmtElapsed(ms) {
-    if (ms === null || ms === undefined || ms < 0) return '0h 00m 00s';
-    var h = Math.floor(ms / 3600000);
-    var m = Math.floor((ms % 3600000) / 60000);
-    var s = Math.floor((ms % 60000) / 1000);
-    return h + 'h ' + ('0'+m).slice(-2) + 'm ' + ('0'+s).slice(-2) + 's';
-  }
-  // Compact ring display — hours + minutes only, fits on one line
-  function _fmtRing(ms) {
-    if (ms === null || ms === undefined || ms < 0) return { hm: '0h 00m', s: '00s' };
-    var h = Math.floor(ms / 3600000);
-    var m = Math.floor((ms % 3600000) / 60000);
-    var s = Math.floor((ms % 60000) / 1000);
-    // 100h+ elapsed: minutes/seconds carry no information — keep the screen
-    // text short so it always fits inside the injector display chip.
-    if (h >= 100) return { hm: h + 'h', s: ('0'+m).slice(-2) + 'm' };
-    return { hm: h + 'h ' + ('0'+m).slice(-2) + 'm', s: ('0'+s).slice(-2) + 's' };
-  }
-  // Plain-language hours+minutes for the 24h progress bar caption
-  function _fmtHM(ms) {
-    if (ms < 0) ms = 0;
-    var h = Math.floor(ms / 3600000);
-    var m = Math.floor((ms % 3600000) / 60000);
-    if (h >= 100) return h + 'h';
-    return h + 'h ' + ('0'+m).slice(-2) + 'm';
-  }
-  // Room accent used when fresh (< 60%); warning colours take over as timer ages
-  function _ringColor(pct, roomId) {
-    if (pct >= 95) return '#ff3b30';
-    if (pct >= 80) return '#ff9500';
-    if (pct >= 60) return '#ffd60a';
-    return roomId === 'philips' ? '#30d158' : '#0a84ff';
-  }
-  function _ringStrokeState(elapsed, pct, circumference) {
-    if (elapsed === null || !isFinite(pct) || pct <= 0) {
-      return { dasharray: circumference.toFixed(2), dashoffset: circumference.toFixed(2), cap: 'butt' };
-    }
-    if (pct >= 100) {
-      return { dasharray: '9999', dashoffset: '0', cap: 'butt' };
-    }
-    var clamped = Math.max(0, Math.min(100, pct));
-    var visible = circumference * clamped / 100;
-    var offset = Math.max(0, circumference - visible);
-    return {
-      dasharray: circumference.toFixed(2),
-      dashoffset: offset.toFixed(2),
-      cap: (clamped > 3 && clamped < 99) ? 'round' : 'butt'
-    };
-  }
   function _mediaAssembly(roomId, changedAt) {
     var elapsedPanel = _fmtElapsedPanel(changedAt);
     var media = _sanitizeMedia(_mediaDraft[roomId]);
@@ -753,13 +704,7 @@
   function _renderRoom(r) {
     var st = _state[r.id], now = Date.now();
     var elapsed = st.changedAt ? Math.max(0, now - st.changedAt) : null;
-    var pct = elapsed !== null ? Math.min(elapsed / WARN_MS * 100, 100) : 0;
     var over = elapsed !== null && elapsed >= WARN_MS;
-    var ringColor = elapsed !== null ? _ringColor(pct, r.id) : 'rgba(255,255,255,0.08)';
-    var R = 48, C = 2 * Math.PI * R;
-    var ringStroke = _ringStrokeState(elapsed, pct, C);
-    var elapsedStr = elapsed !== null ? _fmtElapsed(elapsed) : '—';
-    var ringParts  = elapsed !== null ? _fmtRing(elapsed) : { hm: '—', s: '' };
     var changedStr = st.changedAt ? 'Nomainīts: ' + _fmt(st.changedAt) : 'Nav nomainīts';
     var curName  = _names[r.id] || '';
     // Compute chip day: offset from today, then fall back to picker/saved date if no workers found
@@ -1311,44 +1256,19 @@
       }
     };
   }
-  function _updateRings() {
+  function _updateRoomClocks() {
     var now = Date.now();
     ROOMS.forEach(function(r) {
-      var st = _state[r.id];
-      var elapsed = st.changedAt ? Math.max(0, now - st.changedAt) : null;
-      var pct = elapsed !== null ? Math.min(elapsed / WARN_MS * 100, 100) : 0;
-      var over = elapsed !== null && elapsed >= WARN_MS;
-      var ringColor = elapsed !== null ? _ringColor(pct, r.id) : 'rgba(255,255,255,0.08)';
-      var R = 48, C = 2 * Math.PI * R;
-      var ringStroke = _ringStrokeState(elapsed, pct, C);
       var card = document.querySelector('#bolus-rooms .brc[data-room="'+r.id+'"]');
       if (!card) return;
-      var fill = card.querySelector('.bbar-fill');
-      if (fill) {
-        fill.style.width = (elapsed !== null ? Math.min(pct, 100).toFixed(1) : 0) + '%';
-        fill.style.background = elapsed !== null ? ringColor : 'transparent';
-        fill.style.animation = over ? 'bring-pulse-soft 1.6s ease-in-out infinite' : '';
-      }
-      var btxt = card.querySelector('.bbar-txt');
-      if (btxt) {
-        btxt.textContent = elapsed === null ? 'nav ierakstu' : (over ? 'pāri par ' + _fmtHM(elapsed - WARN_MS) : 'līdz 24h vēl ' + _fmtHM(WARN_MS - elapsed));
-        btxt.className = 'bbar-txt' + (over ? ' bbar-txt-over' : '');
-      }
-      var parts = _fmtRing(elapsed);
-      var timeEl = card.querySelector('.bring-time');
-      if (timeEl) timeEl.textContent = elapsed !== null ? parts.hm : '—';
-      var secsEl = card.querySelector('.bring-secs');
-      if (secsEl) secsEl.textContent = elapsed !== null ? parts.s : '';
-      var lblEl = card.querySelector('.bring-label');
-      if (lblEl) lblEl.textContent = over ? 'PĀRI 24h!' : 'kopš maiņas / 24h';
-      var chipEl = card.querySelector('.bscreen');
-      if (chipEl) chipEl.classList.toggle('bscreen-over', over);
-      var displayPanel = _fmtElapsedPanel(st.changedAt, now);
-      var displayMain = card.querySelector('.ctmotion-time-control span b');
-      var displaySecs = card.querySelector('.ctmotion-time-control span small');
-      if (displayMain) displayMain.textContent = displayPanel.hm;
-      if (displaySecs) displaySecs.textContent = displayPanel.sec + ' kopš nomaiņas';
-      if (over) card.classList.add('brd'); else card.classList.remove('brd');
+      var changedAt = _state[r.id].changedAt;
+      var panel = _fmtElapsedPanel(changedAt, now);
+      var main = card.querySelector('.ctmotion-time-control span b');
+      var secs = card.querySelector('.ctmotion-time-control span small');
+      var label = panel.sec + ' kopš nomaiņas';
+      if (main && main.textContent !== panel.hm) main.textContent = panel.hm;
+      if (secs && secs.textContent !== label) secs.textContent = label;
+      card.classList.toggle('brd', !!changedAt && now - changedAt >= WARN_MS);
     });
   }
   function _updateLed() {
@@ -1403,15 +1323,11 @@
         seg.style.setProperty('--bol-left', leftPct.toFixed(1) + '%');
         seg.classList.toggle('is-lit', leftPct >= 50);   // the word dark on the light fill while that is under most of it
         var hoursLeft = st.changedAt ? Math.max(0, (WARN_MS - (now - st.changedAt)) / 3600000) : 0;
-        seg.title = r.label + (fresh ? ' bolus — atlikušas ' + (hoursLeft >= 1 ? Math.floor(hoursLeft) + ' h' : Math.round(hoursLeft * 60) + ' min') : ' bolus jāmaina tagad');
+        var title = r.label + (fresh ? ' bolus — atlikušas ' + (hoursLeft >= 1 ? Math.floor(hoursLeft) + ' h' : Math.round(hoursLeft * 60) + ' min') : ' bolus jāmaina tagad');
+        if (seg.title !== title) seg.title = title;
       }
       if (!fresh) staleCount++;
-      if (st.changedAt) {
-        var pct = Math.min((now - st.changedAt) / WARN_MS * 100, 100);
-        if (pct > worstPct) worstPct = pct;
-      } else {
-        worstPct = 100;
-      }
+      if (pctRoom > worstPct) worstPct = pctRoom;
     });
     var isAlert = staleCount > 0 || worstPct >= 100;
     var isWarn  = worstPct >= 80 && !isAlert;
@@ -1421,7 +1337,8 @@
     }
     btn.classList.toggle('bolus-alert', isAlert);
     btn.classList.toggle('bolus-warn',  isWarn);
-    btn.setAttribute('aria-label', 'Bolus: GE ' + (document.getElementById('bolusSegGe') && document.getElementById('bolusSegGe').classList.contains('is-fresh') ? 'nomainīts' : 'jāmaina') + ', PH ' + (document.getElementById('bolusSegPh') && document.getElementById('bolusSegPh').classList.contains('is-fresh') ? 'nomainīts' : 'jāmaina'));
+    var aria = 'Bolus: GE ' + (document.getElementById('bolusSegGe') && document.getElementById('bolusSegGe').classList.contains('is-fresh') ? 'nomainīts' : 'jāmaina') + ', PH ' + (document.getElementById('bolusSegPh') && document.getElementById('bolusSegPh').classList.contains('is-fresh') ? 'nomainīts' : 'jāmaina');
+    if (btn.getAttribute('aria-label') !== aria) btn.setAttribute('aria-label', aria);
     // Drive conic-gradient progress ring via CSS custom properties
     btn.style.setProperty('--bp-pct', worstPct.toFixed(2) + '%');
     btn.style.setProperty('--bp-col', col);
@@ -1862,7 +1779,7 @@
   function _startTick() {
     _stopTick();
     if (document.hidden) return;
-    _tick = setInterval(function(){ if(_open) _updateRings(); _updateLed(); }, 1000);
+    _tick = setInterval(function(){ if(_open) _updateRoomClocks(); _updateLed(); }, 1000);
   }
   function _stopTick() { if(_tick){clearInterval(_tick);_tick=null;} }
   function _initBc() {
@@ -1979,7 +1896,7 @@
         _stopTick();
         if (_syncTimer) { clearTimeout(_syncTimer); _syncTimer = null; }
       } else {
-        if (_open) { _updateRings(); _startTick(); }
+        if (_open) { _updateRoomClocks(); _startTick(); }
         _updateLed();
         _requestFresh();
       }

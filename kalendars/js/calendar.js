@@ -4160,11 +4160,7 @@ function filterFullList(btn) {
     let activeStops = [];
     const allStores = [store, storeRad];
     for (const s of allStores) {
-      for (const month of Object.keys(s || {})) {
-        const days = s[month];
-        if (!Array.isArray(days)) continue;
-        const today = days.find(d => d.date === g_todayStr);
-        if (!today || !Array.isArray(today.workers)) continue;
+      for (const today of dayRows(s, g_todayStr)) {
         for (const w of today.workers) {
           const dutyStartTime = getDutyStartTime(w);
           if (!dutyStartTime || !getDutyEndTime(w)) continue;
