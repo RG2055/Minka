@@ -1976,12 +1976,11 @@ function filterFullList(btn) {
 
   // Compute real shift end — if endTime == startTime or end <= start,
   // use shift duration (hours) instead of blindly adding +1 day.
-  function getShiftEnd(worker, dateStr) {
+  function getShiftEnd(worker, dateStr, knownStart) {
     const startTime = getDutyStartTime(worker);
     const endTime = getDutyEndTime(worker);
     if (!startTime || !endTime) return null;
-    const start = createDateFromDateTime(dateStr, startTime);
-    let end = createDateFromDateTime(dateStr, endTime);
+    const start = knownStart || createDateFromDateTime(dateStr, startTime);
     const shiftHours = getDutyShiftHours(worker);
     if (shiftHours >= 15 && shiftHours < 24) {
       // Hospital rule: the long evening shifts shown as 15h/16h always belong
@@ -1991,6 +1990,7 @@ function filterFullList(btn) {
       fixedMorningEnd.setHours(8, 0, 0, 0);
       return fixedMorningEnd;
     }
+    let end = createDateFromDateTime(dateStr, endTime);
     if (end <= start) {
       // end is next day (night shift) or bad data
       if (shiftHours > 0 && shiftHours < 24) {
@@ -2024,7 +2024,7 @@ function filterFullList(btn) {
     const startTime = getDutyStartTime(worker);
     if (!startTime || !getDutyEndTime(worker)) return false;
     const start = createDateFromDateTime(dateStr, startTime);
-    const end = getShiftEnd(worker, dateStr);
+    const end = getShiftEnd(worker, dateStr, start);
     if (!end) return false;
     return now >= start && now < end;
   }
@@ -2866,7 +2866,7 @@ function filterFullList(btn) {
     const endTime = getDutyEndTime(worker);
     if (!worker || !startTime || !endTime || !dateStr || !(now instanceof Date)) return out;
     const start = createDateFromDateTime(dateStr, startTime);
-    const end = getShiftEnd(worker, dateStr);
+    const end = getShiftEnd(worker, dateStr, start);
     if (!start || !end) return out;
     out.isDone = now >= end;
     out.isActive = now >= start && now < end;
@@ -2981,7 +2981,7 @@ function filterFullList(btn) {
       const person = { first: first, name: w.name };
       const identity = String(w.name || '').trim().toLocaleLowerCase('lv-LV');
       const start = w.startTime ? createDateFromDateTime(w.date || activeDateStr, w.startTime) : null;
-      const end = (w.startTime && w.endTime) ? getShiftEnd(w, w.date || activeDateStr) : null;
+      const end = (w.startTime && w.endTime) ? getShiftEnd(w, w.date || activeDateStr, w.__minkaDutyStartTime ? null : start) : null;
       if (!start || !end) {
         nowCount++; nightCount++;
         nowNames.add(identity); nightNames.add(identity);
@@ -4196,9 +4196,9 @@ function filterFullList(btn) {
           const dutyStartTime = getDutyStartTime(w);
           if (!dutyStartTime || !getDutyEndTime(w)) continue;
           if (isPreviousShiftDayCarryover(w, g_todayStr)) continue;
-          if (!isWorkerActive(w, g_todayStr, now)) continue;
-          const end = getShiftEnd(w, g_todayStr);
-          if (!end) continue;
+          const dutyStart = createDateFromDateTime(g_todayStr, dutyStartTime);
+          const end = getShiftEnd(w, g_todayStr, dutyStart);
+          if (!end || !(now >= dutyStart && now < end)) continue;
           const [sh, sm] = dutyStartTime.split(':').map(Number);
           const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sh, sm, 0);
           if (start > now) start.setDate(start.getDate() - 1);
@@ -7418,9 +7418,12 @@ function filterFullList(btn) {
         let done = false, active = false, remainingMs = 0;
         try {
           if (isToday && w && w.startTime && w.endTime) {
-            done = !!isWorkerShiftDone(w, w.date || dateStr, now);
-            active = !done && !!isWorkerActive(w, w.date || dateStr, now);
-            if (active) remainingMs = Math.max(0, getRemainingMs(w, w.date || dateStr, now) || 0);
+            const day = w.date || dateStr;
+            const start = createDateFromDateTime(day, getDutyStartTime(w));
+            const end = getShiftEnd(w, day, start);
+            done = !!end && now >= end;
+            active = !!end && now >= start && now < end;
+            if (active) remainingMs = end - now;
           }
         } catch(e) {}
         return {
