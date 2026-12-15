@@ -180,7 +180,8 @@
   function patternArt(d, w, h, opts) {
     var f = opts.cell || 1, k = opts.scale || 1, ink = opts.ink || [236, 234, 228], mode = opts.mode;
     var cell = mode === 'ascii' ? [5 * f, 8 * f] : mode === 'mosaic' ? [7 * f, 7 * f] : mode === 'bricks' ? [9 * f, 9 * f] : mode === 'led' ? [6 * f, 6 * f] : mode === 'pixelate' ? [8 * f, 8 * f] : mode === 'pointillism' ? [8 * f, 8 * f] : [5 * f, 5 * f];
-    var cols = Math.max(1, Math.floor(w / cell[0])), rows = Math.max(1, Math.floor(h / cell[1]));
+    // Include partial cells. The canvas clips the last tile to its actual edge.
+    var cols = Math.max(1, Math.ceil(w / cell[0])), rows = Math.max(1, Math.ceil(h / cell[1]));
     var cw = Math.max(1, Math.round(cell[0])), chh = Math.max(1, Math.round(cell[1]));
     var out = doc.createElement('canvas'); out.width = Math.round(w * k); out.height = Math.round(h * k);
     var c = out.getContext('2d');
@@ -668,6 +669,7 @@
   function url(src, opts) {
     opts = opts || {};
     var key = [src, opts.width | 0, opts.height | 0, opts.box ? opts.box.join('x') + '/' + opts.dot + '/' + (opts.pos || []).join(',') + '/' + (opts.scale || 1) : '', opts.mode || 'color', opts.levels || '', opts.colors || '', (opts.ink || []).join('.'), opts.cover ? 'c' : '', opts.normalize ? 'n' : '', opts.contrast || '', opts.sharpen == null ? '' : opts.sharpen, opts.cell || '', opts.keepAlpha ? 'a' : ''].join('|');
+    if (/^(halftone|ascii|mosaic|bricks|led|pixelate|pointillism)$/.test(opts.mode)) key += '|edge2';
     if (cache.has(key)) {
       var hit = cache.get(key);
       if (hit._wants) { if (opts.stale) hit._wants.push(opts.stale); else hit._wants = null; }

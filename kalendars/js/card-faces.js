@@ -614,33 +614,32 @@
         + '<circle cx="' + (kx - 1.4) + '" cy="' + (ky - 1.6) + '" r="1.6" fill="#fff" fill-opacity=".7"/>';
       return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + a + '</svg>';
     }
+    // The miniatures and live face share the same 100-unit artwork.
+    // Keep hardware independent of the movable controls, including saved positions.
+    if (face === 'gameboy') {
+      return '<div class="rg-lcd-shell"><span class="rg-bezel"></span><span class="rg-power"></span><span class="rg-grip"></span><span class="rg-select"></span><span class="rg-speaker"></span></div>';
+    }
     if (face === 'lines') {
-      // line drawings on paper: nested circles with ± marks, a fan of lines, one warm dot
-      a += '<g fill="none" stroke="currentColor" stroke-width=".4" stroke-opacity=".45">'
-        + '<circle cx="24" cy="60" r="21"/><circle cx="24" cy="65.5" r="15.5"/><circle cx="24" cy="70.5" r="10.5"/><circle cx="24" cy="74.5" r="6.5"/>';
-      for (var f = 0; f <= 10; f++) a += '<line x1="84" y1="6" x2="' + (66 + f * 3.4) + '" y2="36"/>';
-      a += '<line x1="66" y1="36" x2="100" y2="36"/></g>'
-        + '<g stroke="currentColor" stroke-width=".7" stroke-linecap="round" stroke-opacity=".75"><line x1="22" y1="44" x2="26" y2="44"/><line x1="22" y1="53.5" x2="26" y2="53.5"/><line x1="24" y1="51.5" x2="24" y2="55.5"/></g>'
-        + '<circle cx="87" cy="86" r="5.5" fill="#e5602a" fill-opacity=".92"/>';
-      return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + a + '</svg>';
+      // One continuous fan of offset curves, clear of the main reading.
+      for (var k=0;k<16;k++) {
+        a+='<path d="M-5 '+(27+k*2)+' C'+(34-k*.5)+' '+(17+k*2)+' '+(1+k*.8)+' '+(75-k*.6)+' '+(44-k*1.65)+' 76"/>';
+      }
+      return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="23" cy="47" r="10.8" fill="#fd5b30"/><g fill="none" stroke="#26211d" stroke-width=".42">'+a+'</g><path d="M9 24H91M9 77H91" stroke="#28231e" stroke-width=".44"/><path d="M87 28h4m-2 -2v4" stroke="#f55023" stroke-width="1"/></svg>';
     }
     if (face === 'ticket') {
-      // a printed ticket: guilloche security waves on the paper, a tinted stub behind a row
-      // of punched holes, the stub's rotated title and number, a vertical barcode
-      a += '<rect x="72" y="0" width="28" height="100" fill="currentColor" fill-opacity=".12"/>';
-      a += '<g fill="none" stroke="currentColor" stroke-width=".18" stroke-opacity=".2">';
-      for (var w = 0; w < 30; w++) {
-        var y0 = 4 + w * 3.1, d = 'M0 ' + y0;
-        for (var x = 1; x <= 72; x += 1) d += ' L' + x + ' ' + (y0 + 1.3 * Math.sin(x / 3.4 + w * .35)).toFixed(2);
-        a += '<path d="' + d + '"/>';
-      }
-      a += '</g>';
-      for (var hy = 8; hy <= 92; hy += 3.2) a += '<circle cx="72" cy="' + hy.toFixed(1) + '" r=".55" fill="#0000004d"/>';
-      var bars = [1, .4, .7, 1.3, .4, .8, .4, 1.1, .6, .4, .9, .5, 1.2, .4, .7, .5, 1, .4], by = 66;
-      bars.forEach(function (h, i) { if (by + h < 93) a += '<rect x="76" y="' + by.toFixed(2) + '" width="11" height="' + h + '" fill="currentColor" fill-opacity=".85"/>'; by += h + (i % 3 ? .55 : .9); });
-      // the printed words are HTML (sized in cqw with the card; SVG text does not follow a zoomed preview)
-      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + a + '</svg><span class="tk-stub">DEŽŪRA</span>';
+      // Perforation, printed stock and a striped stub without thousands of line segments.
+      return '<div class="rg-stock-print"><span class="rg-perf"></span><span class="rg-code"></span><span class="rg-print-id">RG</span></div>';
     }
+    if (face === 'stone') {
+      return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><rect x="4" y="4" width="92" height="92" rx="18" stroke-width=".45" opacity=".58"/><path d="M13 25H87 M13 75H87" stroke-width=".36" opacity=".6"/><path d="M44 25h12m-12 50h12" stroke-width="1.2"/></g></svg>';
+    }
+    if (face === 'cover') {
+      return '<div class="rg-journal"><span class="rg-edition">RG</span><span class="rg-cover-code"></span></div>';
+    }
+    if (face === 'dither') {
+      return '<div class="rg-pixel-screen"></div>';
+    }
+
     if (face === 'analog') {
       // the dial: sixty minute ticks, the hour ticks long and bright
       for (var m = 0; m < 60; m++) {
@@ -662,13 +661,7 @@
       return '<img class="hn-pic" src="data/dept-head.webp" alt="" width="400" height="338" decoding="async">'
         + '<span class="hn-what">Galva un kakls</span><span class="hn-how">Natīvi</span>';
     }
-    if (face === 'gameboy') {
-      // the handheld: a dark frame round the LCD, the power light, the speaker slots
-      a += '<rect x="5" y="4" width="90" height="77" rx="5" fill="#4b505c"/>'
-        + '<circle cx="8.6" cy="36" r="1.3" fill="#e2362d"/>';
-      for (var g = 0; g < 4; g++) a += '<line x1="' + (78 + g * 3.2) + '" y1="97" x2="' + (84 + g * 3.2) + '" y2="88" stroke="#7d828d" stroke-width="1.3" stroke-linecap="round"/>';
-      return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + a + '</svg>';
-    }
+
     return '';
   }
   /* Termostats shows today's outdoor temperature in its dial — the reading the page
@@ -1299,7 +1292,7 @@
       + '<div class="wf-timer-analog"><div class="wf-dial-skins" role="group" aria-label="Pulksteņa izskats">' + DIAL_SKINS.map(function(k){return '<button type="button" data-timer-skin="'+k[0]+'"><span class="wf-dial-mini"></span><b>'+k[1]+'</b></button>';}).join('') + '</div>'
       + '<div class="wf-segment" aria-label="Rādītājs"><button type="button" data-timer-hand="1">Punkts</button><button type="button" data-timer-hand="2">Adata</button><button type="button" data-timer-hand="3">Josla</button></div>'
       + '<div class="wf-segment" aria-label="Ciparnīca"><button type="button" data-timer-face="1">Kā kartītei</button><button type="button" data-timer-face="2">Kontrasts</button><button type="button" data-timer-face="3">Bez fona</button></div></div></div>'
-      + '<div class="wf-coffee-options" hidden><div class="wf-segment wf-coffee-mode" aria-label="Kafijas vadība"><button type="button" data-coffee-mode="0">Zem kartītes</button><button type="button" data-coffee-mode="1">Vienmēr − / +</button></div><div class="wf-segment" aria-label="Kafijas tonis"><button type="button" data-coffee-contrast="0">Stikls</button><button type="button" data-coffee-contrast="1">Fona kontrasts</button><button type="button" data-coffee-contrast="2">Kartītes tonis</button></div></div>'
+      + '<div class="wf-coffee-options" hidden><div class="wf-segment wf-coffee-mode" aria-label="Kafijas vadība"><button type="button" data-coffee-mode="0">Pie krūzītes</button><button type="button" data-coffee-mode="1">Vienmēr − / +</button></div><div class="wf-segment" aria-label="Kafijas tonis"><button type="button" data-coffee-contrast="0">Stikls</button><button type="button" data-coffee-contrast="1">Fona kontrasts</button><button type="button" data-coffee-contrast="2">Kartītes tonis</button></div></div>'
       + [['x','Horizontāli',5,95],['y','Vertikāli',5,95],['size','Izmērs',50,170]].map(function(r){return '<label class="wf-range wf-position"><span>'+r[1]+'</span><input type="range" data-position="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'"><output></output></label>';}).join('')
       + '<button type="button" class="wf-fit">Ietilpināt kartītē</button></div>'
       + '<label class="wf-switch rg-magnets"><input type="checkbox" class="rg-magnet-toggle"><i aria-hidden="true"></i><span><b>Pievilkt pie vadlīnijām</b></span></label>'
@@ -1794,8 +1787,8 @@
         // Keep the LCD contents on its screen and the controls on its casing.
         if (config.face==='gameboy') {
           if (key==='coffee'||key==='emoji') {
-            if(b[1]<81.5 || b[3]>96.5 || b[2]>77)return false;
-          } else if (b[0]<10 || b[2]>90 || b[1]<9 || b[3]>75) return false;
+            if(b[1]<81 || b[3]>96.5 || b[2]>80 || b[0]<20)return false;
+          } else if (b[0]<10 || b[2]>90 || b[1]<10 || b[3]>73) return false;
         }
         if(config.face==='headneck' && key==='name' && b[3]>26)return false;
         if(!inCard(b))return false;

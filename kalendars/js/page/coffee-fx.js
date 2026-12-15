@@ -234,24 +234,13 @@
     var c=TINT[kind], art=window.__minkaCupSvg && window.__minkaCupSvg('filled');
     return art ? art.replace('<path ', '<g style="--brew-hi:'+c[0]+';--brew-body:'+c[1]+'"><path ').replace('</svg>','</g></svg>') : BEAN[0];
   }
-  // where the liquid stands for this much caffeine: 80 mg about a seventh of the card, 400 mg half of it
+  // The existing level becomes an arc on the cup. Never paint across the name or timer.
   function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
-  // A single painted surface, shared by the pour and its resting state.
-  // Non-scaling stroke stays hairline-thin on both the live grid and zoomed faces.
-  function surface(color, h) {
-    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;width:100%;height:' + h + '%;color:' + color + '">'
-      + '<path d="M0 10Q19 1 43 9T100 7V100H0Z" fill="currentColor" opacity=".09"/>'
-      + '<path d="M0 10Q19 1 43 9T100 7" fill="none" stroke="currentColor" stroke-opacity=".46" vector-effect="non-scaling-stroke"/>'
-      + '<path d="M0 67Q46 99 100 30V100H0Z" fill="currentColor" opacity=".09"/></svg>';
-  }
   function tone(source) {
     return source === 'mycoffee' ? '#ff8eac' : source === 'narvesen' ? '#ffad57' :
       source === 'cupcoffee' ? '#ffdfbe' : FX[source].line[1];
   }
-  // The card as a cup: the drink stands in it as high as there is caffeine in the body (mg), with the
-  // drink's mark above; a golden can adds a gold edge. Drawn still, redrawn when the level changes.
-  // gold: '' / 'gold' / 'diamond' (coffee-gold.js), the best cup earned today; it shows in the pill
-  // instead of the drink's mark, shining, and edges the card in its colour
+  // Preserve the selected mark and earned tier at rest without a frame loop.
   function aura(card, source, gold, mg) {
     if (!card) return;
     var tier = gold === 'diamond' ? 'diamond' : gold ? 'gold' : '';
@@ -261,6 +250,15 @@
     if (el && el.dataset.k === key && (!cup || cup.dataset.cfx === want)) return;
     if (!key && !el && !card.__stopPour && !(cup && cup.dataset.cfx)) return;
     var button = cup && cup.closest('.mk-coffee-mid');
+    if (button && button.style) {
+      if (fx) {
+        button.style.setProperty('--sip-level', Math.round(h * 6.6) + 'deg');
+        button.style.setProperty('--sip-ink', tier ? TINT[tier][1] : tone(source));
+      } else {
+        button.style.removeProperty('--sip-level');
+        button.style.removeProperty('--sip-ink');
+      }
+    }
     if (button) {
       var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
         tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(', ');
@@ -275,7 +273,7 @@
     el.dataset.k = key;
     el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:6;'
       + (tier === 'diamond' ? 'box-shadow:inset 0 0 0 1.5px #cfeeff;' : tier ? 'box-shadow:inset 0 0 0 1.5px #e9c25a;' : '');
-    el.innerHTML = fx ? surface(tone(source), h) : '';
+    el.innerHTML = '';
     cupMark(cup, want);
   }
   // The drink's mark is drawn in the coffee pill's own cup icon, so it sits where every card face already
@@ -290,7 +288,7 @@
     // An earned cup's passing light is an HTML layer over the cup (mk-layer-fix-v1.css .mk-cup-glint) that the
     // compositor moves; drawn inside the SVG it restyled, laid out and painted the page every frame of the pass.
     var glint = cup.nextElementSibling && cup.nextElementSibling.classList.contains('mk-cup-glint') ? cup.nextElementSibling : null;
-    if (cupKind && !(reduce && reduce.matches)) { if (!glint) { glint = document.createElement('i'); glint.className = 'mk-cup-glint'; glint.setAttribute('aria-hidden', 'true'); cup.after(glint); } }
+    if (cupKind && !((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced')) { if (!glint) { glint = document.createElement('i'); glint.className = 'mk-cup-glint'; glint.setAttribute('aria-hidden', 'true'); cup.after(glint); } }
     else if (glint) glint.remove();
     if (m) {
       cup.dataset.cfx = what;
@@ -334,8 +332,15 @@
   // real cup rather than a fixed point in the layout. No idle animation.
   function bloom(play, anchor, source, size, room) {
     var color = tone(source);
+    // Tiny, pre-painted highlight rays radiate from the drink in a single
+    // transform. Static art is never re-rasterized during the transition.
+    var rays = document.createElement('i');
+    rays.style.cssText = 'position:absolute;inset:-38%;color:'+color;
+    rays.innerHTML = svg('0 0 40 40','<g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M20 2v3M5 10l3 2M35 10l-3 2M7 30l2-2M33 30l-2-2"/></g><path fill="#ffe4a3" d="M29 2l1.2 3.8L34 7l-3.8 1.2L29 12l-1.2-3.8L24 7l3.8-1.2Z"/>');
+    anchor.appendChild(rays);
+    play(rays,[{transform:'scale(.42)',opacity:0},{transform:'scale(.77)',opacity:1,offset:.34},{transform:'scale(1.09)',opacity:0}],440,50);
     var halo = document.createElement('i');
-    halo.style.cssText = 'position:absolute;inset:-65%;border-radius:50%;background:radial-gradient(' + color + '70, ' + color + '00 70%)';
+    halo.style.cssText = 'position:absolute;inset:-65%;border-radius:50%;background:radial-gradient(' + color + '99,#ffbbbf52 38%,transparent 69%)';
     anchor.appendChild(halo);
     play(halo, [{opacity:0,transform:'scale(.45)'},{opacity:1,transform:'scale(.82)',offset:.28},{opacity:0,transform:'scale(1.2)'}], 520);
     // When the user has left no space, keep just the pulse on the cup.
@@ -372,7 +377,7 @@
   function pour(card, source) {
     if (!card) return;
     if (card.__stopPour) card.__stopPour();
-    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !card.isConnected || !card.animate || ((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced')) return;
     var cup = card.querySelector('.mk-coffee-mid .mk-coffee-cup');
     var rect = card.getBoundingClientRect(), r = cup && cup.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -394,24 +399,20 @@
       bloom(play, anchor, source, size, room);
       play(cup, [{scale:'.84'},{scale:'1.12',offset:.42},{scale:'1'}], 410);
     }
-    var rest = card.querySelector('.mk-cfx-aura svg');
-    // Only the active drink should animate the persistent level. Historical
-    // dates can acknowledge a save without claiming a live caffeine level.
-    if (rest && rest.parentNode.dataset.k.split(':')[0] === source) {
-      play(rest, [{transform:'translateY(100%)',opacity:0},{transform:'translateY(-8%)',opacity:1,offset:.6},
-        {transform:'translateY(0)',opacity:1}], 630);
-    }
+    var count = card.querySelector('.mk-coffee-num');
+    if (visible && count) play(count, [{opacity:0,translate:'0 .32em'}, {opacity:1,translate:'0 0'}], 220, 75);
+    // A quick rim light acknowledges the change even when the cup is hidden.
     var gleam = document.createElement('i');
-    gleam.style.cssText = 'position:absolute;inset:68% 0 0;background:radial-gradient(ellipse at bottom,' + tone(source) + '60,transparent 70%)';
+    gleam.style.cssText = 'position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px ' + tone(source) + ',inset 0 0 14px ' + tone(source) + '65';
     el.appendChild(gleam);
-    play(gleam, [{opacity:0,transform:'translateX(-55%)'},{opacity:1,transform:'translateX(-12%)',offset:.43},
-      {opacity:0,transform:'translateX(42%)'}], 760, 0, true);
+    play(gleam,[{opacity:0},{opacity:.94,offset:.19},{opacity:0}],675,0,true);
+
   }
 
   // The product art stays visible in the picker. Keep fruit slicing, stains
   // and particle showers in the game, where the burst API still uses them.
   function pick(btn, source) {
-    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !btn || !btn.animate || (reduce && reduce.matches)) return;
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !btn || !btn.animate || ((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced')) return;
     var icon = btn.querySelector('.mk-coffee-source-icon') || btn;
     var r = icon.getBoundingClientRect(), size = Math.min(34, r.width);
     var anchor = node(r.left + r.width/2, r.top + r.height/2, size, size);
@@ -421,7 +422,7 @@
     play(anchor, [{opacity:1},{opacity:1,offset:.7},{opacity:0}], 650, 0, true);
   }
   function land(x, y, source) {
-    if (!Object.prototype.hasOwnProperty.call(MARK, source) || (reduce && reduce.matches) || !document.body.animate) return;
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || ((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced') || !document.body.animate) return;
     var label = FX[source].line[0];
     var left = Math.max(86, Math.min(innerWidth - 86, x));
     var el = node(left, y < 62 ? y + 34 : y - 34, 168, 32, '', 'display:flex;justify-content:center;align-items:center');
@@ -432,7 +433,7 @@
   }
   // The reward keeps its cup and rim. A local gleam replaces the full-card flash.
   function goldBurst(card, kind) {
-    if (!card || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
+    if (!card || !card.isConnected || !card.animate || ((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced')) return;
     var dia = kind === 'diamond', color = dia ? '#bfe9ff' : '#ffd24a';
     var r = card.getBoundingClientRect();
     var above = r.top >= 48, y = above ? r.top - 26 : r.bottom + 26;
@@ -470,7 +471,7 @@
     // (not a drink: the caller's own picture and colour)
     burst: function (x, y, source, size, html, color, big, say) {
       var fx = FX[source] || (color && { juice: [color, '#ffffff', color], stain: color });
-      if (!fx || (reduce && reduce.matches)) return;
+      if (!fx || ((reduce && reduce.matches) || document.documentElement?.dataset?.motion==='reduced')) return;
       slice(fx, { x: x, y: y }, html || (window.__minkaCoffeeIcon ? window.__minkaCoffeeIcon(source) : ''), size, size, !!big);
       if (say && fx.line) line({ x: x, y: y }, fx.line[0], fx.line[1]);
     }

@@ -32,7 +32,7 @@
     // Dither: the classic grid; the look comes from card-dither.css.
     dither:  [[50,50,90,1],[45,15,80,1],[16,12,100,0],[79,16,66,1],[13,50,80,1],[29,86,80,1],[67,86,84,1],[87,50,80,1],[50,20,100,0]],
     // Gameboy: everything on the LCD (top 78 %); coffee and emoji are its buttons on the body.
-    gameboy: [[50,42,78,1],[40,16,74,1],[16,12,100,0],[76,17,62,1],[28,89,76,1],[30,68,72,1],[70,68,76,1],[79,89,76,1],[50,20,100,0]],
+    gameboy: [[50,42,78,1],[40,16,74,1],[16,12,100,0],[76,17,62,1],[28,88,84,1],[30,68,72,1],[70,68,76,1],[71,88,72,1],[50,20,100,0]],
     // Termostats: the reading top left, like a thermostat; the dial fills the lower right and
     // holds the outdoor temperature (card-faces.js), so the chips keep to the left and the top.
     thermo:  [[38,49,88,1],[36,15,78,1],[16,12,100,0],[82,17,60,1],[84,54,74,1],[25,84,70,1],[57,87,72,1],[84,36,74,1],[50,20,100,0]],
@@ -44,14 +44,14 @@
     // Biļete: the ticket's main part on the left, the tear-off stub (right of the
     // perforation at 72 %) holds the month's hours and the shift time; a barcode under them. The bottom
     // row keeps room for the coffee's open − / + pill (~32 % wide) beside the fatigue chip.
-    ticket:  [[37,56,84,1],[37,21,100,1],[16,12,100,0],[83,16,48,1],[20,86,52,1],[49,86,56,1],[83,38,52,1],[66,86,52,1],[62,86,56,0]],
+    ticket:  [[37,56,84,1],[37,21,100,1],[16,12,100,0],[83,16,48,1],[20,86,52,1],[42,86,56,1],[83,38,52,1],[59,86,52,1],[62,86,56,0]],
     // Žurnāla vāks: the name as the masthead across the top, the subject in front of it (the
     // picture's cut-out); the number and the chips keep to a column on the right.
-    cover:   [[83,58,50,1],[50,20,170,1],[16,12,100,0],[83,89,48,1],[87,37,54,1],[61,89,50,1],[83,76,54,1],[41,89,50,1],[62,86,56,0]],
+    cover:   [[72,56,58,1],[50,19,136,1],[16,12,100,0],[83,89,48,1],[23,51,70,1],[61,89,50,1],[83,76,54,1],[41,89,50,1],[62,86,56,0]],
     // Pulkstenis: an analog watch dial; everything sits inside the ring of ticks as
     // complications: the name under 12, the hours at 9, the shift time at 3, the number
     // above 6, and the coffee, emoji/initials and fatigue as small round dials below it.
-    analog:  [[50,58,30,1],[50,28,54,1],[16,12,100,0],[27,47,46,1],[36,73,50,1],[64,73,50,1],[73,47,50,1],[50,80,50,1],[62,86,56,0]],
+    analog:  [[50,63,26,1],[50,25,66,1],[16,12,100,0],[27,47,46,1],[36,73,50,1],[64,73,50,1],[73,47,50,1],[50,80,50,1],[62,86,56,0]],
     // Akmens: the classic grid on a stone slab (card-faces-more.css).
     stone:   [[50,50,90,1],[45,15,80,1],[16,12,100,0],[79,16,66,1],[13,50,80,1],[29,86,80,1],[67,86,84,1],[87,50,80,1],[50,20,100,0]],
     // M3 (Material You widgets, after AppsLab's M3 Expressive set): each element its
@@ -60,7 +60,7 @@
     // gauge, the emoji in a cookie, the coffee in a soft diamond.
     // Emoji pulkstenis: twelve faces round the dial in place of the hours, light hands
     // in the card's colour; the name and the hours small inside the ring.
-    emojiclock: [[50,74,30,1],[50,27,44,1],[18,81,92,0],[33,50,46,0],[50,50,46,0],[67,50,46,0],[50,96,60,0],[50,41,40,1],[62,86,56,0]],
+    emojiclock: [[50,74,30,1],[50,27,52,1],[18,81,92,0],[33,50,46,0],[50,50,46,0],[67,50,46,0],[50,96,60,0],[50,41,40,1],[62,86,56,0]],
     material: [[79,54,100,1],[36,16,92,1],[18,81,92,0],[34,38,80,1],[22,85,76,1],[50,70,80,1],[50,96,60,0],[21,61,80,1],[62,86,56,0]],
     // Galva un kakls: the name and the time left on top, the head-and-neck picture with
     // "Galva un kakls, Natīvi" under it (the face's art); the rest can be switched on.

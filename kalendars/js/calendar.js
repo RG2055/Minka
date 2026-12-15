@@ -5561,7 +5561,7 @@ function filterFullList(btn) {
   // One controller for the schedule, including cards retained across refreshes.
   // Only a visible dock observes its own card. The normal buttons still own mutations.
   const coffeeDock = (() => {
-    let owner, panel, timer, pinned, observer;
+    let owner, panel, timer, pinned, observer, intent;
     // The calendar can be embedded. A mouse hover leaves keyboard focus in
     // the outer document until the first click. Listen only for that interval.
     function escape(e) {
@@ -5573,6 +5573,7 @@ function filterFullList(btn) {
       catch (_) { /* cross-origin host */ }
     }
     function close(refocus = false) {
+      clearTimeout(intent);
       clearTimeout(timer);
       if (!owner) return;
       const button = owner;
@@ -5604,6 +5605,7 @@ function filterFullList(btn) {
       panel.querySelector('i').setAttribute('title',owner.title || 'Kafija');
     }
     function open(button, mode) {
+      clearTimeout(intent);
       const card = button.closest('.card');
       if (!card || card.dataset.coffeeMode==='open' || card.classList.contains('wf-editing')) return;
       clearTimeout(timer);
@@ -5620,6 +5622,10 @@ function filterFullList(btn) {
         panel.innerHTML='<button type="button" data-minus aria-label="Atņemt kafiju">−</button><i aria-hidden="true"></i><output aria-label="Kafiju skaits"></output><button type="button" data-plus aria-label="Pievienot kafiju">+</button>';
         panel.addEventListener('pointerenter',()=>clearTimeout(timer));
         panel.addEventListener('pointerleave',later);
+        panel.addEventListener('pointerdown', e=>e.stopPropagation());
+        panel.addEventListener('click',e=>{
+          if (!e.target.closest('button')) close(true);
+        });
         panel.querySelector('[data-plus]').onclick=()=>{
           close();
           card.querySelector('.mk-coffee-add').click();
@@ -5629,25 +5635,23 @@ function filterFullList(btn) {
           refresh();
           if (panel && panel.querySelector('[data-minus]').disabled) panel.querySelector('[data-plus]').focus({preventScroll:true});
         };
-        // Try the space under the card first. A free outer gutter is preferable
-        // to the next person's name when both rows are occupied.
+        // Expand at the actual cup. A fixed overlay avoids the card's clipping
+        // and keeps the editor's layout and its collision boxes unchanged.
         function place() {
-          if(owner!==button) return;
           const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
-          if(!a.width || !button.isConnected) return close();
-          const x=a.left+a.width/2, width=Math.min(146,innerWidth-12);
-          const left=Math.max(6,Math.min(innerWidth-width-6,Math.max(x-width+22,Math.min(x-22,r.left+(r.width-width)/2))));
-          const top=Math.max(6,Math.min(innerHeight-60,a.top+a.height/2-27));
-          const choices=[['bottom',left,r.bottom+10],['top',left,r.top-64],
-            ['left',r.left-width-10,top],['right',r.right+10,top]];
-          const fits=choices.filter(([,l,t])=>l>=5 && l+width<=innerWidth-5 && t>=5 && t+54<=innerHeight-5);
-          const clear=([,l,t])=>[6,width/2,width-6].every(dx=>[5,49].every(dy=>{
-            const hit=document.elementFromPoint(l+dx,t+dy);
-            return !hit || !hit.closest('.card, .mk-side-card,button,a,input,.list-row,.pill,.weekday,thead,[role=columnheader]');
-          }));
-          const [side,l,t]=fits.find(clear)||fits[0]||choices[0];
-          panel.dataset.side=side;
-          panel.style.cssText='width:'+width+'px;left:'+l+'px;top:'+t+'px;--tip:'+Math.max(20,Math.min(width-20,x-l))+'px';
+          if (!a.width || !button.isConnected) return close();
+          const x=a.left+a.width/2, y=a.top+a.height/2;
+          const width=Math.min(144,innerWidth-12,Math.max(124,r.width-16));
+          const left=Math.max(6,Math.min(innerWidth-width-6,
+            Math.max(r.left-8,Math.min(x-width/2,r.right+8-width))));
+          // Near a viewport edge, keep both action targets out of the original hit area.
+          const nearEdge=Math.abs(x-left-width/2)>width/2-43;
+          const top=Math.max(5,Math.min(innerHeight-51,
+            nearEdge ? (y>r.top+r.height/2 && y>62 || y+62>innerHeight ? y-57 : y+11) : y-23));
+          panel.dataset.side='inline';
+          panel.style.cssText='width:'+width+'px;left:'+left+'px;top:'+top+'px;transform-origin:'+(x-left)+'px '+(y-top)+'px';
+          const tint=card.style.getPropertyValue('--wf-tint');
+          if (tint) panel.style.setProperty('--brew-accent',tint);
         }
         card.classList.add('rg-dock-anchor');
         place();
@@ -5661,19 +5665,30 @@ function filterFullList(btn) {
         button.setAttribute('aria-controls',panel.id);
       }
       pinned=mode!=='hover';
+      if(!pinned && !button.matches(':hover')) timer=setTimeout(()=>close(),850);
       if(mode==='keyboard') panel.querySelector('[data-plus]').focus({preventScroll:true});
     }
     if(window.MINKA_APP!=='rad'){
       const selector='#grafiks-list .card.rg-main[data-worker]:not(.mk-skin-preview-real):not([data-coffee-mode="open"]) button.mk-coffee-mid';
       document.addEventListener('pointerover',e=>{
         if(e.pointerType!=='mouse'||pinned)return;
-        if (owner && owner.closest('.card')?.contains(e.target)) clearTimeout(timer);
+        if (owner && owner.contains(e.target)) clearTimeout(timer);
         const b=e.target.closest(selector);
-        if(b && !b.contains(e.relatedTarget) && !document.querySelector('.mk-coffee-picker')) open(b,'hover');
+        if(b && !e.relatedTarget?.closest?.('#rg-coffee-dock') && !panel?.contains(e.relatedTarget) && !b.contains(e.relatedTarget) && !document.querySelector('.mk-coffee-picker')) {
+          clearTimeout(intent);
+          intent=setTimeout(()=>{
+            intent=null;
+            if(pinned || !b.isConnected || document.querySelector('.mk-coffee-picker')) return;
+            const card=b.closest('.card');
+            // A corridor card can rise by more than half the height of the cup.
+            if(card?.matches(':hover')) open(b,'hover');
+          },145);
+        }
       });
       document.addEventListener('pointerout',e=>{
-        const c=owner && owner.closest('.card');
-        if (c && c.contains(e.target) && !c.contains(e.relatedTarget)) later();
+        if(intent && !e.target.closest('.card')?.contains(e.relatedTarget)) clearTimeout(intent);
+        if (owner && !panel.contains(e.relatedTarget) && !owner.contains(e.relatedTarget) &&
+          (owner.contains(e.target) || !owner.closest('.card')?.contains(e.relatedTarget))) later();
       });
       function outside(e){
         if(owner && !panel.contains(e.target) && !owner.contains(e.target))close();
@@ -6516,6 +6531,7 @@ function filterFullList(btn) {
         || (card && card.querySelector('.mk-coffee-num'))
         || (card && card.querySelector('.mk-coffee-mid'));
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (card?.classList.contains('rg-main') && window.MkCoffeeFx) return;
       if (drink && flyCoffeeToCurve(card, drink, target)) return;
       if (!window.MinkaEmojiParticles) return;
       window.MinkaEmojiParticles.flyTo(source, target, '☕', {
@@ -6580,11 +6596,11 @@ function filterFullList(btn) {
       backdrop.className = 'mk-coffee-backdrop';
       backdrop.addEventListener('pointerdown', onCoffeePickerBackdrop, true);
       document.body.appendChild(backdrop);
-      picker.className = 'mk-coffee-picker';
+      picker.className = 'mk-coffee-picker rg-drinks';
       picker._returnFocus = anchor;
       picker.setAttribute('role','dialog'); picker.setAttribute('aria-label','Kafija'); picker.setAttribute('aria-modal','true');
       picker.innerHTML = `
-        <div class="mk-coffee-picker-title">Kafija</div>
+        <div class="mk-coffee-picker-title">Izvēlies dzērienu</div>
         <div class="mk-coffee-source-row">
           ${COFFEE_SOURCES.map(source => `
             <button class="mk-coffee-source ${source === selected ? 'is-on' : ''}" type="button" data-source="${source}" title="${coffeeSourceMeta[source].label}" aria-label="${coffeeSourceMeta[source].label}">
@@ -6597,7 +6613,7 @@ function filterFullList(btn) {
         </div>
         <div class="mk-caf-curve" hidden></div>
         <label class="mk-coffee-price-row">
-          <span>Cena</span>
+          <span>Cena, €</span>
           <input class="mk-coffee-price" type="number" min="0" max="50" step="0.01" inputmode="decimal" value="0.00">
         </label>
         <div class="mk-coffee-caf"></div>
@@ -6714,6 +6730,11 @@ function filterFullList(btn) {
           const curve = picker.querySelector(':scope > .mk-caf-curve');
           [...picker.children].forEach(el => { if (el !== curve) (el.matches('.mk-coffee-picker-title, .mk-coffee-source-row, .mk-coffee-size-row') ? left : right).appendChild(el); });
           picker.append(left, right);
+          const title=document.createElement('div');
+          title.className='rg-selected-drink';
+          title.setAttribute('aria-live','polite');
+          right.prepend(title);
+          showSelectedDrink(title);
           // the cup size (Narvesen) stands in the price's row here, so the window keeps its height when it appears
           const sizeRow = picker.querySelector('.mk-coffee-size-row'), priceInput = picker.querySelector('.mk-coffee-price');
           if (sizeRow && priceInput) priceInput.before(sizeRow);
@@ -6750,8 +6771,19 @@ function filterFullList(btn) {
         return coffeeSourceMeta[src].priceCents || 0;
       }
 
+      function showSelectedDrink(summary) {
+        if (summary.dataset.drink === selected) return;
+        summary.dataset.drink = selected;
+        const mark = document.createElement('span');
+        mark.setAttribute('aria-hidden','true');
+        mark.innerHTML = coffeeIcon(selected);
+        summary.replaceChildren(mark,coffeeSourceMeta[selected].label);
+      }
       function sync() {
         picker.querySelectorAll('.mk-coffee-source').forEach(btn => btn.classList.toggle('is-on', btn.dataset.source === selected));
+        const summary=picker.querySelector('.rg-selected-drink');
+        if(summary)showSelectedDrink(summary);
+        picker.querySelectorAll('.mk-coffee-source').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.source===selected)));
         const sizeRow = picker.querySelector('.mk-coffee-size-row');
         if (sizeRow) sizeRow.hidden = selected !== 'narvesen';
         picker.querySelectorAll('[data-size]').forEach(btn => btn.classList.toggle('is-on', btn.dataset.size === size));
@@ -6964,7 +6996,7 @@ function filterFullList(btn) {
         </div>`;
     }
 
-    // The person's card as a cup (js/page/coffee-fx.js aura): the latest drink stands in it as high as there
+    // The person's card shows a caffeine gauge (js/page/coffee-fx.js aura): the latest drink stands in it as high as there
     // is caffeine in the body, until under 30 mg. A drink just logged is still on its way in, so for its
     // first 45 minutes the level is what it will be then.
     function coffeeDayLive() { const s = coffeeDayStart(), now = Date.now(); return !!s && now >= s && now < s + 24 * 3600000; }
