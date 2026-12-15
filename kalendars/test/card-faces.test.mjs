@@ -321,3 +321,22 @@ test('per-element fonts survive storage (v6), default empty, bad letters rejecte
   assert.equal(valid('wf:' + t), true);
   assert.equal(valid('wf:' + t.replace(/~[0xcnzrbkadlpe]{10}$/, '~0q00000000')), false);
 });
+
+test('skin revisions follow their KV value, including unversioned data and resets', async () => {
+  let value='{"A":"img:1"}', metadata=null;
+  const env = { APP_PASSWORD:'fixture', MINKA_EMOJI:{
+    get:async()=>value, getWithMetadata:async()=>({value,metadata}),
+    put:async(k,v,options)=>{ value=v; metadata=options.metadata; }
+  }};
+  const call = (rev, body) => worker.fetch(new Request('https://example.test/api/skins?rev='+rev,{
+    headers:{authorization:'Bearer fixture','content-type':'application/json'},
+    ...(body ? {method:'POST',body:JSON.stringify(body)} : {})
+  }),env,{});
+  assert.equal(await (await call('')).text(),value);
+  assert.equal((await call('',{worker:'ALPHA TEST',skin:'img:1'})).status,200);
+  const rev=(await call('')).headers.get('x-rg-revision');
+  assert.ok(rev);
+  assert.equal((await call(rev)).status,204);
+  assert.equal((await call('',{worker:'ALPHA TEST',skin:null})).status,200);
+  assert.equal((await call(rev)).status,200);
+});

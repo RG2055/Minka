@@ -410,3 +410,18 @@ test('skin readers share one snapshot and invalidate only for relevant external 
   raw = '{}'; emit(null);
   assert.equal(c.mkGetWorkerSkin('ANNA'),null);
 });
+
+test('skin validation skips unchanged JSON and invalidates after local edits', async () => {
+  const client = skinClient(), c = client.context, paths = [];
+  c.MinkaApi.apiFetch = async path => {
+    paths.push(path);
+    if (paths.length === 2) return { ok:true, status:204, json(){ assert.fail('unexpected body'); } };
+    return { ok:true, headers:{ get:()=>'v1' }, json:()=>({ANNA:'img:1;av:1'}) };
+  };
+  await c.skinTest.cloudPull(0);
+  await c.skinTest.cloudPull(0);
+  c.skinTest.storeSkinLocal('ANNA',null);
+  await c.skinTest.cloudPull(0);
+  assert.deepEqual(paths,['/api/skins?rev=','/api/skins?rev=v1','/api/skins?rev=']);
+  assert.ok(client.snapshot().skins.ANNA);
+});

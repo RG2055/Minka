@@ -1366,7 +1366,8 @@ function normName(n) {
   }
   var cloudPullTimer = 0;
   var cloudKeys = {};   // identity -> the cloud's own keys for it (from the last pull)
-  var cloudPullInFlight = false;
+  var cloudPullInFlight = false, cloudPending = false;
+  var cloudVersion = '', appliedRevision = -1;
   function sameAppearanceMap(a, b) {
     var keys = Object.keys(a);
     return keys.length === Object.keys(b).length && keys.every(function(key) {
@@ -1387,7 +1388,10 @@ function normName(n) {
     var revision = cloudRevision;
     var nextDelay = 30000;
     var nextAttempt = 0;
-    return window.MinkaApi.apiFetch('/api/skins').then(function(r) {
+    var known = appliedRevision === revision ? cloudVersion : '', incoming = '';
+    return window.MinkaApi.apiFetch('/api/skins?rev=' + encodeURIComponent(known)).then(function(r) {
+      if (r.status === 204 && known) return null;
+      incoming = r.headers?.get?.('x-rg-revision') || '';
       if (!r.ok) throw 0;
       return r.json();
     }).then(function(map) {
@@ -1435,6 +1439,8 @@ function normName(n) {
       Object.keys(localAddons).forEach(function(key) {
         if (!addonAuthority[key]) cloudPush(key, all[key] || null, true);
       });
+      appliedRevision = revision;
+      cloudVersion = incoming;
     }).catch(function() {
       if (attempt < 2 && window.MinkaApi.getToken && window.MinkaApi.getToken()) {
         nextDelay = 900 * (attempt + 1);
@@ -1442,12 +1448,18 @@ function normName(n) {
       }
     }).finally(function() {
       cloudPullInFlight = false;
-      scheduleCloudPull(nextDelay, nextAttempt);
+      scheduleCloudPull(cloudPending ? 0 : nextDelay, cloudPending ? 0 : nextAttempt);
+      cloudPending = false;
     });
   }
   document.addEventListener('visibilitychange', function(){
     if (document.hidden) clearTimeout(cloudPullTimer);
     else scheduleCloudPull(100, 0);
+  });
+  document.addEventListener('rg:change', function(e){
+    if (e.detail !== 'skins' && e.detail !== 'resume') return;
+    if (cloudPullInFlight) cloudPending = true;
+    else if (!cloudWrites && !Object.keys(cloudTimers).length) scheduleCloudPull(0, 0);
   });
   window.addEventListener('online', function(){ scheduleCloudPull(100, 0); });
   document.addEventListener('minka:auth-ok', function(){ scheduleCloudPull(50, 0); });

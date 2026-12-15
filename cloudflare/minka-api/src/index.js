@@ -1349,6 +1349,7 @@ async function route(request, env, ctx) {
       if (emojiLocked) return emojiLocked;
       if (!emoji) {
         await env.DB.prepare("DELETE FROM emoji_store WHERE worker = ?1").bind(worker).run();
+        hint(env, ctx, "emoji");
         ctx.waitUntil(env.MINKA_EMOJI.delete(worker));
         return json(request, { ok: true, removed: true });
       }
@@ -1356,6 +1357,7 @@ async function route(request, env, ctx) {
         INSERT INTO emoji_store (worker, emoji, updated_at) VALUES (?1, ?2, CURRENT_TIMESTAMP)
         ON CONFLICT(worker) DO UPDATE SET emoji = excluded.emoji, updated_at = excluded.updated_at
       `).bind(worker, emoji).run();
+      hint(env, ctx, "emoji");
       ctx.waitUntil(env.MINKA_EMOJI.put(worker, emoji));
       return json(request, { ok: true });
     }
@@ -1403,7 +1405,8 @@ async function route(request, env, ctx) {
       await env.MINKA_EMOJI.put(artKey, imageBuffer, { metadata: { worker: workerName, contentType: "image/webp" } });
       try {
         skins[workerName] = nextSkin;
-        await env.MINKA_EMOJI.put(SKINS_KEY, JSON.stringify(skins));
+        await env.MINKA_EMOJI.put(SKINS_KEY, JSON.stringify(skins), { metadata: { revision: crypto.randomUUID() } });
+        hint(env, ctx, workerName === "SYSTEM-CHALKBOARD" ? "board" : "skins");
       } catch (error) {
         await env.MINKA_EMOJI.delete(artKey);
         throw error;
@@ -1666,7 +1669,19 @@ async function route(request, env, ctx) {
     }
 
     if (url.pathname === "/api/skins" && method === "GET") {
-      return json(request, await readSkins(env));
+      if (url.searchParams.get("board") === "1") {
+        const skins = await readSkins(env, true);
+        const key = Object.keys(skins).find(k => k.trim().toUpperCase() === "SYSTEM-CHALKBOARD");
+        return json(request, key ? { [key]: skins[key] } : {});
+      }
+      if (!url.searchParams.has("rev")) return json(request, await readSkins(env));
+      // The version travels with this exact value, including at a lagging edge.
+      // Legacy values have no version and stay readable until the next real edit.
+      const { value, metadata } = await env.MINKA_EMOJI.getWithMetadata(SKINS_KEY);
+      const raw = value || "{}";
+      const rev = metadata?.revision || "";
+      const same = rev && url.searchParams.get("rev") === rev;
+      return jsonText(request, same ? null : raw, same ? 204 : 200, { "x-rg-revision": rev });
     }
 
     if (url.pathname === "/api/skins" && method === "POST") {
@@ -1691,7 +1706,8 @@ async function route(request, env, ctx) {
       const nextArtId = skinArtId(skin);
       if (skin === null) delete skins[worker];
       else skins[worker] = skin;
-      await env.MINKA_EMOJI.put(SKINS_KEY, JSON.stringify(skins));
+      await env.MINKA_EMOJI.put(SKINS_KEY, JSON.stringify(skins), { metadata: { revision: crypto.randomUUID() } });
+      hint(env, ctx, worker === "SYSTEM-CHALKBOARD" ? "board" : "skins");
       if (previousArtId && previousArtId !== nextArtId) {
         await env.MINKA_EMOJI.delete(SKIN_ART_PREFIX + previousArtId);
       }

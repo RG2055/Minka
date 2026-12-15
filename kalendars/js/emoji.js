@@ -369,7 +369,7 @@
   }
 
   // ── GIST ─────────────────────────────────────────────────────────────────────
-  var emojiReadPending = false;
+  var emojiReadPending = false, emojiReadAgain = false;
   var emojiWriteVersion = 0;
   var emojiWritesPending = 0;
   var emojiWriteQueue = Promise.resolve();
@@ -424,7 +424,10 @@
           applyRemoteEmoji(JSON.parse(raw), version);
         }
       } catch(e) {}
-    } finally { emojiReadPending = false; }
+    } finally {
+      emojiReadPending = false;
+      if (emojiReadAgain) { emojiReadAgain = false; loadFromGist(); }
+    }
   }
 
 
@@ -1813,6 +1816,11 @@
     if (window.MinkaApi || GIST_ID) setInterval(loadFromGist, POLL_MS);
     document.addEventListener('visibilitychange', function() {
       if (!document.hidden) { refreshAllCards(); loadFromGist(); }
+    });
+    document.addEventListener('rg:change', function(e) {
+      if (e.detail !== 'emoji' && e.detail !== 'resume') return;
+      if (emojiReadPending) emojiReadAgain = true;
+      else loadFromGist();
     });
     document.addEventListener('minka:auth-ok', loadFromGist);
   }

@@ -1295,7 +1295,7 @@
     var api=bedCareApi();
     if(!api) return Promise.resolve(local);
     if(_nsChalkboardLoading) return _nsChalkboardLoading;
-    _nsChalkboardLoading=api.apiFetch('/api/skins').then(function(r){
+    _nsChalkboardLoading=api.apiFetch('/api/skins?board=1').then(function(r){
       if(!r.ok) throw new Error('chalkboard unavailable');
       return r.json();
     }).then(function(data){
@@ -1373,6 +1373,9 @@
     chalkboardFetch().then(chalkboardRender);
   }
 
+  document.addEventListener('rg:change',function(e){
+    if(e.detail==='board' && !document.hidden && window.__nsOverlayOpen===true) chalkboardFetch();
+  });
   function refreshSharedCloud(force){
     if(document.hidden || window.__nsOverlayOpen!==true) return;
     var now=Date.now();
