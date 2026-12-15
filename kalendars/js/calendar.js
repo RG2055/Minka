@@ -1493,6 +1493,23 @@ function filterFullList(btn) {
     }
   }
 
+  // Night orders and the minute header need no wake-ups in a hidden PWA.
+  function visibleInterval(callback, ms) {
+    let timer;
+    function sync() {
+      if (document.hidden) {
+        clearInterval(timer);
+        timer = undefined;
+      } else if (timer === undefined) {
+        timer = setInterval(callback, ms);
+        callback();
+      }
+    }
+    document.addEventListener('visibilitychange', sync);
+    sync();
+  }
+
+  let pollVisibleCoffee;
   function ensureLiveUpdates() {
     if (window.__minkaLiveStarted) return;
     window.__minkaLiveStarted = true;
@@ -1513,10 +1530,12 @@ function filterFullList(btn) {
     // PWA stays open for days. Revalidate quietly every two minutes; the current
     // cards remain mounted until a complete response is ready.
     function revalidate() {
+      pollVisibleCoffee?.();
       if (!document.hidden && Date.now() - __gLastFreshAt >= 120000) g_init(0, true);
     }
     document.addEventListener('visibilitychange', function() {
       syncLiveTimers();
+      if (!document.hidden) pollVisibleCoffee?.();
       clearTimeout(resumePaintTimer);
       // Let Chrome paint the restored window and accept input before the full
       // calendar refresh. This matters on throttled/low-end workstations.
@@ -2682,17 +2701,7 @@ function filterFullList(btn) {
           } catch(_e) {}
         };
       }
-      // Initial pull
-      refreshActiveOrder();
-      // Cross-device poll. Background tabs remain fully paused, while a visible
-      // workstation gets updates quickly enough for live handovers.
-      setInterval(function() {
-        if (document.hidden) return;
-        refreshActiveOrder();
-      }, 12000);
-      document.addEventListener('visibilitychange', function() {
-        if (!document.hidden) refreshActiveOrder();
-      });
+      visibleInterval(refreshActiveOrder, 12000);
     }
 
     return { push: push, pull: pull, startPolling: startPolling };
@@ -3137,8 +3146,7 @@ function filterFullList(btn) {
 
   // Minute tick keeps "aiziet →17" / night counts honest without re-rendering
   // the whole panel; cheap — two small innerHTML writes at most.
-  setInterval(function() {
-    if (document.hidden) return;
+  visibleInterval(function() {
     for (const pid in __dutyHeaderCache) {
       const c = __dutyHeaderCache[pid];
       if (!c) continue;
@@ -6067,7 +6075,6 @@ function filterFullList(btn) {
         window.__minkaCoffeeSync = {
           loadedDays: Object.create(null),
           loadingDays: Object.create(null),
-          pollingDays: Object.create(null),
           fingerprints: Object.create(null)
         };
       }
@@ -6079,43 +6086,22 @@ function filterFullList(btn) {
       catch (_e) { return ''; }
     }
 
-    function syncCoffeeDay() {
+    function pollCoffeeDay() {
+      if (!document.hidden) syncCoffeeDay(true);
+    }
+
+    function syncCoffeeDay(refresh = false) {
       const day = getCoffeeDayKey();
       if (!day || day === 'unknown') return;
       const state = getCoffeeSyncState();
-      if (state.loadedDays[day] || state.loadingDays[day]) return;
+      if (state.loadingDays[day] || (!refresh && state.loadedDays[day])) return;
       state.loadingDays[day] = true;
       coffeeApiFetch('/api/coffee?date=' + encodeURIComponent(day), { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
         .then(data => {
           if (!data || !data.ok || data.date !== day) return;
-          state.fingerprints[day] = coffeeResponseFingerprint(data);
-          applyCoffeeCounts(day, data.counts || {});
-          applyCoffeeDetails(day, data.details || {});
-          applyCoffeeTimes(day, data.times);
-          state.loadedDays[day] = true;
-          refreshVisibleCoffeeRows(day);
-        })
-        .catch(function(){})
-        .finally(() => { delete state.loadingDays[day]; });
-    }
-
-    // Cross-device live sync: re-fetch the active day's coffee on a timer so a
-    // cup added on one computer shows on the others without a reload (bolus and
-    // night-split already poll like this; coffee was only fetched once per day).
-    function pollCoffeeDay() {
-      if (document.hidden) return;
-      const day = getCoffeeDayKey();
-      if (!day || day === 'unknown') return;
-      const state = getCoffeeSyncState();
-      if (state.loadingDays[day] || state.pollingDays[day]) return;
-      state.pollingDays[day] = true;
-      coffeeApiFetch('/api/coffee?date=' + encodeURIComponent(day), { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (!data || !data.ok || data.date !== day) return;
           const fingerprint = coffeeResponseFingerprint(data);
-          if (fingerprint && fingerprint === state.fingerprints[day]) return;
+          if (refresh && fingerprint && fingerprint === state.fingerprints[day]) return;
           state.fingerprints[day] = fingerprint;
           applyCoffeeCounts(day, data.counts || {});
           applyCoffeeDetails(day, data.details || {});
@@ -6124,13 +6110,7 @@ function filterFullList(btn) {
           refreshVisibleCoffeeRows(day);
         })
         .catch(function(){})
-        .finally(function(){ delete state.pollingDays[day]; });
-    }
-    function startCoffeePolling() {
-      if (window.__minkaCoffeePollStarted) return;
-      window.__minkaCoffeePollStarted = true;
-      setInterval(pollCoffeeDay, 30000);
-      document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollCoffeeDay(); });
+        .finally(function(){ delete state.loadingDays[day]; });
     }
 
     function postCoffeeDelta(name, delta, card, entry) {
@@ -7368,7 +7348,7 @@ function filterFullList(btn) {
     const pt3 = probe ? performance.now() : 0;
 
     syncCoffeeDay();
-    startCoffeePolling();
+    pollVisibleCoffee = pollCoffeeDay;
     if (probe) {
       probe.cardsMs = +(pt2 - pt1).toFixed(2);
       probe.finalizeMs = +(pt3 - pt2).toFixed(2);

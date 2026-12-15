@@ -359,3 +359,37 @@ test('a save also rewrites the same person kept under another spelling, so a rem
   assert.deepEqual(posts.map(p=>p.worker),['ANNA','anna']);
   assert.equal(posts[0].skin,posts[1].skin);
 });
+
+test('initial coffee load joins an active cross-device refresh for the same day', async () => {
+  const client = coffeeClient();
+  const pending = deferred();
+  let calls = 0;
+  client.context.coffeeApiFetch = () => { calls++; return pending.promise; };
+  client.context.pollCoffeeDay();
+  client.context.syncCoffeeDay();
+  assert.equal(calls, 1);
+  pending.resolve({ ok: false });
+  await tick();
+  client.context.syncCoffeeDay();
+  assert.equal(calls, 2);
+});
+
+test('visible intervals stop hidden and resume exactly once', () => {
+  const {context,document} = environment();
+  const active = new Set();
+  context.setInterval = fn => { active.add(fn); return fn; };
+  context.clearInterval = id => active.delete(id);
+  vm.runInContext(calendar.slice(calendar.indexOf('  function visibleInterval('), calendar.indexOf('  let pollVisibleCoffee;')), context);
+  let calls = 0;
+  context.visibleInterval(() => calls++,12000);
+  for (let i=0;i<100;i++) {
+    document.hidden = true;
+    document.dispatchEvent({type:'visibilitychange'});
+    assert.equal(active.size,0);
+    document.hidden = false;
+    document.dispatchEvent({type:'visibilitychange'});
+    document.dispatchEvent({type:'visibilitychange'});
+    assert.equal(active.size,1);
+  }
+  assert.equal(calls,101);
+});
