@@ -302,7 +302,14 @@ async function getFeedback(request, env, url) {
   });
 }
 
-async function addRating(request, env) {
+// D1 has already committed. Never fail or replay a write because the hint failed.
+function changed(env, ctx, topic) {
+  if (!env.RG_LIVE || !ctx) return;
+  ctx.waitUntil(Promise.resolve().then(() => env.RG_LIVE.getByName("bolus").changed(topic))
+    .catch(() => console.warn("RG hint unavailable")));
+}
+
+async function addRating(request, env, ctx) {
   const body = await readLimitedJson(request);
   const date = cleanDay(body?.date);
   const reaction = cleanReaction(body?.reaction);
@@ -328,6 +335,7 @@ async function addRating(request, env) {
     ).bind(date, reaction)
   ]);
   const row = (results[1].results || [])[0];
+  changed(env, ctx, "rating:" + date);
   return json(request, {
     ok: true,
     date,
@@ -477,7 +485,7 @@ async function addRadioDay(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -494,7 +502,7 @@ export default {
     try {
       if (url.pathname === "/api/feedback/days" && request.method === "GET") return await getDayGroups(request, env, url);
       if (url.pathname === "/api/feedback" && request.method === "GET") return await getFeedback(request, env, url);
-      if (url.pathname === "/api/feedback/rating" && request.method === "POST") return await addRating(request, env);
+      if (url.pathname === "/api/feedback/rating" && request.method === "POST") return await addRating(request, env, ctx);
       if (url.pathname === "/api/feedback/message" && request.method === "POST") return await addMessage(request, env);
       if (url.pathname === "/api/feedback/message" && request.method === "PATCH") return await editMessage(request, env);
       if (url.pathname === "/api/feedback/message" && request.method === "DELETE") return await deleteMessage(request, env);

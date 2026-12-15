@@ -4421,14 +4421,33 @@
     });
     return job;
   }
-  async function loadRatings(day, force) {
+  var ratingReads = {};
+  document.addEventListener('rg:change', function (e) {
+    var day = shiftDayKey();
+    if (e.detail !== 'rating:' + day && e.detail !== 'resume') return;
+    if (!document.hidden) loadRatings(day, true, true);
+  });
+  function loadRatings(day, force, onlyRatings) {
+    if (!onlyRatings) loadOwnMood(day, force);
+    if (ratingReads[day]) {
+      if (force) ratingReads[day].again = true;
+      return ratingReads[day];
+    }
+    var read = ratingReads[day] = readRatings(day, force).finally(function () {
+      delete ratingReads[day];
+      if (read.again && !document.hidden && day === shiftDayKey()) loadRatings(day, true, true);
+    });
+    return read;
+  }
+  async function readRatings(day, force) {
     var now = Date.now();
-    loadOwnMood(day, force);
     if (!force && ratingsLoadedAt[day] && now - ratingsLoadedAt[day] < 15000) return;
     ratingsLoadedAt[day] = now;
     await flushRatings(day);
+    while (ratingSyncs[day]) await ratingSyncs[day];
     try {
       var data = await fetchFeedback('/api/feedback?date=' + encodeURIComponent(day) + '&messages=0');
+      if (ratingSyncs[day] || ratingReads[day].again) { ratingReads[day].again = true; return; }
       var all = readJson(PULSE_KEY, {});
       var counts = all[day] || {};
       var pending = pendingPulseCounts(day);

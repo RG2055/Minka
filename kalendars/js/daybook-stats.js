@@ -158,6 +158,20 @@
 
   /* Ratings live in localStorage per day; the mood card only loads the selected
      day, so a month view pulls the missing days from the feedback API. */
+  var dirtyRatings = new Set();
+  document.addEventListener('rg:change', function (e) {
+    var hit = /^rating:(\d{4}-\d{2}-\d{2})$/.exec(e.detail);
+    if (!hit && e.detail !== 'resume') return;
+    if (hit) {
+      delete ratingsFetchedAt[hit[1]];
+      delete ratingsFailed[hit[1]];
+      if (ratingsJob) dirtyRatings.add(hit[1]);
+    } else {
+      ratingsFetchedAt = {};
+      ratingsFailed = {};
+    }
+    if (!document.hidden && modalOpen() && (!hit || hit[1].startsWith(state.month))) render();
+  });
   function ensureRatings(days) {
     var base = String(window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
     if (!base || ratingsJob) return;
@@ -201,7 +215,9 @@
     }
     Promise.all([worker(), worker(), worker()]).then(function () {
       ratingsJob = null;
-      if (state.month === month && modalOpen()) render();
+      dirtyRatings.forEach(function (day) { delete ratingsFetchedAt[day]; delete ratingsFailed[day]; });
+      dirtyRatings.clear();
+      if (!document.hidden && modalOpen()) render();
     });
   }
 

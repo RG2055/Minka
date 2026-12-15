@@ -8,6 +8,9 @@
   // installed before the move.
   "workers_dev": true,
   "routes": [{ "pattern": "feedback.rgapp.page", "custom_domain": true }],
+  "durable_objects": {
+    "bindings": [{ "name": "RG_LIVE", "class_name": "BolusLive", "script_name": "minka-api" }]
+  },
   // Login check: asks minka-api whether the app's bearer token is valid.
   "services": [
     { "binding": "AUTH", "service": "minka-api" }
@@ -25,6 +28,7 @@
   "env": {
     "rad": {
       "name": "minka-feedback-rad",
+      "durable_objects": { "bindings": [] },
       "workers_dev": true,
       "routes": [{ "pattern": "feedback-rad.rgapp.page", "custom_domain": true }],
       "services": [
