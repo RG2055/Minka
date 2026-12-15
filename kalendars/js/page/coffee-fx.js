@@ -332,12 +332,15 @@
 
   // One soft reflection and a pair of small rising marks, anchored to the
   // real cup rather than a fixed point in the layout. No idle animation.
-  function bloom(play, anchor, source, size) {
+  function bloom(play, anchor, source, size, room) {
     var color = tone(source);
     var halo = document.createElement('i');
     halo.style.cssText = 'position:absolute;inset:-65%;border-radius:50%;background:radial-gradient(' + color + '70, ' + color + '00 70%)';
     anchor.appendChild(halo);
     play(halo, [{opacity:0,transform:'scale(.45)'},{opacity:1,transform:'scale(.82)',offset:.28},{opacity:0,transform:'scale(1.2)'}], 520);
+    // When the user has left no space, keep just the pulse on the cup.
+    if (room != null && room < size * .96) return;
+    var lift = room == null ? 1 : Math.min(1, (room/size - .27)/1.34);
     [1, -1].forEach(function (side, i) {
       var dot = document.createElement('i');
       var w = Math.round(size * (i ? .46 : .64));
@@ -345,11 +348,26 @@
       dot.innerHTML = MARK[source];
       anchor.appendChild(dot);
       function at(x, y, scale) {
-        return 'translate(' + side*x*size + 'px,' + y*size + 'px) scale(' + scale + ')';
+        return 'translate(' + side*x*size + 'px,' + y*size*lift + 'px) scale(' + scale + ')';
       }
       play(dot, [{opacity:0,transform:at(.3,-.25,.4)}, {opacity:1,transform:at(.6,-.72,1),offset:.26},
         {opacity:.94,transform:at(.76,-1,1),offset:.57}, {opacity:0,transform:at(.78,-1.34,.68)}], 560, i*80);
     });
+  }
+  // Read once per save, before inserting any layer. Coordinates are in the
+  // same viewport even when the editor or the duty grid is scaled.
+  function spaceAbove(card, rect, cup, width) {
+    var x = cup.left + cup.width/2, y = cup.top + cup.height/2;
+    var edge = Math.min(x - rect.left, rect.right - x);
+    var top = rect.top + rect.height * (edge < rect.width * .2 ? .11 : .04);
+    if (edge < width) return 0;
+    var labels = card.querySelectorAll('[data-wf-part]:not([data-wf-part="coffee"]):not([data-wf-part="emoji"]),.name-main,.name-sub,.mk-mid-hours,.mk-mid-month-num,.duty-timer');
+    labels.forEach(function (label) {
+      if (label.querySelector('.mk-coffee-mid')) return;
+      var r = label.getBoundingClientRect();
+      if (r.width && r.height && r.top < y && r.right > x-width && r.left < x+width) top = Math.max(top, r.bottom);
+    });
+    return y - top;
   }
   function pour(card, source) {
     if (!card) return;
@@ -359,19 +377,21 @@
     var rect = card.getBoundingClientRect(), r = cup && cup.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     var scale = card.offsetWidth / rect.width;
+    var visible = r && r.width && r.height && scale;
+    var size = visible ? Math.max(18, Math.min(42, r.width * scale * 1.15)) : 0;
+    var room = visible ? spaceAbove(card, rect, r, size / scale) * scale : 0;
     var el = document.createElement('div');
     el.className = 'mk-cfx-pour';
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:7;';
     card.appendChild(el);
     var play = response(card, el);
-    if (r && r.width && r.height) {
+    if (visible) {
       var anchor = document.createElement('div');
-      var size = Math.max(20, Math.min(42, r.width * scale * 1.15));
       anchor.style.cssText = 'position:absolute;left:' + ((r.left+r.width/2-rect.left)*100/rect.width) + '%;top:' + ((r.top+r.height/2-rect.top)*100/rect.height)
         + '%;width:' + size + 'px;height:' + size + 'px;margin:' + (-size/2) + 'px';
       el.appendChild(anchor);
-      bloom(play, anchor, source, size);
+      bloom(play, anchor, source, size, room);
       play(cup, [{scale:'.84'},{scale:'1.12',offset:.42},{scale:'1'}], 410);
     }
     var rest = card.querySelector('.mk-cfx-aura svg');
