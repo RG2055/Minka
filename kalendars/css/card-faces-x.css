@@ -537,10 +537,11 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & button[data-minus]:enabled:hover {background:#ffffff30!important}
     & button[data-plus]:hover {background:#ecf5ff!important}
     & button:enabled:active {scale:.88}
-    /* The cup and its count sit together in the middle, between the two buttons. */
-    & i {display:block;flex:none;margin-left:auto;width:19px;height:19px}
+    /* The cup and its count sit together in the middle, between the two buttons.
+       !important: the page's unlayered margin reset outranks this layer otherwise. */
+    & i {display:block;flex:none;margin:0 0 0 auto!important;width:19px;height:19px}
     & svg {display:block;width:100%;height:100%}
-    & output {font:inherit;color:inherit;text-align:center;min-width:11px;margin:0 auto 0 2px}
+    & output {font:inherit;color:inherit;text-align:center;min-width:11px;margin:0 auto 0 2px!important}
   }
   @media(prefers-reduced-motion:no-preference) {
     html:not([data-motion=reduced]) #rg-coffee-dock {
@@ -985,8 +986,10 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
 }
 @layer rg-main {
   /* Keep the same layer order while dragging a sticker and on the live card.
-     The art may cross the rim, but the readings and controls remain usable. */
-  .card.rg-main.mk-watch-face.mk-addon-active [data-wf-part] {z-index:28!important}
+     The art may cross the rim, but the readings and controls remain usable.
+     The big shift number keeps its own layer: under the picture's subject when
+     the person chose "Objekts priekšā ciparam", and under a sticker as before. */
+  .card.rg-main.mk-watch-face.mk-addon-active [data-wf-part]:not([data-wf-part=hours]) {z-index:28!important}
   .card.rg-main.rg-standard.mk-addon-active :is(.mk-mid-bottom,.mk-mid-coffee,.mk-mid-name-wrap,.mk-mid-month) {z-index:28!important}
   .card.rg-main.mk-watch-face.mk-addon-group-object {
     &:is([data-watch-face=lines],[data-watch-face=ticket],[data-watch-face=stone],[data-watch-face=gameboy],.mk-txt-dark)
