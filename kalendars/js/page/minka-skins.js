@@ -1720,6 +1720,7 @@ function normName(n) {
       + '<button type="button" class="mk-skin-undo" aria-label="Atsaukt pēdējo izmaiņu" title="Atsaukt"' + (undoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
       + '<button type="button" class="mk-contrast-btn" aria-expanded="' + contrastOpen + '" aria-label="Kontrasts: vai viss labi salasāms" title="Kontrasts"><b>Aa</b><i class="mk-contrast-dot" aria-hidden="true"></i></button>'
       + '</div>'
+      + '<button type="button" class="rg-look-open" aria-haspopup="dialog"><i aria-hidden="true"></i>Ietvars un salasāmība<span aria-hidden="true">›</span></button>'
       + '<section class="mk-contrast" aria-label="Kontrasts"' + (contrastOpen ? '' : ' hidden') + '><p class="mk-contrast-wait">Mēra…</p></section>'
       + '<div class="mk-auto-palette"><div><strong>Auto krāsas</strong><small>Saskaņo ciparus, tekstu, efekta tinti, ietvaru un dekoru ar fonu</small></div>'
       + '<label class="mk-auto-toggle"><input type="checkbox" class="mk-auto-palette-toggle"' + (autoPaletteEnabled ? ' checked' : '') + '><span></span><b>Auto</b></label>'
@@ -1978,6 +1979,74 @@ function normName(n) {
     }
     function rememberForUndo() { pushUndo(name, window.mkGetWorkerSkin(name)); }
     livePreview(true);
+
+    // Stage both treatments against the same snapshot. No save, colour pass or
+    // mutation of the real card until the user applies the selection.
+    host.querySelector('.rg-look-open').addEventListener('click', function() {
+      flushLive();
+      var initial = draft.u2 || '00', code = initial;
+      var dialog = document.createElement('dialog');
+      dialog.className = 'rg-look';
+      dialog.setAttribute('aria-label', 'Ietvars un salasāmība');
+      var blocked = !draft.face ? 'Izvēlies kartītes izkārtojumu, lai pievienotu ietvaru.'
+        : draft.face.metal === 12 ? 'Sadaļā Krāsas izvēlies ietvara toni, lai redzētu materiālu.'
+        : /^(winamp|dither)$/.test(draft.face.face) ? 'Šim izkārtojumam ir savs ietvars.' : '';
+      function choices(index, title, opts) {
+        return '<fieldset><legend>' + title + '</legend><div>' + opts.map(function(opt) {
+          return '<button type="button" data-choice="' + index + opt[0] + '"' + (blocked && !index && opt[0] !== '0' ? ' disabled' : '') + '>'
+            + (index ? '<i aria-hidden="true">Aa</i>' : '<i aria-hidden="true"></i>') + opt[1] + '</button>';
+        }).join('') + '</div></fieldset>';
+      }
+      dialog.innerHTML = '<header><b>Ietvars un salasāmība</b><button type="button" data-back aria-label="Aizvērt">×</button></header>'
+        + '<div class="rg-compare"><div><div class="grid-view mk-preset-stage" inert></div>Pašlaik</div><div><div class="grid-view mk-preset-stage" inert></div>Priekšskatījums</div></div>'
+        + choices(0, 'Ietvars', [['0','Oriģināls'],['g','Matēts stikls'],['m','Metāls']])
+        + (blocked ? '<p>' + blocked + '</p>' : '')
+        + choices(1, 'Vārds un uzvārds', [['0','Oriģināls'],['h','Ēna'],['o','Kontūra']])
+        + '<p>Ciparu redzamība paliek ' + Math.round((draft.numA == null ? 1 : +draft.numA) * 100) + '%.</p>'
+        + '<footer><button type="button" data-back>Atcelt</button><button type="button" data-apply>Lietot</button></footer>';
+      var candidate;
+      dialog.querySelectorAll('.mk-preset-stage').forEach(function(stage) {
+        stage.id = 'grafiks-list';
+        var card = prev.cloneNode(true);
+        card.classList.remove('wf-scaled-preview','mk-skin-preview-real','wf-editing','wf-live');
+        card.classList.add('mk-preset-card');
+        card.querySelectorAll('.wf-selected').forEach(function(el) { el.classList.remove('wf-selected'); });
+        card.querySelectorAll('canvas').forEach(function(el,i) {
+          var source = prev.querySelectorAll('canvas')[i];
+          if (source.width && source.height) el.getContext('2d').drawImage(source,0,0);
+        });
+        stage.append(card);
+        candidate = card;
+      });
+      var apply = dialog.querySelector('[data-apply]');
+      function paint() {
+        dialog.querySelectorAll('[data-choice]').forEach(function(b) {
+          var key = b.dataset.choice;
+          b.setAttribute('aria-pressed', String(code[key[0]] === key[1]));
+        });
+        candidate.dataset.look2 = code;
+        apply.disabled = code === initial;
+      }
+      dialog.addEventListener('click', function(e) {
+        var b = e.target.closest('button');
+        if (!b || b.disabled) return;
+        var key = b.dataset.choice;
+        if (key) {
+          code = key[0] === '0' ? key[1] + code[1] : code[0] + key[1];
+          paint(); return;
+        }
+        dialog.close();
+        if (b !== apply || host.dataset.wmGate || !host.contains(prev) || name !== currentWorkerName()) return;
+        rememberForUndo();
+        if (code === '00') delete draft.u2; else draft.u2 = code;
+        commit();
+      });
+      dialog.addEventListener('keydown', function(e) { if (e.key === 'Escape') e.stopPropagation(); });
+      dialog.addEventListener('close', function() { dialog.remove(); }, { once:true });
+      host.append(dialog);
+      paint();
+      dialog.showModal();
+    });
 
     var remixBtn = host.querySelector('.mk-remix');
     remixBtn.addEventListener('click', function() {
