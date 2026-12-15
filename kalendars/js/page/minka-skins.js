@@ -7,6 +7,9 @@
   var cloudRevision = 0;
   var cloudWrites = 0;
   var activeImageGroup = 0;
+  // Device-only reading preference. Never mutate or upload the employee's skin.
+  var readKey = 'rg.card.readable.v1';
+  try { if (localStorage.getItem(readKey) === '1') document.documentElement.classList.add('rg-readable'); } catch (_) {}
   var activeSkinSection = 'background';
   var activePresetGroup = 'studio';
   var autoPaletteEnabled = true;
@@ -149,7 +152,8 @@
   IMG_GROUPS.unshift({label:'Dzīvā daba', ids:MATERIALS.filter(function(m){return m.kind==='depth';}).map(function(m){return m.id;})});
   MATERIALS.forEach(function(m){IMG_LABELS[m.id]=m.label;});
   // Local, individually addressable WebP files. Only viewed tiles need to load.
-  [['night','Nakts gaismas',['Impulss','Kobalts','Hroms','Frekvence','Polārblāzma','Piena Ceļš','Medūza','Paisums','Granāts','Magnolija','Kincugi','Paparde','Saulriets','Orbits','Režģis','Rozā mākonis']],
+  [['aura','Gaisma',['Prizma','Ledus','Varš','Ziemeļblāzma','Spektrs','Rīts','Rievas','Migla','Perlamutrs','Pļava','Orbīta','Kristāls']],
+   ['night','Nakts gaismas',['Impulss','Kobalts','Hroms','Frekvence','Polārblāzma','Piena Ceļš','Medūza','Paisums','Granāts','Magnolija','Kincugi','Paparde','Saulriets','Orbits','Režģis','Rozā mākonis']],
    ['day','Gaišie toņi',['Perlamutrs','Baseins','Mandarīns','Ķiršu ziedi','Tintes kalni','Magone','Koi','Papīra pakalni','Travertīns','Debesu sega','Porcelāns','Ceriņu stikls','Vilnis','Rītausma','Saturns','Vasaras lauks']]
   ].forEach(function(album,index){
     var ids=album[2].map(function(label,i){
@@ -1807,6 +1811,7 @@ function normName(n) {
       + '<button type="button" class="mk-skin-undo" aria-label="Atsaukt pēdējo izmaiņu" title="Atsaukt"' + (undoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
       + '<button type="button" class="mk-contrast-btn" aria-expanded="' + contrastOpen + '" aria-label="Kontrasts: vai viss labi salasāms" title="Kontrasts"><b>Aa</b><i class="mk-contrast-dot" aria-hidden="true"></i></button>'
       + '</div>'
+      + '<label class="rg-readable-switch"><input type="checkbox">Salasāmāks teksts šajā ierīcē</label>'
       + '<section class="mk-contrast" aria-label="Kontrasts"' + (contrastOpen ? '' : ' hidden') + '><p class="mk-contrast-wait">Mēra…</p></section>'
       + '<div class="mk-auto-palette"><div><strong>Auto krāsas</strong><small>Saskaņo ciparus, tekstu, efekta tinti, ietvaru un dekoru ar fonu</small></div>'
       + '<label class="mk-auto-toggle"><input type="checkbox" class="mk-auto-palette-toggle"' + (autoPaletteEnabled ? ' checked' : '') + '><span></span><b>Auto</b></label>'
@@ -2114,6 +2119,13 @@ function normName(n) {
        against the pixels really under it. Measured once the effect picture is
        ready, after each change; Remix and Auto colours get one fixing pass
        (a part's own colour, same hue, nearest lightness that reads). */
+    var readSwitch = host.querySelector('.rg-readable-switch input');
+    readSwitch.checked = document.documentElement.classList.contains('rg-readable');
+    readSwitch.addEventListener('change', function() {
+      document.documentElement.classList.toggle('rg-readable', readSwitch.checked);
+      try { localStorage.setItem(readKey, readSwitch.checked ? '1' : '0'); } catch (_) {}
+      if (contrastOpen) contrastCheck(0);
+    });
     var cBtn = host.querySelector('.mk-contrast-btn'), cBox = host.querySelector('.mk-contrast'), cRun = 0, cReport = null, cFixWanted = 0;
     function afterPaint() {
       var D = window.MinkaDither, wait = D && D.settled ? D.settled() : Promise.resolve();

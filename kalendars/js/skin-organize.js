@@ -240,7 +240,7 @@
     var left = document.createElement('div'); left.className = 'org-left';
     if (shell && editor.parentNode === shell) shell.insertBefore(left, editor);
     var leftTop = document.createElement('div'); leftTop.className = 'org-left-top';
-    [q('.mk-skin-quick'), q('.mk-contrast')].forEach(function (n) { if (n) leftTop.append(n); });
+    [q('.mk-skin-quick'), q('.rg-readable-switch'), q('.mk-contrast')].forEach(function (n) { if (n) leftTop.append(n); });
     left.append(leftTop);
     function slot(tab, nodes) {
       var d = document.createElement('div'); d.className = 'org-slot'; d.dataset.tab = tab;
