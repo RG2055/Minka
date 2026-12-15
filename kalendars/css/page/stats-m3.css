@@ -352,14 +352,16 @@
 
 /* People: list items in a grid, one tonal step, state layer on hover. */
 /* lists of people (the month, fatigue, night parts, coffee): one tonal surface, the rows on it, a state layer each */
-#stats-modal :is(.db-people, .db-fat, .db-parts) { gap: 0; padding: 4px; border-radius: var(--mk-shape-md); background: var(--mk-sys-surface-container); }
-#stats-modal :is(.db-person, .db-fat-row, .db-part-row) { border: 0 !important; border-radius: var(--mk-shape-sm) !important; background: transparent !important; padding: 10px 12px !important; position: relative; isolation: isolate; }
-#stats-modal :is(.db-person, .db-fat-row, .db-part-row)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mk-sys-on-surface); opacity: 0; transition: opacity var(--mk-dur-effects-fast) var(--mk-ease-effects); }
-#stats-modal :is(.db-person, .db-fat-row, .db-part-row):hover::before { opacity: var(--mk-state-hover); }
-#stats-modal .db-coffee-row {
-  position: relative;
-  isolation: isolate;
-  transition: none;
+#stats-modal {
+  .db-people, .db-fat, .db-parts { gap: 0; padding: 4px; border-radius: var(--mk-shape-md); background: var(--mk-sys-surface-container); }
+  .db-person, .db-fat-row, .db-part-row { border: 0 !important; border-radius: var(--mk-shape-sm) !important; background: transparent !important; padding: 10px 12px !important; position: relative; isolation: isolate; }
+  .db-person::before, .db-fat-row::before, .db-part-row::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mk-sys-on-surface); opacity: 0; transition: opacity var(--mk-dur-effects-fast) var(--mk-ease-effects); }
+  .db-person:hover::before, .db-fat-row:hover::before, .db-part-row:hover::before { opacity: var(--mk-state-hover); }
+  .db-coffee-row {
+    position: relative;
+    isolation: isolate;
+    transition: none;
+  }
 }
 #stats-modal .db-coffee-row::before,
 #stats-modal .db-staff-item::before {
@@ -590,31 +592,33 @@
 /* ── Kafija (the user's reference): four coloured figures with their symbols, the drinks as equal pills, a tonal row
    per person: their drinks, the cups in yellow, the caffeine in orange (a red chip past 400 mg a day), the money in
    teal, the columns split by hairlines ── */
-#stats-modal .db-cbigs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; font-family: var(--st-font); }
-#stats-modal .db-cbig { display: flex; align-items: center; gap: 22px; min-height: 140px; padding: 22px 32px; border-radius: 48px; color: #fff1e6; }
-#stats-modal .db-cbig.is-cups { background: #6d5236; }
-#stats-modal .db-cbig.is-mg { background: #a4553a; }
-#stats-modal .db-cbig.is-eur { background: #2a685b; color: #e6fff6; }
-#stats-modal .db-cbig.is-people { background: #2d4f70; color: #e8f1ff; }
-#stats-modal .db-cbig > svg { flex: none; width: 72px; height: 72px; fill: currentColor; opacity: .92; }
-#stats-modal .db-cbig.is-eur > svg { fill: #7fe0c0; }
-#stats-modal .db-cbig.is-mg > svg { fill: #ffb27c; }
-#stats-modal .db-cbig span { display: flex; flex-direction: column; min-width: 0; }
-#stats-modal .db-cbig b { font: 700 60px/64px var(--st-font); letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#stats-modal .db-cbig small { font: 700 20px/26px var(--st-font); opacity: .95; }
-#stats-modal .db-coffee-sum { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 22px; padding: 0 !important; background: none !important; border: 0 !important; }
-#stats-modal .db-coffee-sum .db-csrc { justify-content: center; gap: 14px; height: 64px; border-radius: var(--mk-shape-full); background: var(--mk-sys-surface-container-high); }
-#stats-modal .db-coffee-sum .db-csrc :is(svg, img) { width: 44px; height: 44px; }
-#stats-modal .db-coffee-sum .db-csrc b { font: 700 30px/34px var(--st-font); color: var(--mk-sys-on-surface); }
-#stats-modal .db-coffee { gap: 8px !important; font-family: var(--st-font); }
-#stats-modal .db-coffee-row { gap: 20px !important; min-height: 72px; padding: 10px 24px 10px 14px !important; border: 0 !important; border-radius: 24px !important; background: var(--mk-sys-surface-container) !important; }
-#stats-modal .db-coffee-row .db-av { width: 52px; height: 52px; font: 700 18px/1 var(--st-font); }
-#stats-modal .db-coffee-name { min-width: 200px; }
-#stats-modal .db-coffee-name b { font: 700 24px/30px var(--st-font) !important; color: var(--mk-sys-on-surface) !important; }
-#stats-modal .db-coffee-srcs { gap: 18px !important; }
-#stats-modal .db-coffee-srcs .db-csrc :is(svg, img) { width: 40px; height: 40px; }
-#stats-modal .db-coffee-srcs .db-csrc b { font: 700 26px/30px var(--st-font) !important; color: var(--mk-sys-on-surface) !important; margin-left: 4px; }
-#stats-modal :is(.db-coffee-cups, .db-coffee-mg, .db-coffee-eur) { align-items: center !important; gap: 10px !important; padding-left: 22px; border-left: 1px solid rgba(255, 255, 255, .16); min-width: 0 !important; }
+#stats-modal {
+  .db-cbigs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; font-family: var(--st-font); }
+  .db-cbig { display: flex; align-items: center; gap: 22px; min-height: 140px; padding: 22px 32px; border-radius: 48px; color: #fff1e6; }
+  .db-cbig.is-cups { background: #6d5236; }
+  .db-cbig.is-mg { background: #a4553a; }
+  .db-cbig.is-eur { background: #2a685b; color: #e6fff6; }
+  .db-cbig.is-people { background: #2d4f70; color: #e8f1ff; }
+  .db-cbig > svg { flex: none; width: 72px; height: 72px; fill: currentColor; opacity: .92; }
+  .db-cbig.is-eur > svg { fill: #7fe0c0; }
+  .db-cbig.is-mg > svg { fill: #ffb27c; }
+  .db-cbig span { display: flex; flex-direction: column; min-width: 0; }
+  .db-cbig b { font: 700 60px/64px var(--st-font); letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .db-cbig small { font: 700 20px/26px var(--st-font); opacity: .95; }
+  .db-coffee-sum { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 22px; padding: 0 !important; background: none !important; border: 0 !important; }
+  .db-coffee-sum .db-csrc { justify-content: center; gap: 14px; height: 64px; border-radius: var(--mk-shape-full); background: var(--mk-sys-surface-container-high); }
+  .db-coffee-sum .db-csrc :is(svg, img) { width: 44px; height: 44px; }
+  .db-coffee-sum .db-csrc b { font: 700 30px/34px var(--st-font); color: var(--mk-sys-on-surface); }
+  .db-coffee { gap: 8px !important; font-family: var(--st-font); }
+  .db-coffee-row { gap: 20px !important; min-height: 72px; padding: 10px 24px 10px 14px !important; border: 0 !important; border-radius: 24px !important; background: var(--mk-sys-surface-container) !important; }
+  .db-coffee-row .db-av { width: 52px; height: 52px; font: 700 18px/1 var(--st-font); }
+  .db-coffee-name { min-width: 200px; }
+  .db-coffee-name b { font: 700 24px/30px var(--st-font) !important; color: var(--mk-sys-on-surface) !important; }
+  .db-coffee-srcs { gap: 18px !important; }
+  .db-coffee-srcs .db-csrc :is(svg, img) { width: 40px; height: 40px; }
+  .db-coffee-srcs .db-csrc b { font: 700 26px/30px var(--st-font) !important; color: var(--mk-sys-on-surface) !important; margin-left: 4px; }
+  .db-coffee-cups, .db-coffee-mg, .db-coffee-eur { align-items: center !important; gap: 10px !important; padding-left: 22px; border-left: 1px solid rgba(255, 255, 255, .16); min-width: 0 !important; }
+}
 #stats-modal :is(.db-coffee-cups, .db-coffee-mg, .db-coffee-eur) small { font: 500 19px/24px var(--st-font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #c9d3cf !important; }
 #stats-modal .db-coffee-cups { min-width: 150px !important; }
 #stats-modal .db-coffee-cups b { font: 700 36px/40px var(--st-font) !important; color: #f5c04a !important; }
@@ -963,13 +967,15 @@
 :is(#stats-modal, #wm-summary) .db-ph-ico text { fill: currentColor; stroke: none; font-family: var(--st-font); }
 :is(#stats-modal, #wm-summary) .db-ph .db-badge.db-ph-shape > svg.db-ph-ico .is-fill { fill: currentColor; }
 /* the main numbers in the rounded face the user asked for */
-:is(#stats-modal, #wm-summary) .db-ph :is(.db-ph-big, .db-ph-txt b, .db-ph-diff b, .db-ph-pct b) { font-family: 'Nunito', var(--st-font); font-weight: 900; letter-spacing: -.01em; }
-:is(#stats-modal, #wm-summary) .db-ph-pct { display: flex; flex-direction: column; line-height: 1.15; }
-:is(#stats-modal, #wm-summary) .db-ph-pct b { font: 700 clamp(15px, 1.9cqw, 30px)/1.15 var(--st-font); color: #fff6e4; font-variant-numeric: tabular-nums; }
-:is(#stats-modal, #wm-summary) .db-ph-pct small { font: 500 clamp(13px, 1.6cqw, 26px)/1.15 var(--st-font); color: #c5ddd1; font-variant-numeric: tabular-nums; }
-:is(#stats-modal, #wm-summary) .db-ph-stats { padding-left: 1.2cqw; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: clamp(14px, 3.2cqw, 52px) clamp(10px, 1.2cqw, 20px); min-width: 0; }
-:is(#stats-modal, #wm-summary) :is(.db-ph-kinds, .db-ph-more) { display: contents; }
-:is(#stats-modal, #wm-summary) .db-ph-item { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+:is(#stats-modal, #wm-summary) {
+  .db-ph :is(.db-ph-big, .db-ph-txt b, .db-ph-diff b, .db-ph-pct b) { font-family: 'Nunito', var(--st-font); font-weight: 900; letter-spacing: -.01em; }
+  .db-ph-pct { display: flex; flex-direction: column; line-height: 1.15; }
+  .db-ph-pct b { font: 700 clamp(15px, 1.9cqw, 30px)/1.15 var(--st-font); color: #fff6e4; font-variant-numeric: tabular-nums; }
+  .db-ph-pct small { font: 500 clamp(13px, 1.6cqw, 26px)/1.15 var(--st-font); color: #c5ddd1; font-variant-numeric: tabular-nums; }
+  .db-ph-stats { padding-left: 1.2cqw; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: start; gap: clamp(14px, 3.2cqw, 52px) clamp(10px, 1.2cqw, 20px); min-width: 0; }
+  .db-ph-kinds, .db-ph-more { display: contents; }
+  .db-ph-item { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+}
 /* one 6-column grid: the three kinds take two columns each, bolus and energy three each, centred in their half */
 :is(#stats-modal, #wm-summary) .db-ph-kinds > .db-ph-item { grid-column: span 2; }
 :is(#stats-modal, #wm-summary) .db-ph-more > .db-ph-item { grid-column: span 3; justify-self: center; }
@@ -1132,7 +1138,10 @@
   #stats-modal .db-card { height: 300px; } #stats-modal .db-card.is-tile { height: 150px; } #stats-modal .db-card.is-k-people { grid-column: 1 / -1; height: 360px; }
 }
 @media (max-width: 640px) { #stats-modal .db-row.is-top, #stats-modal .db-row.is-bottom { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { #stats-modal .db-card, #stats-modal .db-norm i, #stats-modal .db-card-head > svg:last-child { transition: none; } #stats-modal .db-card:active { transform: none; } #stats-modal :is(.db-mface, .db-sface) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #stats-modal .db-card, #stats-modal .db-norm i, #stats-modal .db-card-head > svg:last-child { transition: none; } #stats-modal {
+   .db-card:active { transform: none; }
+   .db-mface, .db-sface { animation: none; }
+ } }
 #stats-modal .db-card.is-k-bolus .db-big { align-self: center; }
 #stats-modal .db-card.is-tile .db-card-head > svg:last-child { position: absolute; right: calc(22 * var(--u)); }
 #stats-modal .db-card.is-tile:hover .db-card-head > svg:last-child { transform: translateX(3px); }
@@ -1154,7 +1163,9 @@
 #stats-modal .db-card.is-k-bolus .db-big { font-size: calc(176 * var(--k)); }
 #stats-modal .db-card.is-k-bolus .db-big small { font-size: calc(36 * var(--k)); }
 /* calm on every redraw (late data, month, filter): the faces do not pop again, the digits never swap fonts mid-view */
-#stats-modal :is(.db-mface, .db-sface) { animation: none; }
+#stats-modal {
+  .db-mface, .db-sface { animation: none; }
+}
 @font-face { font-family: 'M3 Digits'; src: url('../../assets/fonts/m3-digits/digits.woff2') format('woff2'); font-weight: 300 800; font-stretch: 25% 100%; font-display: block; }
 #stats-modal .db-card.is-k-mood .db-big { font-size: calc(108 * var(--k) * var(--fit, 1)); }
 #stats-modal .db-card.is-k-fatigue .db-big small { line-height: 1.05; }

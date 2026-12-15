@@ -29,7 +29,9 @@
   background:linear-gradient(90deg,#0000 0 67%,#2f4a1f14 67%) 0 0/3px 3px,linear-gradient(#0000 0 67%,#2f4a1f14 67%) 0 0/3px 3px;
 }
 .card.mk-watch-face[data-watch-face="gameboy"] [data-wf-part]:not([data-wf-part="hours"]) {font-family:'Geist Mono',ui-monospace,Menlo,monospace !important;}
-.card.mk-watch-face[data-watch-face="gameboy"] [data-wf-part="name"] :is(.name-main,.name-sub) {text-transform:uppercase !important;letter-spacing:.06em !important;font-family:'Geist Mono',ui-monospace,monospace !important;}
+.card.mk-watch-face[data-watch-face="gameboy"] [data-wf-part="name"] {
+  .name-main, .name-sub {text-transform:uppercase !important;letter-spacing:.06em !important;font-family:'Geist Mono',ui-monospace,monospace !important;}
+}
 .card.mk-watch-face[data-watch-face="gameboy"] :is([data-wf-part="fatigue"],[data-wf-part="month"],[data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="initials"],[data-wf-part="emoji"]):not([data-wf-plate]):not(.wf-analog),
 .card.mk-watch-face[data-watch-face="gameboy"] [data-wf-part="coffee"]:not([data-wf-plate]) .mk-coffee-step {
   background:none !important;border:1.5px solid var(--wf-tint) !important;border-radius:3px !important;box-shadow:none !important;backdrop-filter:none !important;
@@ -112,7 +114,9 @@
 .wf-edge > .wf-edge-stop {top:5px;left:5px;width:4px;height:4px;border-radius:2px;background:var(--c,#a8c7fa);}
 .wf-edge > .wf-edge-stop[hidden] {display:none;}
 /* colour modes: the whole scale painted along the track, the empty part dimmed */
-.wf-edge:is([data-mode="hue"],[data-mode="light"]) > :is(.wf-edge-on,.wf-edge-off) {background:var(--paint);background-size:14px var(--len);}
+.wf-edge:is([data-mode="hue"],[data-mode="light"]) {
+  & > .wf-edge-on, & > .wf-edge-off {background:var(--paint);background-size:14px var(--len);}
+}
 .wf-edge:is([data-mode="hue"],[data-mode="light"]) > .wf-edge-on {background-position:0 100%;}
 .wf-edge:is([data-mode="hue"],[data-mode="light"]) > .wf-edge-off {background-position:0 0;opacity:.45;}
 .wf-edge:is([data-mode="hue"],[data-mode="light"]) > .wf-edge-stop {display:none;}
@@ -188,7 +192,9 @@
 @layer mk-fx {
 .wf-guides .wf-g-v,.wf-guides .wf-g-h {background:#a8c7fa !important;box-shadow:0 0 0 1px #0b1d3640 !important;}
 .wf-guides :is(.wf-g-v,.wf-g-h)[data-kind="center"] {background:#d6e3ff !important;}
-.wf-guides :is(.wf-g-cx,.wf-g-cy) {border-color:#d6e3ff4d !important;}
+.wf-guides {
+  .wf-g-cx, .wf-g-cy {border-color:#d6e3ff4d !important;}
+}
 }
 
 /* Light faces (Gameboy LCD, Punkti, Līnijas): the coffee cup and the analog shift dial
@@ -198,9 +204,11 @@
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-coffee-mid {color:var(--wf-tint) !important;opacity:1 !important;}
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial {color:var(--wf-tint) !important;--dial-ink:var(--wf-tint);--dial-halo:transparent;}
 .card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial:is(.f1,.f2) {background:color-mix(in srgb,var(--wf-tint) 7%,transparent) !important;box-shadow:inset 0 0 0 1.5px var(--wf-tint) !important;}
-.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial .m3disc {fill:color-mix(in srgb,var(--wf-tint) 7%,transparent) !important;stroke:var(--wf-tint);stroke-width:1.2;}
-.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial :is(.m3num,.v,.l,.num) {fill:var(--wf-tint) !important;stroke:none !important;}
-.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial .m3trk {stroke:color-mix(in srgb,var(--wf-tint) 22%,transparent) !important;}
+.card.mk-watch-face:is([data-watch-face="gameboy"],[data-watch-face="dots"],[data-watch-face="lines"]) .mk-wf-dial {
+  .m3disc {fill:color-mix(in srgb,var(--wf-tint) 7%,transparent) !important;stroke:var(--wf-tint);stroke-width:1.2;}
+  .m3num, .v, .l, .num {fill:var(--wf-tint) !important;stroke:none !important;}
+  .m3trk {stroke:color-mix(in srgb,var(--wf-tint) 22%,transparent) !important;}
+}
 }
 /* Izkārtojums → Oriģināls: the card without a layout, drawn like the others' tiles —
    the name top left, the big number, the plate along the bottom. */
@@ -219,8 +227,10 @@
 #grafiks-list.grid-view .card.mk-mid-card.mk-has-txt:not(.rg-feedback-card):not([data-watch-face="winamp"],[data-watch-face="gameboy"],[data-watch-face="thermo"],[data-watch-face="dots"],[data-watch-face="lines"],[data-watch-face="dither"],.mk-fx-dither) :is(.name-main,.mk-mid-meta-time,.mk-mid-timer,.mk-mid-month-num,.mk-mid-initials,[data-wf-part="initials"]):not(.mk-wf-dial *) {
   color:rgb(var(--mk-txt-color)) !important;-webkit-text-fill-color:rgb(var(--mk-txt-color)) !important;
 }
-#grafiks-list.grid-view .card.mk-mid-card.mk-has-txt:not(.rg-feedback-card):not([data-watch-face="winamp"],[data-watch-face="gameboy"],[data-watch-face="thermo"],[data-watch-face="dots"],[data-watch-face="lines"],[data-watch-face="dither"],.mk-fx-dither) :is(.name-sub,.mk-mid-meta-label):not(.mk-wf-dial *) {
-  color:rgba(var(--mk-txt-color),.82) !important;-webkit-text-fill-color:rgba(var(--mk-txt-color),.82) !important;
+#grafiks-list.grid-view .card.mk-mid-card.mk-has-txt:not(.rg-feedback-card):not([data-watch-face="winamp"],[data-watch-face="gameboy"],[data-watch-face="thermo"],[data-watch-face="dots"],[data-watch-face="lines"],[data-watch-face="dither"],.mk-fx-dither) {
+  .name-sub:not(.mk-wf-dial *), .mk-mid-meta-label:not(.mk-wf-dial *) {
+    color:rgba(var(--mk-txt-color),.82) !important;-webkit-text-fill-color:rgba(var(--mk-txt-color),.82) !important;
+  }
 }
 /* The plain card in the person's own colour (their Teksts colour, else the card's): the frame in it, and the name in
    a white with a touch of it */
@@ -238,9 +248,11 @@
 #grafiks-list.grid-view .card.mk-mid-card.mk-face-classic:not(.rg-feedback-card):not(.mk-watch-face) .mk-mid-meta {grid-template-columns:1.2fr 1.2fr .75fr !important;}
 #grafiks-list.grid-view .card.mk-mid-card.mk-face-classic:not(.rg-feedback-card):not(.mk-watch-face) .mk-mid-meta-value {font-size:max(clamp(10px,8.2cqw,14px),calc(9.5px / var(--csk,1))) !important;}
 #grafiks-list.grid-view .card.mk-mid-card.mk-face-classic:not(.rg-feedback-card):not(.mk-watch-face) .mk-mid-meta-time {font-size:max(clamp(9.5px,7.2cqw,13px),calc(9.5px / var(--csk,1))) !important;}
-#grafiks-list.grid-view .card.mk-mid-card.mk-face-classic:not(.rg-feedback-card):not(.mk-watch-face):not([class*="mk-nf-"]) .mk-mid-name-wrap :is(.name-main,.name-sub) {
-  color:color-mix(in oklab,rgb(var(--mk-txt-color,var(--mk-card-accent))) 24%,#fff) !important;-webkit-text-fill-color:color-mix(in oklab,rgb(var(--mk-txt-color,var(--mk-card-accent))) 24%,#fff) !important;
-  opacity:1 !important;
+#grafiks-list.grid-view .card.mk-mid-card.mk-face-classic:not(.rg-feedback-card):not(.mk-watch-face):not([class*="mk-nf-"]) .mk-mid-name-wrap {
+  .name-main, .name-sub {
+    color:color-mix(in oklab,rgb(var(--mk-txt-color,var(--mk-card-accent))) 24%,#fff) !important;-webkit-text-fill-color:color-mix(in oklab,rgb(var(--mk-txt-color,var(--mk-card-accent))) 24%,#fff) !important;
+    opacity:1 !important;
+  }
 }
 }
 

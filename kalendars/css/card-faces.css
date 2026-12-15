@@ -330,23 +330,27 @@ html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafik
   width:var(--wf-coffee-width) !important;max-width:none !important;
   left:clamp(calc(var(--wf-coffee-width) * var(--wf-scale) / 2 + 5%),var(--wf-x),calc(95% - var(--wf-coffee-width) * var(--wf-scale) / 2)) !important;
 }
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-step {
-  display:grid !important;grid-template-columns:18px minmax(0,1fr) 18px !important;gap:0 !important;
-  width:100% !important;min-width:0 !important;min-height:28px !important;box-sizing:border-box !important;padding:2px !important;
+html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] {
+  .mk-coffee-step {
+    display:grid !important;grid-template-columns:18px minmax(0,1fr) 18px !important;gap:0 !important;
+    width:100% !important;min-width:0 !important;min-height:28px !important;box-sizing:border-box !important;padding:2px !important;
+  }
+  .mk-coffee-add, .mk-coffee-sub {
+    display:flex !important;position:relative !important;align-items:center;justify-content:center;
+    width:18px !important;min-width:0 !important;height:24px !important;min-height:24px !important;
+    flex:none !important;opacity:1 !important;pointer-events:auto !important;overflow:visible !important;
+    padding:0 !important;margin:0 !important;transition:none !important;transform:none !important;font-size:14px !important;
+  }
+  .mk-coffee-add::after, .mk-coffee-sub::after {display:none !important;}
+  .mk-coffee-mid {width:100% !important;min-width:0 !important;padding:0 !important;gap:1px !important;justify-content:center !important;}
+  .mk-coffee-copy {padding-left:1px !important;border:0 !important;}
+  .mk-coffee-num {font-size:10px !important;}
+  .mk-coffee-cup {width:var(--wf-coffee-glyph-size) !important;height:var(--wf-coffee-glyph-size) !important;max-width:none !important;flex-shrink:0 !important;shape-rendering:geometricPrecision;}
 }
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] :is(.mk-coffee-add,.mk-coffee-sub) {
-  display:flex !important;position:relative !important;align-items:center;justify-content:center;
-  width:18px !important;min-width:0 !important;height:24px !important;min-height:24px !important;
-  flex:none !important;opacity:1 !important;pointer-events:auto !important;overflow:visible !important;
-  padding:0 !important;margin:0 !important;transition:none !important;transform:none !important;font-size:14px !important;
-}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] :is(.mk-coffee-add,.mk-coffee-sub)::after {display:none !important;}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-mid {width:100% !important;min-width:0 !important;padding:0 !important;gap:1px !important;justify-content:center !important;}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-copy {padding-left:1px !important;border:0 !important;}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-num {font-size:10px !important;}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-cup {width:var(--wf-coffee-glyph-size) !important;height:var(--wf-coffee-glyph-size) !important;max-width:none !important;flex-shrink:0 !important;shape-rendering:geometricPrecision;}
 /* In the editor the whole capsule is the drag target, not a live action. */
-html body #worker-modal #modal-skin-view #grafiks-list .card.mk-watch-face.wf-editing :is(.mk-coffee-add,.mk-coffee-sub) {display:flex !important;pointer-events:none !important;}
+html body #worker-modal #modal-skin-view #grafiks-list .card.mk-watch-face.wf-editing {
+  .mk-coffee-add, .mk-coffee-sub {display:flex !important;pointer-events:none !important;}
+}
 
 /* Small previews use the same silhouette layering as the real card. */
 .wf-face-thumb b {position:relative;z-index:1;}
@@ -461,34 +465,42 @@ html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafik
 html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:not([data-coffee-expanded="true"]) [data-wf-part="coffee"] {
   --wf-coffee-width:max(clamp(32px,16cqw,44px),calc(var(--wf-coffee-glyph-size) + 14px));
 }
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:not([data-coffee-expanded="true"]) .mk-coffee-step {
-  grid-template-columns:minmax(0,1fr) !important;
-}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:not([data-coffee-expanded="true"]) :is(.mk-coffee-add,.mk-coffee-sub) {
-  display:none !important;
+html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:not([data-coffee-expanded="true"]) {
+  .mk-coffee-step {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  .mk-coffee-add, .mk-coffee-sub {
+    display:none !important;
+  }
 }
 html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .mk-coffee-mid {
   min-height:24px !important;line-height:1 !important;
 }
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face]:is([data-coffee-contrast="auto"],[data-coffee-contrast="tint"]) .mk-coffee-step {
-  background:var(--wf-coffee-bg,#17212d) !important;border-color:var(--wf-coffee-ink,#fff) !important;
-  box-shadow:0 1px 3px #0005 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face]:is([data-coffee-contrast="auto"],[data-coffee-contrast="tint"]) {
+  .mk-coffee-step {
+    background:var(--wf-coffee-bg,#17212d) !important;border-color:var(--wf-coffee-ink,#fff) !important;
+    box-shadow:0 1px 3px #0005 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  }
+  .mk-coffee-add, .mk-coffee-sub, .mk-coffee-mid, .mk-coffee-num, .mk-coffee-cup {
+    color:var(--wf-coffee-ink,#fff) !important;-webkit-text-fill-color:var(--wf-coffee-ink,#fff) !important;text-shadow:none !important;filter:none !important;
+  }
+  .mk-coffee-cup [fill]:not([fill="none"]) {fill:currentColor !important;}
 }
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face]:is([data-coffee-contrast="auto"],[data-coffee-contrast="tint"]) :is(.mk-coffee-add,.mk-coffee-sub,.mk-coffee-mid,.mk-coffee-num,.mk-coffee-cup) {
-  color:var(--wf-coffee-ink,#fff) !important;-webkit-text-fill-color:var(--wf-coffee-ink,#fff) !important;text-shadow:none !important;filter:none !important;
-}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face]:is([data-coffee-contrast="auto"],[data-coffee-contrast="tint"]) .mk-coffee-cup [fill]:not([fill="none"]) {fill:currentColor !important;}
 html body #worker-modal #modal-skin-view #grafiks-list .card.mk-watch-face.wf-editing .mk-coffee-mid {pointer-events:none !important;}
 
 /* Hovering the coffee icon itself (not the whole card) reveals the icon-mode controls. */
 @media (hover:hover) {
   html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:hover [data-wf-part="coffee"] {--wf-coffee-width:var(--wf-coffee-open-width);}
-  html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:hover .mk-coffee-step {grid-template-columns:18px minmax(0,1fr) 18px !important;}
-  html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:hover :is(.mk-coffee-add,.mk-coffee-sub) {display:flex !important;}
+  html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"]:hover {
+    .mk-coffee-step {grid-template-columns:18px minmax(0,1fr) 18px !important;}
+    .mk-coffee-add, .mk-coffee-sub {display:flex !important;}
+  }
 }
 html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"].mk-coffee-kbd [data-wf-part="coffee"] {--wf-coffee-width:var(--wf-coffee-open-width);}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"].mk-coffee-kbd .mk-coffee-step {grid-template-columns:18px minmax(0,1fr) 18px !important;}
-html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"].mk-coffee-kbd :is(.mk-coffee-add,.mk-coffee-sub) {display:flex !important;}
+html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafiks-list, .mk-acc #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face][data-coffee-mode="icon"].mk-coffee-kbd {
+  .mk-coffee-step {grid-template-columns:18px minmax(0,1fr) 18px !important;}
+  .mk-coffee-add, .mk-coffee-sub {display:flex !important;}
+}
 
 /* ── Per-element colour and iOS-style full tint ──────────────────────── */
 /* An element with its own colour carries its own --wf-tint; the numeral's
@@ -573,27 +585,26 @@ html body #grafiks-list.grid-view.grid-view.grid-view .card.card.card.mk-mid-car
 .mk-wf-dial .tk.fine {stroke-width:.7;opacity:.45;}
 .mk-wf-dial .rest {fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;}
 .mk-wf-dial.f2 .rest {stroke-width:3.6;}
-.mk-wf-dial .rest.thin {stroke-width:1.8;opacity:.85;}
-.mk-wf-dial :is(.num,.v,.l) {paint-order:stroke;stroke:var(--dial-halo);stroke-width:2.2px;stroke-linejoin:round;}
-.mk-wf-dial .num {fill:var(--dial-ink);font-family:inherit;font-weight:700;font-size:9.5px;text-anchor:middle;font-variant-numeric:tabular-nums;}
-.mk-wf-dial .sub {fill:#0000004d;stroke:var(--dial-ink);stroke-opacity:.5;stroke-width:1;}
-.mk-wf-dial .ring-track {fill:none;stroke:currentColor;stroke-opacity:.18;stroke-width:9;}
-
-
-
-.mk-wf-dial .px {fill:var(--dial-ink);opacity:.28;}
-.mk-wf-dial .px.rest-dot {fill:currentColor;opacity:.7;}
-.mk-wf-dial .px.on {opacity:1;}
-.mk-wf-dial .seg {fill:none;stroke:currentColor;stroke-opacity:.22;stroke-width:6.5;stroke-linecap:round;}
-.mk-wf-dial .hand {stroke:var(--dial-ink);stroke-width:1.8;stroke-linecap:round;}
-.mk-wf-dial .hand.bar {stroke:currentColor;stroke-width:4;}
-.mk-wf-dial .knob {fill:currentColor;}
-.mk-wf-dial .pin {fill:none;stroke:currentColor;stroke-width:1.6;}
-.mk-wf-dial .plate {fill:#05070ae0;}
-.mk-wf-dial .v {fill:var(--dial-ink);font-family:inherit;font-weight:750;font-size:16px;letter-spacing:-.4px;text-anchor:middle;font-variant-numeric:tabular-nums;}
-.mk-wf-dial .v.s {font-size:11.5px;letter-spacing:-.2px;}
-.mk-wf-dial .v.xl {font-size:20px;}
-.mk-wf-dial .l {fill:var(--dial-ink);opacity:.85;font-family:inherit;font-weight:800;font-size:5.4px;letter-spacing:.6px;text-anchor:middle;}
+.mk-wf-dial {
+  .rest.thin {stroke-width:1.8;opacity:.85;}
+  .num, .v, .l {paint-order:stroke;stroke:var(--dial-halo);stroke-width:2.2px;stroke-linejoin:round;}
+  .num {fill:var(--dial-ink);font-family:inherit;font-weight:700;font-size:9.5px;text-anchor:middle;font-variant-numeric:tabular-nums;}
+  .sub {fill:#0000004d;stroke:var(--dial-ink);stroke-opacity:.5;stroke-width:1;}
+  .ring-track {fill:none;stroke:currentColor;stroke-opacity:.18;stroke-width:9;}
+  .px {fill:var(--dial-ink);opacity:.28;}
+  .px.rest-dot {fill:currentColor;opacity:.7;}
+  .px.on {opacity:1;}
+  .seg {fill:none;stroke:currentColor;stroke-opacity:.22;stroke-width:6.5;stroke-linecap:round;}
+  .hand {stroke:var(--dial-ink);stroke-width:1.8;stroke-linecap:round;}
+  .hand.bar {stroke:currentColor;stroke-width:4;}
+  .knob {fill:currentColor;}
+  .pin {fill:none;stroke:currentColor;stroke-width:1.6;}
+  .plate {fill:#05070ae0;}
+  .v {fill:var(--dial-ink);font-family:inherit;font-weight:750;font-size:16px;letter-spacing:-.4px;text-anchor:middle;font-variant-numeric:tabular-nums;}
+  .v.s {font-size:11.5px;letter-spacing:-.2px;}
+  .v.xl {font-size:20px;}
+  .l {fill:var(--dial-ink);opacity:.85;font-family:inherit;font-weight:800;font-size:5.4px;letter-spacing:.6px;text-anchor:middle;}
+}
 /* Pulksteņa izskats: tiles that draw each dial with the card's own accent. */
 .wf-dial-skins,.wf-digit-skins {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
 .wf-digit-skins {grid-template-columns:repeat(5,minmax(0,1fr));margin-top:8px;}
@@ -624,7 +635,9 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-fac
 }
 /* An element with its own colour (chosen, or given by Kontrasts → Mainīt) has its
    caption nearly opaque: the faded .65 caption is what failed on mid-tone plates. */
-html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored :is(.mk-mid-meta-label,.name-sub) {opacity:.92 !important;}
+html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored {
+  .mk-mid-meta-label, .name-sub {opacity:.92 !important;}
+}
 /* With its own colour (chosen for readability) the value leans further in: 25 % level colour. */
 html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] .wf-colored .mk-mid-meta-value {
   -webkit-text-fill-color:color-mix(in srgb,var(--mk-mid-fat-color,#30d158) 25%,rgb(var(--mk-txt-color,244,242,236))) !important;
@@ -725,9 +738,13 @@ html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch
 .mk-wf-dial .m3disc {fill:color-mix(in srgb,var(--wf-tint,#d5e6ef) 18%,#0c0f14);fill-opacity:.94;}
 .mk-wf-dial .m3trk {fill:none;stroke:color-mix(in srgb,var(--wf-tint,#d5e6ef) 30%,#262b33);stroke-width:7.5;stroke-linecap:round;}
 .mk-wf-dial .m3ind {fill:none;stroke:currentColor;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;}
-.mk-wf-dial.sk-h :is(.m3ind,.m3trk) {stroke-width:6.5;}
-.mk-wf-dial.sk-g .m3disc {fill-opacity:.96;}
-.mk-wf-dial.sk-g :is(.m3ind,.m3trk) {stroke-width:5.5;}
+.mk-wf-dial.sk-h {
+  .m3ind, .m3trk {stroke-width:6.5;}
+}
+.mk-wf-dial.sk-g {
+  .m3disc {fill-opacity:.96;}
+  .m3ind, .m3trk {stroke-width:5.5;}
+}
 .mk-wf-dial .m3dot {fill:currentColor;}
 .mk-wf-dial .m3num {fill:color-mix(in srgb,var(--wf-tint,#d5e6ef) 14%,#fff);font-family:'M3 Digits',Arial,sans-serif;font-weight:620;font-stretch:84%;
   text-anchor:middle;letter-spacing:-.2px;font-variant-numeric:tabular-nums;}
@@ -764,10 +781,12 @@ html body #grafiks-list.grid-view.grid-view .card.card.card.mk-mid-card.mk-watch
 /* Modinātājs (the alarm tile): hours huge and ultra-condensed, minutes beside them at
    the top, the seconds small below the minutes. Kontūra is the same, outlined (alarm off). */
 .mk-m3d:is(.m3-p,.m3-r) {display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:.05em;align-items:start;font-weight:420 !important;font-stretch:25%;}
-.mk-m3d:is(.m3-p,.m3-r) :is(.cl,.ds) {display:none;}
-.mk-m3d:is(.m3-p,.m3-r) .g:nth-of-type(1) {grid-row:1 / span 2;font-size:2.7em;line-height:.74;letter-spacing:-.01em;}
-.mk-m3d:is(.m3-p,.m3-r) .g:nth-of-type(2) {font-size:1.45em;line-height:.8;}
-.mk-m3d:is(.m3-p,.m3-r) .g:nth-of-type(3) {font-size:.72em;font-stretch:70%;font-weight:600;align-self:end;opacity:.8;line-height:1;padding-bottom:.02em;}
+.mk-m3d:is(.m3-p,.m3-r) {
+  .cl, .ds {display:none;}
+  .g:nth-of-type(1) {grid-row:1 / span 2;font-size:2.7em;line-height:.74;letter-spacing:-.01em;}
+  .g:nth-of-type(2) {font-size:1.45em;line-height:.8;}
+  .g:nth-of-type(3) {font-size:.72em;font-stretch:70%;font-weight:600;align-self:end;opacity:.8;line-height:1;padding-bottom:.02em;}
+}
 .mk-m3d.m3-r {font-weight:360 !important;}
 .mk-m3d.m3-r .g {-webkit-text-fill-color:transparent !important;-webkit-text-stroke:.045em currentColor;}
 .mk-m3d.m3-r .g:nth-of-type(3) {-webkit-text-fill-color:currentColor !important;-webkit-text-stroke:0;}

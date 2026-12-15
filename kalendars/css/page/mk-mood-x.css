@@ -26,7 +26,9 @@
     padding: 6px 2px 4px !important;
     justify-content: flex-start !important;
   }
-  :root.mk-mx #grafiks-list .rg-feedback-card :is(.rg-feedback-card-head-spacer, .rg-feedback-cloud) { display: none !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card {
+    .rg-feedback-card-head-spacer, .rg-feedback-cloud { display: none !important; }
+  }
 
   /* ── Režģis ─────────────────────────────────────────────────────────── */
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-feedback-card-main {
@@ -89,20 +91,22 @@
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-person .rg-mood-person-glass { background: rgba(7, 12, 22, .66) !important; }
   /* The radio is one more bubble on the orbit (mood-feedback.js), so the old
      headphones and the radio box on the face are not shown. */
-  :root.mk-mx #grafiks-list .rg-feedback-card :is(.rg-mood-headphones, .rg-mood-headband, .rg-mood-now) { display: none !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-radio-orb {
-    appearance: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: none !important;
-    font: inherit !important;
-    pointer-events: auto !important;
-    cursor: pointer !important;
+  :root.mk-mx #grafiks-list .rg-feedback-card {
+    .rg-mood-headphones, .rg-mood-headband, .rg-mood-now { display: none !important; }
+    .rg-mood-radio-orb {
+      appearance: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: none !important;
+      font: inherit !important;
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    .rg-mood-radio-orb .rg-mood-person-glass { transition: scale var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.34, 1.4, .64, 1)) !important; }
+    .rg-mood-radio-orb:active .rg-mood-person-glass { scale: .9 !important; }
+    .rg-mood-radio-orb:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; border-radius: 50% !important; }
   }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-radio-orb .rg-mood-person-glass { transition: scale var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, cubic-bezier(.34, 1.4, .64, 1)) !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-radio-orb:active .rg-mood-person-glass { scale: .9 !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .rg-mood-radio-orb:focus-visible { outline: 2px solid var(--mx-focus) !important; outline-offset: 2px !important; border-radius: 50% !important; }
 
 
   /* no picture: while the spectrum plays it stands alone in the glass */
@@ -120,7 +124,9 @@
   }
   /* Each person carries their own coffee as moons (see .rg-mood-moon); the
      old count badge and the shift's scattered source badges are not shown. */
-  :root.mk-mx #grafiks-list .rg-feedback-card :is(.rg-mood-person-coffee, .rg-mood-coffee-orbit) { display: none !important; }
+  :root.mk-mx #grafiks-list .rg-feedback-card {
+    .rg-mood-person-coffee, .rg-mood-coffee-orbit { display: none !important; }
+  }
   /* The mood's name right after the heading, under the curve
      ("Novērtē maiņu  Lieliski"); mood-feedback.js moves it into .rg-rate-head. */
   :root.mk-mx #grafiks-list .rg-feedback-card .rg-rate-head {
@@ -640,39 +646,41 @@
   /* M3 badges on the glass's top-right corner, as on the faces: the total
      there, today's new ones just left of it in the same row; with new ones
      the bubble itself takes their warm tint. */
-  :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-feedback-badges {
-    position: absolute !important;
-    inset: 0 !important;
-    grid-area: auto !important;          /* a grid area would be its box, not the button */
-    place-self: auto !important;
-    z-index: 3 !important;
-    display: block !important;
-    width: auto !important;
-    height: auto !important;
-    margin: 0 !important;
-    transform: none !important;
-    translate: none !important;
-    pointer-events: none !important;
-  }
-  :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment :is(.rg-feedback-action-count, .rg-feedback-new-count) {
-    position: absolute !important;
-    top: calc((52px - var(--mx-tap, 36px)) / 2 + 2px) !important;   /* centred on the glass's upper rim */
-    translate: -50% -50% !important;
-    display: grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    min-width: 16px !important;
-    height: 16px !important;
-    margin: 0 !important;
-    padding: 0 4px !important;
-    border: 0 !important;
-    border-radius: 8px !important;
-    box-shadow: 0 0 0 2px #000 !important;
-    font: 600 10.5px/16px Inter, system-ui, sans-serif !important;
-    font-variant-numeric: tabular-nums !important;
-    letter-spacing: 0 !important;
-    transform: none !important;
-    animation: none !important;
+  :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment {
+    .rg-feedback-badges {
+      position: absolute !important;
+      inset: 0 !important;
+      grid-area: auto !important;          /* a grid area would be its box, not the button */
+      place-self: auto !important;
+      z-index: 3 !important;
+      display: block !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      transform: none !important;
+      translate: none !important;
+      pointer-events: none !important;
+    }
+    .rg-feedback-action-count, .rg-feedback-new-count {
+      position: absolute !important;
+      top: calc((52px - var(--mx-tap, 36px)) / 2 + 2px) !important;   /* centred on the glass's upper rim */
+      translate: -50% -50% !important;
+      display: grid !important;
+      place-items: center !important;
+      box-sizing: border-box !important;
+      min-width: 16px !important;
+      height: 16px !important;
+      margin: 0 !important;
+      padding: 0 4px !important;
+      border: 0 !important;
+      border-radius: 8px !important;
+      box-shadow: 0 0 0 2px #000 !important;
+      font: 600 10.5px/16px Inter, system-ui, sans-serif !important;
+      font-variant-numeric: tabular-nums !important;
+      letter-spacing: 0 !important;
+      transform: none !important;
+      animation: none !important;
+    }
   }
   /* the total as a notification badge (iOS style: red, white, bold) */
   :root.mk-mx #grafiks-list .rg-feedback-card.mx-compact .rg-pulse-write--comment .rg-feedback-action-count {
@@ -1746,28 +1754,30 @@
    the red badge on the top-right of the glass, new ones top-left, the glass
    tinted while there are new ones. */
 @layer mk-mx {
-  :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap :is(.mx-draw-count, .mx-draw-new) {
-    position: absolute !important;
-    top: calc((52px - var(--mx-tap, 36px)) / 2 + 2px) !important;
-    right: auto !important;
-    z-index: 3 !important;
-    display: grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    min-width: 21px !important;
-    height: 21px !important;
-    margin: 0 !important;
-    padding: 0 3px !important;
-    border: 0 !important;
-    border-radius: 999px !important;
-    box-shadow: 0 0 0 2px #000 !important;
-    font: 700 10.5px/21px -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif !important;
-    letter-spacing: -.02em !important;
-    translate: -50% -50% !important;
-    transform: none !important;
+  :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap {
+    .mx-draw-count, .mx-draw-new {
+      position: absolute !important;
+      top: calc((52px - var(--mx-tap, 36px)) / 2 + 2px) !important;
+      right: auto !important;
+      z-index: 3 !important;
+      display: grid !important;
+      place-items: center !important;
+      box-sizing: border-box !important;
+      min-width: 21px !important;
+      height: 21px !important;
+      margin: 0 !important;
+      padding: 0 3px !important;
+      border: 0 !important;
+      border-radius: 999px !important;
+      box-shadow: 0 0 0 2px #000 !important;
+      font: 700 10.5px/21px -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif !important;
+      letter-spacing: -.02em !important;
+      translate: -50% -50% !important;
+      transform: none !important;
+    }
+    .mx-draw-count { left: calc(50% + var(--mx-tap, 36px) * .3) !important; background: #ff3b30 !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+    .mx-draw-new { left: calc(50% + var(--mx-tap, 36px) * .36) !important; top: calc((52px - var(--mx-tap, 36px)) / 2 - 20px) !important; background: #ffb59a !important; color: #4a1500 !important; -webkit-text-fill-color: #4a1500 !important; }
   }
-  :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap .mx-draw-count { left: calc(50% + var(--mx-tap, 36px) * .3) !important; background: #ff3b30 !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
-  :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap .mx-draw-new { left: calc(50% + var(--mx-tap, 36px) * .36) !important; top: calc((52px - var(--mx-tap, 36px)) / 2 - 20px) !important; background: #ffb59a !important; color: #4a1500 !important; -webkit-text-fill-color: #4a1500 !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap :is(.mx-draw-count, .mx-draw-new):empty { display: none !important; }
   :root.mk-mx #grafiks-list .rg-feedback-card .mx-draw-tap.has-new::before {
     background:
@@ -1851,27 +1861,29 @@
   background: linear-gradient(180deg, #1b7ae0 0%, #0b4fa6 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .36), 0 3px 0 #072f66;
 }
-.mx-doom .mx-doom-hud :is(.mx-hud-cell, .mx-hud-face) {
-  border: 1.5px solid rgba(116, 202, 255, .72);
-  border-radius: 10px;
-  background: linear-gradient(180deg, #0b448f 0%, #125ab3 100%);
-  box-shadow: inset 0 2px 5px rgba(0, 18, 52, .35);
-  image-rendering: auto;
+.mx-doom .mx-doom-hud {
+  .mx-hud-cell, .mx-hud-face {
+    border: 1.5px solid rgba(116, 202, 255, .72);
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0b448f 0%, #125ab3 100%);
+    box-shadow: inset 0 2px 5px rgba(0, 18, 52, .35);
+    image-rendering: auto;
+  }
+  .mx-hud-ico {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #bce6ff;
+    box-shadow: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 20, 56, .6));
+  }
+  .mx-hud-ico .mx-doom-ico { width: 22px; height: 22px; -webkit-mask-size: 22px 22px; mask-size: 22px 22px; }
 }
-.mx-doom .mx-doom-hud .mx-hud-ico {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #bce6ff;
-  box-shadow: none;
-  filter: drop-shadow(0 1px 2px rgba(0, 20, 56, .6));
-}
-.mx-doom .mx-doom-hud .mx-hud-ico .mx-doom-ico { width: 22px; height: 22px; -webkit-mask-size: 22px 22px; mask-size: 22px 22px; }
 #mxDoom.is-compact .mx-doom .mx-doom-hud .mx-hud-ico { width: 16px; height: 16px; }
 #mxDoom.is-compact .mx-doom .mx-doom-hud .mx-hud-ico .mx-doom-ico { width: 15px; height: 15px; -webkit-mask-size: 15px 15px; mask-size: 15px 15px; }
 .mx-doom .mx-doom-hud :is(.mx-hud-num b, .mx-hud-num span) {
@@ -2918,8 +2930,10 @@
 .mx-cp-root.is-minimal .mx-cp-modal.is-studio-modal{border:none;box-shadow:none;padding:0;background:none}
 .mx-cp-root.is-minimal .mx-studio-title{white-space:normal;line-height:1.15;min-width:0}
 
-.mx-cp-root.is-minimal[data-realm] .mx-cp-stage :is(.mx-cc-board-head,.mx-order){
- background:linear-gradient(#fff5,transparent 30%),linear-gradient(var(--realm-mid),var(--realm-deep));border-color:var(--realm-rim)}
+.mx-cp-root.is-minimal[data-realm] .mx-cp-stage {
+  .mx-cc-board-head, .mx-order{
+   background:linear-gradient(#fff5,transparent 30%),linear-gradient(var(--realm-mid),var(--realm-deep));border-color:var(--realm-rim)}
+}
 .mx-cp-root.is-minimal[data-realm] .mx-cp-stage :is(.mx-moves,.mx-order button.mx-quest){background:var(--realm-deep)}
 .mx-cp-root.is-minimal[data-realm] .mx-cp-stage .mx-cc-board-dock .mx-cc-board-glass{border-color:var(--realm-rim);box-shadow:inset 0 0 0 6px var(--realm-deep),0 3px var(--realm-mid),0 8px 14px #20193055}
 .mx-arrival{position:absolute;z-index:28;top:15%;right:3%;box-sizing:border-box;width:min(42%,330px);display:flex;align-items:center;gap:8px;padding:8px 12px;pointer-events:none;color:#fff;border-radius:20px;border:2px solid var(--realm-rim);background:linear-gradient(125deg,var(--realm-mid),var(--realm-deep) 46%);box-shadow:0 6px 16px #04234355;font:700 clamp(12px,1.7cqw,15px)/1.18 system-ui;animation:mxArrival 2.45s both}

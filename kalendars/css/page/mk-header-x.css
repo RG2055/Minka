@@ -917,13 +917,17 @@
      zem tās nelec; tajā vietā ir dienas ass (#hxAxis). */
   :root.mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 35px !important; }
   :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap > #shift-progress-wrap[hidden] ~ #hxAxis { display: block !important; }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-ruler-in .sl-ruler-elapsed {
-    animation: hx-fill-in var(--mk-dur-spring-default, 560ms) var(--mk-ease-spring, ease) both !important;
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-ruler-in {
+    .sl-ruler-elapsed {
+      animation: hx-fill-in var(--mk-dur-spring-default, 560ms) var(--mk-ease-spring, ease) both !important;
+    }
+    .sl-ruler-now, .sl-ruler-pct {
+      animation: hx-pill-in var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, ease) both !important;
+    }
   }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-ruler-in :is(.sl-ruler-now, .sl-ruler-pct) {
-    animation: hx-pill-in var(--mk-dur-spring-fast, 420ms) var(--mk-ease-spring, ease) both !important;
+  :root[data-motion="reduced"].mk-hx #minkaBarWrap.hx-ruler-in {
+    .sl-ruler-elapsed, .sl-ruler-now, .sl-ruler-pct { animation: none !important; }
   }
-  :root[data-motion="reduced"].mk-hx #minkaBarWrap.hx-ruler-in :is(.sl-ruler-elapsed, .sl-ruler-now, .sl-ruler-pct) { animation: none !important; }
 
   /* Pārceltie čipi: laiks un mēness pogās */
   :root.mk-hx:not(.mk-mobile-shell) #hxTop :is(#mkTempChip, #mkMoonChip) {
@@ -944,23 +948,25 @@
     text-shadow: inherit !important;
     pointer-events: none !important;
   }
-  :root.mk-hx:not(.mk-mobile-shell) #hxTop :is(.mk-weather-temp-icon, .mk-moon-icon) {
-    display: block !important;
-    width: 28px !important;
-    height: 28px !important;
-    flex: 0 0 28px !important;
-    margin: 0 !important;
-  }
-  :root.mk-hx:not(.mk-mobile-shell) #hxTop .mk-weather-temp-value {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-    letter-spacing: -.01em !important;
-    font-variant-numeric: tabular-nums !important;
-  }
-  :root.mk-hx:not(.mk-mobile-shell) #hxTop .mk-moon-value {
-    font-size: 14px !important;
-    font-weight: 650 !important;
-    font-variant-numeric: tabular-nums !important;
+  :root.mk-hx:not(.mk-mobile-shell) #hxTop {
+    .mk-weather-temp-icon, .mk-moon-icon {
+      display: block !important;
+      width: 28px !important;
+      height: 28px !important;
+      flex: 0 0 28px !important;
+      margin: 0 !important;
+    }
+    .mk-weather-temp-value {
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      letter-spacing: -.01em !important;
+      font-variant-numeric: tabular-nums !important;
+    }
+    .mk-moon-value {
+      font-size: 14px !important;
+      font-weight: 650 !important;
+      font-variant-numeric: tabular-nums !important;
+    }
   }
 
   /* Dzimšanas diena, vārdadienas, svinamā diena */
@@ -987,20 +993,22 @@
     cursor: pointer !important;
     text-shadow: var(--hx-chip-shadow, 0 1px 1px rgba(0, 0, 0, .4)) !important;
   }
-  :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge :is(.mk-bday-pill, .mk-bday-ic) {
-    display: inline-flex !important;
-    align-items: center !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: none !important;
-    box-shadow: none !important;
-    color: inherit !important;
-    font-size: 12px !important;
-    line-height: 22px !important;
-    text-overflow: ellipsis !important;
-    overflow: hidden !important;
+  :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge {
+    .mk-bday-pill, .mk-bday-ic {
+      display: inline-flex !important;
+      align-items: center !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: none !important;
+      box-shadow: none !important;
+      color: inherit !important;
+      font-size: 12px !important;
+      line-height: 22px !important;
+      text-overflow: ellipsis !important;
+      overflow: hidden !important;
+    }
   }
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge.is-today { background: #ffb3c7 !important; color: #3b0d19 !important; box-shadow: none !important; text-shadow: none !important; }
   :root.mk-hx:not(.mk-mobile-shell) #hxTop #mkNamedayBar {
@@ -1179,15 +1187,17 @@
     /* Tikai smalka svītriņa atdala pulksteni no atskaites, bez fona. */
     box-shadow: inset 1px 0 0 rgba(11, 18, 32, .16) !important;
   }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler-now .sl-rn-rest :is(.sl-rn-word, .sl-rn-remaining) {
-    color: inherit !important;
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler-now .sl-rn-rest {
+    .sl-rn-word, .sl-rn-remaining {
+      color: inherit !important;
+    }
+    .sl-rn-word {
+      font-weight: 650 !important;
+      opacity: .85 !important;
+      margin-right: .3em !important;
+    }
+    .sl-rn-timer { margin-left: 0 !important; }
   }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler-now .sl-rn-rest .sl-rn-word {
-    font-weight: 650 !important;
-    opacity: .85 !important;
-    margin-right: .3em !important;
-  }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler-now .sl-rn-rest .sl-rn-timer { margin-left: 0 !important; }
 
   /* Lineāls sniedzas līdz tām pašām malām kā dienu josla zem tā (arī tai
      margin 0 -3px): agrāk tas sēdēja 3 px atkāpē, un pa kreisi no 08:00
@@ -1234,31 +1244,41 @@
     box-sizing: border-box !important;
     transition: width 450ms cubic-bezier(.2, 0, 0, 1) !important;
   }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-instant :is(.sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed) {
-    transition: none !important;
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-instant {
+    .sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed {
+      transition: none !important;
+    }
   }
   /* Kamēr lineālu nevar izmērīt, nekas nav redzams nepareizā vietā. */
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-pending :is(.sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed) {
-    opacity: 0 !important;
-    transition: none !important;
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-pending {
+    .sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed {
+      opacity: 0 !important;
+      transition: none !important;
+    }
   }
   /* Pirmā parādīšanās: josla aizpildās no maiņas sākuma (08:00), čips, %
      un atzīmes jau savā vietā tikai iezogas. */
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-enter .sl-ruler-elapsed {
-    animation: hx-fill-in 700ms cubic-bezier(.05, .7, .1, 1) both !important;
+  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-enter {
+    .sl-ruler-elapsed {
+      animation: hx-fill-in 700ms cubic-bezier(.05, .7, .1, 1) both !important;
+    }
+    .sl-ruler-now, .sl-ruler-pct {
+      animation: hx-rl-fade 400ms cubic-bezier(.05, .7, .1, 1) 300ms both !important;
+    }
+    .sl-rtick:not(.sl-rtick-hidden) {
+      animation: hx-rl-fade 400ms cubic-bezier(.05, .7, .1, 1) 150ms both !important;
+    }
   }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-enter :is(.sl-ruler-now, .sl-ruler-pct) {
-    animation: hx-rl-fade 400ms cubic-bezier(.05, .7, .1, 1) 300ms both !important;
-  }
-  :root.mk-hx:not(.mk-mobile-shell) #minkaBarWrap .sl-ruler.sl-ruler-enter .sl-rtick:not(.sl-rtick-hidden) {
-    animation: hx-rl-fade 400ms cubic-bezier(.05, .7, .1, 1) 150ms both !important;
-  }
-  :root[data-motion="reduced"].mk-hx #minkaBarWrap .sl-ruler :is(.sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed) {
-    transition: none !important;
-    animation: none !important;
+  :root[data-motion="reduced"].mk-hx #minkaBarWrap .sl-ruler {
+    .sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed {
+      transition: none !important;
+      animation: none !important;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    :root.mk-hx #minkaBarWrap .sl-ruler :is(.sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed) { transition: none !important; animation: none !important; }
+    :root.mk-hx #minkaBarWrap .sl-ruler {
+      .sl-rtick, .sl-ruler-now, .sl-ruler-pct, .sl-ruler-elapsed { transition: none !important; animation: none !important; }
+    }
   }
 
   /* Dienu josla */
@@ -1489,19 +1509,23 @@
    most vivid swatch, or the seed of a chosen palette or the radio album), so they change colour with the picture too. Every role is mixed into the zone's own text colour
    (--hx-text: white or dark, by the tone measured under it), so the legibility rules above still decide
    light or dark. Chips keep their glass. No filters, nothing loops: a shape change is a one-off transition. */
-#hxTop :is(.hx-wing, .hx-center) {
-  --hxm-primary: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 62%, var(--hx-text));   /* the emphasised words */
-  --hxm-variant: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 26%, var(--hx-text));   /* supporting text */
-  --hxm-on-surface: color-mix(in oklab, var(--hxm-primary) 12%, var(--hx-text));              /* body text */
-  --hxm-on-primary: #071210;                                                                  /* text on a filled chip */
+#hxTop {
+  .hx-wing, .hx-center {
+    --hxm-primary: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 62%, var(--hx-text));   /* the emphasised words */
+    --hxm-variant: color-mix(in oklab, var(--hs-vivid, var(--hx-accent)) 26%, var(--hx-text));   /* supporting text */
+    --hxm-on-surface: color-mix(in oklab, var(--hxm-primary) 12%, var(--hx-text));              /* body text */
+    --hxm-on-primary: #071210;                                                                  /* text on a filled chip */
+  }
 }
 /* Where the browser can take a colour apart: the seed's own hue at an M3 tone that reads on the picture
    (light on dark zones, dark on light ones). A grey picture stays grey: its colourfulness is only
    lifted a little and capped, never invented. */
 @supports (color: oklch(from red l c h)) {
-  #hxTop :is(.hx-wing, .hx-center) {
-    --hxm-primary: oklch(from var(--hs-vivid, var(--hx-accent)) 0.87 min(calc(c * 1.5), 0.12) h);
-    --hxm-variant: oklch(from var(--hs-vivid, var(--hx-accent)) 0.92 min(calc(c * 0.6), 0.05) h);
+  #hxTop {
+    .hx-wing, .hx-center {
+      --hxm-primary: oklch(from var(--hs-vivid, var(--hx-accent)) 0.87 min(calc(c * 1.5), 0.12) h);
+      --hxm-variant: oklch(from var(--hs-vivid, var(--hx-accent)) 0.92 min(calc(c * 0.6), 0.05) h);
+    }
   }
   #hxTop[data-tone-l="light"] .hx-wing-rg,
   #hxTop[data-tone-c="light"] .hx-center,
@@ -1555,14 +1579,18 @@
    "Ziņas" as the one filled label; the two news lines stand level with the weekday and the name days
    on the left (rows 2 and 3: a 23.5 px step), right under the tools, so the text lines read across.
    The glass takes the palette's own colour (--hs-vivid) at one dark tone, so white text always reads on it. */
-#hxTop :is(.hx-wing, .hx-center) {
-  --hx-tint: color-mix(in oklab, var(--hs-vivid, var(--hs-accent, #c7e4d4)) 50%, var(--hs-surface, #2b3e38));
-  --hx-glass: color-mix(in srgb, var(--hx-tint) 88%, transparent);
-  --hx-glass-hover: color-mix(in srgb, var(--hx-tint) 97%, transparent);
-  --hx-glass-ring: color-mix(in oklab, var(--hxm-primary) 34%, transparent);
+#hxTop {
+  .hx-wing, .hx-center {
+    --hx-tint: color-mix(in oklab, var(--hs-vivid, var(--hs-accent, #c7e4d4)) 50%, var(--hs-surface, #2b3e38));
+    --hx-glass: color-mix(in srgb, var(--hx-tint) 88%, transparent);
+    --hx-glass-hover: color-mix(in srgb, var(--hx-tint) 97%, transparent);
+    --hx-glass-ring: color-mix(in oklab, var(--hxm-primary) 34%, transparent);
+  }
 }
 @supports (color: oklch(from red l c h)) {
-  #hxTop :is(.hx-wing, .hx-center) { --hx-tint: oklch(from var(--hs-vivid, var(--hs-accent, #c7e4d4)) 0.4 min(c, 0.1) h); }
+  #hxTop {
+    .hx-wing, .hx-center { --hx-tint: oklch(from var(--hs-vivid, var(--hs-accent, #c7e4d4)) 0.4 min(c, 0.1) h); }
+  }
 }
 .hx-center { --hxi-ring: color-mix(in oklab, var(--hxm-on-surface) 20%, transparent); }
 /* the search field is the fullest glass in the row: it has no word in it at this width, so it must read as a field */
@@ -1650,29 +1678,31 @@
 }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop [data-hxt-off] { display: none !important; }
 /* light words on the tiles in every zone: the tone measured under a zone (light / dark / led) no longer decides */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-center) {
-  /* every colour from the header tokens (--header-*: mk-header-x.js headerTokens, OKLCH from the theme's colour,
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop {
+  .hx-wing, .hx-center {
+    /* every colour from the header tokens (--header-*: mk-header-x.js headerTokens, OKLCH from the theme's colour,
      once per theme change); the two crews keep their own colours whatever the theme */
-  --hx-text: var(--header-on-surface);
-  --hx-muted: var(--header-on-surface);
-  --hx-faint: var(--header-on-surface-variant);
-  --hx-shadow: none;
-  --hx-chip-shadow: none;
-  --hx-rg: var(--header-radiographer);
-  --hx-rd: var(--header-radiologist);
-  --hx-rg-name: var(--header-on-surface);
-  --hx-rd-name: var(--header-on-surface);
-  --hx-role-icon: var(--hx-role);
-  --hx-glass: color-mix(in oklab, var(--header-primary) 14%, transparent);
-  --hx-glass-hover: color-mix(in oklab, var(--header-primary) 26%, transparent);
-  --hx-glass-ring: transparent;
-  --hxm-primary: var(--header-primary);
-  --hxm-variant: var(--header-on-surface-variant);
-  --hxm-on-primary: var(--header-on-primary);
-  /* one surface for every tile: dark, a little toned, ~88 % (the dither picture shows through, the words stay first) */
-  --hxt-tile: var(--header-surface);
-  --hxt-2: var(--header-on-surface-variant);
-  --hxt-fill: color-mix(in oklab, var(--header-primary) 14%, transparent);   /* the tonal buttons */
+    --hx-text: var(--header-on-surface);
+    --hx-muted: var(--header-on-surface);
+    --hx-faint: var(--header-on-surface-variant);
+    --hx-shadow: none;
+    --hx-chip-shadow: none;
+    --hx-rg: var(--header-radiographer);
+    --hx-rd: var(--header-radiologist);
+    --hx-rg-name: var(--header-on-surface);
+    --hx-rd-name: var(--header-on-surface);
+    --hx-role-icon: var(--hx-role);
+    --hx-glass: color-mix(in oklab, var(--header-primary) 14%, transparent);
+    --hx-glass-hover: color-mix(in oklab, var(--header-primary) 26%, transparent);
+    --hx-glass-ring: transparent;
+    --hxm-primary: var(--header-primary);
+    --hxm-variant: var(--header-on-surface-variant);
+    --hxm-on-primary: var(--header-on-primary);
+    /* one surface for every tile: dark, a little toned, ~88 % (the dither picture shows through, the words stay first) */
+    --hxt-tile: var(--header-surface);
+    --hxt-2: var(--header-on-surface-variant);
+    --hxt-fill: color-mix(in oklab, var(--header-primary) 14%, transparent);   /* the tonal buttons */
+  }
 }
 :root {
   /* the header tokens until mk-header-x.js has the theme's (it writes them inline on <html>) */
@@ -1689,18 +1719,22 @@
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-rel:not(.is-today) { color: var(--header-on-surface-variant); background: none; box-shadow: none; padding: 0; }
 
 /* the tile */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools) {
-  position: relative;
-  box-sizing: border-box;
-  min-width: 0;
-  height: 100%;
-  border-radius: 22px;
-  background: var(--hxt-tile);
-  box-shadow: none;
-  overflow: hidden;
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop {
+  .hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 100%;
+    border-radius: 22px;
+    background: var(--hxt-tile);
+    box-shadow: none;
+    overflow: hidden;
+  }
 }
 /* the wings and the middle's parts are one row of tiles, so a profile can put them in any order */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(.hx-center, .hx-side) { display: contents; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop {
+  .hx-center, .hx-side { display: contents; }
+}
 
 /* who is on duty: the title on the left, the count on the right, the names under them */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop .hx-wing { flex: 3 1 232px; min-width: 232px; align-items: stretch; gap: 5px; padding: 10px 14px 8px; }
@@ -1953,7 +1987,9 @@
     font-weight: 500 !important;
     line-height: 19px !important;
   }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge :is(.mk-bday-pill, .mk-bday-ic) { font-size: 13px !important; line-height: 19px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop #mkBdayBadge {
+    .mk-bday-pill, .mk-bday-ic { font-size: 13px !important; line-height: 19px !important; }
+  }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop :is(#mkNamedayBar, #mkDayChip) { color: var(--hxt-2) !important; font-weight: 500 !important; text-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxTop #mkDayChip { height: 21px !important; line-height: 21px !important; }
 
@@ -1999,9 +2035,11 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-pct { top: 0 !important; }
   /* the classic line in the header tokens: the part gone in a deep primary, the rest a dark neutral track; the hour
      marks plain light text (no shadow), readable on both (white on the deep primary ~5:1) */
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-elapsed { background: var(--header-progress) !important; }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap .sl-ruler-future { background: var(--header-progress-track) !important; }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap :is(.sl-rtick, .sl-ruler-pct) { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; text-shadow: none !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap {
+    .sl-ruler-elapsed { background: var(--header-progress) !important; }
+    .sl-ruler-future { background: var(--header-progress-track) !important; }
+    .sl-rtick, .sl-ruler-pct { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; text-shadow: none !important; }
+  }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > #shift-progress-wrap[hidden] + .scroll-row { margin-top: 15px !important; }
 }
 /* the day strip under the tiles, in the same language: flat days, the chosen one a filled capsule, round
@@ -2108,7 +2146,9 @@
     box-shadow: none !important;
     align-items: center !important;
   }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row .mk-cl-bar.in-rail :is(.mk-cl-more, .mk-cl-q) { height: 28px !important; min-height: 0 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap > .scroll-row .mk-cl-bar.in-rail {
+    .mk-cl-more, .mk-cl-q { height: 28px !important; min-height: 0 !important; }
+  }
 }
 /* another day: the same band without progress, its marks inside it */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #hxAxis { height: 15px; }
@@ -2175,12 +2215,14 @@
    to make things "fit". Steps when a day is busy: 14 px, .is-mid (13 px), then the dense
    steps as before with a smaller figure, so the names get the room. */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: max-content max-content; align-content: safe center; column-gap: 11px; row-gap: 1px; padding: 8px 12px 8px 13px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-head { display: contents; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-icon { display: none; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing :is(.hx-wing-title, .hx-crew) { grid-column: 2; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-wing-title { font-size: 13px; font-weight: 600; line-height: 17px; letter-spacing: 0; color: var(--hxt-2); }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: auto; margin: 0; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing {
+  .hx-wing-head { display: contents; }
+  .hx-wing-icon { display: none; }
+  .hx-wing-title, .hx-crew { grid-column: 2; }
+  .hx-wing-title { font-size: 13px; font-weight: 600; line-height: 17px; letter-spacing: 0; color: var(--hxt-2); }
+  .hx-count { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: auto; margin: 0; }
+  .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+}
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense { column-gap: 9px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-count b { min-width: 18px; font-size: 30px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-wing-title { font-size: 12px; line-height: 15px; }
@@ -2227,8 +2269,10 @@
      is animated at all. */
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-elapsed::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 60%; background: linear-gradient(90deg, transparent, #fff); opacity: 0; pointer-events: none; }
   :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.hx-beat > #shift-progress-wrap .sl-ruler-elapsed::after { animation: hx-beat 2.6s cubic-bezier(.45, 0, .55, 1) 2; }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler-future { clip-path: inset(0 0 0 4px round 7px 0 0 7px); }
-  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap :is(.sl-rtick, .sl-ruler-pct) { font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; }
+  :root[data-header-layout="tiles"]:is([data-header-progress="classic"], :not([data-header-progress])).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap {
+    .sl-ruler-future { clip-path: inset(0 0 0 4px round 7px 0 0 7px); }
+    .sl-rtick, .sl-ruler-pct { font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; letter-spacing: 0 !important; font-variant-numeric: tabular-nums !important; }
+  }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg > #hxAxis .hx-axis-band { border-radius: 0 !important; background: var(--header-progress-track) !important; box-shadow: none !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg > #hxAxis .hx-axis-tick.hx-axis-tick { color: var(--header-on-surface) !important; -webkit-text-fill-color: var(--header-on-surface) !important; font-family: inherit !important; font-size: 12px !important; text-shadow: none !important; }
 }
@@ -2262,26 +2306,38 @@
   /* one colour system from the theme's seed (the user's mockup: base, surface, control, figures, text): it follows
      the tint from the picture and the radio as before; a warm or grey seed stays near neutral (headerTokens) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { --hx-s: oklch(from var(--header-surface) .265 calc(c * 2) h / .97); --hx-s2: oklch(from var(--header-surface) .35 calc(c * 2.2) h / 1);   /* (/ 1: a colour made from another keeps that one's alpha; the control tone was 88 % see-through, so wherever it lay twice, as in a drop under the track, it was another tone) */ --header-progress-track: var(--hx-s2); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-center) { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }   /* (!important: the unlayered rule that sets them would win over a layer) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop :is(.hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools) { border-radius: 20px !important; box-shadow: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { padding-inline: 14px !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop {
+    .hx-wing, .hx-center { --hxt-tile: var(--hx-s) !important; --hxt-2: oklch(from var(--header-on-surface-variant) l calc(c * 1.6) h) !important; --hxt-fill: var(--hx-s2) !important; }
+  }   /* (!important: the unlayered rule that sets them would win over a layer) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop {
+    .hx-wing, .hx-dateblock, .hx-shift, .hx-wx, .hx-row-feed, .hx-row-tools { border-radius: 20px !important; box-shadow: none !important; }
+    .hx-wing { padding-inline: 14px !important; }
+  }
   /* Mica (Windows' material, the user's brief of 2026-12-08): the people, news and tools tiles take the day picture's
      colours, as if it lay under them: each tile its own column of the picture, its top and bottom (x-mica from
      minka-api, 4 x 2 deep quiet tones, made once a day on the server; mk-header-x.js sets them on #hxTop). The theme's
      tint stays the larger part (72 %); a grey theme takes only their lightness. Painted once: nothing here moves. */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica :is(.hx-wing, .hx-row-feed, .hx-row-tools) {
-    --hx-mica-t: oklch(from var(--hxt-tile) l c h / 1);
-    background: linear-gradient(in oklab,
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica {
+    .hx-wing, .hx-row-feed, .hx-row-tools {
+      --hx-mica-t: oklch(from var(--hxt-tile) l c h / 1);
+      background: linear-gradient(in oklab,
       color-mix(in oklab, var(--hx-mica-t), oklch(from var(--hx-mica-top) l calc(c * var(--header-mica-c, 1)) h) 28%),
       color-mix(in oklab, var(--hx-mica-t), oklch(from var(--hx-mica-bot) l calc(c * var(--header-mica-c, 1)) h) 28%)) !important;
+    }
+    .hx-wing-rg { --hx-mica-top: var(--hx-mica-0); --hx-mica-bot: var(--hx-mica-4); }
+    .hx-row-feed { --hx-mica-top: var(--hx-mica-2); --hx-mica-bot: var(--hx-mica-6); }
   }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica .hx-wing-rg { --hx-mica-top: var(--hx-mica-0); --hx-mica-bot: var(--hx-mica-4); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica .hx-row-feed { --hx-mica-top: var(--hx-mica-2); --hx-mica-bot: var(--hx-mica-6); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica :is(.hx-row-tools, .hx-wing-rd) { --hx-mica-top: var(--hx-mica-3); --hx-mica-bot: var(--hx-mica-7); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop.has-mica {
+    .hx-row-tools, .hx-wing-rd { --hx-mica-top: var(--hx-mica-3); --hx-mica-bot: var(--hx-mica-7); }
+  }
   /* the tools: plain icons on their tile, no boxes inside the box */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-searchbox, .hx-chip) { background: none !important; box-shadow: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools .hx-searchbox-sep { display: none !important; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools :is(.hx-search, .hx-tools, .hx-chip):hover { background: var(--hxt-fill) !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools {
+    .hx-searchbox, .hx-chip { background: none !important; box-shadow: none !important; }
+    .hx-searchbox-sep { display: none !important; }
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-row-tools {
+    .hx-search:hover, .hx-tools:hover, .hx-chip:hover { background: var(--hxt-fill) !important; }
+  }
   /* the Dino: a light behind it, from the tile's own bottom colour */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-shift .rg-handover {
     background:
@@ -2378,7 +2434,9 @@
   :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg { top: 0 !important; padding-top: 0 !important; border-top-width: 0 !important; }
   :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #hxTop { top: 0 !important; left: 1px !important; right: 1px !important; padding-top: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
   :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row { padding-left: 1px !important; padding-right: 1px !important; }
-  :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > :is(.main-panel, .side-panel) { padding-top: calc(var(--mk-header-h) + 8px) !important; }
+  :root:not(.minka-rad)[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app {
+    & > .main-panel, & > .side-panel { padding-top: calc(var(--mk-header-h) + 8px) !important; }
+  }
   :root:not(.minka-rad, [data-page-tint])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { background: var(--hx-s) !important; border-radius: 22px; }
   /* the field is painted from the bar's lower edge down (1 px over the strip's top: it was also under the bar's see-through part there, a light line over today's day, the user); its windows still start 2 px over the strip's top, so no edge of theirs lies on the joint.
      The box itself ends there and cuts by its own edge (overflow). It was a 1 px taller box cut by a clip-path: a
@@ -2402,11 +2460,15 @@
   /* (will-change: each is always a layer of its own, as today's drop is. Left to the browser, one could be a layer
      and its neighbour not, and Chrome draws the masked tone a shade differently in the two cases: where two drops
      lie over each other the upper one's edge then showed as an arc, on the work PC: the user) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > :is(.hx-flow-sel, .hx-flow-hov) { right: auto; width: 0; opacity: 0; will-change: opacity; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow {
+    & > .hx-flow-sel, & > .hx-flow-hov { right: auto; width: 0; opacity: 0; will-change: opacity; }
+  }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-sel.is-on, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.is-flow-over > .hx-flow-hov { opacity: 1; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-sel { transition: opacity .22s cubic-bezier(.3, 0, .2, 1); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-hov { transition: opacity .1s linear; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-snap > :is(.hx-flow-sel, .hx-flow-hov) { transition: none !important; }   /* (the day under the pointer was chosen: its drop stands at once, the pointer's goes at once) */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-snap {
+    & > .hx-flow-sel, & > .hx-flow-hov { transition: none !important; }
+  }   /* (the day under the pointer was chosen: its drop stands at once, the pointer's goes at once) */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
   /* what comes in over the field in these two drops: the track's tone, from the top down (the one mask) and away
      from today's drop (its own alpha, by the distance to the side, none until 1 px past that drop's edge). Not two

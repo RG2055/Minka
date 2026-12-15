@@ -11,11 +11,13 @@ html.host-radio-open #grafiks-app :is(#radiographers-duty, #radiologists-duty) {
  2026-10-12): the separate compact radio restyle that used to follow here is gone. */
 
 /* Let the coffee buttons' larger hit areas extend beyond the compact pill. */
-:root.host-radio-open:not(.mk-mobile-shell) #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) :is(.mk-coffee-step, .mk-coffee-sub, .mk-coffee-add) {
-  overflow: visible !important;
-}
-:root.host-radio-open:not(.mk-mobile-shell) #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) :is(.mk-coffee-sub, .mk-coffee-add)::after {
-  inset: -9px -8px !important;
+:root.host-radio-open:not(.mk-mobile-shell) #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) {
+  .mk-coffee-step, .mk-coffee-sub, .mk-coffee-add {
+    overflow: visible !important;
+  }
+  .mk-coffee-sub::after, .mk-coffee-add::after {
+    inset: -9px -8px !important;
+  }
 }
 
 /* Round only the painted ends, leaving the invisible hit areas unrestricted. */

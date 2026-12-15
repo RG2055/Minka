@@ -398,12 +398,14 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
   outline: 2px solid var(--game-focus, #822150) !important;
   outline-offset: 1px !important;
 }
-.mk-cl-game .mk-bub { --game-focus: #ffe477; }
-.mk-cl-game .cn-over { --game-focus: var(--cn-ink, #5a3218); }
-.mk-cl-game .cn-door:focus { outline: none; }
-.mk-cl-game :is(.cn-face,.sw-face,.mk-bub-face):focus-visible {
-  outline: none !important;
-  box-shadow: none;
+.mk-cl-game {
+  .mk-bub { --game-focus: #ffe477; }
+  .cn-over { --game-focus: var(--cn-ink, #5a3218); }
+  .cn-door:focus { outline: none; }
+  .cn-face:focus-visible, .sw-face:focus-visible, .mk-bub-face:focus-visible {
+    outline: none !important;
+    box-shadow: none;
+  }
 }
 .mk-cl-game :is(.cn-face,.sw-face,.mk-bub-face):focus-visible > i {
   outline: 2px solid var(--game-focus, #822150);
@@ -654,22 +656,24 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     height: 33px !important; margin: 0 !important; border-radius: 9px !important; cursor: pointer !important;
     --rg-dial-tw: 100%;
   }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial :is(.rg-pulse-dial-step, .rg-pulse-dial-arc) { display: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-run {
-    inset: 0 !important; width: 100% !important; translate: none !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb {
-    position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 29px !important;
-    margin: 0 2px !important; padding: 0 4px 0 3px !important; gap: 2.5px !important; border-radius: 7px !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg {
-    flex: 0 0 20px !important; width: 20px !important; height: 20px !important;
-    background: url("../../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial .rg-pulse-dial-thumb b {
-    font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.025em !important;
-    overflow: hidden !important; text-overflow: ellipsis !important;
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-dial {
+    .rg-pulse-dial-step, .rg-pulse-dial-arc { display: none !important; }
+    .rg-pulse-dial-run {
+      inset: 0 !important; width: 100% !important; translate: none !important;
+    }
+    .rg-pulse-dial-thumb {
+      position: relative !important; inset: auto !important; top: 2px !important; width: calc(100% - 4px) !important; height: 29px !important;
+      margin: 0 2px !important; padding: 0 4px 0 3px !important; gap: 2.5px !important; border-radius: 7px !important;
+    }
+    .rg-pulse-dial-thumb svg {
+      flex: 0 0 20px !important; width: 20px !important; height: 20px !important;
+      background: url("../../assets/candy/ui/ico-devil-cut.webp?v=1") center / contain no-repeat !important;
+    }
+    .rg-pulse-dial-thumb svg > * { opacity: 0 !important; }
+    .rg-pulse-dial-thumb b {
+      font-size: 10.5px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.025em !important;
+      overflow: hidden !important; text-overflow: ellipsis !important;
+    }
   }
   /* Single-row button ordering: Options, Chat, then all 4 Games grouped together (Club moved to far right after CatNap!) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { display: none !important; }
@@ -681,8 +685,10 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 6 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-club { order: 7 !important; }
   /* the layout switch: one pill */
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run) {
-    --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) {
+    .rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run {
+      --md-sys-color-surface-container-highest: var(--tb-pill); --md-sys-color-on-surface-variant: var(--tb-on-pill); --md-sys-color-on-surface: var(--tb-on-pill); --rg-tb-selected: var(--tb-pill); --rg-tb-on-selected: var(--tb-on-pill); }
+  }
   /* with a day being rated the row and that day's tab are one outline (mood-trend.js dropSync gives the path): the
      row's own ground steps aside and one layer under its content paints row and tab together, in the one gradient;
      today's tab has the header selector's light round its number. On another day the outline morphs there */
@@ -699,19 +705,21 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
     transition: transform 120ms cubic-bezier(.2, 0, 0, 1), filter 120ms linear !important;
   }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap:is(*, :hover, :active) { display: none !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):hover {
-    transform: translateY(-1.5px) scale(1.06) !important; filter: brightness(1.06) !important;
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) {
+    .mx-draw-tap:hover, .rg-pulse-write--comment:hover, .mk-cl-candy:hover, .mk-cl-run:hover, .mk-cl-more:hover {
+      transform: translateY(-1.5px) scale(1.06) !important; filter: brightness(1.06) !important;
+    }
+    .mx-draw-tap:active, .rg-pulse-write--comment:active, .mk-cl-candy:active, .mk-cl-run:active, .mk-cl-more:active {
+      transform: scale(.92) !important; filter: brightness(.95) !important;
+    }
+    .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ge-game-wrap {
+      box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, .35) !important;
+    }
+    .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] .mk-ge-dock-tile {
+      box-shadow: 0 0 0 2px #A9A8FF, 0 4px 12px rgba(49, 134, 255, .36) !important;
+    }
+    .mk-cl-bar.is-docked .mk-cl-quick { display: none !important; }
   }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) :is(.mx-draw-tap, .rg-pulse-write--comment, .mk-cl-candy, .mk-cl-run, .mk-cl-more):active {
-    transform: scale(.92) !important; filter: brightness(.95) !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked :is(.mk-cl-candy, .mk-cl-run)[aria-pressed="true"] .mk-ge-game-wrap {
-    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, .35) !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more[aria-expanded="true"] .mk-ge-dock-tile {
-    box-shadow: 0 0 0 2px #A9A8FF, 0 4px 12px rgba(49, 134, 255, .36) !important;
-  }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-quick { display: none !important; }
   /* Google 2026 Utility Dock Tiles (Options, Draw, Chat): crisp luminous 33x33 squircles with 1+1=3 layered SVGs */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mx-draw-tap > span:first-child,
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .rg-pulse-write--comment .rg-comment-icon.rg-comment-icon,
@@ -1014,9 +1022,11 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 .mk-gtool[data-gt="realm6"]{--isle:linear-gradient(#ffce92ab,#a84326bf),url("../../assets/club/salon.webp");--edge:#994226}
 .mk-cl-game[data-c="candy"] .mk-gt-cnt{right:0;top:-4px;max-width:100%;padding:0 2px}
 @container(max-width:440px){
- .mk-cl-game[data-c="candy"] .mk-gtool{--slot:clamp(18px,8cqw,28px);gap:2px;padding:0 6px}
- .mk-cl-game[data-c="candy"] .mk-gt-grp{gap:2px}
- .mk-cl-game[data-c="candy"] :is(.mk-gtb,.mk-gtb-ico){width:var(--slot);height:var(--slot)}
+ .mk-cl-game[data-c="candy"] {
+   .mk-gtool{--slot:clamp(18px,8cqw,28px);gap:2px;padding:0 6px}
+   .mk-gt-grp{gap:2px}
+   .mk-gtb, .mk-gtb-ico{width:var(--slot);height:var(--slot)}
+ }
  .mk-cl-game[data-c="candy"] :is(.mk-ge-game-wrap,.mk-ge-dock-tile.is-sm){width:calc(var(--slot) - 2px);height:calc(var(--slot) - 2px)}
  .mk-cl-game[data-c="candy"] .mk-gt-cnt{font-size:8px;line-height:12px;min-width:12px;height:12px;top:-5px}
 }

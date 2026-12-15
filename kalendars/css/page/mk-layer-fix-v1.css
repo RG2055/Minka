@@ -638,26 +638,30 @@
   vertical-align: middle;
 }
 .sl-ruler-now .sl-rn-timer { margin-left: .5em; }
-.sl-ruler-now .sl-rn-face .sl-rn-dial { fill: currentColor; fill-opacity: .2; }
-.sl-ruler-now .sl-rn-face :is(.sl-rn-h, .sl-rn-m, .sl-rn-pin) { fill: currentColor; }
-.sl-ruler-now .sl-rn-face :is(.sl-rn-h, .sl-rn-m) {
-  transform-box: view-box;
-  transform-origin: 8px 8px;
-  transition: transform 600ms cubic-bezier(.2, 0, 0, 1);
+.sl-ruler-now .sl-rn-face {
+  .sl-rn-dial { fill: currentColor; fill-opacity: .2; }
+  .sl-rn-h, .sl-rn-m, .sl-rn-pin { fill: currentColor; }
+  .sl-rn-h, .sl-rn-m {
+    transform-box: view-box;
+    transform-origin: 8px 8px;
+    transition: transform 600ms cubic-bezier(.2, 0, 0, 1);
+  }
 }
 /* Smilšu pulkstenis pie "atlicis": Material Symbols "hourglass" stilā,
    smiltis augšā = atlikušais laiks, apakšā = pagājušais. */
-.sl-ruler-now .sl-rn-hourglass .sl-hg-glass {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  stroke-linejoin: round;
+.sl-ruler-now .sl-rn-hourglass {
+  .sl-hg-glass {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+  }
+  .sl-hg-cap, .sl-hg-top, .sl-hg-bot, .sl-hg-stream { fill: currentColor; }
+  .sl-hg-top, .sl-hg-bot {
+    transition: y 600ms cubic-bezier(.2, 0, 0, 1), height 600ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .sl-hg-stream { opacity: .85; transition: opacity 300ms cubic-bezier(.2, 0, 0, 1); }
 }
-.sl-ruler-now .sl-rn-hourglass :is(.sl-hg-cap, .sl-hg-top, .sl-hg-bot, .sl-hg-stream) { fill: currentColor; }
-.sl-ruler-now .sl-rn-hourglass :is(.sl-hg-top, .sl-hg-bot) {
-  transition: y 600ms cubic-bezier(.2, 0, 0, 1), height 600ms cubic-bezier(.2, 0, 0, 1);
-}
-.sl-ruler-now .sl-rn-hourglass .sl-hg-stream { opacity: .85; transition: opacity 300ms cubic-bezier(.2, 0, 0, 1); }
 @media (prefers-reduced-motion: reduce) {
   .sl-ruler-now .sl-rn-face :is(.sl-rn-h, .sl-rn-m),
   .sl-ruler-now .sl-rn-hourglass :is(.sl-hg-top, .sl-hg-bot, .sl-hg-stream) { transition: none; }
