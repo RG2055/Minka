@@ -1192,7 +1192,6 @@
 }
 .pc98-embed .sw-candy.sw-hud .sw-qbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #FF70B0, #FFBF38); }
 .pc98-embed .sw-candy.sw-hud .sw-qbar em { position: relative; z-index: 1; font: 800 10px/1 'Allo', Inter, sans-serif; font-style: normal; color: #5D1732; }
-.pc98-embed .sw-candy.sw-hud .sw-qrow.is-ready:not(.is-done) { border-color: #FFD24C; box-shadow: 0 2px 0 #E6A020; }
 .pc98-embed .sw-candy.sw-hud .sw-recs .sw-board { flex: 1; min-height: 0; overflow-y: auto; }
 
 /* Interactive Lucky Spin Wheel Modal (LAIMES RATS) */

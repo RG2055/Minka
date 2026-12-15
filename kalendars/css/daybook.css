@@ -243,4 +243,3 @@ html.mk-low-spec .rg-hp-cup, html.mk-low-spec .rg-hp-band { filter: none; }
 html.mk-low-spec .rg-mood-now-radio { filter: none; }
 @media (prefers-reduced-motion: reduce) { .rg-mood-now-station.is-overflow > span { animation: none; } }
 .rg-mood-stage.is-radio .rg-mood-label { margin-top: clamp(50px, 30cqw, 70px); }
-html.mk-low-spec 

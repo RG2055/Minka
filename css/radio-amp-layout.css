@@ -38,8 +38,6 @@
 .amp-seek-wrap{position:relative;margin:16px 0 0}
 .amp-seek{height:18px;--amp-fill:#3a4160;background:linear-gradient(90deg,var(--amp-fill) var(--p,0%),var(--amp-inset) var(--p,0%))}
 .amp-seek::-webkit-slider-thumb{width:32px;height:32px}
-.amp-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
-.amp-transport{display:flex;gap:6px;align-items:center}
 .amp-extra{display:flex;gap:5px;align-items:center}
 .amp-extra .amp-tog{width:36px;height:36px}
 .amp-eject{width:42px;height:42px;border-radius:12px;margin-left:2px}
@@ -50,7 +48,6 @@
 .amp-pill.is-on{background-color:color-mix(in srgb,#f1f3f9 72%,rgb(var(--amp-accent-rgb)) 28%);color:#1e2536;box-shadow:0 3px 6px rgba(6,8,18,.5),inset 0 0 0 1px rgba(var(--amp-accent-rgb),.6)}
 .amp-pill.is-on:hover{background-color:color-mix(in srgb,#ffffff 70%,rgb(var(--amp-accent-rgb)) 30%)}
 .amp-vol{--amp-fill:rgb(var(--amp-accent-rgb));height:10px;flex:1 1 auto}
-.amp-vol::-webkit-slider-thumb{width:24px;height:24px}
 .amp-h.amp-bal{flex:0 0 64px;height:10px;background:linear-gradient(90deg,rgba(105,201,30,.32) 0,rgba(105,201,30,.32) min(50%,var(--p)),#69c91e min(50%,var(--p)),#69c91e max(50%,var(--p)),rgba(105,201,30,.32) max(50%,var(--p)))}
 .amp-bal::-webkit-slider-thumb{width:20px;height:20px}
 
