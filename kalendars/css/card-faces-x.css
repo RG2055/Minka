@@ -564,7 +564,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       --wf-finish-paint:linear-gradient(155deg,color-mix(in srgb,var(--wf-tint) 88%,white),var(--wf-tint) 60%,color-mix(in srgb,var(--wf-tint) 91%,transparent))!important;
       -webkit-text-stroke:0!important;
     }
-    &[data-watch-finish="5"] [data-wf-part=hours] {--wf-finish-paint:linear-gradient(color-mix(in srgb,var(--wf-tint) 34%,transparent),color-mix(in srgb,var(--wf-tint) 12%,transparent))!important}
+    &[data-watch-finish="5"]:not(.mk-fx-led,.mk-fx-ascii) [data-wf-part=hours] {--wf-finish-paint:linear-gradient(color-mix(in srgb,var(--wf-tint) 34%,transparent),color-mix(in srgb,var(--wf-tint) 12%,transparent))!important}
     & [data-wf-part=name]:not([data-wf-plate]) .name-sub {letter-spacing:.025em!important;opacity:.97!important;font-weight:690!important}
     & :is([data-wf-part=month],[data-wf-part=fatigue]):not([data-wf-plate]) :is(.mk-mid-month-num,.mk-mid-meta-value) {
       text-shadow:0 1px 1px #0005!important
@@ -741,6 +741,17 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   .card.rg-main.wf-winamp {
     & [data-wf-part=name] {width:calc(var(--u) * 52)!important}
     & [data-wf-part=hours] {line-height:.75!important}
+  }
+  .card.rg-main[data-watch-face=emojiclock] {
+    & .mk-wf-hands {z-index:2!important}
+    & [data-wf-part=hours] {z-index:4!important;opacity:1!important}
+    & :is([data-wf-part=name],[data-wf-part=emoji]):not([data-wf-plate]) {background:var(--ec-dial)!important;border-radius:1em}
+  }
+  /* Opaque ink behind the outline prevents pixels inside the figure from
+     merging with the raster outside. Keep the chosen luminous edge. */
+  .card.rg-main.mk-watch-face:is(.mk-fx-led,.mk-fx-ascii)[data-watch-finish="5"] [data-wf-part=hours] {
+    --wf-finish-paint:linear-gradient(160deg,#14221b,#050906)!important;
+    -webkit-text-stroke:.75px var(--wf-tint)!important;
   }
   .card.rg-main[data-watch-face=analog] {
     & .mk-mid-coffee {--rg-cup-size:26cqw!important}

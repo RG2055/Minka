@@ -400,7 +400,7 @@
       {hours:[71,25,76,1],name:[64,86,67,1],remaining:[82,62,90,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
     vapor('Floral','vapor-floral','4fe0b0',2,'255,255,255','b21','4fe0b0',
       [{id:'object-david',scale:1.05,side:'left',x:4,y:-2}],
-      {hours:[75,46,66,1],name:[64,86,65,1],remaining:[82,72,84,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
+      {hours:[75,44,63,1],name:[50,86,59,1],remaining:[81,77,76,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
   })();
   /* Show the finest first: photo compositions, then posters and picture effects;
      the plain number looks come last. (Sorted once, before any button exists.) */

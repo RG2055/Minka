@@ -1847,8 +1847,9 @@
         it.pb=at(it,k,hit[0],hit[1]);placed.push(it.pb);
       });
       if(fixedKey!=='hours'&&heroFit(placed,r,numeral,inCard,over))moved=true;
-      // A row with one element left in it (the others hidden) centres it.
-      [[0,30],[72,100]].forEach(function(band){
+      // A gallery composition may deliberately reserve one side for its
+      // illustration. Only centre a lone control during layout edits.
+      if (!alreadyDrawn) [[0,30],[72,100]].forEach(function(band){
         var inBand=items.filter(function(it){return it.p[3]&&it.p[1]>=band[0]&&it.p[1]<=band[1];});
         if(inBand.length!==1||inBand[0].key===fixedKey)return;
         var it=inBand[0],b0=it.pb||it.b,dx=50-((b0[0]+b0[2])/2),bx=[b0[0]+dx,b0[1],b0[2]+dx,b0[3]];
