@@ -1289,7 +1289,7 @@
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215g1', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261215g2', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g1', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g1', napLoad = null;
