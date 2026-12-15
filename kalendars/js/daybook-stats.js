@@ -225,7 +225,35 @@
         }
       })();
     }
-    Promise.all([worker(), worker(), worker()]).then(function () {
+    async function readDays() {
+      if (todo.length > 2 && window.MinkaFeedbackReads) {
+        try {
+          var batch = await window.MinkaFeedbackReads.month(base, month);
+          if (batch) {
+            if (todo.some(function (d) { return !batch[d] || !batch[d].ratings; })) throw Error('missing day');
+            var all = readJson(PULSE_KEY), pending = readJson(PENDING_KEY), owns = readJson(OWN_MOOD_KEY);
+            todo.forEach(function (day) {
+              if (dirtyRatings.has(day)) return;
+              var counts = all[day] || {};
+              M.MOODS.forEach(function (m) {
+                counts[m.key] = Math.max(0, +batch[day].ratings[m.key] || 0) + Math.max(0, +(pending[day] || {})[m.key] || 0);
+              });
+              all[day] = counts;
+              if (batch[day].own) owns[day] = batch[day].own; else delete owns[day];
+              ratingsFetchedAt[day] = Date.now();
+            });
+            writeJson(PULSE_KEY, all);
+            writeJson(OWN_MOOD_KEY, owns);
+            return;
+          }
+        } catch (_e) {
+          todo.forEach(function (day) { ratingsFailed[day] = true; });
+          return;
+        }
+      }
+      await Promise.all([worker(), worker(), worker()]);
+    }
+    readDays().then(function () {
       ratingsJob = null;
       dirtyRatings.forEach(function (day) { delete ratingsFetchedAt[day]; delete ratingsFailed[day]; });
       dirtyRatings.clear();

@@ -3,6 +3,7 @@ const MESSAGE_KINDS = new Set(["comment", "suggestion"]);
 const FEEDBACK_PATHS = new Set([
   "/api/feedback",
   "/api/feedback/days",
+  "/api/feedback/month",
   "/api/feedback/rating",
   "/api/feedback/message",
   "/api/feedback/admin",
@@ -238,6 +239,39 @@ async function getDayGroups(request, env, url) {
 // A shift's own mood (emoji + a few words) travels as a message with an
 // [[rgmood;…]] marker. It belongs to the mood card, not to the conversation,
 // so none of the comment counts include it.
+// Match the existing newest-100-comments window, never send the conversation.
+async function getMonth(request, env, url) {
+  const month = url.searchParams.get("month");
+  const from = cleanDay(month + "-01");
+  if (!from) return json(request, { ok: false, error: "valid month required" }, 400);
+  const count = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  const to = month + "-" + count;
+  const [ratings, markers] = await env.DB.batch([
+    env.DB.prepare("SELECT shift_day, reaction, count FROM feedback_ratings WHERE shift_day BETWEEN ?1 AND ?2").bind(from, to),
+    env.DB.prepare(`
+      SELECT shift_day, body, created_at FROM (
+        SELECT shift_day, body, created_at, ROW_NUMBER() OVER (PARTITION BY shift_day ORDER BY id DESC) AS pos
+        FROM feedback_messages WHERE shift_day BETWEEN ?1 AND ?2 AND kind = 'comment'
+      ) WHERE pos <= 100 AND body LIKE '[[rgmood;%'
+      ORDER BY shift_day, created_at DESC, pos
+    `).bind(from, to)
+  ]);
+  const days = {};
+  for (let i = 1; i <= count; i++) days[month + "-" + String(i).padStart(2, "0")] = { ratings: {} };
+  for (const r of ratings.results) days[r.shift_day].ratings[r.reaction] = r.count;
+  for (const m of markers.results) {
+    const day = days[m.shift_day];
+    if (day.own) continue;
+    const match = m.body.match(/^\[\[rgmood;emoji=([^\]]*)\]\]/);
+    if (!match) continue;
+    try {
+      const emoji = decodeURIComponent(match[1]);
+      if (emoji) day.own = { emoji, note: m.body.slice(match[0].length).trim().slice(0, 24), at: m.created_at };
+    } catch { /* malformed legacy marker */ }
+  }
+  return json(request, { ok: true, month, days });
+}
+
 async function getFeedback(request, env, url) {
   const date = cleanDay(url.searchParams.get("date"));
   const rawKind = url.searchParams.get("kind");
@@ -505,6 +539,7 @@ export default {
     }
 
     try {
+      if (url.pathname === "/api/feedback/month" && request.method === "GET") return await getMonth(request, env, url);
       if (url.pathname === "/api/feedback/days" && request.method === "GET") return await getDayGroups(request, env, url);
       if (url.pathname === "/api/feedback" && request.method === "GET") return await getFeedback(request, env, url);
       if (url.pathname === "/api/feedback/rating" && request.method === "POST") return await addRating(request, env, ctx);

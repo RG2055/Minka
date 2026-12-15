@@ -30,6 +30,7 @@ function harness({ selected = '2026-09-02', stored = {} } = {}) {
     ratings: () => JSON.parse(storage.get('minkaShiftPulseV2') || '{}'), radio: () => []
   };
   vm.runInContext(read('daybook-model.js'), c);
+  vm.runInContext(read('feedback-reads.js'), c);
   vm.runInContext(read('daybook-stats.js'), c);
   function reply(req, body = { ok: true, ratings: {}, counts: {}, details: {}, days: [], totals: {} }, ok = true) {
     req.done = true;
@@ -172,4 +173,15 @@ test('daybook and night panel share the pending request and one result even if s
   assert.match(h.wrap.innerHTML,/apkopota vēsture par<\/small><b>37<\/b>/);
   assert.match(box.innerHTML,/Vēsture: 37 naktis/);
   assert.equal(api.length,1);
+});
+
+test('one monthly request preserves pending votes and ignores unrelated dates', async () => {
+  const h = harness({selected:'2026-08-03',stored:{minkaShiftPulsePendingV2:{'2026-08-03':{good:2}}}});
+  h.render();
+  const days = {};
+  for(let i=1;i<=31;i++) days['2026-08-'+String(i).padStart(2,'0')]={ratings:{good:3}};
+  await h.settle(req=>req.url.includes('/feedback/month?') ? h.reply(req,{ok:true,month:'2026-08',days}) : h.reply(req));
+  assert.equal(h.requests.filter(req=>req.url.includes('/feedback/month?')).length,1);
+  assert.equal(h.requests.filter(isRating).length,0);
+  assert.equal(JSON.parse(h.storage.get('minkaShiftPulseV2'))['2026-08-03'].good,5);
 });
