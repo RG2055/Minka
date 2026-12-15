@@ -425,3 +425,41 @@ test('skin validation skips unchanged JSON and invalidates after local edits', a
   assert.deepEqual(paths,['/api/skins?rev=','/api/skins?rev=v1','/api/skins?rev=']);
   assert.ok(client.snapshot().skins.ANNA);
 });
+
+test('coffee timestamps survive storage failure, unchanged revision, new render and undo', async () => {
+  const env = environment(), c = env.context, store = new Map();
+  let stampReads = 0, rev = 'one', drink = 1;
+  c.activeDateStr = '15.12.2026';
+  const at = Date.now() - 98 * 60000;
+  c.localStorage = {
+    getItem(key) { if (key === 'minkaCoffeeTimesV1') stampReads++; return store.get(key) || null; },
+    setItem(key, value) {
+      if (key === 'minkaCoffeeTimesV1') throw new Error('quota');
+      store.set(key,value);
+    }
+  };
+  c.fetch = async url => new URL(url).searchParams.get('rev') === rev ? {ok:true,status:204} :
+    {ok:true,status:200,json:async()=>({ok:true,date:c.activeDateStr,rev,counts:{TEST:drink},
+      details:{TEST:{sources:{narvesen:drink}}},times:{TEST:drink ? [['narvesen',at]] : []}})};
+  const shared = calendar.indexOf('  let coffeeStoreCache = null;');
+  vm.runInContext(calendar.slice(shared,calendar.indexOf('  function g_updateList()',shared)),c);
+  const core = calendar.slice(calendar.indexOf('    const coffeeStoreKey ='), calendar.indexOf('    function formatCoffeeEuro('));
+  const now = calendar.slice(calendar.indexOf('    function caffeineNowOf('),calendar.indexOf('    window.__minkaCaffeineNow ='));
+  vm.runInContext('function renderCoffee(){' + core + now +
+    ';return {pollCoffeeDay,read:()=>caffeineNowOf(coffeeTimedDrinks("TEST").drinks,' + (at+98*60000) + ')}}',c);
+  const first = c.renderCoffee();
+  first.pollCoffeeDay(); await tick();
+  assert.equal(first.read()?.mg,66);
+  const next = c.renderCoffee();
+  next.pollCoffeeDay(); await tick();
+  assert.equal(next.read()?.src,'narvesen');
+  assert.equal(stampReads,1);
+  rev = 'two'; drink = 0;
+  next.pollCoffeeDay(); await tick();
+  assert.equal(first.read(),null);
+  store.set('minkaCoffeeTimesV1',JSON.stringify({[c.activeDateStr]:{test:[['narvesen',at]]}}));
+  env.document.dispatchEvent({type:'storage',key:'minkaCoffeeTimesV1'});
+  env.runTimer(0);
+  assert.equal(next.read(),null);
+  assert.equal(stampReads,2);
+});

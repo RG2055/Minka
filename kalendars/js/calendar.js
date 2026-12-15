@@ -5552,6 +5552,7 @@ function filterFullList(btn) {
   // first callback. Share caches across renders so both always see the same data.
   let coffeeStoreCache = null;
   let coffeeDetailCache = null;
+  let coffeeTimesCache = null;
   let coffeeStorageRefresh = 0;
   let coffeeStorageListening = false;
 
@@ -5742,6 +5743,7 @@ function filterFullList(btn) {
         if (!event || !event.key) return;
         if (event.key === coffeeStoreKey) coffeeStoreCache = null;
         else if (event.key === coffeeDetailStoreKey) coffeeDetailCache = null;
+        else if (event.key === coffeeTimesKey) coffeeTimesCache = null;
         else return;
         clearTimeout(coffeeStorageRefresh);
         coffeeStorageRefresh = setTimeout(() => refreshVisibleCoffeeRows(getCoffeeDayKey()), 0);
@@ -5871,30 +5873,36 @@ function filterFullList(btn) {
       } catch (_e) {}
     }
 
-    // When each drink was logged on this device, for the caffeine curve in the menu:
-    // [[source, ms], …] per day and person, pruned like the add order above.
-    // shortcut: the cloud keeps only counts per day, so a drink logged on another device
-    // has no time here and is left out of the curve (the menu says so); upgrade: return
-    // created_at from /api/coffee.
+    // Keep the accepted snapshot for this session just like counts and details.
+    // The next revision check can return 204 even when localStorage was full.
     const coffeeTimesKey = 'minkaCoffeeTimesV1';
+    function coffeeTimesStore() {
+      if (!coffeeTimesCache) {
+        try {
+          const value = JSON.parse(localStorage.getItem(coffeeTimesKey) || '{}');
+          coffeeTimesCache = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+        } catch (_e) { coffeeTimesCache = {}; }
+      }
+      return coffeeTimesCache;
+    }
+    function saveCoffeeTimes(data) {
+      coffeeTimesCache = data;
+      try { localStorage.setItem(coffeeTimesKey, JSON.stringify(data)); } catch (_e) {}
+    }
     function getCoffeeTimes(name) {
-      try {
-        const day = (JSON.parse(localStorage.getItem(coffeeTimesKey) || '{}') || {})[getCoffeeDayKey()];
-        const list = day && day[getCoffeePersonKey(name)];
-        return Array.isArray(list) ? list.filter(e => Array.isArray(e) && COFFEE_SOURCES.indexOf(e[0]) >= 0 && e[1] > 0) : [];
-      } catch (_e) { return []; }
+      const day = coffeeTimesStore()[getCoffeeDayKey()];
+      const list = day && day[getCoffeePersonKey(name)];
+      return Array.isArray(list) ? list.filter(e => Array.isArray(e) && COFFEE_SOURCES.indexOf(e[0]) >= 0 && e[1] > 0) : [];
     }
     function setCoffeeTimes(name, list) {
       const day = getCoffeeDayKey(), key = getCoffeePersonKey(name);
       if (!day || !key) return;
-      try {
-        const data = JSON.parse(localStorage.getItem(coffeeTimesKey) || '{}') || {};
-        const ymd = k => k.split('.').reverse().join('');
-        Object.keys(data).sort((a, b) => ymd(a) < ymd(b) ? -1 : ymd(a) > ymd(b) ? 1 : 0).slice(0, -14).forEach(k => { if (k !== day) delete data[k]; });
-        if (!data[day]) data[day] = {};
-        data[day][key] = (list || []).slice(-64);
-        localStorage.setItem(coffeeTimesKey, JSON.stringify(data));
-      } catch (_e) {}
+      const data = coffeeTimesStore();
+      const ymd = k => k.split('.').reverse().join('');
+      Object.keys(data).sort((a, b) => ymd(a) < ymd(b) ? -1 : ymd(a) > ymd(b) ? 1 : 0).slice(0, -14).forEach(k => { if (k !== day) delete data[k]; });
+      if (!data[day] || typeof data[day] !== 'object') data[day] = {};
+      data[day][key] = (list || []).slice(-64);
+      saveCoffeeTimes(data);
     }
 
     // Caffeine still in the body: one compartment with first-order absorption, summed
@@ -6007,13 +6015,13 @@ function filterFullList(btn) {
     function applyCoffeeTimes(day, times, confirmed) {
       if (!day || !times || typeof times !== 'object') return;
       try {
-        const data = JSON.parse(localStorage.getItem(coffeeTimesKey) || '{}') || {};
-        if (!data[day]) data[day] = {};
+        const data = coffeeTimesStore();
+        if (!data[day] || typeof data[day] !== 'object') data[day] = {};
         Object.keys(times).forEach(name => {
           const key = getCoffeePersonKey(name), list = Array.isArray(times[name]) ? times[name].filter(e => Array.isArray(e) && e[1] > 0).slice(-64) : [];
           if (key && (confirmed || list.length >= (data[day][key] || []).length)) data[day][key] = list;
         });
-        localStorage.setItem(coffeeTimesKey, JSON.stringify(data));
+        saveCoffeeTimes(data);
       } catch (_e) {}
     }
 
