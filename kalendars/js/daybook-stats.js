@@ -172,7 +172,7 @@
      day, so a month view pulls the missing days from the feedback API. */
   var dirtyRatings = new Set();
   document.addEventListener('rg:change', function (e) {
-    var hit = /^rating:(\d{4}-\d{2}-\d{2})$/.exec(e.detail);
+    var hit = /^(?:rating|comment):(\d{4}-\d{2}-\d{2})$/.exec(e.detail);
     if (!hit && e.detail !== 'resume') return;
     if (hit) {
       delete ratingsFetchedAt[hit[1]];

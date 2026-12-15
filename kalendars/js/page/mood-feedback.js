@@ -4337,12 +4337,16 @@
     else delete all[day];
     writeJson(OWN_MOOD_KEY, all);
   }
+  var moodRead = {};
   async function loadOwnMood(day, force) {
     var now = Date.now();
     if (!force && moodOwnLoadedAt[day] && now - moodOwnLoadedAt[day] < 20000) return;
     moodOwnLoadedAt[day] = now;
+    var read = moodRead[day] = {};
     try {
       var data = await fetchFeedback('/api/feedback?date=' + encodeURIComponent(day) + '&kind=comment&limit=100');
+      if (moodRead[day] !== read) return;
+      saveServerEntryCounts(day, data.entryCounts);
       var newest = null;
       (data.messages || []).forEach(function (item) {
         var parsed = parseMoodMessage(item);
@@ -5377,7 +5381,8 @@
       commsTopics.appendChild(button);
     });
   }
-  function renderCommunity(loadingText) {
+  function renderCommunity(loadingText, keepScroll) {
+    var top = keepScroll && messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight > 24 ? messageList.scrollTop : null;
     renderCommunityTopics();
     var today = shiftDayKey();
     commsAllCount.textContent = String(communityMessages.length);
@@ -5515,6 +5520,7 @@
       messageList.appendChild(article);
     });
     if (lastArticle) lastArticle.classList.add('is-last', 'is-end');
+    if (top !== null) { messageList.scrollTop = top; return; }
     var toEnd = function () { messageList.scrollTop = messageList.scrollHeight; };
     window.requestAnimationFrame(toEnd);
     // the first open also loads the emoji font chunks, which makes the messages taller after this frame
@@ -5550,10 +5556,55 @@
     }
     return messages;
   }
-  async function loadCommunity() {
+  // Reload only the changed discussion, including deleted messages. The composer
+  // and its edit token, draft, topic and reply stay mounted.
+  var changedPairs = new Set(), loadingInbox = false, readingPairs = false;
+  async function refreshPairs() {
+    if (loadingInbox || readingPairs || modal.hidden || document.hidden) return;
+    readingPairs = true;
+    try {
+      while (changedPairs.size && !loadingInbox && !modal.hidden && !document.hidden) {
+        var key = changedPairs.values().next().value, parts = key.split(':');
+        changedPairs.delete(key);
+        var kind = parts[0], day = parts[1], id = communityLoadId;
+        try {
+          var rows = await loadCommunityPair({date:day,kind:kind});
+          if (id !== communityLoadId || modal.hidden) continue;
+          var ids = new Set(rows.map(function (row) { return row.clientId; }));
+          var rest = communityMessages.filter(function (row) {
+            if (row.pending) return !ids.has(row.clientId);
+            return (row.date || row.shiftDay) !== day || (row.kind || row.type) !== kind;
+          });
+          communityMessages = rest.concat(rows.filter(function (row) { return !parseMoodMessage(row) && row.text.trim(); }).map(communityDecode));
+          remoteMessages = communityMessages;
+          renderCommunity('', true);
+        } catch (_e) { /* preserve the last good conversation until reconnect */ }
+      }
+    } finally { readingPairs = false; }
+  }
+  document.addEventListener('rg:change', function (e) {
+    var match = /^(comment|suggestion):(\d{4}-\d{2}-\d{2})$/.exec(e.detail);
+    if (!match && e.detail !== 'resume') return;
+    if (document.hidden) return;
+    var kind = match ? match[1] : 'comment', day = match ? match[2] : shiftDayKey();
+    if (day === shiftDayKey() && kind === 'comment') loadOwnMood(day, true);
+    var active = globalEntryCountLoads[kind];
+    if (active) {
+      if (!active.again) { active.again = true; active.then(function () { loadGlobalEntryCount(kind, true); }); }
+    } else loadGlobalEntryCount(kind, true);
+    if (modal.hidden) return;
+    if (!match) { loadCommunity(true); return; }
+    changedPairs.add(e.detail);
+    refreshPairs();
+  });
+  async function loadCommunity(quiet) {
+    loadingInbox = true;
+    changedPairs.clear();
     var requestId = ++communityLoadId;
-    commsStatus.textContent = 'Ielādē saraksti…';
-    renderCommunity('Ielādē saraksti…');
+    if (!quiet) {
+      commsStatus.textContent = 'Ielādē saraksti…';
+      renderCommunity('Ielādē saraksti…');
+    }
     try {
       await flushAllCommunityPending();
       var groups = await Promise.all(['comment', 'suggestion'].map(function (kind) {
@@ -5583,14 +5634,16 @@
         return item && (item.text || '').trim();
       }).map(communityDecode);
       remoteMessages = communityMessages;
-      commsStatus.textContent = '';
-      renderCommunity();
+      if (!quiet) commsStatus.textContent = '';
+      renderCommunity('', !!quiet);
     } catch (_error) {
       if (requestId !== communityLoadId) return;
       var localOnly = readJson(TEXT_KEY, []);
       communityMessages = (Array.isArray(localOnly) ? localOnly : []).map(communityDecode);
       commsStatus.textContent = 'Bezsaistes režīms';
       renderCommunity();
+    } finally {
+      if (requestId === communityLoadId) { loadingInbox = false; refreshPairs(); }
     }
   }
 

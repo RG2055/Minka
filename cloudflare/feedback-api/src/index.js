@@ -345,7 +345,7 @@ async function addRating(request, env, ctx) {
   });
 }
 
-async function addMessage(request, env) {
+async function addMessage(request, env, ctx) {
   const body = await readLimitedJson(request);
   const date = cleanDay(body?.date);
   const kind = cleanKind(body?.kind);
@@ -375,10 +375,11 @@ async function addMessage(request, env) {
   ]);
   const row = (results[1].results || [])[0];
   if (!row) return json(request, { ok: false, error: "message unavailable" }, 500);
+  if (results[0].meta?.changes) changed(env, ctx, kind + ":" + date);
   return json(request, { ok: true, message: mapMessage(row) }, 201);
 }
 
-async function editMessage(request, env) {
+async function editMessage(request, env, ctx) {
   const body = await readLimitedJson(request);
   const clientId = cleanClientId(body?.clientId);
   const editToken = cleanEditToken(body?.editToken);
@@ -395,10 +396,11 @@ async function editMessage(request, env) {
   `).bind(text, clientId).all();
   const row = (result.results || [])[0];
   if (!row) return json(request, { ok: false, error: "message not found" }, 404);
+  changed(env, ctx, row.kind + ":" + row.shift_day);
   return json(request, { ok: true, message: mapMessage(row) });
 }
 
-async function deleteMessage(request, env) {
+async function deleteMessage(request, env, ctx) {
   const body = await readLimitedJson(request);
   const clientId = cleanClientId(body?.clientId);
   const editToken = cleanEditToken(body?.editToken);
@@ -408,9 +410,10 @@ async function deleteMessage(request, env) {
     return json(request, { ok: false, error: "message mutation not authorized" }, 403);
   }
   const result = await env.DB.prepare(
-    "DELETE FROM feedback_messages WHERE client_id = ?1 RETURNING id"
+    "DELETE FROM feedback_messages WHERE client_id = ?1 RETURNING id, shift_day, kind"
   ).bind(clientId).all();
   if (!(result.results || []).length) return json(request, { ok: false, error: "message not found" }, 404);
+  changed(env, ctx, result.results[0].kind + ":" + result.results[0].shift_day);
   return json(request, { ok: true, deleted: true });
 }
 
@@ -418,7 +421,7 @@ async function deleteMessage(request, env) {
 // any drawing: minka-api checked the password and deleted the picture, and its
 // ticket (checked there again through the service binding) lets this remove every
 // message that shows that drawing.
-async function adminDeleteArt(request, env) {
+async function adminDeleteArt(request, env, ctx) {
   const body = await readLimitedJson(request);
   const artId = String(body?.artId || "");
   const ticket = String(body?.ticket || "").slice(0, 120);
@@ -432,8 +435,9 @@ async function adminDeleteArt(request, env) {
   const verdict = await check.json().catch(() => null);
   if (!verdict || verdict.ok !== true) return json(request, { ok: false, error: "ticket not valid" }, 403);
   const result = await env.DB.prepare(
-    "DELETE FROM feedback_messages WHERE instr(body, ?1) > 0 RETURNING id"
+    "DELETE FROM feedback_messages WHERE instr(body, ?1) > 0 RETURNING id, shift_day, kind"
   ).bind("art=" + artId).all();
+  for (const topic of new Set((result.results || []).map(row => row.kind + ":" + row.shift_day))) changed(env, ctx, topic);
   return json(request, { ok: true, deleted: (result.results || []).length });
 }
 
@@ -504,10 +508,10 @@ export default {
       if (url.pathname === "/api/feedback/days" && request.method === "GET") return await getDayGroups(request, env, url);
       if (url.pathname === "/api/feedback" && request.method === "GET") return await getFeedback(request, env, url);
       if (url.pathname === "/api/feedback/rating" && request.method === "POST") return await addRating(request, env, ctx);
-      if (url.pathname === "/api/feedback/message" && request.method === "POST") return await addMessage(request, env);
-      if (url.pathname === "/api/feedback/message" && request.method === "PATCH") return await editMessage(request, env);
-      if (url.pathname === "/api/feedback/message" && request.method === "DELETE") return await deleteMessage(request, env);
-      if (url.pathname === "/api/feedback/admin" && request.method === "DELETE") return await adminDeleteArt(request, env);
+      if (url.pathname === "/api/feedback/message" && request.method === "POST") return await addMessage(request, env, ctx);
+      if (url.pathname === "/api/feedback/message" && request.method === "PATCH") return await editMessage(request, env, ctx);
+      if (url.pathname === "/api/feedback/message" && request.method === "DELETE") return await deleteMessage(request, env, ctx);
+      if (url.pathname === "/api/feedback/admin" && request.method === "DELETE") return await adminDeleteArt(request, env, ctx);
       if (url.pathname === "/api/radio" && request.method === "GET") return await getRadioDays(request, env, url);
       if (url.pathname === "/api/radio" && request.method === "POST") return await addRadioDay(request, env, ctx);
       if (FEEDBACK_PATHS.has(url.pathname)) return json(request, { ok: false, error: "Method not allowed" }, 405);
