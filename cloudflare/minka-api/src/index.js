@@ -519,12 +519,14 @@ async function scheduleHash(data) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readScheduleSnapshot(env) {
-  const row = await env.DB.prepare("SELECT body, fetched_at FROM upstream_cache WHERE key = ?1").bind(SCHEDULE_KEY).first();
+async function readScheduleSnapshot(env, known) {
+  const row = await env.DB.prepare("SELECT hash, CASE WHEN hash = ?2 THEN NULL ELSE body END AS body, fetched_at FROM upstream_cache WHERE key = ?1 AND body IS NOT NULL")
+    .bind(SCHEDULE_KEY,known || null).first();
+  if (row && known && row.hash === known) return {same:true, hash:row.hash, fetchedAt:row.fetched_at, age:Math.max(0, Math.round((Date.now()-row.fetched_at)/1000))};
   if (!row || !row.body) return null;
   const data = JSON.parse(row.body);
   if (!validSchedule(data)) return null;
-  return { data, age: Math.max(0, Math.round((Date.now() - Number(row.fetched_at || 0)) / 1000)), fetchedAt: Number(row.fetched_at || 0) };
+  return { data, hash:row.hash, age: Math.max(0, Math.round((Date.now() - Number(row.fetched_at || 0)) / 1000)), fetchedAt: Number(row.fetched_at || 0) };
 }
 
 async function refreshSchedule(env) {
@@ -547,13 +549,18 @@ async function refreshSchedule(env) {
     if (!validSchedule(data)) throw new Error("incomplete schedule reply");
     const hash = await scheduleHash(data);
     const done = Date.now();
-    await db.prepare(`
+    const published = await db.prepare(`
       UPDATE upstream_cache
       SET body = ?2, hash = ?3, fetched_at = ?4,
           changed_at = CASE WHEN hash IS ?3 THEN changed_at ELSE ?4 END,
           lock_until = 0, last_error = NULL
       WHERE key = ?1
-    `).bind(SCHEDULE_KEY, text, hash, done).run();
+      RETURNING changed_at
+    `).bind(SCHEDULE_KEY, text, hash, done).first();
+    if (published?.changed_at === done && env.BOLUS_LIVE) {
+      try { await env.BOLUS_LIVE.getByName("bolus").changed("schedule"); }
+      catch (_) { /* normal revalidation remains available */ }
+    }
     return true;
   } catch (error) {
     console.error(JSON.stringify({ message: "Schedule refresh failed", error: String(error) }));
@@ -563,23 +570,23 @@ async function refreshSchedule(env) {
   }
 }
 
-async function serveScheduleSnapshot(env, ctx, knownCarryovers) {
+async function serveScheduleSnapshot(env, ctx, knownCarryovers, known) {
   if (!env.DB || !ctx || typeof ctx.waitUntil !== "function") return null;
   try {
     // A missing table (first run) or unreadable row counts as "no copy yet".
-    let snap = await readScheduleSnapshot(env).catch(() => null);
+    let snap = await readScheduleSnapshot(env, known).catch(() => null);
     if (!snap || Date.now() - snap.fetchedAt > SCHEDULE_MAX_AGE_MS) {
       // No copy yet, or the cron has not run for a while: give Google a
       // normal reply time to refresh it; an old copy still beats an error.
       const refresh = refreshSchedule(env);
       ctx.waitUntil(refresh);
       await Promise.race([refresh, new Promise((resolve) => setTimeout(resolve, 15000))]);
-      snap = (await readScheduleSnapshot(env).catch(() => null)) || snap;
+      snap = (await readScheduleSnapshot(env, known).catch(() => null)) || snap;
       if (!snap) return null;
     } else if (Date.now() - snap.fetchedAt > SCHEDULE_REFRESH_MS) {
       ctx.waitUntil(refreshSchedule(env));
     }
-    return { body: { ...dropSheetCopies(snap.data), knownCarryovers }, age: snap.age };
+    return { body: snap.same ? null : { ...dropSheetCopies(snap.data), knownCarryovers }, age: snap.age, hash:snap.hash };
   } catch (error) {
     console.error(JSON.stringify({ message: "Schedule copy unavailable", error: String(error) }));
     return null;
@@ -1879,8 +1886,16 @@ async function route(request, env, ctx) {
       // here (the schedule is loaded once per start and every 2 minutes).
       const upgrade = auth === "password" && env.DB
         ? { "x-minka-token": await createSession(env, "upgrade") } : {};
-      const cached = await serveScheduleSnapshot(env, ctx, knownCarryovers);
-      if (cached) return json(request, cached.body, 200, { "x-schedule-age": String(cached.age), ...upgrade });
+      // Carryover exceptions can change even when both sheets are identical.
+      const suffix = "." + await sha256Hex(env.KNOWN_CARRYOVERS_JSON);
+      const rev = url.searchParams.get("rev") || "";
+      const known = rev.endsWith(suffix) ? rev.slice(0,-suffix.length) : "";
+      const cached = await serveScheduleSnapshot(env, ctx, knownCarryovers, known);
+      if (cached) {
+        const headers = { "x-schedule-age": String(cached.age), ...upgrade };
+        if (cached.hash) headers["x-rg-revision"] = cached.hash + suffix;
+        return cached.body ? json(request,cached.body,200,headers) : jsonText(request,null,204,headers);
+      }
       const upstream = await fetch(appsScriptUrl(env.SOURCE_URL, env), {
         method: "GET",
         headers: { accept: "application/json" }
@@ -2055,7 +2070,7 @@ function cors(request) {
     ...(origin ? { "access-control-allow-origin": origin } : {}),
     "access-control-allow-methods": "GET,POST,OPTIONS",
     "access-control-allow-headers": "content-type, authorization",
-    "access-control-expose-headers": "x-minka-token, x-schedule-age",
+    "access-control-expose-headers": "x-minka-token, x-schedule-age, x-rg-revision",
     // Without this the browser re-sends the OPTIONS preflight before nearly
     // every authorised call, which was half of this worker's traffic.
     "access-control-max-age": "86400",

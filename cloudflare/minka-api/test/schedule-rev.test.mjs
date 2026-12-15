@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {localWorker} from './refresh-fixture.mjs';
+import {makeFixture} from './fatigue-fixture.mjs';
+const {schedule}=makeFixture({year:2026,month:12,months:1,tech:12,docs:6,now:Date.now()});
+test('conditional schedule checks include roster, exceptions, authentication and freshness',async t=>{
+  const f=localWorker({...schedule,success:true});
+  t.after(()=>f.db.close());
+  f.db.exec('CREATE TABLE sessions (token_hash TEXT,kind TEXT,created_at INTEGER,expires_at INTEGER)');
+  f.db.prepare('UPDATE upstream_cache SET fetched_at=?').run(Date.now());
+  Object.assign(f.env,{KNOWN_CARRYOVERS_JSON:'{}',SOURCE_URL:'https://example.invalid/'});
+  const first=(await f.request('schedule')).res;
+  assert.equal(first.status,200);
+  const rev=first.headers.get('x-rg-revision');
+  assert.ok(rev);
+  const path='schedule?rev='+rev;
+  const same=(await f.request(path)).res;
+  assert.equal(same.status,204);
+  assert.equal(same.headers.get('cache-control'),'no-store');
+  assert.equal((await f.request(path,null,'invalid')).res.status,401);
+  f.env.KNOWN_CARRYOVERS_JSON='{"changed":true}';
+  assert.equal((await (await f.request(path)).res.json()).knownCarryovers.changed,true);
+  f.env.KNOWN_CARRYOVERS_JSON='{}';
+  f.db.exec("UPDATE upstream_cache SET hash='s2'");
+  assert.equal((await f.request(path)).res.status,200);
+});

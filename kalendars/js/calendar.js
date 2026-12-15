@@ -1303,6 +1303,12 @@ function filterFullList(btn) {
     return inputs;
   }
 
+  let scheduleRevision = '', refreshAfterLoad = false;
+  document.addEventListener('rg:change', e => {
+    if (e.detail !== 'schedule' || IS_RAD || document.hidden) return;
+    if (__gInitBusy) refreshAfterLoad = true;
+    else g_init(0,true);
+  });
   async function g_init(retryCount, refreshOnly) {
     retryCount = retryCount || 0;
     if (!__gHasAuth()) {
@@ -1319,17 +1325,23 @@ function filterFullList(btn) {
         const loaderText = loader.querySelector('div[style*="letter-spacing"]');
         if (loaderText) loaderText.textContent = `Mēģinu vēlreiz... (${retryCount})`;
       }
-      const cachedAtStart = readCachedSchedule();
+      const conditional = refreshOnly && !IS_RAD && window.__gDataLoaded && scheduleRevision &&
+        Date.now() - deptFetchedAt < 15 * 60 * 1000;
+      const path = conditional ? SCHEDULE_PATH + '?rev=' + encodeURIComponent(scheduleRevision) : SCHEDULE_PATH;
+      let incomingRevision = '';
+      const cachedAtStart = refreshOnly ? null : readCachedSchedule();
       let painted = '';
       const deptLoad = fetchDeptDoctors();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const requestTimeoutMs = 60000;
       timeoutId = controller ? setTimeout(() => controller.abort(), requestTimeoutMs) : null;
       const live = (window.MinkaApi
-        ? window.MinkaApi.apiFetch(SCHEDULE_PATH, { signal: controller ? controller.signal : undefined })
+        ? window.MinkaApi.apiFetch(path, { signal: controller ? controller.signal : undefined })
         : fetch(API_URL + '?_=' + Date.now(), { cache: 'no-store', signal: controller ? controller.signal : undefined }))
         .then(async r => {
           if (!r.ok) throw new Error('HTTP ' + r.status);
+          incomingRevision = r.headers?.get?.('x-rg-revision') || '';
+          if (conditional && r.status === 204 && incomingRevision === scheduleRevision) return null;
           const data = await r.json();
           if (!data.knownCarryovers || typeof data.knownCarryovers !== 'object' || Array.isArray(data.knownCarryovers)) throw new Error('Schedule exceptions unavailable');
           await deptLoad;
@@ -1354,6 +1366,11 @@ function filterFullList(btn) {
       // The timeout stays armed through the body read (cleared in finally).
       const d = await live;
       if (!__gHasAuth()) return;
+      if (d === null) {
+        __gLastFreshAt = Date.now();
+        clearTimeout(__gInitRetryTimer);
+        return;
+      }
       const remoteFingerprint = __gScheduleFingerprint(d) + '|' + JSON.stringify(deptDays);
       // Background freshness checks are intentionally cheap. Waiting for a
       // small fetch is asynchronous and does not block painting; the expensive
@@ -1361,6 +1378,7 @@ function filterFullList(btn) {
       // Once the first live response has been rendered, unchanged schedules
       // only advance the freshness timestamp and leave the DOM untouched.
       if (window.__gDataLoaded && __gLastRemoteFingerprint && remoteFingerprint === __gLastRemoteFingerprint) {
+        scheduleRevision = incomingRevision;
         __gLastFreshAt = Date.now();
         clearTimeout(__gInitRetryTimer);
         return;
@@ -1383,12 +1401,14 @@ function filterFullList(btn) {
       // Same effective inputs before the remaining deterministic patches:
       // retain the displayed stores, fatigue cache, selection and live timers.
       if (painted && painted === JSON.stringify([fresh, freshRad, d.knownCarryovers, deptDays, g_todayStr])) {
+        scheduleRevision = incomingRevision;
         finishLiveSchedule(remoteFingerprint);
         return;
       }
       store = fresh;
       storeRad = freshRad;
       showRoster(d, loader, { refresh: true });
+      scheduleRevision = incomingRevision;
       finishLiveSchedule(remoteFingerprint);
     } catch(e) {
       console.warn('g_init retry:', e);
@@ -1424,6 +1444,7 @@ function filterFullList(btn) {
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
       __gInitBusy = false;
+      if (refreshAfterLoad) { refreshAfterLoad = false; g_init(0,true); }
     }
   }
 
