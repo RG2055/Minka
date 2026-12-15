@@ -398,13 +398,27 @@
     }
     host.addEventListener('minka:header-scenery', schedule);   // the time of day turned
     const scroller = doc.getElementById('grafiks-scroller');
+    let civilDay;
     function enhanceDays() {
       if (!scroller) return;
       const now = new Date();
       if (scroller.getAttribute('aria-label') !== 'Izvēlēties dienu') scroller.setAttribute('aria-label', 'Izvēlēties dienu');
       const active = scroller.querySelector('.pill.active');
-      // Only what changed is written: a day switch touches two pills, not all thirty
-      // (every attribute write re-styles the strip).
+      // The month renderer replaces the whole strip. Weekdays and labels are
+      // stable until a new strip or a new civil date, independently of duty day.
+      const first = scroller.querySelector('.pill');
+      if (!first) return;
+      const today = now.toDateString();
+      if (civilDay === today && first.hasAttribute('aria-pressed')) {
+        const previous = scroller.querySelector('.pill[aria-pressed="true"]');
+        if (previous === active) return;
+        const oldFocus = previous || first, newFocus = active || first;
+        if (oldFocus !== newFocus) { oldFocus.tabIndex = -1; newFocus.tabIndex = 0; }
+        previous?.setAttribute('aria-pressed', 'false');
+        active?.setAttribute('aria-pressed', 'true');
+        return;
+      }
+      civilDay = today;
       const put = (el, name, value) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
       scroller.querySelectorAll('.pill').forEach((pill, i) => {
         put(pill, 'role', 'button');
