@@ -335,7 +335,7 @@ function appsScriptUrl(base, env, params) {
 // Night plans and bed layouts are logged in D1 (night_stats_log) and the
 // statistics are computed from it; the sheet keeps receiving a copy as an
 // archive, as it did when it was the only store.
-async function pushNightStats(env, payload) {
+async function pushNightStats(env, payload, savedPlan) {
   const row = {
     date: payload.date || "",
     savedAt: payload.savedAt || Date.now(),
@@ -347,15 +347,26 @@ async function pushNightStats(env, payload) {
   };
   try {
     if (env.DB) {
-      await env.DB.prepare(`
+      const append = env.DB.prepare(`
         INSERT INTO night_stats_log (date, saved_at, order_json, sh, ei, beds_json, source)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-      `).bind(row.date, row.savedAt, JSON.stringify(row.order), row.sh, row.ei, JSON.stringify(row.beds), row.source).run();
-      // a saved order changes the night plans and habits the precomputed fatigue was made from
-      // (recomputed now, after the response: the next page asking finds it ready instead of waiting for the cron)
+      `).bind(row.date, row.savedAt, JSON.stringify(row.order), row.sh, row.ei, JSON.stringify(row.beds), row.source);
+      // A time-only edit also carries the full order. Bed moves affect statistics only.
       if (row.order.length) {
-        await env.DB.prepare("UPDATE upstream_cache SET hash = '' WHERE key = ?1").bind(FATIGUE_KEY).run().catch(() => {});
-        await refreshFatigue(env).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) })));
+        const dirty = "edited:" + crypto.randomUUID();
+        await ensureUpstreamCache(env.DB);
+        // Reserve the first refresh for the writer, which has the exact KV payload.
+        await env.DB.batch([append, env.DB.prepare(`
+          INSERT INTO upstream_cache (key, hash, lock_until)
+          SELECT ?1, ?2, ?3 WHERE NOT EXISTS (
+            SELECT 1 FROM night_stats_log WHERE date = ?4 AND saved_at > ?5 AND order_json <> '[]'
+          )
+          ON CONFLICT(key) DO UPDATE SET hash = excluded.hash, lock_until = excluded.lock_until
+        `).bind(FATIGUE_KEY, dirty, Date.now() + FATIGUE_LEASE_MS, row.date, row.savedAt)]);
+        await refreshFatigue(env, { dirty, date: row.date, plan: savedPlan })
+          .catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) })));
+      } else {
+        await append.run();
       }
     }
   } catch (err) {
@@ -819,39 +830,78 @@ async function loadRota(env) {
    the schedule copy (key "fatigue", ~140 KB) and recomputed by the 2-minute
    cron only when its stamp changes: the schedule copy's hash, the 08:00 roster
    day in Riga, the rota grids (department doctors), or a saved night plan
-   (/api/ns-order clears the stamp). The page checks the result's rev against
+   (/api/ns-order invalidates the stamp). The page checks the result's rev against
    its own inputs and runs the model itself when they differ. */
 const FATIGUE_KEY = "fatigue";
 
-async function refreshFatigue(env, force) {
+// Keep serving the last good body while one Worker owns the rebuild.
+// The temporary stamp identifies the owner even after expiry or a night edit.
+const FATIGUE_LEASE_MS = 45000;
+
+async function refreshFatigue(env, edit) {
   if (!env.DB || !env.MINKA_EMOJI) return false;
-  await ensureUpstreamCache(env.DB);
-  const sched = await env.DB.prepare("SELECT body, hash FROM upstream_cache WHERE key = ?1").bind(SCHEDULE_KEY).first();
-  if (!sched || !sched.body) return false;
-  const now = Date.now();
+  const db = env.DB;
+  // The schedule writer creates upstream_cache before it can store a schedule.
+  const state = await db.prepare(`
+    SELECT s.hash AS schedule_hash, f.hash AS stamp, f.lock_until AS busy_until,
+           f.body IS NOT NULL AS ready
+    FROM upstream_cache s LEFT JOIN upstream_cache f ON f.key = ?1
+    WHERE s.key = ?2 AND s.body IS NOT NULL
+  `).bind(FATIGUE_KEY, SCHEDULE_KEY).first();
+  if (!state) return false;
+  if (edit ? state.stamp !== edit.dirty : state.busy_until > Date.now()) return false;
   const { precomputeFatigue, planDates, rigaDay } = await import("./fatigue.js");
   const rota = await loadRota(env).catch(() => null);
-  const stamp = [sched.hash, rigaDay(now), rota ? rota.key : ""].join("|");
-  const cur = await env.DB.prepare("SELECT hash FROM upstream_cache WHERE key = ?1").bind(FATIGUE_KEY).first();
-  if (!force && cur && cur.hash === stamp) return false;
-  const schedule = dropSheetCopies(JSON.parse(sched.body));
-  if (!validSchedule(schedule)) return false;
-  const deptDays = rota ? JSON.parse(rota.dept).days || {} : {};
-  const dates = planDates({ schedule, deptDays, now });
-  const stored = await Promise.all(dates.map((d) => env.MINKA_EMOJI.get("ns::" + d)));
-  const plans = {};
-  dates.forEach((d, i) => { if (stored[i]) plans[d] = JSON.parse(stored[i]); });
-  const rows = await env.DB.prepare("SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id").all();
-  const { computeNightStats } = await import("./night-stats.js");
-  const habit = computeNightStats(rows.results || []).parts;
-  const started = Date.now();
-  const body = JSON.stringify(precomputeFatigue({ schedule, deptDays, plans, habit, now }));
-  console.log(JSON.stringify({ message: "Fatigue precomputed", ms: Date.now() - started, bytes: body.length, plans: Object.keys(plans).length }));
-  await env.DB.prepare(`
-    INSERT INTO upstream_cache (key, body, hash, fetched_at, changed_at) VALUES (?1, ?2, ?3, ?4, ?4)
-    ON CONFLICT(key) DO UPDATE SET body = excluded.body, hash = excluded.hash, fetched_at = excluded.fetched_at, changed_at = excluded.changed_at
-  `).bind(FATIGUE_KEY, body, stamp, now).run();
-  return true;
+  const now = Date.now();
+  const day = rigaDay(now);
+  const stamp = [state.schedule_hash, day, rota ? rota.key : ""].join("|");
+  if (state.ready && state.stamp === stamp) return false;
+
+  const owner = edit?.dirty ?? "building:" + crypto.randomUUID();
+  if (!edit) {
+    const claim = await db.prepare(`
+      INSERT INTO upstream_cache (key, hash, lock_until) VALUES (?1, ?2, ?3)
+      ON CONFLICT(key) DO UPDATE SET hash = excluded.hash, lock_until = excluded.lock_until
+      WHERE upstream_cache.hash IS ?4 AND upstream_cache.lock_until <= ?5
+    `).bind(FATIGUE_KEY, owner, now + FATIGUE_LEASE_MS, state.stamp, now).run();
+    if (claim.meta.changes !== 1) return false;
+  }
+
+  let published = false;
+  try {
+    const sched = await db.prepare("SELECT body FROM upstream_cache WHERE key = ?1 AND hash IS ?2")
+      .bind(SCHEDULE_KEY, state.schedule_hash).first();
+    if (!sched?.body) return false;
+    const schedule = dropSheetCopies(JSON.parse(sched.body));
+    if (!validSchedule(schedule)) return false;
+    const deptDays = rota ? JSON.parse(rota.dept).days || {} : {};
+    const dates = planDates({ schedule, deptDays, now });
+    // A KV read immediately after a save may still return the previous plan.
+    // Only the matching invalidation is allowed to supply the just-written value.
+    const stored = await Promise.all(dates.map((d) =>
+      edit?.date === d ? edit.plan : env.MINKA_EMOJI.get("ns::" + d, "json")));
+    const plans = {};
+    dates.forEach((d, i) => { if (stored[i]) plans[d] = stored[i]; });
+    const rows = await env.DB.prepare("SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id").all();
+    const { computeNightStats } = await import("./night-stats.js");
+    const habit = computeNightStats(rows.results || []).parts;
+    const started = Date.now();
+    const body = JSON.stringify(precomputeFatigue({ schedule, deptDays, plans, habit, now }));
+    if (rigaDay(Date.now()) !== day) return false;
+    const saved = await db.prepare(`
+      UPDATE upstream_cache SET body = ?1, hash = ?2, fetched_at = ?3, changed_at = ?3, lock_until = 0
+      WHERE key = ?4 AND hash = ?5
+        AND EXISTS (SELECT 1 FROM upstream_cache WHERE key = ?6 AND hash IS ?7)
+    `).bind(body, stamp, now, FATIGUE_KEY, owner, SCHEDULE_KEY, state.schedule_hash).run();
+    published = saved.meta.changes === 1;
+    if (published) console.log(JSON.stringify({ message: "Fatigue precomputed", ms: Date.now() - started, bytes: body.length, plans: Object.keys(plans).length }));
+    return published;
+  } finally {
+    if (!published) {
+      await db.prepare("UPDATE upstream_cache SET hash = '', lock_until = 0 WHERE key = ?1 AND hash = ?2")
+        .bind(FATIGUE_KEY, owner).run();
+    }
+  }
 }
 
 async function refreshGrid(env, src) {
@@ -1600,7 +1650,7 @@ async function route(request, env, ctx) {
         order: orderPayload.order,
         sh: orderPayload.sh,
         ei: orderPayload.ei
-      }));
+      }, orderPayload));
 
       return json(request, { ok: true });
     }
@@ -1716,7 +1766,7 @@ async function route(request, env, ctx) {
       // Never computed while a page waits: the cron and the night plan saves keep it ready; a missing row (a wiped
       // cache) is made after this answer and the page keeps its own model until its next try.
       const row = await read();
-      ctx.waitUntil(refreshFatigue(env, !row || !row.body).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))));
+      ctx.waitUntil(refreshFatigue(env).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))));
       if (!row || !row.body) return json(request, { ok: false, error: "Fatigue unavailable" }, 503);
       return new Response(row.body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
     }
