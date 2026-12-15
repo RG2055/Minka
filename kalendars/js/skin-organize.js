@@ -161,14 +161,16 @@
       var albums = document.createElement('div'); albums.className = 'org-albums'; albums.setAttribute('role', 'list'); albums.setAttribute('aria-label', 'Albumi');
       var head = document.createElement('div'); head.className = 'org-album-head';
       head.innerHTML = '<button type="button" class="org-album-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Albumi</span></button><b></b><i></i>';
+      var catalog = window.MinkaSkinKit;
       var coverStyle = function (thumb) {
         if (!thumb) return '';
-        var m = window.MinkaFindCardMaterial && window.MinkaFindCardMaterial(thumb.dataset.skin);
-        return 'url("' + thumb.dataset.src + '")' + (m && m.background ? ',' + m.background : '');
+        var id = thumb.id || thumb;
+        var m = window.MinkaFindCardMaterial && window.MinkaFindCardMaterial(id);
+        return 'url("' + catalog.imgUrl(id) + '")' + (m && m.background ? ',' + m.background : '');
       };
       catNav.querySelectorAll('.mk-skin-category').forEach(function (btn) {
         var g = btn.dataset.group, panel = gallery.querySelector('[data-group-panel="' + g + '"]');
-        var thumbs = panel ? panel.querySelectorAll('.mk-skin-thumb[data-src]') : [];
+        var thumbs = +g ? catalog.IMG_GROUPS[g - 1].ids : catalog.SCENIC_SKINS;
         if (!thumbs.length) return;
         var name = (btn.firstChild && btn.firstChild.textContent || '').trim();
         var current = !!(panel && panel.querySelector('.mk-skin-thumb.is-active'));

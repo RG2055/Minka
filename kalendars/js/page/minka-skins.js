@@ -1660,6 +1660,9 @@ function normName(n) {
     host.__flushLive = null;
     paletteRevision++;   // a pending auto-palette result must not re-render the hidden editor
     if (host.__bundleIO) { host.__bundleIO.disconnect(); host.__bundleIO = null; }
+    ['__orgRO', '__orgSel', '__orgMO'].forEach(function(key) {
+      if (host[key]) { host[key].disconnect(); host[key] = null; }
+    });
     host.__org = null;
     if (window.MinkaCardFaces && window.MinkaCardFaces.release) window.MinkaCardFaces.release(host);
     host.innerHTML = '';
@@ -1671,11 +1674,12 @@ function normName(n) {
     // a tap on a tile further down never throws the list back to its top.
     function rerender() {
       var key = function (el) { return el.tagName + '.' + String(el.className || '').split(/\s+/).filter(function (c) { return c && !/^(is|has)-/.test(c); }).sort().join('.') + (el.dataset && el.dataset.tab ? '#' + el.dataset.tab : ''); };
+      var scrollAreas = '.org-left,.mk-skin-editor,.mk-skin-gallery,.mk-skin-section,.mk-contrast,.mk-bg-emoji-grid,.org-slot,.mk-skin-grid,.mk-skin-bundles,.mk-skin-tools,.wf-panel,.mk-skin-effects';
       var kept = [];
-      Array.prototype.forEach.call(host.querySelectorAll('*'), function (el) { if (el.scrollTop > 0) kept.push([key(el), el.scrollTop]); });
+      Array.prototype.forEach.call(host.querySelectorAll(scrollAreas), function (el) { if (el.scrollTop > 0) kept.push([key(el), el.scrollTop]); });
       window.mkRenderSkinPicker(host);
       if (!kept.length) return;
-      var all = host.querySelectorAll('*');
+      var all = host.querySelectorAll(scrollAreas);
       kept.forEach(function (k) { for (var i = 0; i < all.length; i++) if (key(all[i]) === k[0]) { all[i].scrollTop = k[1]; break; } });
     }
     paletteRevision++;
@@ -1864,30 +1868,25 @@ function normName(n) {
         + skinEsc(grp.label) + '<span>' + grp.ids.length + '</span></button>';
     });
     html += '</div></div><div class="mk-skin-gallery">';
-    html += '<div class="mk-skin-grid' + (activeImageGroup === 0 ? ' is-active' : '') + '" data-group-panel="0">';
-    SCENIC_SKINS.forEach(function(scene) {
-      var act = draft.t === 'img' && draft.id === scene.id;
-      var imageUrl = stockSkinUrl(scene.id);
-      html += '<button type="button" class="mk-skin-thumb' + (act ? ' is-active' : '') + '" data-skin="' + scene.id + '" data-src="' + skinEsc(imageUrl) + '" title="' + skinEsc(scene.label) + '" aria-label="' + skinEsc(scene.label) + '" aria-pressed="' + act + '" style="background-image:url(&quot;' + skinEsc(imageUrl) + '&quot;)"><span><b>' + skinEsc(scene.label) + '</b></span></button>';
-    });
-    html += '</div>';
-    IMG_GROUPS.forEach(function(grp, groupIndex) {
-      var categoryIndex = groupIndex + 1;
-      html += '<div class="mk-skin-grid' + (categoryIndex === activeImageGroup ? ' is-active' : '') + '" data-group-panel="' + categoryIndex + '">';
-      grp.ids.forEach(function(id) {
-        var act = draft.t === 'img' && draft.id === id;
-        // No own name: no caption (a row of identical group names says nothing).
-        var own = IMG_LABELS[id], label = own || grp.label;
-        var imageUrl = stockSkinUrl(id);
-        var material=window.MinkaFindCardMaterial(id);
-        var imageStyle='url(&quot;'+skinEsc(imageUrl)+'&quot;)'+(material&&material.background?','+material.background:'');
-        html += '<button type="button" class="mk-skin-thumb' + (act ? ' is-active' : '') + '" data-skin="' + id + '" data-src="' + skinEsc(imageUrl) + '" title="' + skinEsc(label) + '" aria-label="' + skinEsc(label) + '"'
-          + ' aria-pressed="' + act + '"'
-          + (categoryIndex === activeImageGroup ? ' style="background-image:' + imageStyle + '"' : '')
-          + '>' + (own ? '<span><b>' + skinEsc(label) + '</b></span>' : '') + '</button>';
-      });
-      html += '</div>';
-    });
+    // Keep only the open album's tiles in the DOM. Cover art comes from the same catalogue.
+    function albumTiles(index) {
+      var group = IMG_GROUPS[index - 1];
+      return (index ? group.ids : SCENIC_SKINS).map(function(item) {
+        var id = index ? item : item.id, own = index ? IMG_LABELS[id] : item.label;
+        var label = skinEsc(own || group.label), src = skinEsc(stockSkinUrl(id));
+        var active = draft.t === 'img' && draft.id === id;
+        var material = window.MinkaFindCardMaterial(id);
+        var image = 'url(&quot;' + src + '&quot;)' + (material && material.background ? ',' + material.background : '');
+        return '<button type="button" class="mk-skin-thumb' + (active ? ' is-active' : '') + '" data-skin="' + id + '" data-src="' + src
+          + '" title="' + label + '" aria-label="' + label + '" aria-pressed="' + active + '" style="background-image:' + image + '">'
+          + (own ? '<span><b>' + label + '</b></span>' : '') + '</button>';
+      }).join('');
+    }
+    for (var gi = 0; gi <= IMG_GROUPS.length; gi++) {
+      var visible = gi === activeImageGroup;
+      html += '<div class="mk-skin-grid' + (visible ? ' is-active' : '') + '" data-group-panel="' + gi + '">'
+        + (visible ? albumTiles(gi) : '') + '</div>';
+    }
     html += '</div></div></div></section></div></div>';
 
     html += '<div class="mk-skin-footer">'
@@ -2421,6 +2420,7 @@ function normName(n) {
     var bundleQueue=[],bundleFrame=0;
     function pumpBundles(){
       bundleFrame=0;
+      if (!host.contains(prev)) return;
       var t0=performance.now();
       while(bundleQueue.length&&performance.now()-t0<12)buildBundle(bundleQueue.shift());
       if(bundleQueue.length)bundleFrame=requestAnimationFrame(pumpBundles);
@@ -2431,6 +2431,7 @@ function normName(n) {
       var todo=Array.prototype.filter.call(host.querySelectorAll('.mk-skin-preset'),function(b){return !b.hidden&&!b.dataset.built;});
       if(!window.IntersectionObserver){todo.forEach(buildBundle);window.MinkaCardFaces.refreshPreview();return;}
       if(!host.__bundleIO)host.__bundleIO=new IntersectionObserver(function(entries){
+        if (!host.contains(prev)) return;
         entries.forEach(function(en){
           if(!en.isIntersecting||!en.target.isConnected)return;
           host.__bundleIO.unobserve(en.target);
@@ -2507,13 +2508,8 @@ function normName(n) {
       host.querySelectorAll('[data-group-panel]').forEach(function(panel) {
         var selected = +panel.dataset.groupPanel === activeImageGroup;
         panel.classList.toggle('is-active', selected);
-        if (!selected) return;
-        panel.querySelectorAll('.mk-skin-thumb[data-src]').forEach(function(thumb) {
-          if (!thumb.style.backgroundImage) {
-            var material=window.MinkaFindCardMaterial(thumb.dataset.skin);
-            thumb.style.backgroundImage='url("'+thumb.dataset.src+'")'+(material&&material.background?','+material.background:'');
-          }
-        });
+        if (selected && !panel.firstChild) panel.innerHTML = albumTiles(activeImageGroup);
+        if (!selected && panel.firstChild) panel.replaceChildren();
       });
     }
     host.querySelectorAll('.mk-skin-category').forEach(function(button) {
@@ -2521,13 +2517,12 @@ function normName(n) {
         showImageGroup(button.dataset.group);
       });
     });
-    host.querySelectorAll('.mk-skin-thumb[data-skin]').forEach(function(b) {
-      b.addEventListener('click', function() {
-        if (draft.t === 'img' && draft.id === b.dataset.skin) return;
-        rememberForUndo();
-        draft.t = 'img'; draft.id = b.dataset.skin; delete draft.rgb;
-        applySuggestedPaletteThenCommit();
-      });
+    host.querySelector('.mk-skin-gallery').addEventListener('click', function(event) {
+      var b = event.target.closest('.mk-skin-thumb[data-skin]');
+      if (!b || (draft.t === 'img' && draft.id === b.dataset.skin)) return;
+      rememberForUndo();
+      draft.t = 'img'; draft.id = b.dataset.skin; delete draft.rgb;
+      applySuggestedPaletteThenCommit();
     });
     host.querySelectorAll('.mk-skin-hue').forEach(function(b) {
       b.addEventListener('click', function() {
