@@ -5635,20 +5635,19 @@ function filterFullList(btn) {
           refresh();
           if (panel && panel.querySelector('[data-minus]').disabled) panel.querySelector('[data-plus]').focus({preventScroll:true});
         };
-        // Expand at the actual cup. A fixed overlay avoids the card's clipping
-        // and keeps the editor's layout and its collision boxes unchanged.
+        // A single temporary control, anchored to the cup but clear of
+        // the shift number. Prefer the closest edge that fits the viewport.
         function place() {
           const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
           if (!a.width || !button.isConnected) return close();
           const x=a.left+a.width/2, y=a.top+a.height/2;
           const width=Math.min(144,innerWidth-12,Math.max(124,r.width-16));
-          const left=Math.max(6,Math.min(innerWidth-width-6,
-            Math.max(r.left-8,Math.min(x-width/2,r.right+8-width))));
-          // Near a viewport edge, keep both action targets out of the original hit area.
-          const nearEdge=Math.abs(x-left-width/2)>width/2-43;
-          const top=Math.max(5,Math.min(innerHeight-51,
-            nearEdge ? (y>r.top+r.height/2 && y>62 || y+62>innerHeight ? y-57 : y+11) : y-23));
-          panel.dataset.side='inline';
+          const left=Math.max(6,Math.min(innerWidth-width-6,x-width/2));
+          const above=r.top-54, below=r.bottom+8;
+          // Leave the calendar header alone on the first row.
+          const up=below+51>innerHeight || (above>=104 && y<r.top+r.height/2);
+          const top=Math.max(5,Math.min(innerHeight-51,up?above:below));
+          panel.dataset.side=up?'above':'below';
           panel.style.cssText='width:'+width+'px;left:'+left+'px;top:'+top+'px;transform-origin:'+(x-left)+'px '+(y-top)+'px';
           const tint=card.style.getPropertyValue('--wf-tint');
           if (tint) panel.style.setProperty('--brew-accent',tint);
@@ -7364,9 +7363,7 @@ function filterFullList(btn) {
         if (coffeeIcon && window.MINKA_APP !== 'rad') {
           coffeeIcon.onclick=e=>{
             e.preventDefault(); e.stopPropagation();
-            const c=cardOf(e);
-            if(c.dataset.coffeeMode==='open') showCoffeePicker(c.dataset.worker,c,e.currentTarget);
-            else coffeeDock.open(e.currentTarget,e.detail===0?'keyboard':'tap');
+            coffeeDock.open(e.currentTarget,e.detail===0?'keyboard':'tap');
           };
         } else if(coffeeIcon)coffeeIcon.onclick=(e)=>{
           e.preventDefault();e.stopPropagation();

@@ -96,9 +96,9 @@
       imageX: bounded(value.imageX, 0, 100, 50), imageY: bounded(value.imageY, 0, 100, 50),
       imageZoom: bounded(value.imageZoom, 100, 180, 100), parts: {} };
     out.coffeeMode=bounded(value.coffeeMode,0,1,1);
-    // Chosen by the person (stored), or not: then the app's default applies,
-    // which is the coffee icon that opens into − / + (see effectiveCoffeeMode).
-    out.coffeeExplicit=value.coffeeExplicit&&out.coffeeMode===1?1:0;   // only "always − / +" needs the mark
+    // A missing field keeps its original encoding for pack/unpack. The UI default
+    // for RG is the compact cup, including for previously pinned controls.
+    out.coffeeExplicit=value.coffeeExplicit&&out.coffeeMode===1?1:0;   // legacy storage and /rad
     out.coffeeContrast=bounded(value.coffeeContrast,0,2,0);
     // Per-element colour overrides (empty = the shared glass tint) and the
     // iOS-style full tint strength (0 = off) that recolours the whole card.
@@ -135,7 +135,7 @@
     return out;
   }
   // The permanent stepper needs its own row in compact layouts. Use this
-  // only for a new template or an explicit switch, never when loading a save.
+  // for /rad or to reverse a legacy RG factory arrangement on a display copy.
   var stepperRows = {
     classic: { coffee:[50,70,68], hours:[50,43,72] },
     dither:  { coffee:[50,70,68], hours:[50,43,72] },
@@ -167,8 +167,9 @@
           v.parts[key]=layouts.gameboy[parts.indexOf(key)].slice(0,3).concat(part[3]);
       });
     }
-    var cup=v.parts.coffee, base=layouts[v.face][parts.indexOf('coffee')];
-    if(stepperRows[v.face] && effectiveCoffeeMode(v) && cup[0]===base[0] && cup[1]===base[1] && cup[2]===base[2]) fitStepper(v);
+    var cup=v.parts.coffee, row=stepperRows[v.face];
+    if(row && v.coffeeMode && !effectiveCoffeeMode(v) &&
+        cup[0]===row.coffee[0] && cup[1]===row.coffee[1] && cup[2]===row.coffee[2]) fitStepper(v);
     return v;
   }
   function preset(face, previous) {
@@ -177,7 +178,7 @@
       value.tint = face === 'orbit' ? 'c8e69f' : face === 'photo' ? 'f4cec7' : face === 'modular' ? '73e2de' : face === 'winamp' ? '9dff4a' : face === 'dither' ? 'eceae4' : 'd5e6ef';
       value.metal = face === 'photo' ? 3 : face === 'orbit' ? 2 : 0;
     }
-    // A new arrangement uses the compact coffee cup (tap opens − / +), unless the person chose "always − / +".
+    // Retain the stored mode for compatibility. Only /rad can display it.
     if (!value.coffeeExplicit) value.coffeeMode = 0;
     // Switching into a face with its own palette takes that palette; leaving one for a
     // plain face gives back that face's own colours (dark ink on dark glass is unreadable).
@@ -266,12 +267,10 @@
     p[0]=Math.round(x);p[1]=Math.round(y);
     return p;
   }
-  // Coffee on a card. /rad: the person's own choice, otherwise the icon (0).
-  // The radiographers (RG) keep the stored mode as it always was.
+  // RG always opens its controls at the cup. /rad has a separate editor.
   function effectiveCoffeeMode(v) {
     if (!v) return 0;
-    if (root.MINKA_APP !== 'rad') return v.coffeeMode;
-    return v.coffeeExplicit ? v.coffeeMode : 0;
+    return root.MINKA_APP === 'rad' && v.coffeeExplicit ? v.coffeeMode : 0;
   }
   /* Analog timer placement. The dial (31 % of the card at scale 1) is much bigger
      than the digital chip a layout was drawn for, so where it would cover another

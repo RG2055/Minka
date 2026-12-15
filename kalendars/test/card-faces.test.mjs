@@ -130,9 +130,14 @@ test('coffee presentation and contrast survive API storage and legacy defaults',
   const old=M.unpack(M.pack(M.preset('classic')));
   assert.equal(old.coffeeMode,0);assert.equal(old.coffeeContrast,0);
   assert.equal(M.effectiveCoffeeMode(old),0);
-  // A look stored before (no choice made, "always − / +" stored) stays as it was on RG.
+  // Legacy saves still round-trip, but no longer imply an explicit pinned stepper.
   const stored=M.clean({face:'classic',coffeeMode:1});
-  assert.equal(M.effectiveCoffeeMode(stored),1);
+  const encoded = M.pack(stored);
+  assert.equal(M.effectiveCoffeeMode(stored),0);
+  assert.equal(M.effectiveCoffeeMode(M.unpack(encoded)),0);
+  assert.equal(M.pack(M.displayLayout(M.unpack(encoded))),encoded);
+  assert.deepEqual(M.displayLayout(stored).parts.coffee,old.parts.coffee);
+  assert.equal(M.effectiveCoffeeMode({...stored,coffeeExplicit:1}),0);
   // /rad: nobody chose, so the coffee icon that opens into − / + is shown; a
   // chosen "always − / +" is kept.
   globalThis.MINKA_APP='rad';
@@ -341,21 +346,31 @@ test('skin revisions follow their KV value, including unversioned data and reset
   assert.equal((await call(rev)).status,200);
 });
 
-test('pinned coffee has room on new faces and leaves manually moved parts alone', () => {
-  for (const face of ['classic', 'gameboy', 'dither', 'ticket', 'stone', 'lines']) {
+test('RG opens coffee at the cup even for saved pinned layouts, without altering /rad', () => {
+  for (const face of M.faces) {
     const compact = M.preset(face);
-    const open = M.preset(face, { ...compact, coffeeMode: 1, coffeeExplicit: 1 });
-    assert.notDeepEqual(open.parts.coffee, compact.parts.coffee, face);
-    assert.deepEqual(M.unpack(M.pack(open)).parts.coffee, open.parts.coffee);
-    open.coffeeMode = 0;
-    M.fitStepper(open);
-    assert.deepEqual(open.parts.coffee, compact.parts.coffee);
-    compact.parts.coffee = [55, 87, 67, 1];
-    compact.parts.hours = [41, 47, 58, 1];
-    compact.coffeeMode = compact.coffeeExplicit = 1;
-    M.fitStepper(compact);
-    assert.deepEqual(compact.parts.coffee, [55, 87, 67, 1]);
-    assert.deepEqual(compact.parts.hours, [41, 47, 58, 1]);
+    const previous = globalThis.MINKA_APP;
+    let open;
+    try {
+      globalThis.MINKA_APP = 'rad';
+      open = M.preset(face, { ...compact, coffeeMode: 1, coffeeExplicit: 1 });
+      assert.equal(M.effectiveCoffeeMode(open), 1);
+      if (['classic','gameboy','dither','ticket','stone','lines'].includes(face))
+        assert.notDeepEqual(open.parts.coffee, compact.parts.coffee, face);
+    } finally {
+      if (previous === undefined) delete globalThis.MINKA_APP;
+      else globalThis.MINKA_APP = previous;
+    }
+    const before=M.pack(open);
+    const restored=M.displayLayout(M.unpack(before));
+    assert.equal(M.effectiveCoffeeMode(restored),0,face);
+    assert.deepEqual(restored.parts.coffee,compact.parts.coffee,face);
+    assert.equal(M.pack(open),before);
+    open.parts.coffee = [55,87,67,1];
+    open.parts.hours = [41,47,58,1];
+    const custom=M.displayLayout(open);
+    assert.deepEqual(custom.parts.coffee, [55,87,67,1]);
+    assert.deepEqual(custom.parts.hours, [41,47,58,1]);
   }
 });
 
