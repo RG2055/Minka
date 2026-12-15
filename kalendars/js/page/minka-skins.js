@@ -2666,9 +2666,9 @@ function normName(n) {
         if (redrawDecor && window.MinkaCardAddons) window.MinkaCardAddons.applyTo(prev,decor);
         setSkin(name,draft,true);
         if (redrawDecor && window.MinkaCardFaces) window.MinkaCardFaces.refreshPreview();
-        // Keep only the most recent request to settle an older preset.
+        // Fit the actual timer and typography even on fixed layouts. Ignore superseded trials.
         var picked = draft;
-        if(!p.keepLayout)requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
           if(draft===picked && host.contains(prev) && window.MinkaCardFaces)window.MinkaCardFaces.settle();
         });
       });

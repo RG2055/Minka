@@ -140,7 +140,7 @@
     var skin = tm[0], hand = +tm[1] || 1;
     var s = hm(el.dataset.start), e = hm(el.dataset.end), active = s != null && e != null;
     if (!active) {
-      var m = /(\d{1,2})(?::(\d\d))?\s*[–-]\s*(\d{1,2})(?::(\d\d))?/.exec(el.textContent || '');
+      var m = /(\d{1,2})(?::(\d\d))?\s*[–-]\s*(\d{1,2})(?::(\d\d))?/.exec(el.childElementCount ? m3Source(el) : el.textContent);
       if (m) { s = +m[1] * 60 + (+m[2] || 0); e = +m[3] * 60 + (+m[4] || 0); }
     }
     var d = new Date(), now = el.dataset.dialNow ? +el.dataset.dialNow : d.getHours() * 60 + d.getMinutes();
@@ -214,7 +214,7 @@
     } else if (skin === 'd') {
       for (var y = 8; y <= 92; y += 6.5) for (var x = 8; x <= 92; x += 6.5) {
         var dx = x - 50, dy = y - 50, rr = Math.hypot(dx, dy);
-        if (rr > 44) continue;
+        if (rr > 44 || (Math.abs(dx) < 34 && Math.abs(dy) < 15)) continue;
         var mm = ((Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360) / 360 * 720, cls = 'px', rad = .8;
         if (s != null) {
           var k1 = ((mm - first % 720) % 720 + 720) % 720;
@@ -258,7 +258,7 @@
       else if (label === 'plate') txt = '<rect x="30" y="58" width="40" height="15" rx="7.5" class="plate"/><text class="v s" x="50" y="68.6">' + big + '</text>';
       else txt = '<text class="v" x="50" y="70">' + big + '</text><text class="l" x="50" y="77.5">' + small + '</text>';
     }
-    return mask + '<svg viewBox="0 0 100 100" aria-hidden="true">' + body + handSvg + txt + '</svg>';
+    return mask + '<svg data-phase="' + phase + '" data-length="' + big.length + '" viewBox="0 0 100 100" aria-hidden="true">' + body + handSvg + txt + '</svg>';
   }
   /* M3 dials (f Aplis, g Cepums, h Vilnis), after Material's circular progress and
      the Tomato timer: built to be read at card size — a solid tonal disc, a thick
@@ -296,10 +296,10 @@
     }
     if (phase === 'soon') body += '<circle class="m3dot" cx="50" cy="' + (50 - R) + '" r="3.2"/>';
     if (text) {
-      var n = text.length, size = n <= 4 ? 27 : 23.5;
+      var n = text.length, size = n <= 4 ? 30 : 25;
       body += '<text class="m3num' + (phase === 'on' ? '' : ' q') + '" x="50" y="' + (50 + size * .35).toFixed(1) + '" style="font-size:' + size + 'px">' + text + '</text>';
     }
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + body + '</svg>';
+    return '<svg data-phase="' + phase + '" viewBox="0 0 100 100" aria-hidden="true">' + body + '</svg>';
   }
   // Small previews for the skin picker: a 20–08 shift at 01:40 (on duty, so the worked part shows).
   function dialPreview(tm) {
@@ -313,9 +313,21 @@
     var card = el.closest('.card'), dth = !!card && card.matches('[data-watch-face="dither"], .mk-fx-dither');
     var cls = 'mk-wf-dial f' + tm[2] + ' sk-' + tm[0] + (dth ? ' dth' : '');
     if (box.className !== cls) box.className = cls;
+    // The face can be reapplied many times in one minute. Never use the SVG's
+    // own digits as input, or rebuild it when the source window hasn't changed.
+    var ds = el.dataset;
+    var stamp = [tm, Math.floor(Date.now()/60000), ds.dialNow, ds.start, ds.end,
+      ds.endMs, window.__todayDateStr, window.__activeDateStr, ds.start && ds.end ? '' : m3Source(el)].join('|');
+    if (box.__dialStamp === stamp && box.firstChild) return;
+    box.__dialStamp = stamp;
     var html = dialMarkup(el, tm);
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
-    el.setAttribute('aria-label', 'Maiņas laiks: ' + ((box.querySelector('.v, .m3num') || {}).textContent || ''));
+    var digits = box.querySelector('.v, .m3num');
+    var phase = box.firstElementChild.dataset.phase;
+    var heading = phase === 'on' ? 'Atlicis' : phase === 'soon' ? (tm[0] < 'f' ? 'Līdz maiņas sākumam' : 'Maiņa sākas')
+      : tm[0] < 'f' ? 'Maiņas ilgums' : 'Maiņas laiks';
+    var label = heading + ': ' + (digits ? digits.textContent : m3Source(el));
+    if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
   }
   /* M3 digital readouts (p–s). The calendar keeps writing the timer text once a
      second as before; a mirror in digit groups is drawn next to it (the text stays
@@ -383,22 +395,30 @@
       if (n.className !== kinds[i]) n.className = kinds[i];
       if (!/\d/.test(t)) return;
       var html = m3Group(t, / z/.test(kinds[i]), kinds[i].indexOf('mid') < 0 ? skin : '');
-      if (n.__t !== html) { n.innerHTML = html; n.__t = html; }
+      if (n.__t !== html) {
+        if (n.childNodes.length === 1 && n.firstChild.nodeType === 3 && html === t) {
+          if (n.firstChild.data !== t) n.firstChild.data = t;
+        } else n.innerHTML = html;
+        n.__t = html;
+      }
     });
   }
   function m3Watch(el) {
     el.setAttribute('data-rg-live', '');   // RG Engine: this readout is the face's own (js/rg-engine.js)
     m3Paint(el);
-    if (el.__m3Obs || typeof MutationObserver !== 'function') return;
-    el.__m3Obs = new MutationObserver(function (list) {
-      if (list.some(function (m) { var t = m.target.nodeType === 1 ? m.target : m.target.parentElement; return !(t && t.closest('.mk-m3d')); })) m3Paint(el);
-    });
-    el.__m3Obs.observe(el, { childList: true, characterData: true, subtree: true });
+    if (typeof MutationObserver !== 'function') return;
+    // Observe the live source only, not the digit groups we paint ourselves.
+    var source = el.querySelector(':scope > .val');
+    if (!source || el.__m3Source === source) return;
+    if (el.__m3Obs) el.__m3Obs.disconnect();
+    el.__m3Source = source;
+    el.__m3Obs = new MutationObserver(function () { if (!el.hidden) m3Paint(el); });
+    el.__m3Obs.observe(source, { childList: true, characterData: true, subtree: true });
   }
   function clearM3(el) {
     if (!el.classList.contains('wf-m3d')) return;
     el.classList.remove('wf-m3d'); delete el.dataset.td;
-    if (el.__m3Obs) { el.__m3Obs.disconnect(); delete el.__m3Obs; }
+    if (el.__m3Obs) { el.__m3Obs.disconnect(); delete el.__m3Obs; delete el.__m3Source; }
     el.removeAttribute('data-rg-live');
     var box = el.querySelector(':scope > .mk-m3d'); if (box) box.remove();
   }
@@ -408,7 +428,7 @@
     var el = card.querySelector('[data-wf-part="remaining"]');
     if (!el) return;
     var tm = skin && TM_RE.test(String(skin.tm || '')) && config && config.face !== 'winamp' ? skin.tm : '';
-    if (DIGIT_RE.test(tm)) { el.classList.add('wf-m3d'); el.dataset.td = tm[0]; m3Watch(el); tm = ''; }
+    if (DIGIT_RE.test(tm) && !el.hidden) { el.classList.add('wf-m3d'); el.dataset.td = tm[0]; m3Watch(el); tm = ''; }
     else clearM3(el);
     if (!tm) {
       if (el.classList.contains('wf-analog')) { el.classList.remove('wf-analog'); delete el.dataset.tm; el.removeAttribute('aria-label'); var old = el.querySelector(':scope > .mk-wf-dial'); if (old) old.remove(); }
@@ -419,13 +439,13 @@
     Array.prototype.slice.call(el.childNodes).forEach(function(n) {
       if (n.nodeType === 3 && n.nodeValue.trim()) { var t = document.createElement('span'); t.className = 'wf-dial-text'; el.insertBefore(t, n); t.append(n); }
     });
-    paintDial(el);
-    if (!dialTimer) dialTimer = setTimeout(paintDials, 60000 - Date.now() % 60000 + 40);
+    if (!el.hidden) paintDial(el);
+    if (!el.hidden && !dialTimer) dialTimer = setTimeout(paintDials, 60000 - Date.now() % 60000 + 40);
   }
   function paintDials() {
     clearTimeout(dialTimer); dialTimer = 0;
     if (document.hidden) return;
-    var nodes = document.querySelectorAll('.wf-analog[data-tm]');
+    var nodes = document.querySelectorAll('.wf-analog[data-tm]:not([hidden])');
     if (!nodes.length) return;
     nodes.forEach(paintDial);
     dialTimer = setTimeout(paintDials, 60000 - Date.now() % 60000 + 40);
@@ -670,7 +690,7 @@
   });
   function orbitArt() {
     // Two corner arcs only; the earlier faint inner frame read as a stray box.
-    return '<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M18 69V53Q18 18 53 18H116 M182 131V147Q182 182 147 182H84" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".65"/></svg>';
+    return '<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M7 68V44A37 37 0 0 1 44 7H116 M193 132V156A37 37 0 0 1 156 193H84" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".65"/></svg>';
   }
   /* Player face. The chrome is one sprite sheet composed from a classic
      Winamp 2 skin; the title marquee uses its 5x6 bitmap font (Latin letters
@@ -886,12 +906,12 @@
         delete card.dataset.coffeeMode;delete card.dataset.coffeeExpanded;
         if(coffeeButton){coffeeButton.removeAttribute('aria-expanded');coffeeButton.setAttribute('aria-label','Atvērt kafijas izvēlni');}
       }
-      card.querySelectorAll('.wf-analog').forEach(function(el) { el.classList.remove('wf-analog'); delete el.dataset.tm; var dl = el.querySelector(':scope > .mk-wf-dial'); if (dl) dl.remove(); });
+      card.querySelectorAll('.wf-analog').forEach(function(el) { el.classList.remove('wf-analog'); delete el.dataset.tm; el.removeAttribute('aria-label'); var dl = el.querySelector(':scope > .mk-wf-dial'); if (dl) dl.remove(); });
       card.querySelectorAll('.wf-m3d').forEach(clearM3);
       card.querySelectorAll('.mk-bitnum,.mk-wf-temp').forEach(function(n){n.remove();});
       card.querySelectorAll('[data-wf-part]').forEach(function(el) {
-        delete el.dataset.wfPart; delete el.dataset.wfPlate; delete el.dataset.wfFont; el.hidden = false; el.classList.remove('wf-colored','wf-plate-ink-dark'); el.removeAttribute('data-wf-free');
-        ['--wf-x','--wf-y','--wf-scale','--wf-tint','--mk-txt-color','--rg-edge'].forEach(function(p) { el.style.removeProperty(p); });
+        delete el.dataset.rgCompact; delete el.dataset.rgTone; delete el.dataset.wfPart; delete el.dataset.wfPlate; delete el.dataset.wfFont; el.hidden = false; el.classList.remove('wf-colored','wf-plate-ink-dark'); el.removeAttribute('data-wf-free');
+        ['--wf-x','--wf-y','--wf-scale','--wf-tint','--mk-txt-color','--rg-name-x','--rg-name-y'].forEach(function(p) { el.style.removeProperty(p); });
       });
       card.querySelectorAll('.mk-wf-art,.mk-wf-clock,.mk-wf-moon,.mk-wf-effects,.mk-wf-depth,.mk-wf-background,.mk-wf-hands').forEach(function(el) { el.remove(); });
       delete card.dataset.fullTintPalette;delete card.dataset.fullTint;delete card.dataset.fullTintScheme;['--wf-full-tint-hue','--wf-full-tint-sat'].forEach(function(p){card.style.removeProperty(p);});
@@ -960,11 +980,19 @@
       // every rule that reads --wf-tint / --mk-txt-color picks it up locally.
       var own=config.fullTintMode===3?'':config.colors[key];
       el.classList.toggle('wf-colored',!!own);
-      // A contrasting hairline preserves the chosen ink and original photograph.
-      if(main && /^(name|hours|month|remaining|fatigue)$/.test(key)){
-        var rgbInk=own || (key==='hours' && config.tint);
-        var ink=rgbInk ? rgbInk.match(/../g).map(function(v){return parseInt(v,16);}) : String(skin.txt||'255,255,255').split(',');
-        el.style.setProperty('--rg-edge',ink[0]*.213+ink[1]*.715+ink[2]*.072<115?'#ffffffb5':'#000000ad');
+      // Resolve tone and position at configuration time, without measuring any
+      // elements on a clock tick. The saved colour and coordinates are untouched.
+      if(main && (key==='name' || key==='remaining' || key==='month')){
+        var ink=own ? own.match(/../g).map(function(v){return parseInt(v,16);}) : String(skin.txt||'255,255,255').split(',');
+        var luma = ink[0]*.213+ink[1]*.715+ink[2]*.072;
+        el.dataset.rgTone = luma < 85 ? 'dark' : luma < 156 ? 'mid' : 'light';
+        if(key==='remaining'){
+          if(p[2]<76) el.dataset.rgCompact=''; else delete el.dataset.rgCompact;
+        }
+        if(key==='name'){
+          el.style.setProperty('--rg-name-x',p[0]+'cqw');
+          el.style.setProperty('--rg-name-y',p[1]+'cqw');
+        }
       }
       if(own){el.style.setProperty('--wf-tint','#'+own);el.style.setProperty('--mk-txt-color',own.match(/../g).map(function(v){return parseInt(v,16);}).join(','));}
       else{el.style.removeProperty('--wf-tint');el.style.removeProperty('--mk-txt-color');}
@@ -1705,7 +1733,7 @@
       var nb=function(k,dx,dy){return [ex+(numeral[0]-ex)*k+dx,ey+(numeral[1]-ey)*k+dy,ex+(numeral[2]-ex)*k+dx,ey+(numeral[3]-ey)*k+dy];};
       var clear=function(b){if(!inCard(b))return false;for(var i=0;i<placed.length;i++)if(over(b,placed[i],1.6))return false;return true;};
       var steps=[[0,0],[0,-3],[0,3],[-3,0],[3,0],[0,-6],[0,6],[-6,0],[6,0]],found=null;
-      for(var k=1;k>=.55&&!found;k-=.03)for(var o=0;o<steps.length;o++)if(clear(nb(k,steps[o][0],steps[o][1]))){found=[k,steps[o][0],steps[o][1]];break;}
+      for(var k=1;k>=.55&&!found;k-=.03)for(var o=0;o<steps.length;o++)if(clear(nb(Math.max(50,Math.round(hp[2]*k))/hp[2],steps[o][0],steps[o][1]))){found=[k,steps[o][0],steps[o][1]];break;}
       if(!found||(found[0]===1&&!found[1]&&!found[2]))return false;
       hp[2]=Math.max(50,Math.round(hp[2]*found[0]));hp[0]=Math.round(hp[0]+found[1]);hp[1]=Math.round(hp[1]+found[2]);
       return true;
@@ -1734,7 +1762,7 @@
       M.parts.forEach(function(key){
         var p=config.parts[key],el=preview.querySelector('[data-wf-part="'+key+'"]');
         if(!p||!p[3]||!el||el.hidden||!el.getClientRects().length)return;
-        var b=pct(partBox(key,el));if(b[2]-b[0]<=0||b[3]-b[1]<=0)return;
+        var b=pct(el.getBoundingClientRect());if(b[2]-b[0]<=0||b[3]-b[1]<=0)return;
         if(key==='hours'){numeral=b;return;}
         items.push({key:key,p:p,b:b});
       });
@@ -1750,7 +1778,26 @@
         var dx=Math.max(0,22-b[0],b[2]-78),dy=Math.max(0,22-b[1],b[3]-78);
         return dx*dx+dy*dy<=19*19;
       }
-      function free(b,avoidNum){
+      // A template can start with the number against the rim at its minimum
+      // scale. Reserve its fitted position before placing the smaller controls.
+      if(numeral && fixedKey!=='hours' && !inCard(numeral)){
+        var hp=config.parts.hours,dx=0,dy=0;
+        var fitted=M.fitPart(hp,numeral[2]-numeral[0],numeral[3]-numeral[1],true);
+        dx=fitted[0]-hp[0];dy=fitted[1]-hp[1];
+        if(dx||dy){
+          hp[0]+=dx;hp[1]+=dy;
+          numeral=[numeral[0]+dx,numeral[1]+dy,numeral[2]+dx,numeral[3]+dy];
+          moved=true;
+        }
+      }
+      function free(b,avoidNum,key){
+        // Keep the LCD contents on its screen and the controls on its casing.
+        if (config.face==='gameboy') {
+          if (key==='coffee'||key==='emoji') {
+            if(b[1]<81.5 || b[3]>96.5 || b[2]>77)return false;
+          } else if (b[0]<10 || b[2]>90 || b[1]<9 || b[3]>75) return false;
+        }
+        if(config.face==='headneck' && key==='name' && b[3]>26)return false;
         if(!inCard(b))return false;
         for(var i=0;i<placed.length;i++)if(over(b,placed[i],G))return false;
         return !(avoidNum&&numeral&&over(b,numeral,.6));
@@ -1767,7 +1814,7 @@
             var x=it.p[0]+dx,y=it.p[1]+dy;if(x<5||x>95||y<5||y>95)return;
             var b=at(it,k,dx,dy),q=dx*dx+dy*dy;if(q>=bc)return;
             if(!avoidNum)q+=numCover(b)*1.4;
-            if(q<bc&&free(b,avoidNum)){best=[dx,dy];bc=q;}
+            if(q<bc&&free(b,avoidNum,it.key)){best=[dx,dy];bc=q;}
           };
           for(var i=-d;i<=d;i++){test(i,-d);if(d)test(i,d);if(i>-d&&i<d){test(-d,i);test(d,i);}}
           if(best&&avoidNum)return best;
@@ -1785,14 +1832,14 @@
         // Nudge, then a little smaller where it is, then farther (still off the numeral),
         // then over the numeral near by, then anywhere. Never below ~70 % of its size
         // unless nothing else is left: small text is no better than hidden text.
-        var tries=[[1,true,6],[.9,true,8],[1,true,24],[.9,true,24],[.8,true,14],[1,false,40],[.9,false,40],[.8,false,100],[.7,false,100]];
+        var tries=[[1,true,6],[.9,true,8],[1,true,24],[.9,true,24],[.8,true,14],[1,true,65],[1,false,40],[.9,false,40],[.8,false,100],[.7,false,100]];
         // (never below 70 % of the normal size: smaller text stops being read)
         var floor=Math.min(70,it.p[2]);tries=tries.filter(function(t,i){return i===0||it.p[2]*t[0]>=floor;});
         // Last resort, still better than lying on another element: smaller, down to the 50 % floor.
         [.6,.5].forEach(function(k2){var sc=Math.max(50,it.p[2]*k2)/it.p[2];if(sc<1)tries.push([sc,false,100]);});
         // Already over the numeral (the layout's own design) and clear of every chip: leave it.
         // A chip that lies on the number moves off it — farther if it must, a little smaller if that is what fits.
-        if(free(it.b,false))hit=numeral&&over(it.b,numeral,.6)?nearest(it,1,true,26)||(function(){var h=nearest(it,.85,true,26);if(h)k=.85;return h;})()||[0,0]:[0,0];
+        if(free(it.b,true,it.key))hit=[0,0];
         for(var t=0;!hit&&t<tries.length;t++){k=tries[t][0];hit=nearest(it,k,tries[t][1],tries[t][2]);}
         if(!hit){hit=[0,0];k=1;}
         var nx=Math.round(it.p[0]+hit[0]),ny=Math.round(it.p[1]+hit[1]),ns=Math.max(50,Math.round(it.p[2]*k));
@@ -1816,7 +1863,11 @@
     // keepNum: a ready-made look keeps its own numeral colour (a layout save would set it to the accent).
     function settleStore(fixedKey,lastKey,keepNum,force){
       if(freeMode()&&!force)return;
-      var moved=false;glide(function(){moved=settle(fixedKey,lastKey,keepNum);},null,true);
+      var moved=false;
+      if (keepNum) {
+        stopPartMotion();
+        moved=settle(fixedKey,lastKey,true);
+      } else glide(function(){moved=settle(fixedKey,lastKey,false);},null,true);
       if(!moved)return;
       if (keepNum) { options.change(M.clean(config,true),'arranged'); return; }
       options.change(M.clean(config,true));
@@ -1833,6 +1884,11 @@
       return m;
     }
     // skinAfter: the look to draw afterwards (default: the working layout).
+    function stopPartMotion(){
+      preview.querySelectorAll('[data-wf-part]').forEach(function(el){
+        if(el.__glide){el.__glide.cancel();el.__glide=null;}
+      });
+    }
     function glide(fn,skinAfter,drawn){
       var MM=window.MinkaMotion,a=MM&&MM.animate&&preview.isConnected?partCenters():null;
       fn();
@@ -1865,9 +1921,15 @@
         if(c&&c!=='all')constrainParts(c==='material',c===true||c==='material');
         if(tidy)settle(null,constrain==='parts'||constrain==='grow'?selectedPart:null);
       };
-      if(tidy)glide(run);else run();
+      if(constrain==='all'){
+        // A glide from the previous face must not move the measurements or
+        // leave its resize handles behind on the next face.
+        stopPartMotion();
+        run();
+      }else if(tidy)glide(run);else run();
       options.change(M.clean(config,true));
       sync();sizePreview();
+      if(constrain==='all') snapSel();
     }
     tab.addEventListener('click',activate);
     tabs.addEventListener('click',function(e){if(e.target.closest('[data-skin-section]')!==tab){preview.classList.remove('wf-editing');apply(preview,options.get());}});
@@ -1875,7 +1937,14 @@
       var el=e.target.closest('button');if(!el)return;
       // the card as it is without a layout (the tile first in Izkārtojums)
       if(el.hasAttribute('data-original')){if(options.get().face){options.change(null);(options.commit||options.rebuild)();}return;}
-      if(el.dataset.face){var previous=options.get().face;if(previous)previous=M.clean(previous);config=M.preset(el.dataset.face,previous?config:null);if(previous)M.parts.forEach(function(key){config.parts[key][3]=previous.parts[key][3];});save('all');}
+      if(el.dataset.face){
+        // A template owns its visible slots. Carrying every slot from the last
+        // face places a full schedule over the anatomy and emoji clock artwork.
+        config=M.preset(el.dataset.face, options.get().face ? config : null);
+        selKind='part';
+        if (!config.parts[selectedPart][3]) selectedPart=config.parts.hours[3]?'hours':'name';
+        save('all');
+      }
       if(el.dataset.tint){config.tint=el.dataset.tint;save();}
       if(el.dataset.metal!=null)selectMetal(+el.dataset.metal);
       if(el.dataset.finish!=null){config.finish=+el.dataset.finish;save('material');}

@@ -38,3 +38,40 @@ test('the ring dial has no hands but marks the time now on the ring', () => {
   assert.equal(count(html, /class="hand/g), 0);
   assert.equal(count(html, /class="knob now"/g), 1);
 });
+
+test('the dot dial keeps the centre free for the time', () => {
+  const html = c.dialMarkup(el('08:00', '08:00', 11 * 60), 'd11');
+  assert.match(html, /data-phase="on" data-length="5"/);
+  assert.match(html, />21:00</);
+  const dots = [...html.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[^"]+" class="px/g)];
+  assert.ok(dots.length > 0);
+  assert.ok(dots.every(([,x,y]) => Math.abs(x-50) >= 34 || Math.abs(y-50) >= 15));
+});
+
+test('same minute reuses a dial but changing a planned window invalidates it', () => {
+  const fixed = class extends Date { static now() { return 600000; } };
+  const ctx = vm.createContext({window:{__activeDateStr:'tomorrow',__todayDateStr:'today'}, Date:fixed});
+  vm.runInContext(code + src.slice(src.indexOf('  function paintDial('), src.indexOf('  /* M3 digital readouts'))
+    + src.slice(src.indexOf('  function m3Source('),src.indexOf('  function m3Paint(')),ctx);
+  let writes = 0, label = '';
+  const box = {
+    set innerHTML(html) {
+      writes++;
+      this.value = html.match(/class="v[^"]*"[^>]*>([^<]+)/)[1];
+      this.firstChild = this.firstElementChild = { dataset:{phase:'plan'} };
+    },
+    querySelector() { return {textContent:this.value}; }
+  };
+  const source = {nodeType:3,nodeValue:'08–20'};
+  const timer = {dataset:{tm:'c12'}, childNodes:[source],childElementCount:1,
+    textContent:'00–01', closest:()=>null, querySelector:q=>q.includes('mk-wf-dial') ? box : null,
+    getAttribute:()=>label, setAttribute:(_,v)=>{label=v;}};
+  ctx.paintDial(timer);
+  ctx.paintDial(timer);
+  assert.equal(writes,1);
+  assert.equal(label,'Maiņas ilgums: 12h');
+  source.nodeValue='08–08';
+  ctx.paintDial(timer);
+  assert.equal(label,'Maiņas ilgums: 24h');
+  assert.equal(writes,2);
+});

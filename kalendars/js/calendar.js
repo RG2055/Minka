@@ -3752,11 +3752,10 @@ function filterFullList(btn) {
         uiState = getWorkerUiState({ startTime, endTime, shift }, dateStr, now);
         shifts.set(key, uiState);
       }
-      const valEl = timer.querySelector('.val');
       if (uiState.isActive && uiState.remainingMs > 0) {
         // Analog dial (card-faces.js) shows this timer once a minute: no per-second text for it.
-        if (timer.classList.contains('wf-analog')) return;
-        setTextIfChanged(valEl, uiState.timerText);
+        if (timer.hidden || timer.classList.contains('wf-analog')) return;
+        setTextIfChanged(timer.querySelector('.val'), uiState.timerText);
         const secsLeft = Math.floor(uiState.remainingMs / 1000);
         timer.classList.toggle('warning-critical', secsLeft <= 300);
         timer.classList.toggle('warning-low', secsLeft > 300 && secsLeft <= 900);
@@ -5636,15 +5635,15 @@ function filterFullList(btn) {
           if(owner!==button) return;
           const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
           if(!a.width || !button.isConnected) return close();
-          const x=a.left+a.width/2, width=Math.min(160,innerWidth-12);
-          const left=Math.max(6,Math.min(innerWidth-width-6,x-36));
+          const x=a.left+a.width/2, width=Math.min(146,innerWidth-12);
+          const left=Math.max(6,Math.min(innerWidth-width-6,Math.max(x-width+22,Math.min(x-22,r.left+(r.width-width)/2))));
           const top=Math.max(6,Math.min(innerHeight-60,a.top+a.height/2-27));
           const choices=[['bottom',left,r.bottom+10],['top',left,r.top-64],
             ['left',r.left-width-10,top],['right',r.right+10,top]];
           const fits=choices.filter(([,l,t])=>l>=5 && l+width<=innerWidth-5 && t>=5 && t+54<=innerHeight-5);
           const clear=([,l,t])=>[6,width/2,width-6].every(dx=>[5,49].every(dy=>{
             const hit=document.elementFromPoint(l+dx,t+dy);
-            return !hit || !hit.closest('.card, .mk-side-card,button,a,input,.list-row');
+            return !hit || !hit.closest('.card, .mk-side-card,button,a,input,.list-row,.pill,.weekday,thead,[role=columnheader]');
           }));
           const [side,l,t]=fits.find(clear)||fits[0]||choices[0];
           panel.dataset.side=side;
