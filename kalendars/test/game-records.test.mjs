@@ -88,3 +88,21 @@ test('midnight separates the day total even if the game stays open, including a 
   assert.deepEqual(scores,[110,15,20]);
   assert.equal(saved['minkaCandyDayV1|A'].day,'2026-12-14');
 });
+
+test('an older server refusing 500001 points does not lose the score or stall other games', async()=>{
+  const posted=[];
+  let old=true;
+  const p=page(path=>{
+    posted.push(path);
+    if(old && path==='/api/candy') return Response.json({error:'bad score'},{status:400});
+    return ok();
+  });
+  await p.api.enqueue('daily',{name:'A',day:'2026-12-15',score:500001});
+  await p.api.enqueue('bubble',{name:'A',level:2,points:88,stars:2,proBest:0});
+  assert.equal(posted.at(-1),'/api/bubble/players');
+  assert.equal(Object.keys(p.localStorage).length,1);
+  old=false;
+  await p.api.flush();
+  assert.equal(posted.at(-1),'/api/candy');
+  assert.equal(Object.keys(p.localStorage).length,0);
+});

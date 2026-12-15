@@ -140,7 +140,7 @@ test('Candy sync waits for the selected player and reconciles confirmed main win
   const values = new Map(), pending = [], opened = [];
   const ctx = {
     MAX_LV:2000, LV_KEY:'L', STARS_KEY:'S', PLAYER_KEY:'P', window:{}, islands:[],
-    cwReady:Promise.resolve(), AbortSignal, overEl:null, w:{}, wins:{}, social:{}, today:'today',
+    cwReady:Promise.resolve(), AbortSignal, overEl:null, w:{}, wins:{}, social:{}, today:'today', rigaDay:()=> 'today',
     sendOut(){}, paintLiveLb(){}, paintWho(){}, paintBoost(){}, boardOf(){}, outbox(){},
     personalKey:n=>'B|'+n, lvKey:()=> 'L|'+ctx.player, store:k=>values.get(k)||{},
     keep:(k,v)=>values.set(k,v), progOf:n=>({lv:values.get('L|'+n)?.level||1,st:{}}),
@@ -151,6 +151,7 @@ test('Candy sync waits for the selected player and reconciles confirmed main win
   runInNewContext([
     section('var sessionLevel =', 'function saveLevels('),
     section('function pullProg(', 'function cwPullAll('),
+    section('function syncDay()', 'function recordPlay('),
     section('var selection;', 'function whoSheet(')
   ].join('\n'),ctx);
   const tick=()=>new Promise(resolve=>setImmediate(resolve));

@@ -57,16 +57,23 @@
     }
     return flush();
   }
-  function schedule() {
+  function schedule(wait = delay) {
     clearTimeout(retry);
-    retry = setTimeout(flush, delay);
+    retry = setTimeout(flush, wait);
     delay = Math.min(delay * 2, 120000);
   }
   async function drain() {
+    const deferred = new Set();
     for (;;) {
-      const first = pending().entries().next().value;
-      if (!first) { delay = 3000; return true; }
-      const [key, {kind,body}] = first;
+      const items = pending();
+      const first = Array.from(items).find(([key]) => !deferred.has(key));
+      if (!first) {
+        if (items.size) { schedule(120000); return false; }
+        delay = 3000;
+        return true;
+      }
+      const [key, item] = first;
+      const {kind,body} = item;
       const api = window.MinkaApi;
       if (!navigator.onLine || !api?.getToken()) { schedule(); return false; }
       const controller = new AbortController();
@@ -78,6 +85,18 @@
         });
         if (response.status === 400 || response.status === 422) {
           const error = await response.json();
+          // A client may update before the Worker. Keep valid daily totals refused
+          // by the old 500k limit without blocking another game or player.
+          if (kind === 'daily' && error.error === 'bad score' && Number.isSafeInteger(body.score)
+              && body.score > 500000 && body.score <= 2147483647) {
+            deferred.add(key);
+            if (!item.warned) {
+              notify('Serveris vēl nepieņem šo summu. Mēģināsim vēlreiz.');
+              item.warned = true;
+              if (!memory.has(key) && read(key)) save(key,item);
+            }
+            continue;
+          }
           notify(error.error === 'day not open' ? 'Dienas tops jau slēgts. Rezultāts paliek ierīcē.' :
             'Serveris nepieņēma rezultātu. Tas paliek šajā ierīcē.');
           forget(key);
