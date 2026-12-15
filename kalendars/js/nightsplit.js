@@ -1800,6 +1800,29 @@
 
 
 
+  function nightFatigue(w){
+    return window.__minkaDisplayedFatigue ? window.__minkaDisplayedFatigue(w.name,w.fs).score : w.fs||0;
+  }
+  function nightFatColor(pct){
+    return pct>70?'#ff3b30':(pct>45?'#ff9500':(pct>20?'#ffd60a':'#30d158'));
+  }
+  function refreshNightEnergy(){
+    if(document.hidden || !window.__nsOverlayOpen || !st)return;
+    var en=!window.MkOutline||!window.MkOutline.energyView||window.MkOutline.energyView();
+    document.querySelectorAll('#nsPanelContent .nsc-full-card[data-i]').forEach(function(card){
+      var slot=st.sl[+card.dataset.i];
+      if(!slot || slot.w.name!==card.dataset.worker)return;
+      var label=card.querySelector('.nsc-fat-value'), box=card.querySelector('.nsc-full-fat');
+      if(!label||!box)return;
+      var pct=nightFatigue(slot.w), num=en?100-pct:pct;
+      if(label.textContent.indexOf(num+'% ')===0)return;
+      var color=nightFatColor(pct);
+      label.textContent=label.textContent.replace(/^\d+%/,num+'%');
+      label.style.setProperty('color',color,'important');
+      box.style.setProperty('--nsc-fat-color',color);
+      box.style.setProperty('--nsc-fat-pct',num+'%');
+    });
+  }
   function fatigueTrend(workerName){
     if(!window.__fatigue || typeof window.__fatigue.gatherWorkerHistory !== 'function') return {icon:'&rarr;', cls:'flat', label:'Stabils'};
     var hist = window.__fatigue.gatherWorkerHistory(workerName);
@@ -3561,8 +3584,8 @@
       var tr=fatigueTrend(s.w.name);
       // Real length: 02:00–04:00 is 3h on the October DST night.
       var dm=ledSlotMinutes(s), dur=(Math.floor(dm/60)?Math.floor(dm/60)+' h'+(dm%60?' ':''):'')+(dm%60?dm%60+' min':'');
-      var fatPct=s.w.fs||0;
-      var fatCol=fatPct>70?'#ff3b30':(fatPct>45?'#ff9500':(fatPct>20?'#ffd60a':'#30d158'));
+      var fatPct=nightFatigue(s.w);
+      var fatCol=nightFatColor(fatPct);
       var statusCls=rt.active?'active':(rt.status==='NĀKAMĀ'?'upnext':'done');
       var gradCss='conic-gradient(from 0deg, transparent 0%, '+c.accent+' 30%, transparent 60%)';
       var theme=_nightTheme(i, st.sl.length, s.s, st.sl[0].s, st.sl[st.sl.length-1].e);
@@ -4318,6 +4341,7 @@
     if(nextKey===_nsLastRenderKey && panel && panel.querySelector('.ns-panel-head')){
       _nsPendingRenderKey='';   // back on the built day: nothing waits (a key left here kept isStale() true and the panel never opened)
       scheduleFitRoomBlocks(panel);
+      refreshNightEnergy();
       // Reopening reuses the panel DOM; still retry expired/failed history.
       nsRenderStats(st.sl);
       bedCareFetch().then(bedCareRenderPerch);
@@ -4386,7 +4410,9 @@
     render();
   });
 
+  document.addEventListener('visibilitychange',refreshNightEnergy);
   window.__ns={
+    refreshEnergy:refreshNightEnergy,
     _render: render,
     // Atvēršana: dīkstāvē jau sagatavots panelis netiek pārzīmēts, tāpēc LED
     // (pagājušais laiks bildē) jāieslēdz atsevišķi – citādi tas neparādījās.

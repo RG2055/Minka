@@ -3284,23 +3284,25 @@ function filterFullList(btn) {
     });
     try { window.__refreshFatigueBars && window.__refreshFatigueBars(); } catch (_e) {}
   });
+  // Only the displayed value changes. Keep the V17 input, order and history intact.
+  function displayedFatigue(workerName, raw) {
+    let caf = null;
+    try { caf = window.__minkaCaffeineNow?.(workerName) || null; } catch (_e) {}
+    const model = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : 0;
+    const score = Math.max(0, model - (caf ? caf.pts : 0));
+    // what the caffeine really takes off here (a rested person has less to take off than the drink could): the
+    // card's energy line is the model's energy plus exactly this, so nothing is counted twice
+    if (caf) caf = { src: caf.src, mg: caf.mg, pts: model - score };
+    return { score, caf };
+  }
+  window.__minkaDisplayedFatigue = displayedFatigue;
+
   function getSideFatigue(workerName) {
     let result = null;
     try {
       if (window.__fatigue) result = window.__fatigue.calculateFatigue(workerName);
     } catch (_e) {}
-    // Coffee helps, for a while: caffeine lowers sleepiness and raises alertness for some hours, and pays back none
-    // of the tiredness itself. So the model's own number stays as it is everywhere else, and what the side card
-    // shows now is lowered by the caffeine still in the body (__minkaCaffeineNow below: 15 points at most, gone as
-    // the caffeine goes). Where the fatigue is so high that this does not change its level, the card stays as red
-    // and its creature as tired as before, drink or no drink. caf rides along for the card.
-    let caf = null;
-    try { caf = window.__minkaCaffeineNow?.(workerName) || null; } catch (_e) {}
-    const model = result && Number.isFinite(result.score) ? Math.max(0, Math.min(100, Math.round(result.score))) : 0;
-    const score = Math.max(0, model - (caf ? caf.pts : 0));
-    // what the caffeine really takes off here (a rested person has less to take off than the drink could): the
-    // card's energy line is the model's energy plus exactly this, so nothing is counted twice
-    if (caf) caf = { src: caf.src, mg: caf.mg, pts: model - score };
+    const { score, caf } = displayedFatigue(workerName, result?.score);
     if (window.__fatigue && typeof window.__fatigue.getPresentation === 'function') {
       return {...window.__fatigue.getPresentation(score), contextLabel: result?.contextLabel || 'Tagad', caf};
     }
@@ -3423,6 +3425,7 @@ function filterFullList(btn) {
       patchSideFatigue(card, now); moved = true;
     });
     if (moved) window.__minkaSideFaces?.();
+    window.__ns?.refreshEnergy?.();
   }
   document.addEventListener('minka:coffee-changed', refreshSideCaffeine);
   // the drink in the person's hands now: "source,points,mg" (js/page/mk-side-faces.js stands it by the creature)
