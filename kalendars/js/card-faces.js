@@ -83,6 +83,15 @@
     })();
   }
   function tapCoffee() { return !!(window.matchMedia && !window.matchMedia('(hover: hover)').matches); }
+  // Resolve the backing tone identically for live colour edits and saved cards.
+  function coffeeInkTone(el,hex) {
+    if(!hex){delete el.dataset.rgTone;return;}
+    var c=hex.match(/../g).map(function(v){
+      var n=parseInt(v,16)/255;
+      return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4);
+    });
+    el.dataset.rgTone=c[0]*.2126+c[1]*.7152+c[2]*.0722<.18?'dark':'light';
+  }
   function applyCoffee(card,skin,config) {
     var mode=M.effectiveCoffeeMode(config);
     if(card.dataset.coffeeMode!==(mode?'open':'icon'))delete card.dataset.coffeeExpanded;
@@ -1016,6 +1025,7 @@
       el.classList.toggle('wf-colored',!!own);
       // Resolve tone and position at configuration time, without measuring any
       // elements on a clock tick. The saved colour and coordinates are untouched.
+      if(main && key==='coffee') coffeeInkTone(el,own);
       if(main && (key==='name' || key==='remaining' || key==='month')){
         var ink=own ? own.match(/../g).map(function(v){return parseInt(v,16);}) : String(skin.txt||'255,255,255').split(',');
         var luma = ink[0]*.213+ink[1]*.715+ink[2]*.072;
@@ -2362,6 +2372,7 @@
     }
     function liveColor(){
       var el=preview.querySelector('[data-wf-part="'+selectedPart+'"]'),own=config.colors[selectedPart];if(!el)return;
+      if(selectedPart==='coffee' && preview.classList.contains('rg-main')) coffeeInkTone(el,own);
       el.classList.toggle('wf-colored',!!own);
       if(own){el.style.setProperty('--wf-tint','#'+own);el.style.setProperty('--mk-txt-color',own.match(/../g).map(function(v){return parseInt(v,16);}).join(','));}
       else{el.style.removeProperty('--wf-tint');el.style.removeProperty('--mk-txt-color');}

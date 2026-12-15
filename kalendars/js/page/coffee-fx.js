@@ -197,12 +197,12 @@
       extra: function (c, big) { toss(c, [HEART, HEART, BEAN], big ? 8 : 5, big ? 1.4 : 1); } }
   };
 
-  /* ── the drink's mark on the person's card, while its caffeine is in the body ─── */
+  /* ── the drink's mark on the person's card ─── */
   // A 24-unit silhouette and one lit facet. Keep cut-outs open at 13px and
   // let monochrome watch faces recolour both paths without losing the outline.
   function mark(ink, shape, light, facet) {
-    return svg('0 0 24 24', '<path fill-rule="evenodd" fill="' + ink + '" d="' + shape + '"/>'
-      + (facet ? '<path class="mk-cfx-light" fill="' + light + '" d="' + facet + '"/>' : ''));
+    return svg('0 0 24 24', '<path fill-rule="evenodd" style="--mark-ink:' + ink + '" fill="' + ink + '" d="' + shape + '"/>'
+      + (facet ? '<path class="mk-cfx-light" style="--mark-ink:' + light + '" fill="' + light + '" d="' + facet + '"/>' : ''));
   }
   function clawsMark(ink, light) {
     return mark(ink, 'M1 3Q10 7 6 21L3 15ZM8 1Q18 7 13 23L10 15ZM15 3Q25 6 20 21L17 14Z',
@@ -253,6 +253,9 @@
       var drink = fx ? source : tier;
       if (drink) button.setAttribute('data-drink', drink);
       else button.removeAttribute('data-drink');
+      // Reuse the drink palette used by the picker. A tier alone is not a drink.
+      if (fx) button.style.setProperty('--rg-drink', window.__minkaCoffeeColor?.(source) || tone(source));
+      else button.style.removeProperty('--rg-drink');
       var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
         tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(', ');
       if ((button.getAttribute('aria-description') || '') !== text) {

@@ -505,7 +505,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & .mk-mid-coffee:not(.is-empty) .mk-coffee-num {display:block!important;opacity:1!important;font-variant-numeric:tabular-nums!important}
     & .mk-mid-coffee.is-empty .mk-coffee-copy {display:none!important}
     & .mk-coffee-cup[data-cfx=mycoffee] {shape-rendering:crispEdges!important}
-    & .wf-colored .mk-coffee-cup[data-cfx=mycoffee] path {fill:currentColor!important}
   }
   /* The stepper is portalled over the cup, not a second row in the card. */
   #rg-coffee-dock {
@@ -1095,8 +1094,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   }
 }
 
-/* One small translucent surface. The drink sets the tint, independent of
-   the earned icon. Only the cup changes on press, never the card background. */
+/* Shared coffee geometry. Earned cup artwork remains independent of the drink. */
 @layer rg-main {
   .card.rg-main:not([data-coffee-mode=open]) .mk-mid-coffee {
     --rg-cup-size:clamp(23px,20cqw,42px);
@@ -1116,46 +1114,89 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       gap:calc(var(--rg-cup-size) * .055)!important;border:none!important;
     }
     & .mk-coffee-step {background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+    /* A drink tints the material, never the saved ink. With no drink,
+       both stops resolve to the face's own surface. */
+    --cup-surface:rgba(17,23,32,.81);
+    --cup-ink:#fff;
+    --cup-mix:24%;
+    &:where([data-coffee-contrast=auto] *,[data-coffee-contrast=tint] *) {
+      --cup-surface:var(--wf-coffee-bg);
+      --cup-ink:var(--wf-coffee-ink);
+      --cup-mix:16%;
+      --cup-symbol:var(--cup-ink);
+    }
+    &:where([data-full-tint=tinted] *) {
+      --cup-surface:color-mix(in srgb,var(--wf-tint) 18%,#10141c);
+      --cup-ink:rgb(var(--mk-txt-color));
+      --cup-symbol:var(--wf-tint);
+      --cup-mix:10%;
+    }
+    &.wf-colored {
+      --cup-ink:var(--wf-tint);
+      --cup-symbol:var(--cup-ink);
+      --cup-surface:color-mix(in srgb,var(--wf-tint) 8%,#090c12);
+      --cup-mix:12%;
+      &[data-rg-tone=dark] {--cup-surface:color-mix(in srgb,var(--wf-tint) 5%,#fff)}
+    }
+    &[data-wf-plate=dark] {
+      --cup-surface:#151b23f2;
+      --cup-ink:#fff;
+      &.wf-colored {--cup-ink:var(--wf-tint)}
+      &.wf-colored[data-rg-tone=dark] {--cup-ink:color-mix(in srgb,var(--wf-tint) 32%,white)}
+    }
+    &[data-wf-plate=light], &[data-wf-plate=tinted] {
+      --cup-surface:#f3f5f8;
+      --cup-ink:#141a22;
+      --cup-symbol:var(--cup-ink);
+      --cup-mix:12%;
+    }
+    &[data-wf-plate=light].wf-colored[data-rg-tone=dark] {--cup-ink:var(--wf-tint)}
+    &[data-wf-plate=tinted] {
+      --cup-surface:var(--wf-tint);
+      --cup-ink:#fff;
+      --cup-mix:6%;
+      &.wf-plate-ink-dark {--cup-ink:#101319}
+    }
     & .mk-coffee-mid {
-      --foam:#b5edce; --roast:#184639;
       position:relative;
-      color:var(--roast)!important;
-      background:linear-gradient(145deg,#fff5,transparent 58%,#fff2),var(--foam)!important;
-      background:linear-gradient(145deg,#fff5,transparent 58%,#fff2),
-        color-mix(in srgb,var(--foam) 86%,transparent)!important;
-      box-shadow:inset 0 1px 1px #ffffff91,inset 0 -1px 1px #fff3,0 1px 3px #11192228!important;
+      color:var(--cup-ink)!important;
+      background:var(--cup-surface)!important;
+      background:linear-gradient(145deg,
+        color-mix(in oklab,var(--cup-surface),var(--rg-drink,var(--cup-surface)) var(--cup-mix)),
+        color-mix(in oklab,var(--cup-surface),var(--rg-drink,var(--cup-surface)) calc(var(--cup-mix) * .35)))!important;
+      box-shadow:inset 0 1px 1px #ffffff38,0 1px 3px #11192228!important;
       text-shadow:none!important;
-      &[data-drink="narvesen"]     {--foam:#ffcb98;--roast:#74360e}
-      &[data-drink="philips"]      {--foam:#e6c19e;--roast:#4a2719}
-      &[data-drink="lofbergs"]     {--foam:#dac5ff;--roast:#412468}
-      &[data-drink="mycoffee"]     {--foam:#ffbdce;--roast:#881537}
-      &[data-drink="cupcoffee"]    {--foam:#ffe4c3;--roast:#643b2c}
-      &[data-drink="monster"]      {--foam:#c4ef9a;--roast:#254613}
-      &[data-drink="monsterultra"] {--foam:#e0eafa;--roast:#334360}
-      &[data-drink="redbull"]      {--foam:#a6d8ff;--roast:#173873}
-      &[data-drink="brite"]        {--foam:#e5ef83;--roast:#3c470d}
-      &[data-drink="dynamit"]      {--foam:#ffda76;--roast:#612e09}
-      &[data-drink="kongstrong"]   {--foam:#bbc6ff;--roast:#282f72}
-      &[data-drink="gold"]         {--foam:#ffebae;--roast:#573c02}
-      &[data-drink="diamond"]      {--foam:#caf4ff;--roast:#124560}
-      &[aria-expanded=true] {box-shadow:inset 0 1px 2px #fff9,0 2px 6px #10192a33!important}
+      &[aria-expanded=true] {box-shadow:inset 0 1px 2px #fff5,0 2px 6px #10192a33!important}
       &:focus-visible {outline:2px solid #fff!important;box-shadow:0 0 0 4px #172135!important}
     }
+    &[data-wf-plate=clear] .mk-coffee-mid {
+      background:none!important;box-shadow:none!important;
+      & .mk-coffee-num {text-shadow:0 1px 3px #000b!important}
+    }
+
     & .mk-coffee-mid .mk-coffee-cup {
       width:calc(var(--rg-cup-size) * .62)!important;height:calc(var(--rg-cup-size) * .62)!important;
-      color:var(--roast)!important;--brew-body:var(--roast);--brew-hi:#fff9;
+      color:var(--cup-ink)!important;
+      --brew-body:var(--cup-symbol,#e4a866);
+      --brew-hi:var(--cup-symbol,#ffdfb2);
       max-width:none!important;max-height:none!important;filter:none!important;flex:none!important;
     }
     &:not(.is-empty) .mk-coffee-mid .mk-coffee-cup {
       width:calc(var(--rg-cup-size) * .51)!important;height:calc(var(--rg-cup-size) * .51)!important;
     }
-    & .mk-coffee-mid .mk-coffee-cup[data-cfx]:not([data-cfx$="cup"]) path:not([fill="none"]) {fill:var(--roast)!important}
-    & .mk-coffee-mid .mk-coffee-cup[data-cfx] path.mk-cfx-light {fill:color-mix(in srgb,var(--roast) 58%,var(--foam))!important}
+    & .mk-coffee-mid .mk-coffee-cup[data-cfx]:not([data-cfx$="cup"]) path {
+      fill:var(--cup-symbol,var(--mark-ink))!important;
+      &.mk-cfx-light {fill:var(--cup-highlight,var(--mark-ink))!important}
+    }
+    &:is(.wf-colored,[data-wf-plate=tinted],[data-wf-plate=light],[data-coffee-contrast=auto] *,[data-coffee-contrast=tint] *,[data-full-tint=tinted] *) {
+      --cup-highlight:color-mix(in srgb,var(--cup-symbol) 60%,var(--cup-surface));
+      & .mk-coffee-cup:not([data-cfx]) {--brew-hi:var(--cup-highlight)}
+    }
     & .mk-coffee-copy {min-width:0!important;flex:0 0 auto!important;background:none!important}
     & .mk-coffee-mid .mk-coffee-num {
       font:760 max(8.5px,calc(var(--rg-cup-size) * .4))/1 Inter,system-ui,sans-serif!important;
       font-variant-numeric:tabular-nums!important;letter-spacing:-.03em!important;
-      color:var(--roast)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+      color:var(--cup-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
     }
     @media (prefers-reduced-motion:no-preference) {
       & .mk-coffee-mid {transition:scale .16s ease-out!important}

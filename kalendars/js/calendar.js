@@ -5597,7 +5597,17 @@ function filterFullList(btn) {
       const cup=owner.querySelector('.mk-coffee-cup');
       if(!cup || !owner.isConnected)return close();
       const svg=cup.cloneNode(true);
-      if(cup.dataset.cfx==='mycoffee' && owner.closest('.wf-colored')) svg.querySelectorAll('path').forEach(path=>path.setAttribute('fill',getComputedStyle(owner).color));
+      const row=owner.closest('.mk-mid-coffee');
+      const chosen=row?.style.getPropertyValue('--wf-tint');
+      if (chosen && row.dataset.rgTone==='light' && !cup.dataset.cfx?.endsWith('cup')) {
+        svg.style.setProperty('--brew-body',chosen);
+        svg.style.setProperty('--brew-hi',chosen);
+        if(cup.dataset.cfx) svg.querySelectorAll('path').forEach(path=>path.setAttribute('fill',chosen));
+      }
+      const tint=chosen || owner.style.getPropertyValue('--rg-drink')
+        || owner.closest('.card')?.style.getPropertyValue('--wf-tint');
+      if (tint) panel.style.setProperty('--brew-accent', tint);
+      else panel.style.removeProperty('--brew-accent');
       svg.removeAttribute('class');
       panel.querySelector('i').replaceChildren(svg);
       panel.querySelector('output').textContent = n;
@@ -5649,8 +5659,6 @@ function filterFullList(btn) {
           const top=Math.max(5,Math.min(innerHeight-51,up?above:below));
           panel.dataset.side=up?'above':'below';
           panel.style.cssText='width:'+width+'px;left:'+left+'px;top:'+top+'px;transform-origin:'+(x-left)+'px '+(y-top)+'px';
-          const tint=card.style.getPropertyValue('--wf-tint');
-          if (tint) panel.style.setProperty('--brew-accent',tint);
         }
         card.classList.add('rg-dock-anchor');
         place();
@@ -6995,14 +7003,26 @@ function filterFullList(btn) {
         </div>`;
     }
 
-    // Keep the latest drink icon while caffeine is active. Account for absorption
-    // during the first 45 minutes without drawing a gauge on the card.
+    // On RG the icon identifies the most recent drink of the current duty day.
+    // The separate RAD view still tracks the active caffeine window.
     function coffeeDayLive() { const s = coffeeDayStart(), now = Date.now(); return !!s && now >= s && now < s + 24 * 3600000; }
     function coffeeAura(name) {
       if (!coffeeDayLive()) return null;
-      const drinks = coffeeTimedDrinks(name).drinks;
-      if (!drinks.length) return null;
+      const { drinks, unknown } = coffeeTimedDrinks(name);
+      // A synced/legacy count may have no timestamps. Only infer a type
+      // when the order or a single remaining source makes it unambiguous.
+      if (!drinks.length) {
+        if (!unknown || window.MINKA_APP === 'rad') return null;
+        const sources = getCoffeeDetail(name).sources;
+        const order = getCoffeeAddOrder(name);
+        for (let i=order.length-1;i>=0;i--) if (sources[order[i]]>0) return order[i];
+        const available = COFFEE_SOURCES.filter(k => sources[k]>0);
+        // normalizeCoffeeDetail assigns unidentified cups to Philips for
+        // accounting. Without order or times this isn't evidence of a brand.
+        return available.length===1 && available[0]!=='philips' ? available[0] : null;
+      }
       const last = drinks.reduce((a, b) => b.at > a.at ? b : a);
+      if (window.MINKA_APP !== 'rad') return last.src;
       const mg = caffeineAt(drinks, Math.max(Date.now(), last.at + 45 * 60000));
       return mg >= 30 ? last.src : null;
     }
