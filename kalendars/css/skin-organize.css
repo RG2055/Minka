@@ -1046,3 +1046,10 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 }
 #worker-modal#worker-modal #modal-skin-view .rg-emo-options {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 14px;}
 #worker-modal#worker-modal #modal-skin-view .rg-emo-options > * {width:auto;margin:0;}
+#worker-modal#worker-modal #modal-skin-view {
+  .rg-find {display:block;width:100%;height:40px;flex:none;box-sizing:border-box;padding:0 16px;margin:0 0 12px;border:1px solid var(--pp-c4,#445466);border-radius:20px;background:var(--pp-c2,#202935);color:var(--pp-on,#edf4ff);font:500 14px/1.2 var(--pp-font,system-ui);}
+  .rg-find::placeholder {color:var(--pp-on-var,#bdcadd);}
+  .rg-find:focus-visible {outline:2px solid var(--pp-primary,#a8c7fa);}
+  .org-in-album .rg-find,.org-album[hidden],.mk-skin-preset[hidden] {display:none !important;}
+  :is(.org-albums,.mk-skin-presets):not(:has(button:not([hidden])))::after {content:'Nekas nav atrasts';grid-column:1/-1;color:var(--pp-on-var,#bdcadd);padding:12px;}
+}

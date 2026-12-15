@@ -137,6 +137,7 @@
         var on = draft.t === 'img' && draft.id === id;
         return '<button type="button" class="bld-tile" data-bg="' + esc(id) + '" aria-pressed="' + on + '" title="' + esc(kit.IMG_LABELS[id] || '') + '"><img alt="" loading="lazy" decoding="async" src="' + esc(kit.imgUrl(id)) + '"><span class="bld-badge" hidden>Aa ✓</span></button>';
       }).join('') + '</div>';
+      html += '<button type="button" class="bld-ghost" data-restart>Sākt no jauna</button>';
       if (pool.length > 12) html += '<button type="button" class="bld-more" data-more>Citas bildes</button>';
     } else if (step === 'fx') {
       var rec = recommendFx(B.pal, isCalm(draft.id));
@@ -274,10 +275,18 @@
     }
   }
 
-  function update(host, skin, opts) { ctxOf(host).set(skin, opts); }
+  function beginEdit(host) {
+    if (!B.dirty) { ctxOf(host).undoPush(); B.dirty = true; }
+    B.pending = null;
+  }
+  function update(host, skin, opts) { beginEdit(host); ctxOf(host).set(skin, opts); }
   function withPalette(host, skin) {
-    var kit = K();
-    return kit.palette(skin).then(function (pal) { B.pal = pal; return pal; });
+    var kit = K(), session = B, ctx = ctxOf(host);
+    var job = session.pending = kit.palette(skin);
+    return job.then(function (pal) {
+      if (session !== B || session.pending !== job || ctxOf(host) !== ctx) return null;
+      session.pending = null; B.pal = pal; return pal;
+    });
   }
 
   function pick(host, el) {
@@ -290,7 +299,9 @@
     if (step === 'bg' && el.dataset.bg) {
       draft.t = 'img'; draft.id = el.dataset.bg; delete draft.rgb;
       var recBg = isCalm(draft.id);
+      if (draft.em == null) draft.em = '0';
       withPalette(host, draft).then(function (pal) {
+        if (!pal) return;
         kit.harmonize(draft, pal, { force: true });
         update(host, draft, { fix: true });
         award(host, 'bg', 10);
@@ -383,7 +394,7 @@
           list.push(B.pal ? kit.harmonizeAddon(add, B.pal) : add);
         }
       }
-      ctx.setAddons(list);
+      beginEdit(host); ctx.setAddons(list);
       award(host, 'decor', 10);
       if (list.length >= 3) award(host, 'decor-3', 5, 'kolekcija');
       render(host);
@@ -430,15 +441,16 @@
   function start(host, fresh) {
     var ctx = ctxOf(host); if (!ctx) return;
     var kit = K(), draft = clone(ctx.draft() || {});
-    ctx.undoPush();
     B = { name: ctx.name, step: 0, reached: 0, xp: 0, done: {}, pal: null, mood: '', hint: null };
+    if (!fresh) { open(host); return; }
     // From scratch: a calm classic card; the person's own element choices, emoji and timer stay.
     var face = M().preset('classic');
     if (draft.face) M().parts.forEach(function (k) { if (draft.face.parts && draft.face.parts[k]) face.parts[k][3] = draft.face.parts[k][3]; });
     var fresh0 = { t: 'img', id: (kit.SCENIC_SKINS[0] || {}).id || 'open-blue', face: face, depth: false };
-    ['em', 'emn', 'tm'].forEach(function (k) { if (draft[k] != null) fresh0[k] = draft[k]; });
+    fresh0.em = '0';
+    ['em', 'emn', 'tm', 'numA'].forEach(function (k) { if (draft[k] != null) fresh0[k] = draft[k]; });
     if (/^[a-h]/.test(fresh0.tm || '')) M().fitDial(fresh0.face);
-    withPalette(host, fresh0).then(function (pal) { kit.harmonize(fresh0, pal, { force: true }); update(host, fresh0, { fix: true }); });
+    withPalette(host, fresh0).then(function (pal) { if (!pal) return; kit.harmonize(fresh0, pal, { force: true }); update(host, fresh0, { fix: true }); });
     open(host);
   }
   function open(host) {
@@ -467,11 +479,12 @@
         }
         if (t.dataset.hint) {
           var ctx = ctxOf(host);
+          beginEdit(host);
           if (t.dataset.hint === 'fix') { if (ctx.fixContrast()) B.fixing = true; }
-          else if (t.dataset.hint === 'finish2') { var d = clone(ctx.draft()); d.face.finish = 2; update(host, d, {}); }
+          else if (t.dataset.hint === 'finish2') { var d = clone(ctx.draft()); if (!d.face) d.face = M().preset('classic'); d.face.finish = 2; update(host, d, {}); }
           else if (t.dataset.hint === 'soft') { var d3 = clone(ctx.draft()), fs = /^\d\.\d\d$/.test(String(d3.fxs || '')) ? String(d3.fxs) : '1.55'; d3.fxs = fs.slice(0, 3) + '2'; B.fixing = true; update(host, d3, { fix: true }); }
-          else if (t.dataset.hint === 'dark') { var d2 = clone(ctx.draft()); d2.face.fullTintMode = 1; B.fixing = true; update(host, d2, { fix: true }); }
-          else if (t.dataset.hint.indexOf('plate:') === 0) { var d4 = clone(ctx.draft()); d4.face.plates = d4.face.plates || {}; d4.face.plates[t.dataset.hint.slice(6)] = 1; B.fixing = true; update(host, d4, { fix: true }); }
+          else if (t.dataset.hint === 'dark') { var d2 = clone(ctx.draft()); if (!d2.face) d2.face = M().preset('classic'); d2.face.fullTintMode = 1; B.fixing = true; update(host, d2, { fix: true }); }
+          else if (t.dataset.hint.indexOf('plate:') === 0) { var d4 = clone(ctx.draft()); if (!d4.face) d4.face = M().preset('classic'); d4.face.plates = d4.face.plates || {}; d4.face.plates[t.dataset.hint.slice(6)] = 1; B.fixing = true; update(host, d4, { fix: true }); }
           B.hint = null; showHint(host);
           return;
         }
@@ -481,17 +494,19 @@
     shell.classList.add('is-building');
     host.__onContrast = function (rep) { meter(host, rep); };
     var ctx = ctxOf(host); if (ctx && ctx.report()) meter(host, ctx.report());
-    if (!B.pal) withPalette(host, ctxOf(host).draft()).then(function () { if (STEPS[B.step].key === 'colors' || STEPS[B.step].key === 'fx') render(host); });
+    if (!B.pal && !B.pending) withPalette(host, ctxOf(host).draft()).then(function (pal) {
+      if (pal && (STEPS[B.step].key === 'colors' || STEPS[B.step].key === 'fx')) render(host);
+    });
     render(host);
     var xp = panel.querySelector('.bld-xp b'); if (xp) xp.textContent = B.xp;
   }
   function close(host, save) {
-    var ctx = ctxOf(host);
+    var ctx = ctxOf(host), dirty = B && B.dirty;
     B = null;
     host.__onContrast = null;
     var shell = host.querySelector('.mk-skin-shell'); if (shell) shell.classList.remove('is-building');
     var panel = host.querySelector('.bld'); if (panel) panel.remove();
-    if (save && ctx) ctx.finish();
+    if (save && ctx && dirty) ctx.finish();
   }
 
   function entry(host) {
@@ -524,5 +539,5 @@
     return true;
   }
   if (!wrap()) { var tries = 0, timer = setInterval(function () { if (wrap(++tries > 40)) clearInterval(timer); }, 250); }
-  window.MinkaSkinBuilder = { start: function (host) { start(host); }, active: function () { return !!B; } };
+  window.MinkaSkinBuilder = { start: function (host) { start(host); }, active: function () { return !!B; }, release: function () { B = null; } };
 })();

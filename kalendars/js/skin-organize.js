@@ -190,7 +190,15 @@
         a.addEventListener('click', function () { openAlbum(g, true); });
         albums.append(a);
       });
-      catNav.before(albums, head);
+      var search = document.createElement('input');
+      search.type = 'search'; search.className = 'rg-find'; search.placeholder = 'Meklēt albumu';
+      search.setAttribute('aria-label', search.placeholder);
+      search.addEventListener('input', function() {
+        var fold = function(value) { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+        var query = fold(search.value.trim());
+        albums.querySelectorAll('button').forEach(function(b) { b.hidden = !fold(b.querySelector('b').textContent).includes(query); });
+      });
+      catNav.before(search, albums, head);
       var openAlbum = function (g, focus) {
         albumOpen = g;
         var btn = catNav.querySelector('.mk-skin-category[data-group="' + g + '"]');
@@ -292,7 +300,7 @@
     function show(name) {
       current = name;
       var prevTab = row.querySelector('.is-active');
-      row.querySelectorAll('[data-org-tab]').forEach(function (b) { var on = b.dataset.orgTab === name; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+      row.querySelectorAll('[data-org-tab]').forEach(function (b) { var on = b.dataset.orgTab === name; b.classList.toggle('is-active', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-selected', String(on)); });
       var MM = window.MinkaMotion, nextTab = row.querySelector('.is-active');
       if (MM && MM.liquid && nextTab && MM.liquid(pill, row, nextTab, { from: prevTab, animate: !!prevTab && prevTab !== nextTab })) row.classList.add('has-pill');
       // on a narrow phone the row scrolls: keep the chosen tab in view
@@ -315,6 +323,18 @@
         var pos = face.querySelector('details.wf-background'); if (pos) pos.open = true;
       }
     }
+    row.addEventListener('keydown', function(e) {
+      var keys = ['ArrowLeft','ArrowRight','Home','End'];
+      if (!keys.includes(e.key)) return;
+      var buttons = Array.from(row.querySelectorAll('[data-org-tab]'));
+      var index = buttons.indexOf(e.target);
+      if (index < 0) return;
+      e.preventDefault();
+      var next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
+        : (index + (e.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next].focus({preventScroll:true});
+      buttons[next].click();
+    });
     row.addEventListener('click', function (e) { var b = e.target.closest('[data-org-tab]'); if (b) show(b.dataset.orgTab); });
     // Grab an element on the preview from any tab: jump to Izkārtojums first,
     // so the face editor is active and the drag starts from the current layout.
@@ -437,7 +457,14 @@
     if (!host.__orgBound) {
       host.__orgBound = true;
       host.addEventListener('input', function (e) { if (e.target.type === 'range' && host.__org) host.__org.paint(e.target); }, true);
-      host.addEventListener('click', function () { setTimeout(function () { if (host.__org) { host.__org.paintAll(); host.__org.sync(); } }, 0); }, true);
+      host.addEventListener('click', function (e) {
+        if (e.target.closest('.rg-finish,.mk-nf-grid,.mk-txt-fx,.mk-emoji-style')) return;
+        if (host.__orgPaint) return;
+        host.__orgPaint = requestAnimationFrame(function () {
+          host.__orgPaint = 0;
+          if (host.__org) { host.__org.paintAll(); host.__org.sync(); }
+        });
+      }, true);
       // A quiet save (effect / colour) keeps the editor; only the previews follow a colour change.
       host.addEventListener('mk-skin-quiet', function () { var o = host.__org; if (!o) return; if (o.tab() === 'effects') o.effectThumbs(); o.syncLocks(); o.sync(); });
     }

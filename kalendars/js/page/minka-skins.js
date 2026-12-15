@@ -1659,6 +1659,7 @@ function normName(n) {
     if (current && current.es) skin.es = current.es;
     if (current && current.te) skin.te = current.te;
     if (current && current.nf) skin.nf = current.nf;
+    if (current && current.u2) skin.u2 = current.u2;
     if (current && current.ez) skin.ez = current.ez;
     if (opts.keep) return Promise.resolve({ skin: skin, addon: addon });
     return suggestedPalette(skin).then(function(pal) {
@@ -1694,6 +1695,9 @@ function normName(n) {
       if (host[key]) { host[key].disconnect(); host[key] = null; }
     });
     host.__org = null;
+    host.__builderCtx = null;
+    if (window.MinkaSkinBuilder && window.MinkaSkinBuilder.release) window.MinkaSkinBuilder.release();
+    host.__onContrast = null;
     if (window.MinkaCardFaces && window.MinkaCardFaces.release) window.MinkaCardFaces.release(host);
     host.innerHTML = '';
     if (window.MinkaDither && window.MinkaDither.trim) window.MinkaDither.trim();
@@ -1763,7 +1767,7 @@ function normName(n) {
 
     html += '<section class="mk-skin-section' + (activeSkinSection === 'presets' ? ' is-active' : '') + '" data-skin-panel="presets"><div class="mk-skin-section-head"><strong>Gatavie komplekti</strong></div><div class="mk-preset-groups" role="group" aria-label="Komplektu grupas">';
     PRESET_GROUPS.forEach(function(g){var count=PRESETS.filter(function(p){return presetInGroup(p,g[0]);}).length;if(count)html+='<button type="button" class="mk-preset-group" data-preset-group="'+g[0]+'" aria-pressed="'+(activePresetGroup===g[0])+'">'+skinEsc(g[1])+' <span>'+count+'</span></button>';});
-    html += '</div><div class="mk-skin-presets">';
+    html += '</div><input type="search" class="rg-find" placeholder="Meklēt visos komplektos" aria-label="Meklēt visos komplektos"><div class="mk-skin-presets">';
     PRESETS.forEach(function(p, i) {
       html += '<button type="button" class="mk-skin-preset mk-material-preset" data-preset="'+i+'"'+(presetInGroup(p,activePresetGroup)?'':' hidden')+'><span class="mk-preset-stage" aria-hidden="true"></span><strong>'+skinEsc(p.label)+'</strong></button>';
     });
@@ -1961,6 +1965,7 @@ function normName(n) {
        a 30 KB JSON write per input event. */
     var liveFrame = 0, liveSaveTimer = 0;
     function cancelLive() {
+      clearTimeout(tuneTimer); tuneTimer = 0;
       if (liveFrame) { cancelAnimationFrame(liveFrame); liveFrame = 0; }
       clearTimeout(liveSaveTimer); liveSaveTimer = 0;
     }
@@ -1970,7 +1975,10 @@ function normName(n) {
       livePreview(true);
       setSkin(name, hasAny(draft) ? draft : null, true);
     }
-    host.__flushLive = flushLive;
+    host.__flushLive = function() {
+      if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = 0; persistLive(); }
+      flushLive();
+    };
     function commit() {
       cancelLive();
       setSkin(name, hasAny(draft) ? draft : null);
@@ -2009,7 +2017,15 @@ function normName(n) {
         commit();
       }).catch(function(){ if (request === paletteRevision) commit(); });
     }
-    function rememberForUndo() { pushUndo(name, window.mkGetWorkerSkin(name)); }
+    function rememberForUndo() {
+      pushUndo(name, window.mkGetWorkerSkin(name));
+      host.querySelector('.mk-skin-undo').disabled = false;
+    }
+    function selectOption(button, selector) {
+      var previous = host.querySelector(selector + '[aria-pressed="true"]');
+      if (previous) previous.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+    }
     livePreview(true);
 
     var remixBtn = host.querySelector('.mk-remix');
@@ -2161,7 +2177,6 @@ function normName(n) {
         if (plate && draft.face) {
           rememberForUndo(); draft.face.plates = draft.face.plates || {}; draft.face.plates[plate.dataset.contrastPlate] = 1;
           livePreview(); setSkin(name, draft, 1500); contrastCheck(1);
-          var u0 = host.querySelector('.mk-skin-undo'); if (u0) u0.disabled = false;
           return;
         }
         if (e.target.closest('.mk-contrast-dark') && draft.face) {
@@ -2173,7 +2188,6 @@ function normName(n) {
         rememberForUndo();
         cReport.parts.filter(function(p) { return !p.pass && (all || p.key === one.dataset.contrastFix); }).forEach(function(p) { applyContrastFix(p); });
         livePreview(); setSkin(name, draft, 1500);
-        var u = host.querySelector('.mk-skin-undo'); if (u) u.disabled = false;
         contrastCheck(all ? 1 : 0);
       });
       // Pointing at a row outlines that element on the preview.
@@ -2509,12 +2523,25 @@ function normName(n) {
       window.mkApplySkinToEl(card,bundleSkin(preset));
       if(preset.addons&&window.MinkaCardAddons&&window.MinkaCardAddons.applyTo)window.MinkaCardAddons.applyTo(card,preset.addons);
     }
+    var searchSets = host.querySelector('.rg-find');
+    function filterSets() {
+      var query = searchSets.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      host.querySelectorAll('[data-preset-group]').forEach(function(b) {
+        b.setAttribute('aria-pressed', String(b.dataset.presetGroup === (query ? 'all' : activePresetGroup)));
+      });
+      host.querySelectorAll('.mk-skin-preset').forEach(function(b) {
+        var item = PRESETS[+b.dataset.preset];
+        b.hidden = query ? !item.label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(query)
+          : !presetInGroup(item, activePresetGroup);
+      });
+      renderBundles();
+    }
+    searchSets.addEventListener('input', filterSets);
     host.querySelectorAll('[data-preset-group]').forEach(function(button){
       button.addEventListener('click',function(){
         activePresetGroup=button.dataset.presetGroup;
-        host.querySelectorAll('[data-preset-group]').forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});
-        host.querySelectorAll('.mk-skin-preset').forEach(function(b){b.hidden=!presetInGroup(PRESETS[+b.dataset.preset],activePresetGroup);});
-        renderBundles();
+        searchSets.value = '';
+        filterSets();
       });
     });
     host.querySelectorAll('.mk-skin-preset').forEach(function(b) {
@@ -2612,13 +2639,13 @@ function normName(n) {
       aVal.textContent = aInp.value + '%';
       persistLive();
     });
-    aInp.addEventListener('change', commit);
+    aInp.addEventListener('change', commitQuiet);
     var txtInp = host.querySelector('.mk-txt-color');
     txtInp.addEventListener('input', function() { disableAutoPalette(); draft.txt = hexToRgb(txtInp.value); persistLive(); });
-    txtInp.addEventListener('change', commit);
-    host.querySelector('.mk-txt-clear').addEventListener('click', function() { disableAutoPalette(); delete draft.txt; commit(); });
+    txtInp.addEventListener('change', commitQuiet);
+    host.querySelector('.mk-txt-clear').addEventListener('click', function() { rememberForUndo(); disableAutoPalette(); delete draft.txt; txtInp.value = '#ffffff'; commitQuiet(); });
     // One undo step per gesture, even when the editor persists a long drag in between.
-    [numInp, bgInp, txtInp, aInp, host.querySelector('.mk-emoji-op')].forEach(function(input) {
+    [numInp, bgInp, txtInp, aInp, host.querySelector('.mk-emoji-op')].concat(Array.from(host.querySelectorAll('[data-pic-tune],.mk-fx-size'))).forEach(function(input) {
       var dragging = false;
       input.addEventListener('input', function() {
         if (!dragging) { rememberForUndo(); dragging = true; }
@@ -2632,25 +2659,30 @@ function normName(n) {
       rememberForUndo();
       if (emShow.checked) { draft.em = String((+emOp.value / 100).toFixed(2)); }
       else { draft.em = '0'; }
-      commit();
+      emOp.disabled = !emShow.checked;
+      emOpVal.textContent = emOp.value + '%';
+      commitQuiet();
     });
     emOp.addEventListener('input', function() {
       draft.em = String((+emOp.value / 100).toFixed(2));
       emOpVal.textContent = emOp.value + '%';
       persistLive();
     });
-    emOp.addEventListener('change', commit);
+    emOp.addEventListener('change', commitQuiet);
     host.querySelector('.mk-emoji-neg').addEventListener('change', function(ev) {
       rememberForUndo();
       if (ev.target.checked) delete draft.emn; else draft.emn = '0';
-      commit();
+      commitQuiet();
     });
     host.querySelectorAll('[data-name-style]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
         rememberForUndo();
         var only = !!(draft.nf && draft.nf !== draft.nf.toLowerCase());
         if (b.dataset.nameStyle) draft.nf = only ? b.dataset.nameStyle.toUpperCase() : b.dataset.nameStyle; else delete draft.nf;
-        commit();
+        nfOnly.disabled = !draft.nf; nfOnly.checked = !!(draft.nf && only);
+        selectOption(b, '[data-name-style]');
+        commitQuiet();
       });
     });
     var inheritFont = host.querySelector('.rg-font-inherit');
@@ -2662,27 +2694,34 @@ function normName(n) {
       if (!draft.nf) return;
       rememberForUndo();
       draft.nf = nfOnly.checked ? draft.nf.toUpperCase() : draft.nf.toLowerCase();
-      commit();
+      commitQuiet();
     });
     host.querySelectorAll('[data-txt-fx]').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
         rememberForUndo();
         if (b.dataset.txtFx) draft.te = b.dataset.txtFx; else delete draft.te;
-        commit();
+        selectOption(b, '[data-txt-fx]');
+        commitQuiet();
       });
     });
     window.mkPaintEmojiLookSamples(host.querySelector('.mk-emoji-style'), window.MinkaEmoji && window.MinkaEmoji.get(name));
     host.querySelectorAll('[data-emoji-style]').forEach(function (b) {
       b.addEventListener('click', function () {
         disableAutoPalette();
+        if (b.getAttribute('aria-pressed') === 'true') return;
         rememberForUndo();
         if (b.dataset.emojiStyle) draft.es = b.dataset.emojiStyle; else delete draft.es;
-        commit();
+        selectOption(b, '[data-emoji-style]');
+        commitQuiet();
       });
     });
     // Per-card dither effect (stored in the skin's fx slot, which the API already accepts).
     // One picture effect per card (skin fx): dither variants, rentgens, rastrs, duotons, ascii.
     function setPicEffect(v) {
+      if (v === (draft.fx || '')) return;
+      rememberForUndo();
+      paletteRevision++;
       // Switching between effects keeps the tuning (and an older decoration flag).
       if (v) { draft.fx = v; packTune(); if (draft.fxs === '1.55') delete draft.fxs; } else if (/^(dither|xray|halftone|duotone|ascii|focus|poster|split|mosaic|bricks|lines|led|pixelate|cmyk|riso|pointillism|heatmap|threshold|outline|posterize)/.test(draft.fx || '')) { delete draft.fx; delete draft.fxs; }
       var kind = /^dither/.test(v) ? 'dither' : v, box = host.querySelector('.mk-dither-switch');
@@ -2741,7 +2780,7 @@ function normName(n) {
       r.addEventListener('input', function() {
         if (r.nextElementSibling) r.nextElementSibling.textContent = r.value;
         if (!/^(dither|xray|halftone|duotone|ascii|focus|poster|split|mosaic|bricks|lines|led|pixelate|cmyk|riso|pointillism|heatmap|threshold|outline|posterize)/.test(draft.fx || '')) return;
-        pack(); clearTimeout(tuneTimer); tuneTimer = setTimeout(persistLive, 160);
+        pack(); clearTimeout(tuneTimer); tuneTimer = setTimeout(function() { tuneTimer = 0; if (host.contains(prev)) persistLive(); }, 160);
       });
       r.addEventListener('change', function() { clearTimeout(tuneTimer); if (!/^(dither|xray|halftone|duotone|ascii|focus|poster|split|mosaic|bricks|lines|led|pixelate|cmyk|riso|pointillism|heatmap|threshold|outline|posterize)/.test(draft.fx || '')) return; pack(); commitQuiet(); });
     });
@@ -2757,6 +2796,7 @@ function normName(n) {
     // Tapping the chosen ink again (or Auto) hands the colour back to the picture.
     host.querySelectorAll('[data-dither-ink]').forEach(function(b) {
       b.addEventListener('click', function() {
+        rememberForUndo();
         var hex = b.dataset.ditherInk;
         if (!hex || b.getAttribute('aria-pressed') === 'true') { autoInk(); return; }
         paletteRevision++;
@@ -2766,6 +2806,7 @@ function normName(n) {
     });
     host.querySelectorAll('.mk-skin-fx').forEach(function(b) {
       b.addEventListener('click', function() {
+        rememberForUndo();
         if (b.dataset.fx) draft.fx = b.dataset.fx; else { delete draft.fx; delete draft.fxs; }
         commit();
       });
@@ -2842,7 +2883,6 @@ function normName(n) {
         if (code === '00') delete draft.u2; else draft.u2 = code;
         if (draft.u2) prev.dataset.look2 = code; else delete prev.dataset.look2;
         sync();
-        host.querySelector('.mk-skin-undo').disabled = false;
         setSkin(name, hasAny(draft) ? draft : null, true, true);
       });
       sync();
