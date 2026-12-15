@@ -1,27 +1,20 @@
-const CACHE = 'minka-4.7.651-perf3c';
+const CACHE = 'minka-4.7.651-perfb7';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
-const isHttpRequest = request => {
-  try {
-    const url = new URL(request.url);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch (_e) {
-    return false;
-  }
-};
-
-const safeCachePut = async (request, response) => {
-  if (!response || (!response.ok && response.type !== 'opaque') || !isHttpRequest(request)) return;
-  const requestUrl = new URL(request.url);
+// The fetch handler has already validated this URL. Do not fork the body
+// until it is known to be cacheable (especially for streams).
+const safeCachePut = async (request, requestUrl, response) => {
+  if (!response || (!response.ok && response.type !== 'opaque')) return;
   if (requestUrl.searchParams.has('token') || requestUrl.searchParams.has('pw') || requestUrl.searchParams.has('pair')) return;
   // Never cache.put audio/stream bodies: a live Icecast/HLS response has no
   // end, so put() would consume it forever and balloon memory.
   const ctype = (response.headers.get('content-type') || '').toLowerCase();
   if (ctype.startsWith('audio/') || ctype.includes('mpegurl') || ctype.includes('octet-stream')) return;
   try {
+    const copy = response.clone();
     const cache = await caches.open(CACHE);
-    await cache.put(request, response);
+    await cache.put(request, copy);
   } catch (_e) {
     // Ignore unsupported schemes and transient cache failures.
   }
@@ -150,7 +143,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = request.url;
 
-  if (request.method !== 'GET' || !isHttpRequest(request)) return;
+  if (request.method !== 'GET') return;
 
   // Live radio streams: never intercept. Piping an endless stream through the
   // SW keeps it alive all session, and the generic branch below would
@@ -175,17 +168,11 @@ self.addEventListener('fetch', event => {
     }
   };
 
-  const isApiRequest = (() => {
-    try {
-      const parsed = new URL(url);
-      // ZET metadata uses JSONP scripts with a fresh URL every 30 seconds.
-      // Keep those live responses out of the persistent asset cache.
-      return parsed.pathname.includes('/api/') ||
-        (parsed.hostname === 'rds.eurozet.pl' && parsed.pathname === '/reader/history.php');
-    } catch (_e) {
-      return false;
-    }
-  })();
+  let parsedUrl;
+  try { parsedUrl = new URL(url); } catch (_e) { return; }
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') return;
+  const isApiRequest = parsedUrl.pathname.includes('/api/') ||
+    (parsedUrl.hostname === 'rds.eurozet.pl' && parsedUrl.pathname === '/reader/history.php');
 
   // API calls are left to the browser (no respondWith): relaying them gained
   // nothing, and a request relayed by this worker died with it when a new
@@ -201,7 +188,7 @@ self.addEventListener('fetch', event => {
     // Cross-origin no-store requests (e.g. the radio picker's station check,
     // which reads one chunk of a live stream and aborts) go straight to the
     // network: relaying an endless body through the worker gains nothing.
-    try { if (new URL(url).origin !== self.location.origin) return; } catch (_e) {}
+    if (parsedUrl.origin !== self.location.origin) return;
     event.respondWith(fetch(request));
     return;
   }
@@ -210,7 +197,6 @@ self.addEventListener('fetch', event => {
   // weather, RSS, Workers, radio metadata), not app-shell assets. Some of
   // these URLs contain timestamp cache-busters, so caching them would create
   // a new Cache Storage entry on every poll.
-  const parsedUrl = new URL(url);
   if (!request.destination && parsedUrl.origin !== self.location.origin) return;
 
   // Cross-origin images (station logos from the world catalogue, album
@@ -233,7 +219,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          event.waitUntil(safeCachePut(request, response.clone()));
+          event.waitUntil(safeCachePut(request, parsedUrl, response));
           return response;
         })
         .catch(() => caches.match(request))
@@ -249,7 +235,7 @@ self.addEventListener('fetch', event => {
       Promise.resolve(event.preloadResponse).catch(() => null)
         .then(preloaded => preloaded || revalidatingFetch(request))
         .then(response => {
-          event.waitUntil(safeCachePut(request, response.clone()));
+          event.waitUntil(safeCachePut(request, parsedUrl, response));
           return response;
         })
         // ?app=rad pages are the same files: match them without the query.
@@ -276,7 +262,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          event.waitUntil(safeCachePut(request, response.clone()));
+          event.waitUntil(safeCachePut(request, parsedUrl, response));
           return response;
         })
         .catch(() => caches.match(request))
@@ -284,7 +270,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  const isCodeAsset = /\.(m?js|html|css)$/i.test(new URL(url).pathname);
+  const isCodeAsset = /\.(m?js|html|css)$/i.test(parsedUrl.pathname);
 
   if (isCodeAsset) {
     // Stale-while-revalidate: serve from cache instantly (fast PWA wake even on
@@ -305,7 +291,7 @@ self.addEventListener('fetch', event => {
         if (cached && isVersioned) return cached;
         const network = (isVersioned ? fetchVersioned(request) : revalidatingFetch(request).then(res => ({ res, keep: true })))
           .then(({ res, keep }) => {
-            if (keep) event.waitUntil(safeCachePut(request, res.clone()));
+            if (keep) event.waitUntil(safeCachePut(request, parsedUrl, res));
             return res;
           })
           .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
@@ -326,7 +312,7 @@ self.addEventListener('fetch', event => {
         const response = await fetch(request);
         // An opaque reply may be an error page whose status cannot be seen;
         // kept cache-first it would stay "the file" until the next release.
-        if (response.type !== 'opaque') event.waitUntil(safeCachePut(request, response.clone()));
+        if (response.type !== 'opaque') event.waitUntil(safeCachePut(request, parsedUrl, response));
         return response;
       } catch (_e) {
         return new Response('', { status: 503, statusText: 'Offline' });
