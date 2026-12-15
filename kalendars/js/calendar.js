@@ -3340,7 +3340,7 @@ function filterFullList(btn) {
 
   /* The side cards' faces (js/page/mk-side-faces.js and its sheet, fetched on the first need: a card that has a
      face, or a press on a card's plus). With a card: open the picker for it; without: repaint the chosen faces. */
-  const SIDE_FACES_V = '20261208em6';
+  const SIDE_FACES_V = '20261215c16';
   let sideFacesLoad = 0, sideFacesCard = null;
   function sideFaces(card) {
     if (window.MkSideFaces) return card ? window.MkSideFaces.open(card) : window.MkSideFaces.sync();
@@ -3424,7 +3424,8 @@ function filterFullList(btn) {
       if ((now.caf ? sideCafAttr(now.caf) : '') === (card.dataset.cf || '') && String(now.score) === card.dataset.fatScore) return;
       patchSideFatigue(card, now); moved = true;
     });
-    if (moved) window.__minkaSideFaces?.();
+    const badgeChanged = window.__minkaSideCaf?.();
+    if (moved || badgeChanged) window.__minkaSideFaces?.();
     window.__ns?.refreshEnergy?.();
   }
   document.addEventListener('minka:coffee-changed', refreshSideCaffeine);
@@ -3432,6 +3433,8 @@ function filterFullList(btn) {
   const sideCafAttr = caf => caf.src + ',' + caf.pts + ',' + caf.mg;
   const SIDE_NO_FATIGUE = { score: 0, key: '', label: '', color: '', contextLabel: '' };
   function patchSideFatigue(el, fatigue) {
+    // A direct coffee/manual patch makes the previous render signature stale.
+    el.__mkSideCore = null;
     const shown = shownFatigue(fatigue.score, fatigue.key, fatigue.label);
     el.style.setProperty('--mk-side-fat', shown.num + '%');
     el.style.setProperty('--mk-side-fat-color', fatigue.color);
@@ -6819,13 +6822,22 @@ function filterFullList(btn) {
       window.MkCoffeeFx.aura(card, a ? a.src : '', (window.MkCoffeeGold && window.MkCoffeeGold.today(name)) || '', a ? a.mg : 0);   // '', 'gold' or 'diamond'
     }
     // The side cards say the same number in a small capsule with a cup: "142 mg", only where there is caffeine to speak of.
-    window.__minkaSideCaf = () => document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf]').forEach(card => {
-      // the caffeine in the body now, the same number the card's fatigue is lowered by and its tooltip says (it showed
-      // the peak still to come, 45 minutes ahead: 415 on the capsule, 365 in the tooltip)
-      const who = card.getAttribute('data-worker') || '', a = coffeeDayLive() ? window.__minkaCaffeineNow(who) : null, mg = a ? String(a.mg) : '';
-      if ((card.dataset.mg || '') !== mg) { if (mg) card.dataset.mg = mg; else delete card.dataset.mg; }
-    });
-    window.__minkaCoffeeAuraRefresh = () => { document.querySelectorAll('#grafiks-list.grid-view .mk-mid-card[data-worker]').forEach(card => updateCoffeeAura(card, card.getAttribute('data-worker') || '')); window.__minkaSideCaf(); refreshSideCaffeine(); if (window.__minkaSideFaces) window.__minkaSideFaces(); };
+    window.__minkaSideCaf = () => {
+      // The mug, score and capsule must describe one snapshot, including undo.
+      const live = coffeeDayLive();
+      let changed = false;
+      document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-sf]').forEach(card => {
+        const mg = live && card.dataset.cf ? card.dataset.cf.split(',')[2] : '';
+        if ((card.dataset.mg || '') === mg) return;
+        if (mg) card.dataset.mg = mg; else delete card.dataset.mg;
+        changed = true;
+      });
+      return changed;
+    };
+    window.__minkaCoffeeAuraRefresh = () => {
+      document.querySelectorAll('#grafiks-list.grid-view .mk-mid-card[data-worker]').forEach(card => updateCoffeeAura(card, card.getAttribute('data-worker') || ''));
+      refreshSideCaffeine();
+    };
     window.__minkaCoffeeEq = coffeeEq;
     // drinks per kind on the shown duty day, while it is the running one (js/page/coffee-gold.js)
     window.__minkaCoffeeTodayDrinks = name => {

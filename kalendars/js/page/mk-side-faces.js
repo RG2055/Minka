@@ -346,6 +346,14 @@
     layer.setAttribute('aria-label', d.first + (EN() ? ': enerģija ' + energy(d).shown + ' %, nogurums ' + String(d.label).toLowerCase() : ': nogurums ' + d.score + ', ' + d.label) + '. Atvērt');
     var seen = layer.querySelector('.sf-pet .pi'), was = seen && seen.complete && seen.naturalWidth ? seen.getAttribute('src') : '';
     layer.innerHTML = DRAW[id](d);
+    // A transient failure of either asset must not leave the same signature
+    // permanently missing its cup. Retry once, only on the current face.
+    if (d.cf) layer.querySelectorAll('.sf-pet .pd, .sf-pet .pi').forEach(function (image) {
+      var src = image.getAttribute('src');
+      image.addEventListener('error', function () {
+        if (image.isConnected && image.getAttribute('src') === src) image.src = src;
+      }, {once:true});
+    });
     if (window.MkOutline) window.MkOutline.settle(layer);
     carry(layer, was);
     var mv = settle[card.dataset.worker || ''], fig = mv && performance.now() - mv[1] < 1000 && layer.querySelector('.sf-pet, .sf-spr');
@@ -669,17 +677,21 @@
      The moves were drawn for a creature 184 px wide (the user's own page of them) and are scaled to this one. */
   function drinkIt(card, fig, source, how) {
     var d = read(card), k = petKind(d), layer = fig.closest('.mk-sf'), ps = fig.querySelector('.ps'), pi = ps && ps.querySelector('.pi'), pd = ps && ps.querySelector('.pd');
+    if (layer && layer.__sip) { layer.__sip = 2; return true; }
     if (!pi || !pd || !layer || !held(d, k) || !ps.animate || !window.Promise) return false;
     var after = pi.getAttribute('src'), before = petSrc(k, { level: d.level, score: d.score, who: d.who }), sipping = 'assets/butnes/' + k + '-sip-low' + ART;
     var u = ps.offsetWidth / 184;
     var at = function (x, y, s, r, o, off) { var f = { transform: 'translate(' + (x * u).toFixed(1) + 'px,' + (y * u).toFixed(1) + 'px) scale(' + s + ') rotate(' + r + 'deg)' }; if (o != null) f.opacity = o; if (off != null) f.offset = off; return f; };
     var body = function (sx, sy, y, off) { var f = { transform: 'translateY(' + (y * u).toFixed(1) + 'px) scale(' + sx + ',' + sy + ')' }; if (off != null) f.offset = off; return f; };
+    var ended = false;
     function end(played) {
+      if (ended) return;
+      ended = true;
       pd.style.opacity = '';
       if (pi.isConnected) pi.src = after;
       var again = layer.__sip === 2;
       layer.__sip = 0;
-      if (again && card.isConnected) paint(card);
+      if (again && card.isConnected) { paint(card); fitNames(); }
       else if (played && fig.isConnected) react(card, fig, how);
     }
     layer.__sip = 1;
@@ -689,14 +701,17 @@
       if (!fig.isConnected) return end(false);
       pd.style.opacity = '';
       ps.animate([body(1, 1, 0), body(1.06, .94, 0, .45), body(.98, 1.03, 0)], { duration: 420, easing: 'ease-out' });
-      pd.animate([at(26, 28, .2, 18, 0), at(14, 4, 1.08, -6, 1, .65), at(10, 6, 1, 0, 1)], { duration: 420, easing: 'cubic-bezier(.22, 1.2, .36, 1)', fill: 'forwards' }).onfinish = function () {
+      var reach = pd.animate([at(26, 28, .2, 18, 0), at(14, 4, 1.08, -6, 1, .65), at(10, 6, 1, 0, 1)], { duration: 420, easing: 'cubic-bezier(.22, 1.2, .36, 1)', fill: 'forwards' });
+      reach.oncancel = function () { end(false); };
+      reach.onfinish = function () {
+        reach.oncancel = null;
         if (!fig.isConnected) return end(false);
         pi.src = sipping;
         ps.animate([body(1, 1, 0), body(.95, 1.06, -4, .28), body(1.09, .91, 5, .58), body(.96, 1.05, -3, .8), body(1, 1, 0)], { duration: 1120, easing: 'ease-in-out' });
         var lift = pd.animate([at(10, 6, 1, 0), at(-80, 18, 1.12, -26, null, .32), at(-84, 15, 1.14, -42, null, .62), at(-72, 16, 1.08, -20, null, .82), at(0, 0, 1, 0)], { duration: 1120, easing: 'cubic-bezier(.35, 0, .25, 1)' });   // (from the raised paw at the body's side across to the mouth: the paw is higher than the mouth now)
         lift.onfinish = lift.oncancel = function () { pd.getAnimations().forEach(function (a) { a.cancel(); }); end(true); };
       };
-    }, function () { end(false); });
+    }).catch(function () { end(false); });
     return true;
   }
   // the drink's answer: the creature's own short move for that drink, and the line round it
