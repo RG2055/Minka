@@ -69,11 +69,7 @@
     var m = String((w && w.shift) || '').match(/(\d+(?:[.,]\d+)?)/);
     return m ? (parseFloat(m[1].replace(',', '.')) || 0) : 0;
   }
-  function dayWorkers(month, dateStr, store){
-    var arr = store[month] || [];
-    for (var i = 0; i < arr.length; i++){ if (arr[i] && arr[i].date === dateStr) return arr[i].workers || []; }
-    return [];
-  }
+  const dayWorkers = window.minkaSheetWorkers;
 
   // ---- Latvian holidays -------------------------------------------------
   // Svētku dienas (free:true) and atzīmējamās dienas (free:false) come from

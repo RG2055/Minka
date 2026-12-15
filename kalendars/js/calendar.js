@@ -1204,24 +1204,37 @@ function filterFullList(btn) {
     __gInitRetryTimer = setTimeout(function(){ g_init(0, true); }, delayMs);
   }
 
+  // The Bolus sheet uses the last occurrence of a date, unlike the calendar.
+  // Keep only the index for the current immutable roster.
+  let indexedStore, workerIndex;
   function publishWorkerIndex() {
-    // Push workers index to parent for bolus tracker
-    try {
-      var _wIdx = {};
-      for (var _m in store) {
-        var _days = store[_m];
-        if (Array.isArray(_days)) _days.forEach(function(day) {
-          if (day && day.date && Array.isArray(day.workers)) {
-            var seen = {};
-            _wIdx[day.date] = day.workers
-              .filter(function(w){ return w && w.name && !seen[w.name] && (seen[w.name]=1); })
-              .map(function(w){ return String(w.name).trim(); });
+    if (!store || window.parent === window) return;
+    if (store !== indexedStore) {
+      workerIndex = {};
+      for (const days of Object.values(store)) {
+        if (!Array.isArray(days)) continue;
+        for (const day of days) {
+          if (!day?.date || !Array.isArray(day.workers)) continue;
+          const seen = new Set(), names = [];
+          for (const worker of day.workers) {
+            if (!worker?.name || seen.has(worker.name)) continue;
+            seen.add(worker.name);
+            names.push(String(worker.name).trim());
           }
-        });
+          workerIndex[day.date] = names;
+        }
       }
-      window.parent.postMessage({ type: 'mk_workers_index', data: _wIdx }, window.location.origin);
-    } catch(_e) {}
+      indexedStore = store;
+    }
+    window.parent.postMessage({ type: 'mk_workers_index', data: workerIndex }, window.location.origin);
   }
+
+  // The receiving shell can start after a fast calendar. This listener belongs
+  // with the roster, independently of optional window drag/resize controls.
+  window.addEventListener('message', e => {
+    if (e.origin === location.origin && e.source === window.parent &&
+        e.data?.type === 'mk_request_workers_index' && window.__grafiksStore) publishWorkerIndex();
+  });
 
   function finishLiveSchedule(remoteFingerprint) {
     window.__gDataLoaded = true;
@@ -1295,6 +1308,7 @@ function filterFullList(btn) {
           window.__grafiksStore = store;
           window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
+          publishWorkerIndex();
 
           const picker = document.getElementById('grafiks-monthPicker');
           picker.innerHTML = '';
@@ -1362,7 +1376,6 @@ function filterFullList(btn) {
       // Same effective inputs before the remaining deterministic patches:
       // retain the displayed stores, fatigue cache, selection and live timers.
       if (painted && painted === JSON.stringify([fresh, freshRad, d.knownCarryovers, deptDays, g_todayStr])) {
-        publishWorkerIndex();
         finishLiveSchedule(remoteFingerprint);
         return;
       }
@@ -1430,6 +1443,7 @@ function filterFullList(btn) {
           completeRoster(store, storeRad, deptDays);
           window.__grafiksStore = store; window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
+          publishWorkerIndex();
           const picker = document.getElementById('grafiks-monthPicker');
           picker.innerHTML = '';
           const months = getAllMonths();
@@ -2081,7 +2095,7 @@ function filterFullList(btn) {
   // The sync pipeline publishes new stores on changes. Cache only the
   // source rows, never the active-month priority or the carry-over verdict.
   const rosterDays = new WeakMap();
-  function dayBuckets(source, dateStr) {
+  function dayRows(source, dateStr) {
     if (!source || typeof source !== 'object') return [];
     let byDate = rosterDays.get(source);
     if (!byDate) {
@@ -2101,9 +2115,18 @@ function filterFullList(btn) {
       }
       rosterDays.set(source, byDate);
     }
-    const matches = byDate.get(dateStr);
-    if (!matches) return [];
-    if (matches.length === 1) return matches;
+    return byDate.get(dateStr) || [];
+  }
+
+  // The month grid needs exactly the selected sheet, including spillover rows.
+  window.minkaSheetWorkers = function (month, dateStr, source) {
+    for (const row of dayRows(source, dateStr)) if (row.month === month) return row.workers;
+    return [];
+  };
+
+  function dayBuckets(source, dateStr) {
+    const matches = dayRows(source, dateStr);
+    if (matches.length <= 1) return matches;
     // The owning sheet wins, even if it is empty. Only a missing owner
     // permits merging previous sheets' trailing continuation columns.
     const parts = String(dateStr || '').split('.').map(Number);
@@ -7888,51 +7911,6 @@ function filterFullList(btn) {
   bindResizeHandle(rzTR, 'top right');
   bindResizeHandle(rzTL, 'top left');
 
-  // Bolus tracker: parent requests workers for a date
-  window.addEventListener('message', function(e) {
-    if (e.origin !== window.location.origin || e.source !== window.parent) return;
-    if (!e || !e.data || (e.data.type !== 'mk_get_workers' && e.data.type !== 'mk_request_workers_for_date')) return;
-    var dateStr = e.data.date;
-    var workers = [];
-    if (store) {
-      outer: for (var month in store) {
-        var days = store[month];
-        if (!Array.isArray(days)) continue;
-        for (var i = 0; i < days.length; i++) {
-          if (days[i].date === dateStr && Array.isArray(days[i].workers)) {
-            var seen = {};
-            workers = days[i].workers
-              .filter(function(w){ return w && w.name && !seen[w.name] && (seen[w.name]=1); })
-              .map(function(w){ return String(w.name).trim(); });
-            break outer;
-          }
-        }
-      }
-    }
-    try { e.source.postMessage({ type: 'mk_workers_result', date: dateStr, workers: workers }, window.location.origin); } catch(_){}
-  });
-
-  // Re-send full workers index on demand (handles race-condition where parent wasn't ready on first load)
-  window.addEventListener('message', function(e) {
-    if (e.origin !== window.location.origin || e.source !== window.parent) return;
-    if (!e || !e.data || e.data.type !== 'mk_request_workers_index') return;
-    if (!store) return;
-    try {
-      var idx = {};
-      for (var _m in store) {
-        var _days = store[_m];
-        if (Array.isArray(_days)) _days.forEach(function(day) {
-          if (day && day.date && Array.isArray(day.workers)) {
-            var seen = {};
-            idx[day.date] = day.workers
-              .filter(function(w){ return w && w.name && !seen[w.name] && (seen[w.name]=1); })
-              .map(function(w){ return String(w.name).trim(); });
-          }
-        });
-      }
-      window.parent.postMessage({ type: 'mk_workers_index', data: idx }, window.location.origin);
-    } catch(_e) {}
-  });
 
 })();
 ;

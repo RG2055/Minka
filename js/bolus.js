@@ -179,12 +179,6 @@
       _workersCache[dateStr] = direct;
       return direct;
     }
-    try {
-      var calendarFrame = document.getElementById('calIframe');
-      if (calendarFrame && calendarFrame.contentWindow) {
-        calendarFrame.contentWindow.postMessage({ type: 'mk_request_workers_for_date', date: dateStr }, window.location.origin);
-      }
-    } catch(_e) {}
     return _workersCache[dateStr] || [];
   }
   // Receive full workers index pushed by calendar on load
@@ -197,11 +191,13 @@
       if (_open) _render();
       return;
     }
-    if (e.data.type === 'mk_workers_result' && e.data.date) {
-      _workersCache[e.data.date] = e.data.workers || [];
-      if (_open) _render();
-    }
   });
+  // Request once if the calendar finished before our listener was installed.
+  // Subsequent store publications (including offline) push the complete index.
+  const workerFrame = document.getElementById('calIframe')?.contentWindow;
+  try {
+    if (workerFrame?.__grafiksStore) workerFrame.postMessage({ type: 'mk_request_workers_index' }, location.origin);
+  } catch (_e) {}
   // Picker state
   var _pick     = { ge: null, philips: null }; // working ts (null = use saved)
   var _recordStep = { ge: 0, philips: 0 }; // 0: button, 1: choose person, 2: choose time and save
@@ -1913,15 +1909,6 @@
     document.body.appendChild(em);
     _initBc();
     _updateLed();
-    // Request workers index from calendar iframe (handles race condition on cached pages)
-    function _requestWorkers() {
-      var calendarFrame = document.getElementById('calIframe');
-      if (calendarFrame && calendarFrame.contentWindow) {
-        try { calendarFrame.contentWindow.postMessage({ type: 'mk_request_workers_index' }, window.location.origin); } catch(e) {}
-      }
-    }
-    setTimeout(_requestWorkers, 800);
-    setTimeout(_requestWorkers, 3000); // second attempt in case iframe still loading
     setTimeout(function(){ _refreshSync(true); }, 2000);
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
