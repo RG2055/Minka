@@ -5654,7 +5654,7 @@ function filterFullList(btn) {
           const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
           if (!a.width || !button.isConnected) return close();
           const x=a.left+a.width/2, y=a.top+a.height/2;
-          const width=Math.min(144,innerWidth-12,Math.max(124,r.width-16));
+          const width=Math.min(144,innerWidth-12,Math.max(134,r.width-16));   // 134: a two-digit count still fits centred
           const left=Math.max(6,Math.min(innerWidth-width-6,x-width/2));
           const above=a.top-52, below=a.bottom+6;
           // Leave the calendar header alone on the first row.
