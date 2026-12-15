@@ -991,9 +991,6 @@ function filterFullList(btn) {
     if (!isDept || !window.MinkaCardFaceModel || (own && own.face && own.face.face === 'headneck')) return own;
     return { face: window.MinkaCardFaceModel.preset('headneck') };
   };
-  // Their shifts go into the radiologists' days (marked dept), so the window's calendar, the hours,
-  // energy, search and stats count them like everyone's; the card keeps its own look.
-  function mergeDeptDoctors(storeObj) { window.MinkaStoreBuild.mergeDeptDoctors(storeObj, deptDays); }
   function markDeptCard(card) {
     card.classList.add('mk-dept-card');
     const coffee = card.querySelector('.mk-mid-coffee');
@@ -1079,18 +1076,12 @@ function filterFullList(btn) {
   };
 
   function g_findDay(storeObj, dateStr){
-    for(const m of safeKeys(storeObj)){
-      const arr = storeObj[m];
-      if(!Array.isArray(arr)) continue;
-      const day = arr.find(e => e && e.date === dateStr);
-      if(day) return { month: m, day };
-    }
-    return null;
+    return window.MinkaStoreBuild.findDay(storeObj, dateStr);
   }
 
   // The roster store pipeline (month keys, carry-overs, names, shift times) lives in js/store-build.js,
   // shared with minka-api, which builds the same store for the precomputed fatigue model.
-  const { parseMonthYearKey, parseDateMonthYear, normalizeStoreKeys, getScheduleChannel, mergeCachedDutyMonths, workerIdentity, patchWorkerCanonicalNames, patchCrossMonthContinuations, patchAdjacentDayContinuations, patchSplitDutyContinuations, patchShiftTimes } = window.MinkaStoreBuild;
+  const { parseMonthYearKey, parseDateMonthYear, normalizeStoreKeys, getScheduleChannel, mergeCachedDutyMonths, workerIdentity, prepareRoster, completeRoster } = window.MinkaStoreBuild;
 
   function sameMonthYear(a, b) {
     return !!(a && b && a.year === b.year && a.month === b.month);
@@ -1298,18 +1289,9 @@ function filterFullList(btn) {
           window.MinkaKnownCarryovers.setKnownCarryovers(cachedAtStart.knownCarryovers);
           store = normalizeStoreKeys(getScheduleChannel(cachedAtStart, 'radiographers'));
           storeRad = normalizeStoreKeys(getScheduleChannel(cachedAtStart, 'radiologists'));
-          patchCrossMonthContinuations(store);
-          patchCrossMonthContinuations(storeRad);
-          patchWorkerCanonicalNames(store);
-          patchWorkerCanonicalNames(storeRad);
+          prepareRoster(store, storeRad);
           const cacheInputs = JSON.stringify([store, storeRad, cachedAtStart.knownCarryovers, deptDays, g_todayStr]);
-          patchAdjacentDayContinuations(store);
-          patchAdjacentDayContinuations(storeRad);
-          patchSplitDutyContinuations(store);
-          patchSplitDutyContinuations(storeRad);
-          patchShiftTimes(store);
-          patchShiftTimes(storeRad);
-          mergeDeptDoctors(storeRad);
+          completeRoster(store, storeRad, deptDays);
           window.__grafiksStore = store;
           window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
@@ -1375,10 +1357,7 @@ function filterFullList(btn) {
         getScheduleChannel(cachedBeforeRefresh, 'radiologists'),
         g_todayStr
       );
-      patchCrossMonthContinuations(fresh);
-      patchCrossMonthContinuations(freshRad);
-      patchWorkerCanonicalNames(fresh);
-      patchWorkerCanonicalNames(freshRad);
+      prepareRoster(fresh, freshRad);
       writeCachedSchedule({ ...d, radiographers: fresh, radiologists: freshRad });
       // Same effective inputs before the remaining deterministic patches:
       // retain the displayed stores, fatigue cache, selection and live timers.
@@ -1389,13 +1368,7 @@ function filterFullList(btn) {
       }
       store = fresh;
       storeRad = freshRad;
-      patchAdjacentDayContinuations(store);
-      patchAdjacentDayContinuations(storeRad);
-      patchSplitDutyContinuations(store);
-      patchSplitDutyContinuations(storeRad);
-      patchShiftTimes(store);
-      patchShiftTimes(storeRad);
-      mergeDeptDoctors(storeRad);
+      completeRoster(store, storeRad, deptDays);
 
       window.__grafiksStore = store;
       window.__grafiksStoreRad = storeRad;
@@ -1453,17 +1426,8 @@ function filterFullList(btn) {
           window.MinkaKnownCarryovers.setKnownCarryovers(cached.knownCarryovers);
           store = normalizeStoreKeys((cached.radiographers && typeof cached.radiographers === "object") ? cached.radiographers : (cached.allMonths || {}));
           storeRad = normalizeStoreKeys((cached.radiologists && typeof cached.radiologists === "object") ? cached.radiologists : (cached.radiologi || {}));
-          patchCrossMonthContinuations(store);
-          patchCrossMonthContinuations(storeRad);
-          patchWorkerCanonicalNames(store);
-          patchWorkerCanonicalNames(storeRad);
-          patchAdjacentDayContinuations(store);
-          patchAdjacentDayContinuations(storeRad);
-          patchSplitDutyContinuations(store);
-          patchSplitDutyContinuations(storeRad);
-          patchShiftTimes(store);
-          patchShiftTimes(storeRad);
-          mergeDeptDoctors(storeRad);
+          prepareRoster(store, storeRad);
+          completeRoster(store, storeRad, deptDays);
           window.__grafiksStore = store; window.__grafiksStoreRad = storeRad;
           document.dispatchEvent(new CustomEvent('minka:storeReady'));
           const picker = document.getElementById('grafiks-monthPicker');

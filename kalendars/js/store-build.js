@@ -507,14 +507,33 @@
       }
     }
   }
+  // The page persists and compares the schedule between these two
+  // passes. Derived shifts and department staff must not enter that cache.
+  function prepareRoster(store, storeRad) {
+    patchCrossMonthContinuations(store);
+    patchCrossMonthContinuations(storeRad);
+    patchWorkerCanonicalNames(store);
+    patchWorkerCanonicalNames(storeRad);
+  }
+
+  function completeRoster(store, storeRad, deptDays) {
+    patchAdjacentDayContinuations(store);
+    patchAdjacentDayContinuations(storeRad);
+    patchSplitDutyContinuations(store);
+    patchSplitDutyContinuations(storeRad);
+    patchShiftTimes(store);
+    patchShiftTimes(storeRad);
+    mergeDeptDoctors(storeRad, deptDays);
+  }
+
   // g_init's order for a fresh reply without a cached copy to merge.
   function buildStores(payload, deptDays) {
     const store = normalizeStoreKeys(getScheduleChannel(payload, "radiographers"));
     const storeRad = normalizeStoreKeys(getScheduleChannel(payload, "radiologists"));
-    for (const fix of [patchCrossMonthContinuations, patchWorkerCanonicalNames, patchAdjacentDayContinuations, patchSplitDutyContinuations, patchShiftTimes]) { fix(store); fix(storeRad); }
-    mergeDeptDoctors(storeRad, deptDays);
+    prepareRoster(store, storeRad);
+    completeRoster(store, storeRad, deptDays);
     return { store, storeRad };
   }
 
-  root.MinkaStoreBuild = { MONTH_LABELS, parseMonthYearKey, parseDateMonthYear, normalizeStoreKeys, getScheduleChannel, mergeCachedDutyMonths, workerIdentity, patchWorkerCanonicalNames, patchCrossMonthContinuations, patchAdjacentDayContinuations, patchSplitDutyContinuations, patchShiftTimes, fixDayShiftEnd, mergeDeptDoctors, buildStores };
+  root.MinkaStoreBuild = { MONTH_LABELS, parseMonthYearKey, parseDateMonthYear, normalizeStoreKeys, getScheduleChannel, mergeCachedDutyMonths, workerIdentity, patchWorkerCanonicalNames, patchCrossMonthContinuations, patchAdjacentDayContinuations, patchSplitDutyContinuations, patchShiftTimes, fixDayShiftEnd, mergeDeptDoctors, findDay, prepareRoster, completeRoster, buildStores };
 })(globalThis);
