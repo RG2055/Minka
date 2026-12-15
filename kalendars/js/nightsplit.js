@@ -648,6 +648,7 @@
   var NS_STATS_API_PATH='/api/ns-stats';
   var NS_STATS_CACHE_KEY='minkaNightStatsV1';
   var NS_STATS_TTL=12*3600*1000;
+  var _nsStatsRev='';
   var _nsStats=null, _nsStatsPromise=null, _nsStatsAt=0, _nsStatsRetryAt=0;
   var _nsStatsRenderVersion=0;
   var NS_STATS_TIMEOUT=15000;
@@ -670,6 +671,7 @@
   function nsCachedStats(){
     if(_nsStats && _nsStatsAt<=Date.now()) return _nsStats;
     _nsStats=null;
+    _nsStatsRev='';
     try{
       var cached=JSON.parse(localStorage.getItem(NS_STATS_CACHE_KEY)||'null');
       if(cached && nsValidStats(cached.data) && Number(cached.at)>0 && Number(cached.at)<=Date.now()){
@@ -685,6 +687,7 @@
   window.MinkaNightStats={read:nsCachedStats,refresh:nsStatsFetch};
   function nsForgetStats(){
     _nsStats=null;
+    _nsStatsRev='';
     _nsStatsAt=_nsStatsRetryAt=0;
     _nsStatsPromise=null; // a reply started before the change must not overwrite it
   }
@@ -711,10 +714,16 @@
     });
     // The deadline covers both response headers and JSON parsing. The race also
     // releases callers when a transport ignores AbortSignal.
+    // A revision is valid only for this exact server response in memory.
+    // Never use a revision for an imported or locally restored history.
+    var known=cached && _nsStatsRev, incoming='';
+    var path=NS_STATS_API_PATH+(known?'?rev='+encodeURIComponent(known):'');
     var request=Promise.resolve().then(function(){
-      return api.apiFetch(NS_STATS_API_PATH,controller?{signal:controller.signal}:{});
+      return api.apiFetch(path,controller?{signal:controller.signal}:{});
     }).then(function(r){
       if(!r.ok) throw new Error('Night history unavailable');
+      incoming=r.headers?.get?.('x-rg-revision')||'';
+      if(r.status===204 && known && incoming===known) return cached;
       return r.json();
     }).then(function(data){
       if(!nsValidStats(data)) throw new Error('Invalid night history');
@@ -723,9 +732,10 @@
     var job=Promise.race([request,deadline]).then(function(data){
       if(_nsStatsPromise!==job) return nsCachedStats();
       _nsStats=data;
+      _nsStatsRev=incoming;
       _nsStatsAt=Date.now();
       _nsStatsRetryAt=0;
-      try{localStorage.setItem(NS_STATS_CACHE_KEY,JSON.stringify({at:_nsStatsAt,data:data}));}catch(_e){}
+      if(data!==cached) try{localStorage.setItem(NS_STATS_CACHE_KEY,JSON.stringify({at:_nsStatsAt,data:data}));}catch(_e){}
       return data;
     }).catch(function(){
       if(_nsStatsPromise!==job) return nsCachedStats();

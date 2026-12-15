@@ -216,3 +216,19 @@ test('the demo cannot overwrite live history, roster, or other fixture-backed st
     assert.equal(store.values.get(key),'original');
   }
 });
+
+test('validated history reuses the loaded model, never a restored storage entry', async()=>{
+  const h=setup();
+  const refresh=async(i,status)=>{
+    const job=h.c.nsStatsFetch(true);
+    await tick();
+    h.requests[i].resolve({ok:true,status,headers:{get:()=>'h1-7'},json:async()=>stats(12)});
+    return job;
+  };
+  const initial=await refresh(0,200);
+  assert.equal(await refresh(1,204),initial);
+  assert.match(h.requests[1].path,/rev=h1-7/);
+  h.c.nsForgetStats();
+  await refresh(2,200);
+  assert.doesNotMatch(h.requests[2].path,/rev=/);
+});

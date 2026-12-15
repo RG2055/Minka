@@ -450,18 +450,26 @@ async function archiveNight(env,row) {
 
 // Migration 0012 changes the revision on every log mutation. A slow reader
 // can return its snapshot but cannot republish it over a newer revision.
-async function nightStatsBody(db) {
-  const snapshot = await db.prepare("SELECT revision, body FROM night_stats_cache WHERE id = 1")
+async function nightStatsBody(db, check) {
+  const snapshot = await db.prepare(`
+    SELECT revision, body IS NOT NULL AS ready,
+      CASE WHEN 'h1-' || revision = ?1 THEN NULL ELSE body END AS body
+    FROM night_stats_cache WHERE id = 1
+  `).bind(check?.known || "")
     .first().catch(() => null); // The log also works before the cache migration.
-  if (snapshot?.body) return snapshot.body;
+  if (snapshot?.ready) {
+    if (check) check.rev = "h1-" + snapshot.revision;
+    return snapshot.body;
+  }
   const rows = await db.prepare(
     "SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id"
   ).all();
   const { computeNightStats } = await import("./night-stats.js");
   const body = JSON.stringify(computeNightStats(rows.results || []));
   if (snapshot) {
-    await db.prepare("UPDATE night_stats_cache SET body = ?1 WHERE id = 1 AND revision = ?2 AND body IS NULL")
+    const saved = await db.prepare("UPDATE night_stats_cache SET body = ?1 WHERE id = 1 AND revision = ?2 AND body IS NULL")
       .bind(body, snapshot.revision).run().catch(() => console.warn("Night statistics cache write failed"));
+    if (check && saved?.meta?.changes === 1) check.rev = "h1-" + snapshot.revision;
   }
   return body;
 }
@@ -1857,7 +1865,10 @@ async function route(request, env, ctx) {
 
     if (url.pathname === "/api/ns-stats" && method === "GET") {
       try {
-        return jsonText(request, await nightStatsBody(env.DB));
+        const check = { known: url.searchParams.get("rev") };
+        const body = await nightStatsBody(env.DB, check);
+        return jsonText(request, body, body === null ? 204 : 200,
+          check.rev ? { "x-rg-revision": check.rev } : {});
       } catch (err) {
         console.error(JSON.stringify({ message: "Night stats from D1 failed", error: String(err) }));
       }

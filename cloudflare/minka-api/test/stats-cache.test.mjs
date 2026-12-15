@@ -76,3 +76,21 @@ test('the original log remains readable without the migration or if caching fail
     assert.equal(await f.get(),f.reference());
   }
 });
+
+test('night history version validates an exact snapshot and catches bed-only edits', async t => {
+  const f=setup(t);
+  f.add(['A','B']);
+  const {res}=await f.request('ns-stats');
+  const rev=res.headers.get('x-rg-revision');
+  assert.ok(rev);
+  assert.equal(await res.text(), f.reference());
+  const path='ns-stats?rev='+rev;
+  const same=await f.request(path);
+  assert.equal(same.res.status,204);
+  assert.equal(await same.res.text(),'');
+  f.add(['A','B'],{main_left_top:'B'},2);
+  const next=await f.request(path);
+  assert.equal(next.res.status,200);
+  assert.notEqual(next.res.headers.get('x-rg-revision'),rev);
+  assert.equal(await next.res.text(),f.reference());
+});
