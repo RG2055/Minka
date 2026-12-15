@@ -2,7 +2,7 @@
 <html lang="lv">
 <head>
 <!-- Dark first paint: prevents white flash and hides the incomplete data layout. -->
-<style>/* Galvene X un Noskaņa X: slāņi deklarēti pirmie, lai to !important labojumi (css/page/mk-header-x.css, mk-mood-x.css) pārspēj vecos slāņus; mk-theme (tēmas krāsas, mk-header-x.js) ir vājākais, kā agrāk <html> stils. */@layer mk-theme, mk-ua, mk-hx, mk-mx, mk-fx;html{background:#060b13;}body{background:#060b13;}html.mk-schedule-booting #grafiks-app{visibility:hidden!important;}</style>
+<style>/* Galvene X un Noskaņa X: slāņi deklarēti pirmie, lai to !important labojumi (css/page/mk-header-x.css, mk-mood-x.css) pārspēj vecos slāņus; mk-theme (tēmas krāsas, mk-header-x.js) ir vājākais, kā agrāk <html> stils. */@layer rg-main, mk-theme, mk-ua, mk-hx, mk-mx, mk-fx;html{background:#060b13;}body{background:#060b13;}html.mk-schedule-booting #grafiks-app{visibility:hidden!important;}</style>
 <script>
 document.documentElement.classList.add('mk-schedule-booting');
 // Safety net only: calendar.js reveals the page once it is parsed, styled and has fonts.

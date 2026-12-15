@@ -862,6 +862,11 @@
     var number = card.querySelector('.mk-mid-hours');
     if (number) { number.style.removeProperty('color'); number.style.removeProperty('-webkit-text-fill-color'); }
     var config = skin && skin.face ? M.clean(skin.face) : null;
+    const main = window.MINKA_APP !== 'rad' && !card.matches('.rg-feedback-card,.nsc-full-card');
+    card.classList.toggle('rg-main', main);
+    card.classList.toggle('rg-standard', main && !config);
+    card.classList.toggle('rg-stock', main && !config && !(skin && skin.t));
+    card.classList.toggle('rg-watermark', !!(skin && Number(skin.em)>0));
     card.classList.toggle('mk-watch-face', !!config);
     if (!config) {
       card.classList.remove('wf-no-frame','wf-night-shift');
@@ -872,7 +877,7 @@
       var coffeeButton=card.querySelector('button.mk-coffee-mid');
       // A touch screen has no hover to open the coffee: there the cup's tap opens − / +
       // (calendar.js toggles data-coffee-expanded in "icon" mode), as on a face.
-      if(tapCoffee()){
+      if(main || tapCoffee()){
         if(card.dataset.coffeeMode!=='icon'){delete card.dataset.coffeeExpanded;card.dataset.coffeeMode='icon';}
         if(coffeeButton){var tapOpen=card.dataset.coffeeExpanded==='true';coffeeButton.setAttribute('aria-expanded',String(tapOpen));coffeeButton.setAttribute('aria-label',tapOpen?'Sakļaut kafijas pogas':'Atvērt kafijas pogas');}
       }else{
@@ -884,7 +889,7 @@
       card.querySelectorAll('.mk-bitnum,.mk-wf-temp').forEach(function(n){n.remove();});
       card.querySelectorAll('[data-wf-part]').forEach(function(el) {
         delete el.dataset.wfPart; delete el.dataset.wfPlate; delete el.dataset.wfFont; el.hidden = false; el.classList.remove('wf-colored','wf-plate-ink-dark'); el.removeAttribute('data-wf-free');
-        ['--wf-x','--wf-y','--wf-scale','--wf-tint','--mk-txt-color'].forEach(function(p) { el.style.removeProperty(p); });
+        ['--wf-x','--wf-y','--wf-scale','--wf-tint','--mk-txt-color','--rg-edge'].forEach(function(p) { el.style.removeProperty(p); });
       });
       card.querySelectorAll('.mk-wf-art,.mk-wf-clock,.mk-wf-moon,.mk-wf-effects,.mk-wf-depth,.mk-wf-background,.mk-wf-hands').forEach(function(el) { el.remove(); });
       delete card.dataset.fullTintPalette;delete card.dataset.fullTint;delete card.dataset.fullTintScheme;['--wf-full-tint-hue','--wf-full-tint-sat'].forEach(function(p){card.style.removeProperty(p);});
@@ -953,6 +958,12 @@
       // every rule that reads --wf-tint / --mk-txt-color picks it up locally.
       var own=config.fullTintMode===3?'':config.colors[key];
       el.classList.toggle('wf-colored',!!own);
+      // A contrasting hairline preserves the chosen ink and original photograph.
+      if(main && /^(name|hours|month|remaining|fatigue)$/.test(key)){
+        var rgbInk=own || (key==='hours' && config.tint);
+        var ink=rgbInk ? rgbInk.match(/../g).map(function(v){return parseInt(v,16);}) : String(skin.txt||'255,255,255').split(',');
+        el.style.setProperty('--rg-edge',ink[0]*.213+ink[1]*.715+ink[2]*.072<115?'#ffffffb5':'#000000ad');
+      }
       if(own){el.style.setProperty('--wf-tint','#'+own);el.style.setProperty('--mk-txt-color',own.match(/../g).map(function(v){return parseInt(v,16);}).join(','));}
       else{el.style.removeProperty('--wf-tint');el.style.removeProperty('--mk-txt-color');}
       // Its plate (card-face-model plates): the letters follow it, so it always reads.
@@ -1253,7 +1264,7 @@
       + '<div class="wf-timer-analog"><div class="wf-dial-skins" role="group" aria-label="Pulksteņa izskats">' + DIAL_SKINS.map(function(k){return '<button type="button" data-timer-skin="'+k[0]+'"><span class="wf-dial-mini"></span><b>'+k[1]+'</b></button>';}).join('') + '</div>'
       + '<div class="wf-segment" aria-label="Rādītājs"><button type="button" data-timer-hand="1">Punkts</button><button type="button" data-timer-hand="2">Adata</button><button type="button" data-timer-hand="3">Josla</button></div>'
       + '<div class="wf-segment" aria-label="Ciparnīca"><button type="button" data-timer-face="1">Kā kartītei</button><button type="button" data-timer-face="2">Kontrasts</button><button type="button" data-timer-face="3">Bez fona</button></div></div></div>'
-      + '<div class="wf-coffee-options" hidden><div class="wf-segment wf-coffee-mode" aria-label="Kafijas vadība"><button type="button" data-coffee-mode="0">Ikona → pogas</button><button type="button" data-coffee-mode="1">Vienmēr − / +</button></div><div class="wf-segment" aria-label="Kafijas tonis"><button type="button" data-coffee-contrast="0">Stikls</button><button type="button" data-coffee-contrast="1">Fona kontrasts</button><button type="button" data-coffee-contrast="2">Kartītes tonis</button></div></div>'
+      + '<div class="wf-coffee-options" hidden><div class="wf-segment wf-coffee-mode" aria-label="Kafijas vadība"><button type="button" data-coffee-mode="0">Zem kartītes</button><button type="button" data-coffee-mode="1">Vienmēr − / +</button></div><div class="wf-segment" aria-label="Kafijas tonis"><button type="button" data-coffee-contrast="0">Stikls</button><button type="button" data-coffee-contrast="1">Fona kontrasts</button><button type="button" data-coffee-contrast="2">Kartītes tonis</button></div></div>'
       + [['x','Horizontāli',5,95],['y','Vertikāli',5,95],['size','Izmērs',50,170]].map(function(r){return '<label class="wf-range wf-position"><span>'+r[1]+'</span><input type="range" data-position="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'"><output></output></label>';}).join('')
       + '<button type="button" class="wf-fit">Ietilpināt kartītē</button></div>'
       + '<label class="wf-switch wf-nooverlap"><input type="checkbox" class="wf-nooverlap-toggle"><i aria-hidden="true"></i><span><b>Neļaut pārklāties</b><small>Nomestais elements nosēžas tuvākajā brīvajā vietā, pārējie paliek. Izslēdz, lai liktu pilnīgi brīvi.</small></span></label>'
@@ -2318,141 +2329,4 @@
     if (waSizes && host) host.querySelectorAll('.wf-winamp').forEach(function (card) { waSizes.unobserve(card); });
   }
   window.MinkaCardFaces = { dialPreview: dialPreview, dialMarkup: dialMarkup, dialSkins: DIAL_SKINS, digitSkins: DIGIT_SKINS, digitPreview: digitPreview, pick: function(e){ return currentPick(e); }, settle: function(){ currentSettle(); }, quiet: function(on){ if (quietParts !== !!on) { quietParts = !!on; currentQuiet(); } }, adopt: function(el){ currentAdopt(el); }, apply: apply, paintMetal: paintMetal, mount: mount, release: release, refreshPreview: function(){refreshPreview();}, warmCoffee: warmCoffee };
-})();
-
-/* Coffee makes room: when a card's coffee opens into its pill (on hover, a tap or the
-   keyboard) the elements the pill would cover fade out, and come back when it closes.
-   Only the card under the pointer is measured, once its pill has opened (the set is
-   kept for that card, so the next time they fade with the opening, not after it). */
-(function () {
-  'use strict';
-  if (window.MINKA_APP === 'rad') return;
-  var cur = null, timer = 0, seen = new WeakMap();
-  // backgrounds and the hover dither; on a plain card also the person's emoji (on hover
-  // it pops up out of its slot, past the coffee — its own motion, not something covered;
-  // on a face it stays put and steps aside like the rest)
-  var SKIP = /(^|\s)(mk-wf-background|mk-wf-art|mk-initials-dither|mk-wf-hands)(\s|$)/;
-  var POP = /(^|\s)(mk-mid-meta-emoji-fly|mk-emoji-film-box)(\s|$)/;
-  function step(card) { return card.querySelector('.mk-mid-coffee .mk-coffee-step'); }
-  function isOpen(card) { var add = card.querySelector('.mk-coffee-step > .mk-coffee-add'); return !!add && add.getBoundingClientRect().width > 6 && getComputedStyle(add).opacity > .3; }
-  function canOpen(card) { return card.dataset.coffeeMode !== 'open' && !card.classList.contains('wf-editing'); }
-  // Every element the pill lies over, the outermost one that does not hold the coffee.
-  // A wrapper's own box says nothing (a face's parts sit absolutely outside it), so the
-  // walk goes into every wrapper; an svg is one piece.
-  function covered(card, st) {
-    var r = st.getBoundingClientRect(), cr = card.getBoundingClientRect(), big = cr.width * cr.height * .4, out = [], face = card.classList.contains('mk-watch-face');
-    function hit(b) { return b.width > 0 && b.height > 0 && b.left < r.right - 2 && b.right > r.left + 2 && b.top < r.bottom - 2 && b.bottom > r.top + 2; }
-    (function walk(el) {
-      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
-        if (c === st) continue;
-        if (c.contains(st)) { walk(c); continue; }
-        if (c.tagName === 'CANVAS' || c.tagName === 'STYLE' || c.tagName === 'SCRIPT' || (typeof c.className === 'string' && (SKIP.test(c.className) || !face && POP.test(c.className)))) continue;
-        var b = c.getBoundingClientRect();
-        if (hit(b) && b.width * b.height <= big) { if (inkHits(c, hit)) out.push(c); continue; }
-        if (c.tagName !== 'svg' && c.firstElementChild) walk(c);
-      }
-    })(card);
-    return out;
-  }
-  // Does what is drawn of el touch the pill? A box with a fill, border or shadow counts
-  // whole; text counts only by its glyphs (a big numeral's line has room above and
-  // below its digits — "24" under the coffee's corner is not covered); a picture by its box.
-  function boxShows(cs) {
-    // a fill painted into the text (gradient digits) is text, whatever its layers
-    if (/text/.test(cs.backgroundClip || '') || /text/.test(cs.webkitBackgroundClip || '')) return false;
-    var bg = cs.backgroundColor, a = /rgba?\(([^)]+)\)/.exec(bg), alpha = a ? (a[1].split(',')[3] == null ? 1 : +a[1].split(',')[3]) : 0;
-    return alpha > .05 || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
-  }
-  var cv = null;
-  function glyphs(cs, text) {
-    var ctx = (cv || (cv = document.createElement('canvas'))).getContext('2d');
-    ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-    var m = ctx.measureText(text), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
-    if (!(fa + fd)) return null;
-    return { h: fa + fd, t: fa - m.actualBoundingBoxAscent, b: fa + m.actualBoundingBoxDescent };
-  }
-  function inkHits(el, hit) {
-    var cs = getComputedStyle(el);
-    // (an element this hid itself is still there: its opacity 0 is ours)
-    if (cs.visibility === 'hidden' || +cs.opacity === 0 && !el.hasAttribute('data-mkc-under')) return false;
-    var tag = el.tagName;
-    if (tag === 'IMG' || tag === 'svg' || tag === 'CANVAS' || tag === 'VIDEO' || boxShows(cs)) return hit(el.getBoundingClientRect());
-    for (var n = el.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 3) {
-        if (!n.nodeValue.trim()) continue;
-        var rg = document.createRange(); rg.selectNodeContents(n);
-        var rs = rg.getClientRects(), m = glyphs(cs, n.nodeValue.trim());
-        for (var i = 0; i < rs.length; i++) {
-          var q = rs[i], k = m ? q.height / m.h : 0;
-          // the glyphs' own top and bottom (canvas metrics scaled to the line box, as
-          // the numeral fit does), not the line's empty ascent and descent
-          var top = m ? q.top + m.t * k : q.top, bottom = m ? q.top + m.b * k : q.bottom;
-          if (hit({ left: q.left, right: q.right, top: top, bottom: bottom, width: q.width, height: bottom - top })) return true;
-        }
-      } else if (n.nodeType === 1 && inkHits(n, hit)) return true;
-    }
-    return false;
-  }
-  // inline and !important, so no card rule can keep it showing; its own inline
-  // opacity/transition come back after
-  var saved = new WeakMap();
-  function hide(card, list) {
-    card.querySelectorAll('[data-mkc-under]').forEach(function (el) { if (list.indexOf(el) < 0) show1(el); });
-    list.forEach(function (el) {
-      if (!saved.has(el)) saved.set(el, [el.style.getPropertyValue('opacity'), el.style.getPropertyPriority('opacity'), el.style.getPropertyValue('transition'), el.style.getPropertyPriority('transition')]);
-      clearTimeout(el._mkcT);
-      el.setAttribute('data-mkc-under', '');
-      el.style.setProperty('transition', reduced() ? 'none' : 'opacity 160ms cubic-bezier(.2,0,0,1)', 'important');
-      el.style.setProperty('opacity', '0', 'important');
-    });
-  }
-  function show1(el) {
-    var old = saved.get(el) || ['', '', '', ''];
-    el.removeAttribute('data-mkc-under');
-    el.style.setProperty('transition', reduced() ? 'none' : 'opacity 200ms cubic-bezier(.2,0,0,1) 60ms', 'important');
-    if (old[0]) el.style.setProperty('opacity', old[0], old[1]); else el.style.removeProperty('opacity');
-    clearTimeout(el._mkcT);
-    el._mkcT = setTimeout(function () {
-      if (el.hasAttribute('data-mkc-under')) return;
-      if (old[2]) el.style.setProperty('transition', old[2], old[3]); else el.style.removeProperty('transition');
-      saved.delete(el);
-    }, 300);
-  }
-  function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  function close(card) { clearTimeout(timer); if (card) card.querySelectorAll('[data-mkc-under]').forEach(show1); }
-  function open(card) {
-    var st = step(card);
-    if (!st || !canOpen(card)) return;
-    var known = seen.get(card);
-    if (known && (cur === card || card.dataset.coffeeExpanded === 'true')) hide(card, known.filter(function (el) { return card.contains(el); }));
-    clearTimeout(timer);
-    // measure when the pill has opened (its motion is 280 ms)
-    timer = setTimeout(function () {
-      if (cur !== card && card.dataset.coffeeExpanded !== 'true' || !isOpen(card)) { close(card); return; }
-      var list = covered(card, st); seen.set(card, list); hide(card, list);
-    }, 300);
-  }
-  function cardOf(t) { return t && t.closest ? t.closest('#grafiks-list .card.mk-mid-card:not(.rg-feedback-card)') : null; }
-  document.addEventListener('pointerover', function (e) {
-    if (e.pointerType === 'touch') return;
-    var card = cardOf(e.target);
-    if (card === cur) return;
-    if (cur) close(cur);
-    cur = card;
-    if (card) open(card);
-  }, true);
-  document.addEventListener('pointerout', function (e) {
-    if (!cur || e.pointerType === 'touch') return;
-    var to = cardOf(e.relatedTarget);
-    if (to === cur) return;
-    close(cur); cur = null;
-  }, true);
-  // a tap or the keyboard opens/closes the pill too
-  document.addEventListener('click', function (e) {
-    var card = e.target.closest && e.target.closest('.mk-mid-coffee') && cardOf(e.target);
-    if (!card) return;
-    setTimeout(function () { open(card); }, 0);
-  }, true);
-  document.addEventListener('focusin', function (e) { var card = e.target.closest && e.target.closest('.mk-mid-coffee') && cardOf(e.target); if (card) open(card); });
-  document.addEventListener('focusout', function (e) { var card = cardOf(e.target); if (card && !card.contains(e.relatedTarget) && card !== cur) close(card); });
 })();

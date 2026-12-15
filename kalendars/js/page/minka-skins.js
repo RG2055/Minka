@@ -54,7 +54,7 @@
     { label: 'Melnbalti',          ids: ['gnome-curvy-d','open-bw','47','58','daba-pienene','lv-eglu-migla','mb-balkoni','mb-vartu-klusums','mb-spirale','mb-ziedi'] },
     { label: 'Barbie rozā',        ids: ['gnome-dithered-sun-l','open-barbie','bb2','bb3','bb4','bd1','bd2','bd3','grain-roze','grain-zemene','grain-konfekte','grain-flamingo'] },
     // Real stone photographs (Pixabay), the slabs for the Akmens layout.
-    { label: 'Akmens',             ids: ['akmens-travertins','akmens-slaneklis','akmens-granits','akmens-smilsakmens','akmens-smilts','akmens-iezis'] },
+    { label: 'Akmens',             ids: ['rg-graphite','akmens-travertins','akmens-slaneklis','akmens-granits','akmens-smilsakmens','akmens-smilts','akmens-iezis'] },
     { label: 'Dither',             ids: ['dither-tors','dither-lode','dither-kapas','dither-lentes','dither-rezgis','dither-signals','dither-papirs','art-partenons','art-kolonnas','art-piramidas','art-sfinksa','art-herakls','art-atena','art-kariatides','art-apolons','art-domatajs','art-konkordija','art-herkuls'] },
     { label: 'Kaķi',               ids: ['user-neon-alley-cat','open-cat','cat-01','cat-02','cat-03','cat-04','cat-05','cat-06','cat-07','cat-08','cat-09','cat-10','cat-11','cat-12','cat-13','cat-14','user-black-cat'] }
   ];
@@ -143,7 +143,7 @@
     'gaisma-stari': 'Gaismas stari', 'gaisma-ledus': 'Ledus stikls', 'gaisma-ella': 'Eļļas burbuļi',
     'ilu-meness': 'Mēness jūrā', 'ilu-ziemas-koki': 'Ziemas koki', 'ilu-kalni': 'Rožainie kalni', 'ilu-ausma': 'Zaļā ausma',
     'grain-kapu-ausma': 'Kāpu ausma', 'grain-mints': 'Piparmētru migla', 'grain-persiks': 'Persiku migla', 'grain-citrons': 'Citronu gaisma', 'grain-grafits': 'Grafīts', 'grain-varss': 'Varš', 'grain-sudrabs': 'Sudrabs', 'grain-terauds': 'Tērauds', 'grain-misins': 'Misiņš', 'grain-roze': 'Rozā', 'grain-zemene': 'Zemene', 'grain-konfekte': 'Konfekte', 'grain-flamingo': 'Flamingo', 'grain-okeans': 'Okeāna dzīles', 'grain-ogles': 'Ogles', 'grain-sfumato': 'Sfumato', 'pils-jugends-seja': 'Jūgendstila seja', 'pils-jugends-fasade': 'Jūgendstila fasāde', 'pils-balta-forma': 'Baltā forma', 'pils-betona-loki': 'Betona loki', 'pils-apla-logs': 'Apaļais logs', 'pils-zelta-kupols': 'Zelta kupols', 'pils-vecriga-augsa': 'Vecrīga no augšas', 'pils-nakts-gaismas': 'Nakts gaismas', 'mb-balkoni': 'Balkoni', 'mb-vartu-klusums': 'Vārti ūdenī', 'mb-spirale': 'Spirāle', 'mb-ziedi': 'Baltie ziedi', 'mili-ezis': 'Ezis', 'mili-lapsens': 'Lapsēns', 'mili-zakis': 'Zaķēns', 'mili-calis': 'Cālis', 'mili-vavere': 'Vāvere', 'mili-pucite': 'Pūcēns', 'spilgti-majas': 'Krāsainās mājas', 'spilgti-lietussargi': 'Lietussargi', 'spilgti-tulpes': 'Tulpes',
-    'akmens-travertins': 'Travertīns', 'akmens-slaneklis': 'Slāneklis', 'akmens-granits': 'Granīts', 'akmens-smilsakmens': 'Smilšakmens',
+    'rg-graphite': 'Grafīts', 'akmens-travertins': 'Travertīns', 'akmens-slaneklis': 'Slāneklis', 'akmens-granits': 'Granīts', 'akmens-smilsakmens': 'Smilšakmens',
     'akmens-smilts': 'Smilšu akmens', 'akmens-iezis': 'Iezis',
     'art-partenons': 'Partenons', 'art-kolonnas': 'Jonu kolonna', 'art-piramidas': 'Piramīda', 'art-sfinksa': 'Sfinksa', 'art-herakls': 'Hērakls', 'art-atena': 'Atēna', 'art-kariatides': 'Kariatīdes', 'art-apolons': 'Apolons', 'art-domatajs': 'Domātājs', 'art-konkordija': 'Konkordijas templis', 'art-herkuls': 'Hērakls naktī'
   };
@@ -994,14 +994,14 @@ function normName(n) {
     return true;
   };
   // Emoji tab → "Likt kā fonu": the person's emoji becomes the card's background (keeps the
-  // layout and look it had, else one big Fluent emoji).
+  // layout and look it had, else a Fluent emoji in the corner).
   window.mkSetEmojiBackground = function (name) {
     var em = window.MinkaEmoji && window.MinkaEmoji.get(name); if (!em) return false;
     var sk = JSON.parse(JSON.stringify((window.mkGetWorkerSkin && window.mkGetWorkerSkin(name)) || {}));
     var cur = sk.t === 'emo' ? /^([bcp])([0-3])/.exec(String(sk.id || '')) : null;
     pushUndo(name, window.mkGetWorkerSkin(name));
     if (!cur) { sk.softEmoji = true; if (sk.em == null) sk.em = '0'; }
-    sk.t = 'emo'; sk.id = (cur ? cur[1] + cur[2] : 'b0') + 'm-' + emoTail(em); delete sk.rgb;
+    sk.t = 'emo'; sk.id = (cur ? cur[1] + cur[2] : 'c0') + 'm-' + emoTail(em); delete sk.rgb;
     setSkin(name, sk);
     var k = normName(name);
     document.querySelectorAll('#grafiks-list .card[data-worker]').forEach(function (c) { if (normName(c.getAttribute('data-worker')) === k) window.mkApplySkinToEl(c, sk); });
@@ -1792,8 +1792,6 @@ function normName(n) {
         previewSizeSource = Array.prototype.find.call(rosterCards, function(card) { return card.classList.contains(role); }) || rosterCards[0];
       }
     }
-    var emVal = draft.em != null ? Math.round(parseFloat(draft.em) * 100) : (draft.t === 'img' || draft.t === 'emo' ? 0 : draft.face ? 10 : 12);
-    var emShown = emVal > 0;
     if (draft.t === 'img' && SCENIC_IDS[draft.id]) {
       activeImageGroup = 0;
     } else if (draft.t === 'img' && draft.id) {
@@ -1855,10 +1853,6 @@ function normName(n) {
       + '<label class="mk-switch mk-nf-only-switch"><input type="checkbox" class="mk-nf-only-toggle"' + (draft.nf && draft.nf !== draft.nf.toLowerCase() ? ' checked' : '') + (draft.nf ? '' : ' disabled') + '><span></span><b>Tikai vārdam</b></label>'
       + '</div>';
     html += '<div class="mk-skin-tool mk-skin-tool-emoji"><div class="mk-skin-tool-head">Emoji fonā</div><div class="mk-skin-custom">'
-      + '<label class="mk-switch"><input type="checkbox" class="mk-emoji-show"' + (emShown ? ' checked' : '') + '><span></span><b>Rādīt</b></label>'
-      + '<input type="range" class="mk-emoji-op" aria-label="Ūdenszīmes redzamība" min="4" max="60" step="1" value="' + (emShown ? emVal : 8) + '"' + (emShown ? '' : ' disabled') + '>'
-      + '<span class="mk-emoji-op-val">' + (emShown ? emVal : 0) + '%</span>'
-      + '<label class="mk-chk"><input type="checkbox" class="mk-emoji-neg"' + (draft.emn === '0' ? '' : ' checked') + '> Negatīvs</label>'
       + '<div class="mk-emoji-style" role="group" aria-label="Emoji izskats">' + [['', 'Fluent', ''], ['s', 'Sistēmas', 'mk-emoji-sys'], ['b', 'Melns', 'mk-emoji-black'], ['w', 'Balts', 'mk-emoji-white']].map(function (o) {
           return '<button type="button" data-emoji-style="' + o[0] + '" aria-pressed="' + ((draft.es || '') === o[0]) + '"><span class="mk-emoji-style-sample ' + o[2] + '" aria-hidden="true">😺</span><b>' + o[1] + '</b></button>';
         }).join('') + '</div>'
@@ -1944,7 +1938,7 @@ function normName(n) {
         + '<button type="button" class="rg-emo-clear" aria-label="Noņemt emoji fonu">Noņemt fonu</button></div>' : '')
       + '<div class="mk-bg-emoji-pop" hidden><div class="mk-bg-emoji-tabs" role="tablist" aria-label="Emoji grupas"></div><div class="mk-bg-emoji-grid"></div></div>'
       + (emoShown
-        ? '<div class="mk-bg-emoji-layouts" role="group" aria-label="Emoji fona izkārtojums">' + [['b', 'Viens'], ['c', 'Stūrī'], ['p', 'Raksts']].map(function (l) {
+        ? '<div class="mk-bg-emoji-layouts" role="group" aria-label="Emoji fona izkārtojums">' + [['c', 'Stūrī'], ['p', 'Raksts']].map(function (l) {
             return '<button type="button" data-emo-layout="' + l[0] + '" aria-pressed="' + (!!emoNow && emoNow[1] === l[0]) + '"><span class="mk-emo-mini mk-emo-' + l[0] + '" aria-hidden="true">' + emoGlyph(l[0] === 'p' ? 6 : 1) + '</span><b>' + l[1] + '</b></button>';
           }).join('') + '</div>'
           + '<div class="mk-bg-emoji-looks" role="group" aria-label="Emoji fona izskats">' + [['0', 'Fluent'], ['1', 'Sistēmas'], ['2', 'Melns'], ['3', 'Balts']].map(function (o) {
@@ -2439,7 +2433,7 @@ function normName(n) {
         : follow && mine ? window.mkEmojiBackground.tail(mine)
         : cur ? cur[4] : mine ? window.mkEmojiBackground.tail(mine) : '';
       if (!tail) return;
-      var id = (layout || (cur ? cur[1] : 'b')) + (look != null ? look : (cur ? cur[2] : '0')) + (follow && mine ? 'm' : '') + '-' + tail;
+      var id = (layout || (cur ? cur[1] : 'c')) + (look != null ? look : (cur ? cur[2] : '0')) + (follow && mine ? 'm' : '') + '-' + tail;
       if (soft == null) soft = cur ? !!draft.softEmoji : true;
       if (cur && draft.id === id && !!draft.softEmoji === soft) return;
       var sp = centreEmoji(id, name, soft);
@@ -2760,34 +2754,12 @@ function normName(n) {
     txtInp.addEventListener('change', commitQuiet);
     host.querySelector('.mk-txt-clear').addEventListener('click', function() { rememberForUndo(); disableAutoPalette(); delete draft.txt; txtInp.value = '#ffffff'; commitQuiet(); });
     // One undo step per gesture, even when the editor persists a long drag in between.
-    [numInp, bgInp, txtInp, aInp, host.querySelector('.mk-emoji-op')].concat(Array.from(host.querySelectorAll('[data-pic-tune],.mk-fx-size'))).forEach(function(input) {
+    [numInp, bgInp, txtInp, aInp].concat(Array.from(host.querySelectorAll('[data-pic-tune],.mk-fx-size'))).forEach(function(input) {
       var dragging = false;
       input.addEventListener('input', function() {
         if (!dragging) { rememberForUndo(); dragging = true; }
       }, true);
       input.addEventListener('change', function() { dragging = false; }, true);
-    });
-    var emShow = host.querySelector('.mk-emoji-show');
-    var emOp = host.querySelector('.mk-emoji-op');
-    var emOpVal = host.querySelector('.mk-emoji-op-val');
-    emShow.addEventListener('change', function() {
-      rememberForUndo();
-      if (emShow.checked) { draft.em = String((+emOp.value / 100).toFixed(2)); }
-      else { draft.em = '0'; }
-      emOp.disabled = !emShow.checked;
-      emOpVal.textContent = emOp.value + '%';
-      commitQuiet();
-    });
-    emOp.addEventListener('input', function() {
-      draft.em = String((+emOp.value / 100).toFixed(2));
-      emOpVal.textContent = emOp.value + '%';
-      persistLive();
-    });
-    emOp.addEventListener('change', commitQuiet);
-    host.querySelector('.mk-emoji-neg').addEventListener('change', function(ev) {
-      rememberForUndo();
-      if (ev.target.checked) delete draft.emn; else draft.emn = '0';
-      commitQuiet();
     });
     host.querySelectorAll('[data-name-style]').forEach(function (b) {
       b.addEventListener('click', function () {

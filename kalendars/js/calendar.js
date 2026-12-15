@@ -5559,7 +5559,142 @@ function filterFullList(btn) {
   // the shown day drawn again through RG Engine (a card whose look changed is replaced by its fresh build)
   window.mkRedrawDay = () => { try { g_updateList(); } catch (_e) {} };
   let g_rosterWidth = null, g_rosterWidthObs = null, g_rosterWidthEl = null;
+  // One controller for the schedule, including cards retained across refreshes.
+  // Only a visible dock observes its own card. The normal buttons still own mutations.
+  const coffeeDock = (() => {
+    let owner, panel, timer, pinned, observer;
+    // The calendar can be embedded. A mouse hover leaves keyboard focus in
+    // the outer document until the first click. Listen only for that interval.
+    function escape(e) {
+      if(owner && e.key==='Escape'){e.preventDefault();e.stopPropagation();close(pinned);}
+    }
+    function outerKey(add) {
+      if(parent===window)return;
+      try{ parent.document[add?'addEventListener':'removeEventListener']('keydown',escape,true); }
+      catch (_) { /* cross-origin host */ }
+    }
+    function close(refocus = false) {
+      clearTimeout(timer);
+      if (!owner) return;
+      const button = owner;
+      button.closest('.card')?.classList.remove('rg-dock-anchor');
+      outerKey(false);
+      observer.disconnect();
+      panel.remove();
+      owner = panel = observer = null;
+      pinned = false;
+      button.setAttribute('aria-expanded','false');
+      button.removeAttribute('aria-controls');
+      if (refocus && button.isConnected) button.focus({preventScroll:true});
+    }
+    function later() {
+      clearTimeout(timer);
+      if (!pinned) timer = setTimeout(() => close(), 300);
+    }
+    function refresh() {
+      if (!owner) return;
+      const n = owner.querySelector('.mk-coffee-num').textContent.trim() || '0';
+      const svg = owner.querySelector('svg').cloneNode(true);
+      svg.removeAttribute('class');
+      panel.querySelector('i').replaceChildren(svg);
+      panel.querySelector('output').textContent = n;
+      panel.querySelector('[data-minus]').disabled = !(Number(n)>0);
+    }
+    function open(button, mode) {
+      const card = button.closest('.card');
+      if (!card || card.dataset.coffeeMode==='open' || card.classList.contains('wf-editing')) return;
+      clearTimeout(timer);
+      if (owner===button) {
+        if (mode==='hover') return;
+        if (pinned && mode==='tap') return close();
+      } else {
+        close();
+        owner=button;
+        panel=document.createElement('div');
+        panel.id='rg-coffee-dock';
+        panel.setAttribute('role','group');
+        panel.setAttribute('aria-label','Kafija');
+        panel.innerHTML='<button type="button" data-minus aria-label="Atņemt kafiju">−</button><i aria-hidden="true"></i><output aria-label="Kafiju skaits"></output><button type="button" data-plus aria-label="Pievienot kafiju">+</button>';
+        panel.addEventListener('pointerenter',()=>clearTimeout(timer));
+        panel.addEventListener('pointerleave',later);
+        panel.querySelector('[data-plus]').onclick=()=>{
+          close();
+          card.querySelector('.mk-coffee-add').click();
+        };
+        panel.querySelector('[data-minus]').onclick=()=>{
+          card.querySelector('.mk-coffee-sub').click();
+          refresh();
+          if (panel && panel.querySelector('[data-minus]').disabled) panel.querySelector('[data-plus]').focus({preventScroll:true});
+        };
+        // Try the space under the card first. A free outer gutter is preferable
+        // to the next person's name when both rows are occupied.
+        function place() {
+          if(owner!==button) return;
+          const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
+          if(!a.width || !button.isConnected) return close();
+          const x=a.left+a.width/2, width=Math.min(160,innerWidth-12);
+          const left=Math.max(6,Math.min(innerWidth-width-6,x-36));
+          const top=Math.max(6,Math.min(innerHeight-60,a.top+a.height/2-27));
+          const choices=[['bottom',left,r.bottom+10],['top',left,r.top-64],
+            ['left',r.left-width-10,top],['right',r.right+10,top]];
+          const fits=choices.filter(([,l,t])=>l>=5 && l+width<=innerWidth-5 && t>=5 && t+54<=innerHeight-5);
+          const clear=([,l,t])=>[6,width/2,width-6].every(dx=>[5,49].every(dy=>{
+            const hit=document.elementFromPoint(l+dx,t+dy);
+            return !hit || !hit.closest('.card, .mk-side-card,button,a,input,.list-row');
+          }));
+          const [side,l,t]=fits.find(clear)||fits[0]||choices[0];
+          panel.dataset.side=side;
+          panel.style.cssText='width:'+width+'px;left:'+l+'px;top:'+t+'px;--tip:'+Math.max(20,Math.min(width-20,x-l))+'px';
+        }
+        card.classList.add('rg-dock-anchor');
+        place();
+        document.body.append(panel);
+        outerKey(true);
+        observer=new MutationObserver(refresh);
+        observer.observe(owner,{childList:true,subtree:true,characterData:true});
+        refresh();
+        button.setAttribute('aria-expanded','true');
+        button.setAttribute('aria-controls',panel.id);
+      }
+      pinned=mode!=='hover';
+      if(mode==='keyboard') panel.querySelector('[data-plus]').focus({preventScroll:true});
+    }
+    if(window.MINKA_APP!=='rad'){
+      const selector='#grafiks-list .card.rg-main[data-worker]:not(.mk-skin-preview-real):not([data-coffee-mode="open"]) button.mk-coffee-mid';
+      document.addEventListener('pointerover',e=>{
+        if(e.pointerType!=='mouse'||pinned)return;
+        if (owner && owner.closest('.card')?.contains(e.target)) clearTimeout(timer);
+        const b=e.target.closest(selector);
+        if(b && !b.contains(e.relatedTarget) && !document.querySelector('.mk-coffee-picker')) open(b,'hover');
+      });
+      document.addEventListener('pointerout',e=>{
+        const c=owner && owner.closest('.card');
+        if (c && c.contains(e.target) && !c.contains(e.relatedTarget)) later();
+      });
+      function outside(e){
+        if(owner && !panel.contains(e.target) && !owner.contains(e.target))close();
+      }
+      document.addEventListener('pointerdown',outside,true);
+      document.addEventListener('focusin',outside,true);
+      document.addEventListener('keydown',e=>{
+        if(!owner)return;
+        if(e.key==='Escape') escape(e);
+        else if(panel.contains(e.target) && e.key==='Tab'){close(true);}
+        else if(panel.contains(e.target) && /^Arrow(Left|Right)$/.test(e.key)){
+          e.preventDefault();
+          panel.querySelector(e.key==='ArrowLeft'?'[data-minus]':'[data-plus]').focus();
+        }
+      },true);
+      window.addEventListener('scroll',()=>close(),{capture:true,passive:true});
+      window.addEventListener('resize',()=>close());
+      window.addEventListener('blur',()=>close());
+    }
+    return {open,close};
+  })();
+
+
   function g_updateList() {
+    coffeeDock.close();
     const container = document.getElementById('grafiks-list');
     // Read the stable width before invalidating the old roster. The synchronous
     // finalizer can then size the replacement grid without forcing an extra
@@ -7184,7 +7319,14 @@ function filterFullList(btn) {
 
         const cardOf = (e) => e.currentTarget.closest('.card[data-worker]') || card;
         const coffeeIcon = card.querySelector('.mk-coffee-mid');
-        if(coffeeIcon)coffeeIcon.onclick=(e)=>{
+        if (coffeeIcon && window.MINKA_APP !== 'rad') {
+          coffeeIcon.onclick=e=>{
+            e.preventDefault(); e.stopPropagation();
+            const c=cardOf(e);
+            if(c.dataset.coffeeMode==='open') showCoffeePicker(c.dataset.worker,c,e.currentTarget);
+            else coffeeDock.open(e.currentTarget,e.detail===0?'keyboard':'tap');
+          };
+        } else if(coffeeIcon)coffeeIcon.onclick=(e)=>{
           e.preventDefault();e.stopPropagation();
           const host=cardOf(e), icon=e.currentTarget;
           if(host.dataset.coffeeMode==='icon'){
@@ -7199,7 +7341,7 @@ function filterFullList(btn) {
             icon.setAttribute('aria-label',expanded?'Sakļaut kafijas pogas':'Atvērt kafijas pogas');
           }else showCoffeePicker(host.dataset.worker||w.name,host,icon);
         };
-        {
+        if(window.MINKA_APP==='rad'){
           card.addEventListener('pointerenter',(e)=>{const c=e.currentTarget,icon=c.querySelector('.mk-coffee-mid');if(icon&&c.dataset.coffeeMode==='icon'&&window.matchMedia('(hover: hover)').matches){
             icon.setAttribute('aria-expanded','true');
             icon.setAttribute('aria-label','Atvērt kafijas izvēlni');
@@ -7216,7 +7358,7 @@ function filterFullList(btn) {
             e.preventDefault();
             e.stopPropagation();
             const host = cardOf(e);
-            showCoffeePicker(host.dataset.worker || w.name, host, e.currentTarget);
+            showCoffeePicker(host.dataset.worker || w.name, host, host.classList.contains('rg-main') && host.dataset.coffeeMode !== 'open' ? host.querySelector('.mk-coffee-mid') : e.currentTarget);
           };
         }
         const coffeeSub = card.querySelector('.mk-coffee-sub');

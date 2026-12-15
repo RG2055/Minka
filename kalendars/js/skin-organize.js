@@ -83,24 +83,9 @@
     // Emoji (its look: Fluent / system / black / white, and the one in the background) is a
     // tile of its own at the top of the right column, in sight without scrolling.
     var emojiTool = tools && tools.querySelector('.mk-skin-tool-emoji'), emojiStyle = null, emojiHead = null;
-    // One place for each thing: the emoji's look sits with the emoji (Izkārtojums → Emoji,
-    // and the Emoji tab), the faint emoji behind the numeral joins "Emoji fonā" in Fons as
-    // "Aiz cipara". The old tile stays hidden, only as the look's home between uses.
     if (emojiTool) {
       var eh = emojiTool.querySelector('.mk-skin-tool-head');
       var style = emojiTool.querySelector('.mk-emoji-style'); if (style && eh) { eh.after(style); emojiStyle = style; emojiHead = eh; }
-      var wmHome = bg.querySelector('[data-bg-panel="emoji"]'), wmSwitch = emojiTool.querySelector('.mk-switch'), wmRange = emojiTool.querySelector('.mk-emoji-op');
-      if (wmHome && wmSwitch && wmRange) {
-        var wm = document.createElement('div'); wm.className = 'org-wm'; wm.title = 'Blāvs emoji aiz cipara';
-        var wb = wmSwitch.querySelector('b'); if (wb) wb.textContent = 'Ūdenszīme aiz cipara';
-        wm.append(wmSwitch, wmRange); var wv = emojiTool.querySelector('.mk-emoji-op-val'); if (wv) wm.append(wv);
-        var custom = document.createElement('div'); custom.className = 'rg-wm-adjust';
-        custom.append(wmRange, wv);
-        var negative = emojiTool.querySelector('.mk-chk');
-        if (negative) custom.append(negative);
-        wm.append(custom);
-        wmHome.prepend(wm);
-      }
       emojiTool.hidden = true;
     }
     var metalLbl = face.querySelector('.wf-metal .wf-label'); if (metalLbl && metalLbl.firstChild) metalLbl.firstChild.textContent = 'Ietvars ';
@@ -397,11 +382,6 @@
       // The Dither face hides the material section altogether (card-dither.css) — no orphan note there.
       var ditherFace = card.matches('[data-watch-face="dither"]');
       lock(face.querySelector('.wf-finish'), ditherFace ? 'Dither izkārtojumā cipari ir punktoti, tāpēc stils tos nemaina.' : dither ? 'Ar Dither efektu cipari ir punktoti, tāpēc materiāls tos nemaina. Ciparu krāsu maini ar Akcenta krāsu, Ciparu krāsu vai Izkārtojums → Šī elementa krāsa.' : '');
-      var wm = host.querySelector('.org-wm'), mark = card.querySelector('.mk-mid-bg-emoji');
-      var reason = dither ? 'Dither paslēpj ūdenszīmi.' : !mark ? 'Šai kartītei nav emoji ūdenszīmes.'
-        : mark.hidden ? 'Šis fons vai izkārtojums paslēpj ūdenszīmi.' : '';
-      lock(wm, reason);
-      if (wm) wm.inert = !!reason;
       // Tonēts: one hue over the whole card decides the number and text colours.
       var tinted = card.getAttribute('data-full-tint') === 'tinted', tools = colorsBox.querySelectorAll('.mk-skin-tool');
       lock(tools[0], tinted ? 'Tonētajā izskatā ciparu krāsu nosaka tonis (zemāk: Kartītes tonis).' : '');

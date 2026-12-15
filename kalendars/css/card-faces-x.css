@@ -491,3 +491,84 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     }
   }
 }
+
+/* Shared schedule slots. Keep theme ink, personalized faces and pinned steppers. */
+@layer rg-main {
+  .rg-main:not(.rg-watermark) .mk-mid-bg-emoji {display:none!important}
+  .rg-main:not([data-coffee-mode="open"]) {
+    & .mk-coffee-step > :is(.mk-coffee-sub,.mk-coffee-add) {display:none!important}
+    & .mk-coffee-step {width:max-content!important;min-width:0!important;transition:none!important}
+    & .mk-coffee-mid {cursor:pointer!important;gap:2px!important}
+    & .mk-coffee-mid[aria-expanded=true] {background:#ffeaa81f!important;border-radius:20px!important}
+    & .mk-coffee-mid:focus-visible {outline:2px solid #ffdd76!important;outline-offset:1px!important}
+    & .mk-mid-coffee:not(.is-empty) .mk-coffee-copy {display:flex!important;opacity:1!important;max-width:none!important;margin:0!important;padding:0!important;border:none!important}
+    & .mk-mid-coffee:not(.is-empty) .mk-coffee-num {display:block!important;opacity:1!important;font-variant-numeric:tabular-nums!important}
+    & .mk-mid-coffee.is-empty .mk-coffee-copy {display:none!important}
+    &.mk-watch-face [data-wf-part=coffee] {width:max-content!important;min-width:0!important}
+    &.mk-watch-face:not([data-watch-face=material]) .mk-coffee-step {padding-inline:4px!important}
+    & .mk-coffee-cup[data-cfx=mycoffee] {shape-rendering:crispEdges!important}
+    & .wf-colored .mk-coffee-cup[data-cfx=mycoffee] path {fill:currentColor!important}
+  }
+  #rg-coffee-dock {
+    position:fixed;z-index:2147482000;box-sizing:border-box;height:54px;
+    display:flex;align-items:center;justify-content:space-between;padding:6px;
+    border-radius:21px;background:#232329;color:#fffaf6;border:1px solid #ffffff4a;
+    box-shadow:0 6px 20px #0005;font:710 18px/1 Inter,system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;touch-action:manipulation;user-select:none;
+    &::before {content:"";position:absolute;left:var(--tip);top:-7px;width:12px;height:12px;
+      background:inherit;border:inherit;border-bottom:none;border-right:none;transform:translateX(-50%) rotate(45deg)}
+    &[data-side=top]::before {top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+    &[data-side=left]::before {left:100%;top:20px;transform:translateX(-50%) rotate(135deg)}
+    &[data-side=right]::before {left:0;top:20px;transform:translateX(-50%) rotate(315deg)}
+    & button {position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+      color:#211d19;background:#ffdd6b;font:760 25px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:0;border:0}
+    & button:disabled {background:#43434a;color:#c5c6cb;cursor:default}
+    & button:enabled:hover {background:#ffe895}
+    & button:focus-visible {outline:2px solid #fff;outline-offset:2px}
+    & button:active:enabled {scale:.94}
+    & :is(i,svg) {display:block;width:24px;height:24px}
+    & output {font:inherit;color:inherit;min-width:14px;text-align:center}
+    @media(prefers-reduced-motion:no-preference){animation:rg-dock-in .13s ease-out}
+  }
+  @keyframes rg-dock-in {from {opacity:0;transform:translateY(3px)}}
+  /* Original standard face: retain the name tab, rim, photo, translucent
+     digits and shared lower strip. Reserve space for the seconds and count. */
+  .card.mk-mid-card.rg-standard {
+    &.rg-stock .mk-mid-bg-emoji {display:none!important}
+    & .mk-mid-meta {grid-template-columns:34% 44% 22%!important;padding-inline:1px!important}
+    & .mk-mid-meta-fat {padding-inline:0!important}
+    & .mk-mid-meta-time .val {font:670 clamp(8px,7.15cqw,14px)/1.1 Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important}
+    & .mk-mid-meta-value {font-variant-numeric:tabular-nums!important;letter-spacing:-.02em!important}
+    & .mk-mid-meta-emoji.is-initials .mk-mid-meta-emoji-fly {letter-spacing:0!important}
+    & .name-sub {letter-spacing:.025em!important;opacity:.97!important}
+    & .mk-mid-coffee .mk-coffee-step {padding-inline:1px!important;border-radius:20px!important}
+    & .mk-coffee-mid {min-height:24px!important;padding-inline:3px!important}
+    & .mk-coffee-num {font:740 clamp(10px,9cqw,16px)/1 Inter,system-ui,sans-serif!important}
+    & .mk-coffee-mid svg {flex-shrink:0!important}
+    &.rg-stock:not(.mk-has-num) .mk-mid-hours {
+      background-image:linear-gradient(155deg,#eff4ffed,#d2dff4cb 52%,#dde8fbe0)!important
+    }
+  }
+  .rg-main.mk-watch-face:is([data-watch-face=classic],[data-watch-face=photo],[data-watch-face=orbit],[data-watch-face=story],[data-watch-face=cover],[data-watch-face=modular],[data-watch-face=ticket]):not(.mk-fx-dither):not([data-full-tint=tinted]) {
+    &[data-watch-finish="0"] [data-wf-part=hours] {
+      --wf-finish-paint:linear-gradient(155deg,color-mix(in srgb,var(--wf-tint) 88%,white),var(--wf-tint) 60%,color-mix(in srgb,var(--wf-tint) 91%,transparent))!important;
+      -webkit-text-stroke:.45px var(--rg-edge,#0005)!important;
+    }
+    &[data-watch-finish="5"] [data-wf-part=hours] {--wf-finish-paint:linear-gradient(color-mix(in srgb,var(--wf-tint) 34%,transparent),color-mix(in srgb,var(--wf-tint) 12%,transparent))!important}
+    & [data-wf-part=name]:not([data-wf-plate]) .name-sub {letter-spacing:.025em!important;opacity:.97!important;font-weight:690!important}
+    & [data-wf-part=name]:not([data-wf-plate]):not([data-wf-font]) :is(.name-main,.name-sub),
+    & :is([data-wf-part=month],[data-wf-part=remaining],[data-wf-part=fatigue]):not([data-wf-plate]) :is(.mk-mid-month-num,.val,.mk-mid-meta-value) {
+      text-shadow:0 1px 2px var(--rg-edge,#000b),0 0 4px var(--rg-edge,#0007)!important
+    }
+    & [data-wf-part=remaining]:not(.wf-analog) .val {font-variant-numeric:tabular-nums!important;letter-spacing:0!important}
+    & .mk-coffee-num {font-variant-numeric:tabular-nums!important;letter-spacing:0!important;font-weight:720!important}
+  }
+  .mk-bg-emoji-layouts {grid-template-columns:repeat(2,1fr)!important}
+}
+@layer rg-main {
+  /* Keep the same physical anchor across the 10px gap between the cup and the dock. */
+  html.mk-corridor #grafiks-app #grafiks-list.grid-view:not(.mk-skin-preview-list) .card.rg-dock-anchor {
+    transform:translate3d(calc(var(--cor-x,0px) + var(--cin,0px)),var(--cyo,0px),calc(var(--cz,0px) + var(--chz,80px))) rotateY(var(--chry,0deg)) scale(var(--csk,1))!important;
+    transition:none!important;z-index:60!important
+  }
+}

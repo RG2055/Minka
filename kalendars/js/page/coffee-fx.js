@@ -209,8 +209,8 @@
       light, 'M1 3Q9 6 6 15ZM8 1Q16 5 13 15ZM15 3Q23 6 20 15Z');
   }
   var MARK = {
-    mycoffee: mark('#ff587f', 'M12 22C9 20 1 14 1 8.4C1 2.5 8 .1 12 5.2C16 .1 23 2.5 23 8.4C23 14 15 20 12 22Z',
-      '#ffc0cf', 'M4 10Q2 5 7 4.5Q10 4.5 10 6Q6 6 4 10Z'),
+    mycoffee: mark('#ff6679','M1 6H3V4H9V6H11V8H13V6H15V4H21V6H23V14H21V16H19V18H17V20H15V22H9V20H7V18H5V16H3V14H1Z',
+      '#ffc8c3','M4 7H8V9H6V11H4Z'),
     philips: mark('#d99158', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17ZM4 19Q11 17 12 11Q13 5 19 3C27 11 14 28 4 19Z',
       '#ffdaa1', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17Z'),
     narvesen: mark('#ff973e','M4 7H20L18 22H6ZM2 6V3H4V1H20V3H22V6Z','#ffe3bd','M4.5 10H19.5L19 14H5ZM2 6V3H4V1H20V3H22V6Z'),
@@ -435,9 +435,11 @@
     if (!card || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
     var dia = kind === 'diamond', color = dia ? '#bfe9ff' : '#ffd24a';
     var r = card.getBoundingClientRect();
-    var badge = node(r.left + r.width/2, r.top < 42 ? r.bottom + 18 : r.top - 18, 152, 32, '',
+    var above = r.top >= 48, y = above ? r.top - 26 : r.bottom + 26;
+    if (y + 22 > innerHeight || y < 22) return;
+    var badge = node(Math.max(82,Math.min(innerWidth-82, r.left+r.width/2)), y, 152, 32, '',
       'display:flex;align-items:center;justify-content:center;gap:6px;border-radius:20px;background:#15191ef5;font-size:13px;font-weight:650;color:' + color);
-    badge.innerHTML = '<i style="width:20px;height:20px;display:grid;place-items:center">' + tintCup(dia ? 'diamond' : 'gold') + '</i>'
+    badge.innerHTML = '<i style="width:20px;height:20px;display:grid;place-items:center">' + tintCup(dia ? 'diamond' : 'gold').replace(/ class="mk-coffee-cup[^"]*"/,'').replace('<svg ', '<svg style="display:block;width:18px;height:18px" ') + '</i>'
       + (dia ? 'Dimanta krūzīte!' : 'Zelta krūzīte!');
     response(goldBurst, badge)(badge, [{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none',offset:.15},
       {opacity:1,transform:'none',offset:.78},{opacity:0,transform:'translateY(-5px)'}], 1450, 0, true);
