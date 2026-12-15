@@ -246,8 +246,7 @@
       var d = document.createElement('div'); d.className = 'org-slot'; d.dataset.tab = tab;
       nodes.forEach(function (n) { if (n) d.append(n); }); left.append(d); return d;
     }
-    // Gatavie: the categories stay with the looks they filter (right); the left side
-    // offers building your own card (its own entry sits in the list, hidden here).
+    // Keep the gallery for the cards themselves. Filtering never moves the live preview.
     var bldBtn = null;
     if (window.MinkaSkinBuilder && window.MinkaSkinBuilder.start) {
       bldBtn = document.createElement('button'); bldBtn.type = 'button'; bldBtn.className = 'bld-entry org-bld';
@@ -267,7 +266,7 @@
       bldBtn.querySelector('.is-front .mk-nf-sample').textContent = first;
       bldBtn.addEventListener('click', function () { window.MinkaSkinBuilder.start(host); });
     }
-    slot('presets', [bldBtn]);
+    slot('presets', [presets.querySelector('.mk-preset-groups'), bldBtn]);
     slot('background', [bg.querySelector('.mk-bg-images')]);
     var layoutSlot = slot('layout', [face.querySelector('[data-wf-group="layout"]')]);
     if (window.MinkaCardFaces && window.MinkaCardFaces.adopt) window.MinkaCardFaces.adopt(layoutSlot);
@@ -394,7 +393,6 @@
       // Kartītes izskats (tonis) works on the dithered picture too, so it is never locked.
       // The Dither face hides the material section altogether (card-dither.css) — no orphan note there.
       var ditherFace = card.matches('[data-watch-face="dither"]');
-      lock(face.querySelector('.wf-metal'), ditherFace ? 'Dither izkārtojumam ir savs punktotais ietvars akcenta krāsā: to maini ar Akcenta krāsu.' : '');
       lock(face.querySelector('.wf-finish'), ditherFace ? 'Dither izkārtojumā cipari ir punktoti, tāpēc stils tos nemaina.' : dither ? 'Ar Dither efektu cipari ir punktoti, tāpēc materiāls tos nemaina. Ciparu krāsu maini ar Akcenta krāsu, Ciparu krāsu vai Izkārtojums → Šī elementa krāsa.' : '');
       var wm = host.querySelector('.org-wm'), mark = card.querySelector('.mk-mid-bg-emoji');
       var reason = dither ? 'Dither paslēpj ūdenszīmi.' : !mark ? 'Šai kartītei nav emoji ūdenszīmes.'

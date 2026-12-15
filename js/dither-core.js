@@ -448,14 +448,14 @@
   }
 
   // Resolve once the image is decoded, so swapping it in never shows an empty frame.
-  var decoded = new Set();
+  var decoded = new Map();
   // The latest finished picture per source + effect, at any size: a card
   // rebuilt on a day switch shows it at once while its exact size is made,
   // so an effect never blinks off and back on. Plain URL strings, dropped
   // when their blob is revoked.
   var recent = new Map(), recentLens = new Map();
   function keepRecent(map, like, u) { map.delete(like); map.set(like, u); if (map.size > 24) map.delete(map.keys().next().value); }
-  function forget(u) { [recent, recentLens].forEach(function (m) { m.forEach(function (v, k) { if (v === u) m.delete(k); }); }); }
+  function forget(u) { decoded.delete(u); [recent, recentLens].forEach(function (m) { m.forEach(function (v, k) { if (v === u) m.delete(k); }); }); }
 
   /* ---------- finished card effects, kept and shared ----------
      A card's effect is the same PNG for the same picture, effect, size and
@@ -583,9 +583,15 @@
     host.fetch(u).then(function (r) { return r.blob(); }).then(function (b) { shareLater(canon, u, b); }, function () {});
   }
   function ready(u) {
-    if (decoded.has(u)) return Promise.resolve(u);
+    if (decoded.has(u)) return decoded.get(u);
     var im = new Image(); im.src = u;
-    return (im.decode ? im.decode() : Promise.resolve()).then(function () { decoded.add(u); return u; }, function () { return u; });
+    // The gallery, editor and calendar can ask for the same blob in the same frame.
+    var job = (im.decode ? im.decode() : Promise.resolve()).then(function () { return u; }, function () {
+      if (decoded.get(u) === job) decoded.delete(u);
+      return u;
+    });
+    decoded.set(u, job);
+    return job;
   }
   function load(src, cors) {
     return new Promise(function (resolve, reject) {
@@ -723,7 +729,7 @@
     Array.from(cache.keys()).forEach(function (key) {
       var job = cache.get(key), u = job && job._url;
       if (!u || inUse(u)) return;
-      cache.delete(key); decoded.delete(u); forget(u);
+      cache.delete(key); forget(u);
       try { URL.revokeObjectURL(u); } catch (_) {}
     });
   }
@@ -1056,6 +1062,12 @@
     card.querySelectorAll(':scope > .mk-wf-background > .mk-focus').forEach(function (el) { el.remove(); });
   }
   function clearSkin(card) {
+    if (!card.dataset.mkDitherKey && !card.__dthSize && !card.__dthCardFx &&
+        !card.classList.contains('mk-dither-failed') && !card.classList.contains('mk-has-dither') &&
+        !card.style.getPropertyValue('--dth-ink-rgb') && !card.style.getPropertyValue('--mk-skin-dither')) return;
+    card.style.removeProperty('--dth-ink-rgb');
+    var numeral = card.querySelector('[data-dth-num]');
+    if (numeral) numeral.removeAttribute('data-dth-num');
     clearFocus(card); clearPoster(card);
     if (card.__dthCardFx) { card.__dthCardFx = null; card.__dthDecorOn = false; decor(card); }
     if (sizeWatch && card.__dthSize) unwatch(card);
@@ -1133,9 +1145,14 @@
     // Readable ink: light enough on the dark ground, dark enough on paper.
     if (want === 'paper') { for (var i2 = 0; i2 < 10 && lumI(ink) > 95; i2++) ink = ink.map(function (v) { return Math.round(v * .8); }); }
     else { for (var i3 = 0; i3 < 10 && lumI(ink) < 110; i3++) ink = ink.map(function (v) { return Math.round(v + (255 - v) * .18); }); }
-    card.style.setProperty('--dth-ink-rgb', ink.join(','));
+    if (face && !m && raw && card.dataset.mkDitherKey && !card.dataset.mkDitherKey.startsWith('scene|')) clearSkin(card);
+    if (card.style.getPropertyValue('--dth-ink-rgb') !== ink.join(',')) card.style.setProperty('--dth-ink-rgb', ink.join(','));
     var hours = card.querySelector('.mk-mid-hours');
-    if (hours && (face || dithered)) hours.setAttribute('data-dth-num', (hours.textContent || '').trim());
+    if (hours) {
+      var num = face || dithered ? (hours.textContent || '').trim() : '';
+      if (num && hours.dataset.dthNum !== num) hours.dataset.dthNum = num;
+      if (!num && hours.dataset.dthNum) delete hours.dataset.dthNum;
+    }
     if (face && !m && raw) { colourScene(card, raw); return; }
     // Ready-made dither art always follows the card's colour, effect on or not.
     if (!m || (!want && !/skin-dither-/.test(m[2]))) {
@@ -1205,6 +1222,13 @@
     if (sizeWatch && !card.__dthSize) { sizeWatch.observe(card); watched.add(card); }
     card.__dthSize = w + 'x' + h;
     if (card.dataset.mkDitherKey === key) return;
+    // A previous render of this picture can stand in for slider updates.
+    // Never leave an unrelated photo or its lens on screen during decode.
+    if (card.dataset.mkDitherKey && !card.dataset.mkDitherKey.startsWith(src + '|')) {
+      card.style.removeProperty('--mk-skin-dither');
+      card.classList.remove('mk-has-dither');
+      clearFocus(card);
+    }
     card.dataset.mkDitherKey = key;
     // While a slider is dragged only the last value is computed.
     // A card that left the page (closed editor, re-rendered roster) needs nothing either.
@@ -1223,15 +1247,17 @@
     // effect stands in until the exact one is there.
     var like = [src, want, (!real || !dithered ? ink : tint).join('.'), tb, tc].join('|');
     var main = url(src, opts);
-    var nowU = roster ? main._url || recent.get(like) : null;
+    var nowU = main._url || (roster && recent.get(like));
     if (nowU) { card.style.setProperty('--mk-skin-dither', 'url("' + nowU + '")'); card.classList.add('mk-has-dither'); }
     var nowL = roster && lensJob ? lensJob._url || recentLens.get(like) : null;
     if (nowL) showFocus(card, nowL);
     main.then(ready).then(function (u) {
       if (roster) { keepRecent(recent, like, u); ensureKept(src, main, u); }
       if (card.dataset.mkDitherKey !== key) return;
-      card.style.setProperty('--mk-skin-dither', 'url("' + u + '")');
-      card.classList.add('mk-has-dither');
+      if (u !== nowU) {
+        card.style.setProperty('--mk-skin-dither', 'url("' + u + '")');
+        card.classList.add('mk-has-dither');
+      }
       if (lens) return lens.then(function (lu) { if (!lu) return; if (roster) { keepRecent(recentLens, like, lu); ensureKept(src, lensJob, lu); } if (card.dataset.mkDitherKey === key) showFocus(card, lu); }, function () {});
     }, function () {
       // Pixels not readable (a host without CORS): show the plain picture instead.
@@ -1252,6 +1278,7 @@
     for (var i = 0; i < 8 && lum(ink) < 150; i++) ink = ink.map(function (v) { return Math.round(v + (255 - v) * .25); });
     var key = 'scene|' + ink.join('.');
     if (card.dataset.mkDitherKey === key) return;
+    card.classList.remove('mk-dither-failed');
     card.dataset.mkDitherKey = key;
     var job = cache.get(key);
     if (!job) {
@@ -1267,12 +1294,14 @@
       job.then(function (u) { job._url = u; }, function () {});
       remember(key, job);
     }
-    if (job._url && rosterCard(card)) { card.style.setProperty('--mk-skin-dither', 'url("' + job._url + '")'); card.classList.add('mk-has-dither'); }
-    job.then(function (u) {
+    busySkins++;
+    job.then(ready).then(function (u) {
       if (card.dataset.mkDitherKey !== key) return;
       card.style.setProperty('--mk-skin-dither', 'url("' + u + '")');
       card.classList.add('mk-has-dither');
-    }, function () {});
+    }, function () {
+      if (card.dataset.mkDitherKey === key) { clearSkin(card); card.classList.add('mk-dither-failed'); }
+    }).finally(function () { busySkins--; checkIdle(); });
   }
   // skin() itself decides per card (its own effect, the Dither face, the app-wide
   // option); turning the app-wide option off must not drop a card's own effect.

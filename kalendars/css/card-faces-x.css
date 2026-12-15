@@ -350,46 +350,83 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
 .card.mk-emoji-zs .mk-mid-person-emoji {scale:min(var(--mk-ez),1.6);transform-origin:center;}
 }
 
-/* Izskats 2.0. Paint only the existing rim. Keep the content box, crop, alpha,
-   accent and original metal token. Winamp and Dither draw their own cases. */
+/* One clipping curve for stock, preset and personalized centre cards.
+   Only ::after owns the rim. A physical border under it creates a second
+   curve, changes the content size and leaves a seam at fractional zoom. */
 @layer mk-fx {
-  /* One outer silhouette for the roster and its live preview, including the
-     ticket and hardware looks. Keep the artwork and the movable parts inside. */
   html body :is(#grafiks-app #grafiks-list,#worker-modal #modal-skin-view #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] {
     border-radius:22% !important;
     mask-image:none !important;
     &[data-watch-face="cover"] [data-wf-part="name"] {
+      z-index:5 !important;
       max-width:calc(92% / max(1,var(--wf-scale,1))) !important;
       & :is(.name-main,.name-sub) {max-width:100%;overflow:hidden;text-overflow:ellipsis;}
     }
-    &.wf-no-frame:not(.wf-winamp), &[data-look2^="g"]:not(.wf-winamp,[data-watch-face="dither"]) {
-      border-width:0 !important;
-      &::before {inset:0 !important;}
-      &::after {border:0 !important;box-shadow:none !important;background:none !important;}
+    &.mk-txt-dark [data-wf-plate="clear"]:not(.wf-colored):is([data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="month"],[data-wf-part="emoji"]) {
+      &, & :is(.val,.mk-mid-month-num,.mk-mid-meta-value) {
+        color:rgb(var(--mk-txt-color)) !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;
+      }
     }
-    &[data-look2]:is([data-look2^="g"],[data-look2^="m"]):not(.wf-no-frame,.wf-winamp,[data-watch-face="dither"]) {
-      --rg-edge:color-mix(in srgb,var(--wf-metal) 58%,white);
-      --rg-line:1.5px;
-      --rg-shine:linear-gradient(151deg,#fff 0%,var(--rg-edge) 10%,#ffffff3b 26%,#ffffff08 48%,#ffffff21 72%,var(--rg-edge) 94%,#fff);
+    &.mk-fx-ditherpaper [data-wf-part]:not(.wf-colored,[data-wf-plate]):is([data-wf-part="remaining"],[data-wf-part="month"],[data-wf-part="fatigue"]) {
+      background:#efece4 !important;
+      &, & :is(.val,.mk-mid-month-num,.mk-mid-meta-value) {color:#121516 !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}
+    }
+    /* The timer digits set their own fill, even on an opaque white plate. */
+    & :is([data-wf-plate="light"],[data-wf-plate="tinted"].wf-plate-ink-dark):is([data-wf-part="remaining"],[data-wf-part="clock"],[data-wf-part="month"]),
+    & :is([data-wf-plate="light"],[data-wf-plate="tinted"].wf-plate-ink-dark) :is(.val,.mk-mid-month-num,.wf-dial-text) {
+      color:#141a22 !important;-webkit-text-fill-color:#141a22 !important;text-shadow:none !important;
+    }
+    &:not(.wf-winamp) {
+      --rg-rim:linear-gradient(var(--wf-metal),var(--wf-metal));
+      border:0 !important;
+      &::before {inset:0 !important;}
       &::after {
         content:"" !important;display:block !important;position:absolute !important;
         inset:0 !important;border-radius:inherit !important;pointer-events:none !important;
         box-sizing:border-box !important;z-index:9 !important;
-        border:1px solid var(--rg-edge) !important;
-        @supports (mask-composite:exclude) {
-          border:0 !important;padding:var(--rg-line) !important;
-          background:var(--rg-shine) !important;
-          mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0) !important;
-          mask-composite:exclude !important;
-        }
+        background:none !important;box-shadow:none !important;
+        border:clamp(1px,1.15cqw,2px) solid var(--wf-metal) !important;
       }
-      &[data-look2^="m"] {
-        --rg-shine:linear-gradient(138deg,#fff 1%,var(--wf-metal) 15%,color-mix(in srgb,var(--wf-metal),white 65%) 22%,
-          color-mix(in srgb,var(--wf-metal),black 48%) 40%,color-mix(in srgb,var(--wf-metal),black 72%) 51%,
-          color-mix(in srgb,var(--wf-metal),black 25%) 66%,var(--wf-metal) 78%,#fff 85%,var(--wf-metal) 96%);
-        --rg-line:3px;
-        border-color:transparent !important;
+    }
+    &:not(.wf-winamp,[data-watch-face="material"],[data-watch-face="emojiclock"]) {
+      background-color:#080b10 !important;
+    }
+    &[data-watch-face="dither"] {
+      background:#060606 !important;
+      --rg-rim:repeating-conic-gradient(var(--wf-metal) 0 25%,#060606 0 50%) 0 0/2px 2px;
+    }
+    &[data-look2^="g"] {
+      --rg-edge:color-mix(in srgb,var(--wf-metal) 48%,white);
+      --rg-rim:linear-gradient(145deg,#fff 2%,var(--rg-edge) 14%,#ffffff57 32%,#ffffff2b 50%,#ffffff57 68%,var(--rg-edge) 86%,#fff 98%);
+    }
+    &[data-look2^="m"] {
+      --rg-rim:linear-gradient(142deg,
+        color-mix(in srgb,var(--wf-metal),black 25%),var(--wf-metal) 16%,
+        color-mix(in srgb,var(--wf-metal),white 70%) 28%,
+        color-mix(in srgb,var(--wf-metal),black 36%) 49%,
+        var(--wf-metal) 68%,color-mix(in srgb,var(--wf-metal),white 78%) 81%,var(--wf-metal));
+    }
+    @supports (mask-composite:exclude) {
+      &:not(.wf-no-frame,.wf-winamp)::after {
+        border:0 !important;padding:clamp(1px,1.15cqw,2px) !important;
+        background:var(--rg-rim) !important;
+        mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0) !important;
+        mask-composite:exclude !important;
       }
+    }
+    &.wf-no-frame::after {display:none !important;}
+    /* Keep the dot grid, separate the numeral from a matching dark or paper pattern. */
+    &:is([data-watch-face="dither"],.mk-fx-dither) .mk-mid-hours.card-shift {
+      -webkit-text-stroke:.036em #060606 !important;
+      &::after {-webkit-text-stroke:0 !important;}
+    }
+    &.mk-fx-ditherpaper .mk-mid-hours.card-shift {-webkit-text-stroke:.036em #efece4 !important;}
+    &:is(.mk-fx-ditherpaper,.mk-fx-dithercolor):not([data-watch-face="dither"],[data-look2$="o"],[data-look2$="h"]) [data-wf-part="name"]:not(.wf-colored) :is(.name-main,.name-sub) {
+      paint-order:stroke fill;
+      -webkit-text-stroke:.13em #090a0d !important;
+    }
+    &.mk-fx-ditherpaper:not([data-watch-face="dither"],[data-look2$="o"],[data-look2$="h"]) [data-wf-part="name"]:not(.wf-colored) :is(.name-main,.name-sub) {
+      -webkit-text-stroke-color:#efece4 !important;
     }
   }
   #grafiks-list .card.mk-mid-card[data-look2$="h"] :is(.name-main,.name-sub) {

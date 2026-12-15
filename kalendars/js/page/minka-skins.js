@@ -8,7 +8,7 @@
   var cloudWrites = 0;
   var activeImageGroup = 0;
   var activeSkinSection = 'background';
-  var activePresetGroup = 'new';
+  var activePresetGroup = 'studio';
   var autoPaletteEnabled = true;
   // Kontrasts: the check panel stays open across editor re-renders; Remix and
   // Auto colours ask for one fixing pass on the next render.
@@ -257,7 +257,9 @@
    ['Nakts okeāns','user-silver-ocean','dither','64d2ff'],['Zemeņu rastrs','1080','dithercolor','ffe4eb'],['Saulriets','110','dither','f5b73f'],
    ['Mols','47','ditherpaper','141414'],['Aurora','pix-aurora-sky','dithercolor','c8f1ff']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic');
-    face.tint=p[3];face.parts.hours=[50,45,112,1];
+    face.metal=12;
+    if(p[2]==='ditherpaper')window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=4;});
+    face.tint=p[3];face.parts.hours=[50,44,104,1];
     face.parts.name=[50,73,80,1];face.parts.coffee=[22,15,85,1];face.parts.emoji=[81,15,90,1];
     face.parts.month=[81,85,65,0];face.parts.fatigue=[20,85,65,0];face.parts.remaining=[50,92,65,1];
     face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
@@ -267,6 +269,8 @@
   [['Tors','tors','eceae4'],['Lode','lode','64d2ff'],['Kāpas','kapas','1fe091'],['Lentes','lentes','f5b73f'],
    ['Režģis','rezgis','23cdcf'],['Signāls','signals','ff5c5c'],['Papīrs','papirs','141414','ditherpaper']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('dither');
+    face.metal=12;
+    if(p[3])window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=4;});
     face.tint=p[2];face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
     // Light paper art gets the paper look: light chips, dark text (dark chips on it hid the values).
     PRESETS.push({label:'Dither, '+p[0],group:'dither',isNew:true,bg:{t:'img',id:'dither-'+p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:p[3]?'20,20,20':'241,240,234',fx:p[3],face:face,depth:false,sw:'url(data/skins/skin-dither-'+p[1]+'.webp)'});
@@ -294,6 +298,8 @@
    ['Emoji pulkstenis','emojiclock','','111,211,207','236,250,248'],['Emoji pulkstenis, Persiks','emojiclock','','244,170,120','252,242,234']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset(p[1]);
     // A picture whose subject reaches the number's spot moves the number aside.
+    if(p[1]==='stone'){face.parts.hours[2]=74;face.parts.coffee[2]=68;}
+    if(p[1]==='cover'){face.parts.name=[50,17,136,1];}
     if(p[6])Object.keys(p[6]).forEach(function(k){face.parts[k]=p[6][k].slice();});
     face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
     face.tint=p[3].split(',').map(function(v){return ('0'+(+v).toString(16)).slice(-2);}).join('');
@@ -332,7 +338,7 @@
     face.tint='f4f2ec';
     // Every element has its own spot (the person's own shown/hidden choice is kept):
     // picture window above y≈65, name and chips on the charcoal below it.
-    face.parts.hours=[74,26,92,1];face.parts.name=[30,74,92,1];face.parts.coffee=[16,13,78,1];face.parts.moon=[57,12,68,1];
+    face.parts.hours=[70,30,78,1];face.parts.name=[30,74,92,1];face.parts.coffee=[16,13,78,1];face.parts.moon=[57,12,68,1];
     face.parts.emoji=[85,53,78,1];face.parts.initials=[16,53,78,0];face.parts.clock=[36,12,72,0];
     face.parts.month=[84,72,66,1];face.parts.remaining=[84,87,66,1];face.parts.fatigue=[52,88,62,0];
     PRESETS.push({label:p[0],group:'poster',isNew:true,bg:{t:'img',id:p[1]},num:hexToRgb('#'+p[2]),na:'1',txt:'244,242,236',fx:'poster',face:face,depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
@@ -356,6 +362,7 @@
    ['Riso, Saulriets','aesthetic-sunset','riso','2554a0',2,'1.55'],['Rastrs, Seja','aesthetic-face','halftone','eceae4',0,'1.55'],
    ['Kontūra, Putns','aesthetic-bird','outline','141414',2,'1.55']].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset('classic'), light=/^(cmyk|riso|outline)$/.test(p[2]);
+    if(light)window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=4;});
     face.tint=p[3];face.finish=p[4];face.parts.hours=[50,45,112,1];
     face.parts.name=[50,73,80,1];face.parts.coffee=[22,15,85,1];face.parts.emoji=[81,15,90,1];
     face.parts.month=[81,85,65,0];face.parts.fatigue=[20,85,65,0];face.parts.remaining=[50,92,65,1];
@@ -375,10 +382,10 @@
     var hide=[50,50,100,0];
     vapor('Secret_','vapor-secret','ffffff',2,'255,255,255','d13','3a2bf2',
       [{id:'object-david-vapor',scale:1,side:'left',x:6,y:-4}],
-      {hours:[76,23,86,1],name:[66,90,70,1],remaining:[82,62,90,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
+      {hours:[71,25,76,1],name:[64,86,67,1],remaining:[82,62,90,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
     vapor('Floral','vapor-floral','4fe0b0',2,'255,255,255','b21','4fe0b0',
       [{id:'object-david',scale:1.05,side:'left',x:4,y:-2}],
-      {hours:[80,46,74,1],name:[66,91,68,1],remaining:[82,72,84,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
+      {hours:[75,46,66,1],name:[64,86,65,1],remaining:[82,72,84,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
   })();
   /* Show the finest first: photo compositions, then posters and picture effects;
      the plain number looks come last. (Sorted once, before any button exists.) */
@@ -386,8 +393,33 @@
     var rank={names:-4,layouts:-3,dithart:-2,vapor:-1,wildlife:0,botanical:0,ocean:0,fx:1,landscape:1,poster:2,dither:3,collection:4,numbers:5};
     PRESETS=PRESETS.map(function(p,i){return [p,i];}).sort(function(a,b){return ((rank[a[0].group]==null?4:rank[a[0].group])-(rank[b[0].group]==null?4:rank[b[0].group]))||a[1]-b[1];}).map(function(x){return x[0];});
   })();
+  // Ordinary editable skins. No new storage format or preset identifiers in saved cards.
+  [
+    ['Polārā nakts','dither-kapas','dither','94f5df','p',12,'',false],
+    ['Porcelāns','akmens-travertins','classic','1b3450','e',0,'m0',true],
+    ['Saulriets','grain-persiks','classic','762033','l',12,'',true],
+    ['Planēta','dither-lode','dither','ffb36b','',6,'m0',false],
+    ['Meža migla','grain-mints','classic','0d413a','',12,'',true],
+    ['Zvaigžņu putekļi','grain-ogles','classic','ffca89','e',0,'gh',false]
+  ].forEach(function(p){
+    var face=window.MinkaCardFaceModel.preset(p[2]), light=p[7], print=p[2]==='dither';
+    face.metal=p[5];face.tint=p[3];face.finish=2;
+    face.parts.name=[50,18,print?82:96,1];
+    face.parts.hours=[50,51,print?82:89,1];
+    face.parts.month=[78,78,66,1];face.parts.fatigue=[24,78,65,1];
+    face.parts.coffee=[13,49,61,1];face.parts.emoji=[87,49,65,1];
+    face.parts.remaining=[50,90,76,1];
+    if(p[1]==='akmens-travertins'||p[1]==='grain-mints'){
+      face.parts.name=[50,66,79,1];face.parts.hours=[50,38,86,1];
+      face.parts.month=[77,14,66,1];face.parts.fatigue=[24,85,66,1];face.parts.remaining=[67,85,69,1];
+    }
+    face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
+    window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=print?1:light&&k==='fatigue'?4:2;});
+    PRESETS.push({label:p[0],group:'studio',isNew:true,keepLayout:true,bg:{t:'img',id:p[1]},
+      num:hexToRgb('#'+p[3]),na:'1',txt:light?'20,30,36':'248,246,236',face:face,nf:p[4],u2:p[6],depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
+  });
   var DITHER_INKS=[['eceae4','Balta'],['64d2ff','Ledus'],['23cdcf','Ciāna'],['1fe091','Zaļa'],['f5b73f','Dzintars'],['ff8a5c','Oranža'],['ff5c5c','Sarkana'],['2554a0','Tinte'],['141414','Melna']];
-  var PRESET_GROUPS=[['all','Visi'],['new','Jaunumi'],['dithart','Dither māksla'],['layouts','Jauni izkārtojumi'],['names','Vārdu stili'],['vapor','Vaporwave'],['fx','Efekti'],['poster','Plakāti'],['dither','Dither'],['wildlife','Dzīvnieki'],['botanical','Ziedi un augi'],['ocean','Ūdens'],['landscape','Ainavas un nakts'],['numbers','Ciparu efekti'],['collection','Citi foto']];
+  var PRESET_GROUPS=[['studio','Studija'],['all','Visi'],['new','Jaunumi'],['dithart','Dither māksla'],['layouts','Jauni izkārtojumi'],['names','Vārdu stili'],['vapor','Vaporwave'],['fx','Efekti'],['poster','Plakāti'],['dither','Dither'],['wildlife','Dzīvnieki'],['botanical','Ziedi un augi'],['ocean','Ūdens'],['landscape','Ainavas un nakts'],['numbers','Ciparu efekti'],['collection','Citi foto']];
   function presetInGroup(p,group){return group==='all'||(group==='new'?p.isNew:p.group===group);}
 
   // Local edits replace this map in saveAll. Other documents signal changes.
@@ -2462,25 +2494,34 @@ function normName(n) {
 
     // A ready look keeps the person's coffee as "always − / +" only when they chose it themselves: the open pill
     // (~32 % of the card) ran over the number in layouts made for the compact cup (− / + open on hover).
+    // Trials share the user's starting choices. A look must never take its
+    // timer, hidden parts or colours from the previously tried look.
+    var galleryBase, personalDecor, usingSetDecor = false;
     function bundleSkin(p) {
+      var base = galleryBase || draft;
       var skin=JSON.parse(JSON.stringify(p.bg));
+      // These share the saved record, but are not part of a calendar preset.
+      ['bed','bp','bq','sf','fa','ez','es','emn','softEmoji'].forEach(function(key){
+        if (base[key] != null) skin[key]=base[key];
+      });
       skin.face=JSON.parse(JSON.stringify(p.face));
-      if(draft.face){skin.face.coffeeMode=draft.face.coffeeExplicit?draft.face.coffeeMode:0;skin.face.coffeeExplicit=draft.face.coffeeExplicit?1:0;skin.face.coffeeContrast=draft.face.coffeeContrast;skin.face.colors=draft.face.colors;skin.face.fullTintMode=draft.face.fullTintMode;skin.face.fullTintHue=draft.face.fullTintHue;skin.face.fullTintIntensity=draft.face.fullTintIntensity;skin.face.fullTintAuto=draft.face.fullTintAuto;skin.face.fullTintScheme=draft.face.fullTintScheme;}
+      if(base.face){skin.face.coffeeMode=base.face.coffeeExplicit?base.face.coffeeMode:0;skin.face.coffeeExplicit=base.face.coffeeExplicit?1:0;skin.face.coffeeContrast=base.face.coffeeContrast;skin.face.colors=Object.assign({},base.face.colors,p.face.colors);skin.face.fullTintMode=base.face.fullTintMode;skin.face.fullTintHue=base.face.fullTintHue;skin.face.fullTintIntensity=base.face.fullTintIntensity;skin.face.fullTintAuto=base.face.fullTintAuto;skin.face.fullTintScheme=base.face.fullTintScheme;}
       // The new layouts come exactly as drawn: no whole-card tint (a "Tumšs" left from the
       // old look greyed the picture) and no per-element colours from before.
-      if(p.keepLayout&&draft.face){skin.face.fullTintMode=0;skin.face.colors={};}
-      if(draft.face&&!p.keepParts)Object.keys(draft.face.parts).forEach(function(key){skin.face.parts[key][3]=draft.face.parts[key][3];});
-      if(p.keepParts&&draft.face)skin.face.colors.moon=draft.face.colors&&draft.face.colors.moon||'';
+      if(p.keepLayout&&base.face){skin.face.fullTintMode=0;skin.face.colors=Object.assign({},p.face.colors);}
+      if(base.face&&!p.keepParts)Object.keys(base.face.parts).forEach(function(key){skin.face.parts[key][3]=base.face.parts[key][3];});
+      if(p.keepParts&&base.face)skin.face.colors.moon=base.face.colors&&base.face.colors.moon||'';
       skin.num=p.num;skin.numA=p.na;skin.em='0';
       if(p.fx)skin.fx=p.fx;
       if(p.fl)skin.fl=p.fl;
       if(p.fxs)skin.fxs=p.fxs;
       if(p.tm)skin.tm=p.tm;
       if(p.nf)skin.nf=p.nf;
+      if(p.u2)skin.u2=p.u2;
       if(p.depth===false)skin.depth=false;
       if(p.txt)skin.txt=p.txt;
       // The person's analog timer on a layout drawn for the small chip: give it a free spot.
-      if(draft.tm&&!p.tm){skin.tm=draft.tm;if(/^[a-h]/.test(skin.tm))window.MinkaCardFaceModel.fitDial(skin.face);}
+      if(base.tm&&!p.tm){skin.tm=base.tm;if(/^[a-h]/.test(skin.tm))window.MinkaCardFaceModel.fitDial(skin.face);}
       return skin;
     }
     // Each preset is a full clone of the card: build them only as they come into
@@ -2518,23 +2559,34 @@ function normName(n) {
       card.querySelectorAll('[id],[data-worker]').forEach(function(el){el.removeAttribute('id');el.removeAttribute('data-worker');});
       card.querySelectorAll('.mk-card-addon,.mk-card-addon-surface,.mk-wf-art,.mk-wf-depth,.mk-wf-effects,.mk-focus,.mk-poster,.mk-wf-dial').forEach(function(el){el.remove();});
       card.querySelectorAll('button,input,select,textarea,a').forEach(function(el){var span=document.createElement('span');span.className=el.className;span.innerHTML=el.innerHTML;el.replaceWith(span);});
+      delete card.dataset.mkDitherKey;
+      card.classList.remove('mk-has-dither','mk-dither-failed','mk-dither-native');
       card.classList.add('mk-preset-card');card.classList.remove('mk-skin-preview-real','wf-scaled-preview','wf-editing');
       stage.id='grafiks-list';stage.classList.add('grid-view');stage.appendChild(card);
       var preset=PRESETS[+button.dataset.preset];
       window.mkApplySkinToEl(card,bundleSkin(preset));
-      if(preset.addons&&window.MinkaCardAddons&&window.MinkaCardAddons.applyTo)window.MinkaCardAddons.applyTo(card,preset.addons);
+      var decor=preset.addons || personalDecor || currentAddon(name);
+      if((decor.length || card.classList.contains('mk-addon-active')) && window.MinkaCardAddons && window.MinkaCardAddons.applyTo)window.MinkaCardAddons.applyTo(card,decor);
     }
-    var searchSets = host.querySelector('.rg-find');
+    var searchSets = host.querySelector('[data-skin-panel="presets"] .rg-find');
+    var presetButtons = host.querySelectorAll('.mk-skin-preset');
+    function fold(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+    var searchLabels = PRESETS.map(function(item){
+      var group = PRESET_GROUPS.find(function(g){return g[0]===item.group;});
+      return fold(item.label+' '+(group ? group[1] : ''));
+    });
     function filterSets() {
-      var query = searchSets.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var query = fold(searchSets.value.trim());
       host.querySelectorAll('[data-preset-group]').forEach(function(b) {
         b.setAttribute('aria-pressed', String(b.dataset.presetGroup === (query ? 'all' : activePresetGroup)));
       });
-      host.querySelectorAll('.mk-skin-preset').forEach(function(b) {
+      presetButtons.forEach(function(b) {
         var item = PRESETS[+b.dataset.preset];
-        b.hidden = query ? !item.label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(query)
+        b.hidden = query ? !searchLabels[+b.dataset.preset].includes(query)
           : !presetInGroup(item, activePresetGroup);
       });
+      var pane=searchSets.closest('.mk-skin-editor');
+      if(pane)pane.scrollTop=0;
       renderBundles();
     }
     searchSets.addEventListener('input', filterSets);
@@ -2545,12 +2597,30 @@ function normName(n) {
         filterSets();
       });
     });
-    host.querySelectorAll('.mk-skin-preset').forEach(function(b) {
+    presetButtons.forEach(function(b) {
       b.addEventListener('click',function(){
         var p=PRESETS[+b.dataset.preset];
         flushLive();
-        rememberForUndo();draft=bundleSkin(p);disableAutoPalette();
-        if(p.addons)setAddonQuiet(name,JSON.parse(JSON.stringify(p.addons)));
+        rememberForUndo();
+        if (!galleryBase) {
+          galleryBase = draft;
+          personalDecor = currentAddon(name);
+          // A reopened, unmodified built-in set owns its own decoration and timer.
+          // An edited decoration (even a different position) remains personal.
+          var original = PRESETS.find(function(item) { return item.addons && item.bg.id === draft.id; });
+          if (original) {
+            if (JSON.stringify(original.addons) === JSON.stringify(personalDecor)) {
+              usingSetDecor = true;
+              personalDecor = [];
+            }
+            if (original.tm === draft.tm) galleryBase = Object.assign({},draft,{tm:''});
+          }
+        }
+        draft=bundleSkin(p);disableAutoPalette();
+        var redrawDecor = !!p.addons || usingSetDecor;
+        var decor = p.addons || personalDecor;
+        if (redrawDecor) setAddonQuiet(name,decor);
+        usingSetDecor = !!p.addons;
         if (!host.__org) { commit(); return; }
         host.__org.presetChanged = true;
         var last = host.querySelector('.mk-skin-preset[aria-pressed=true]');
@@ -2558,9 +2628,9 @@ function normName(n) {
         b.setAttribute('aria-pressed','true');
         livePreview(true);
         // The editable preview intentionally has no data-worker. Roster updates skip it.
-        if (p.addons && window.MinkaCardAddons) window.MinkaCardAddons.applyTo(prev,p.addons);
+        if (redrawDecor && window.MinkaCardAddons) window.MinkaCardAddons.applyTo(prev,decor);
         setSkin(name,draft,true);
-        if (p.addons && window.MinkaCardFaces) window.MinkaCardFaces.refreshPreview();
+        if (redrawDecor && window.MinkaCardFaces) window.MinkaCardFaces.refreshPreview();
         // Keep only the most recent request to settle an older preset.
         var picked = draft;
         if(!p.keepLayout)requestAnimationFrame(function(){
@@ -2846,6 +2916,17 @@ function normName(n) {
       source: previewSizeSource,
       get: function() { return draft; },
       change: function(face, kind, material) {
+        if (kind === 'arranged') {
+          // The preview has already moved. Do not recolour or rebuild it again.
+          draft.face = face;
+          persistLive(true);
+          return;
+        }
+        if (galleryBase && kind !== 'frame') {
+          // Explicit changes in the layout tab become the starting point for the next trial.
+          galleryBase = Object.assign({},draft,{face:face});
+          if(usingSetDecor)galleryBase.tm='';
+        }
         if (kind === 'frame') {
           // Keep undo steps for rapid swatches without saving every trial to disk.
           if (liveSaveTimer) {
@@ -2934,7 +3015,7 @@ function normName(n) {
         parent.querySelector('.wf-label').after(group);
         var note = document.createElement('small'); note.hidden = true; note.className = 'rg-rim-note'; group.after(note);
         updateRim = function() {
-          var f = draft.face, fixed = !!f && /^(winamp|dither)$/.test(f.face);
+          var f = draft.face, fixed = !!f && f.face === 'winamp';
           sync();
           off.setAttribute('aria-pressed', String(!f || f.metal === 12));
           if (note.hidden === fixed) {

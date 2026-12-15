@@ -466,29 +466,39 @@
     el.lastElementChild.__key = key;
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  // The minute tick is shared. Applying a single skin updates only its clock.
+  var clockFormat, handFormat;
+  function scheduleClock() {
+    if (!clockTimer && !document.hidden) clockTimer = setTimeout(paintClock, 60000 - Date.now() % 60000 + 25);
+  }
+  function showClock(node, time) {
+    if (node.textContent !== time) node.textContent = time;
+  }
+  function clockText() {
+    if (!clockFormat) clockFormat = new Intl.DateTimeFormat('lv-LV', { timeZone:'Europe/Riga', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+    return clockFormat.format(new Date());
+  }
   function paintClock() {
     clearTimeout(clockTimer); clockTimer = 0;
     if (document.hidden) return;
     var nodes = document.querySelectorAll('.mk-watch-face .mk-wf-clock:not([hidden])');
     var hands = document.querySelectorAll('.mk-watch-face > .mk-wf-hands');
-    hands.forEach(setHands);
-    if (!nodes.length && !hands.length) return;
-    var time = new Intl.DateTimeFormat('lv-LV', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
-    nodes.forEach(function (el) { if (el.textContent !== time) el.textContent = time; });
-    document.querySelectorAll('.card.wf-winamp .mk-wa-pos').forEach(function (el) { el.style.setProperty('--p', waProgress(el.closest('.card')).toFixed(3)); });
-    clockTimer = setTimeout(paintClock, 60000 - Date.now() % 60000 + 25);
+    var players = document.querySelectorAll('.card.wf-winamp .mk-wa-pos');
+    if (!nodes.length && !hands.length && !players.length) return;
+    var time = nodes.length && clockText(), angles = hands.length && rigaNow();
+    nodes.forEach(function (el) { showClock(el,time); });
+    hands.forEach(function (el) { setHands(el,angles); });
+    players.forEach(function (el) { el.style.setProperty('--p', waProgress(el.closest('.card')).toFixed(3)); });
+    scheduleClock();
   }
   document.addEventListener('visibilitychange', paintClock);
-  /* Pulkstenis: hour and minute hands set once a minute (with the shared clock), the
-     seconds hand turns by itself in CSS steps (one transform, on the compositor),
-     started at the right second. */
   function rigaNow() {
-    var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' })
-      .formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
+    if (!handFormat) handFormat = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Riga', hour:'numeric', minute:'numeric', second:'numeric', hourCycle:'h23'});
+    var p = {};
+    handFormat.formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
     return p;
   }
-  function setHands(el) {
-    var t = rigaNow();
+  function setHands(el,t) {
     el.style.setProperty('--wf-h', ((t.hour % 12) * 30 + t.minute * .5) + 'deg');
     el.style.setProperty('--wf-m', (t.minute * 6 + t.second * .1) + 'deg');
     el.style.setProperty('--wf-s0', (-t.second) + 's');
@@ -497,8 +507,8 @@
     var el = card.querySelector(':scope > .mk-wf-hands');
     if (!on) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('span'); el.className = 'mk-wf-hands'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i class="h"></i><i class="m"></i><i class="s"></i><b></b>'; card.append(el); }
-    setHands(el);
-    if (!clockTimer) paintClock();
+    setHands(el,rigaNow());
+    scheduleClock();
   }
   /* The drawn parts of the newer faces: static SVG, drawn once per face change,
      in currentColor (the accent/ink) — no ids, no filters, no animation. */
@@ -856,6 +866,9 @@
     var config = skin && skin.face ? M.clean(skin.face) : null;
     card.classList.toggle('mk-watch-face', !!config);
     if (!config) {
+      card.classList.remove('wf-no-frame','wf-night-shift');
+      delete card.dataset.shiftSymbol;
+      card.style.removeProperty('--wf-zoom-ratio');
       delete card.dataset.watchFace; delete card.dataset.watchFinish;
       delete card.dataset.coffeeContrast;delete card.dataset.coffeePalette;
       var coffeeButton=card.querySelector('button.mk-coffee-mid');
@@ -872,7 +885,7 @@
       card.querySelectorAll('.wf-m3d').forEach(clearM3);
       card.querySelectorAll('.mk-bitnum,.mk-wf-temp').forEach(function(n){n.remove();});
       card.querySelectorAll('[data-wf-part]').forEach(function(el) {
-        delete el.dataset.wfPart; el.hidden = false; el.classList.remove('wf-colored'); el.removeAttribute('data-wf-free');
+        delete el.dataset.wfPart; delete el.dataset.wfPlate; delete el.dataset.wfFont; el.hidden = false; el.classList.remove('wf-colored','wf-plate-ink-dark'); el.removeAttribute('data-wf-free');
         ['--wf-x','--wf-y','--wf-scale','--wf-tint','--mk-txt-color'].forEach(function(p) { el.style.removeProperty(p); });
       });
       card.querySelectorAll('.mk-wf-art,.mk-wf-clock,.mk-wf-moon,.mk-wf-effects,.mk-wf-depth,.mk-wf-background,.mk-wf-hands').forEach(function(el) { el.remove(); });
@@ -880,7 +893,7 @@
       clearWinamp(card);
       var originalEmoji=card.querySelector('.mk-mid-bg-emoji');if(originalEmoji)originalEmoji.hidden=false;
       ['--wf-tint','--wf-metal','--wf-bg-x','--wf-bg-y','--wf-bg-zoom','--wf-name-chars','--wf-surname-chars','--wf-number-alpha'].forEach(function(p) { card.style.removeProperty(p); });
-      paintClock(); if(window.MinkaDither&&window.MinkaDither.skin)window.MinkaDither.skin(card); return;
+      if(window.MinkaDither&&window.MinkaDither.skin)window.MinkaDither.skin(card); return;
     }
     card.dataset.watchFace = config.face;
     applyCoffee(card,skin,config);
@@ -930,7 +943,10 @@
       var el = card.querySelector(selectors[key]);
       if (!el) return;
       var p = config.parts[key];
-      el.dataset.wfPart = key; el.hidden = !p[3] || (key==='moon'&&period==='mixed'&&!card.classList.contains('wf-editing'));
+      if (el.dataset.wfPart !== key) el.dataset.wfPart = key;
+      var hide = !p[3] || (key==='moon'&&period==='mixed'&&!card.classList.contains('wf-editing'));
+      if (el.hidden !== hide) el.hidden = hide;
+      if (key === 'clock' && !hide) { showClock(el,clockText()); scheduleClock(); }
       el.style.setProperty('--wf-x', p[0]+'%'); el.style.setProperty('--wf-y', p[1]+'%'); el.style.setProperty('--wf-scale', p[2]/100);
       // Winamp: the player layout, unless this element was moved (then its own place).
       var wd=config.face==='winamp'&&waDefaults()[key];
@@ -947,8 +963,12 @@
       // Its own font (name-styles.css), over the card's.
       var font=config.fonts&&config.fonts[key];
       if(font)el.dataset.wfFont=font;else delete el.dataset.wfFont;
-      var ink=own||config.tint, rgb=ink.match(/../g).map(function(v){return parseInt(v,16)/255;}), lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
-      el.classList.toggle('wf-plate-ink-dark',plate==='tinted'&&lum>.55);
+      var darkInk = false;
+      if (plate === 'tinted') {
+        var rgb = (own || config.tint).match(/../g).map(function(v){return parseInt(v,16)/255;});
+        darkInk = rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722 > .55;
+      }
+      el.classList.toggle('wf-plate-ink-dark',darkInk);
     });
     if(config.face==='winamp')applyWinamp(card);else clearWinamp(card);
     paintBitDigits(card,config.face==='winamp'?0:config.finish);
@@ -959,7 +979,7 @@
     // Dither face (and the app-wide "dither images" option): the background is re-dithered off-thread-ish, once per image.
     if(window.MinkaDither&&window.MinkaDither.skin)window.MinkaDither.skin(card);
     applyFullTint(card,skin,config);
-    paintClock();
+    if (config.face === 'winamp') scheduleClock();
     if(window.MINKA_APP==='rad'&&card.classList.contains('mk-mid-card-rg'))fitNoOverlap(card);
   }
   /* /rad rule: nothing overlaps inside a resident's card. After layout the
@@ -1685,10 +1705,10 @@
       return moved;
     }
     var SETTLE_ORDER=['name','remaining','fatigue','month','initials','emoji','clock','coffee','moon'];
-    function settle(fixedKey,lastKey){
+    function settle(fixedKey,lastKey,alreadyDrawn){
       // The layout being edited, not the saved look: the first layout a card gets has not been saved yet.
       if(!config||config.face==='winamp')return false;
-      apply(preview,Object.assign({},options.get(),{face:config}));
+      if(!alreadyDrawn)apply(preview,Object.assign({},options.get(),{face:config}));
       var r=preview.getBoundingClientRect();if(!r.width||!r.height)return false;
       function pct(b){return [(b.left-r.left)/r.width*100,(b.top-r.top)/r.height*100,(b.right-r.left)/r.width*100,(b.bottom-r.top)/r.height*100];}
       var numeral=null,items=[];
@@ -1707,7 +1727,9 @@
       function over(a,b,g){return a[0]<b[2]+g&&a[2]>b[0]-g&&a[1]<b[3]+g&&a[3]>b[1]-g;}
       function inCard(b){
         if(b[0]<3||b[2]>97||b[1]<3||b[3]>97)return false;
-        return [[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]].every(function(c){var dx=Math.max(0,22-c[0],c[0]-78),dy=Math.max(0,22-c[1],c[1]-78);return !dx||!dy||dx*dx+dy*dy<=19*19;});
+        // The farthest corner bounds all four. Avoid four arrays per candidate.
+        var dx=Math.max(0,22-b[0],b[2]-78),dy=Math.max(0,22-b[1],b[3]-78);
+        return dx*dx+dy*dy<=19*19;
       }
       function free(b,avoidNum){
         if(!inCard(b))return false;
@@ -1775,11 +1797,10 @@
     // keepNum: a ready-made look keeps its own numeral colour (a layout save would set it to the accent).
     function settleStore(fixedKey,lastKey,keepNum,force){
       if(freeMode()&&!force)return;
-      var moved=false;glide(function(){moved=settle(fixedKey,lastKey);});
+      var moved=false;glide(function(){moved=settle(fixedKey,lastKey,keepNum);},null,true);
       if(!moved)return;
-      var d=options.get(),num=d.num;
+      if (keepNum) { options.change(M.clean(config,true),'arranged'); return; }
       options.change(M.clean(config,true));
-      if(keepNum){if(num==null)delete d.num;else d.num=num;var nc=host.querySelector('.mk-num-color');if(nc&&num)nc.value='#'+String(num).split(',').map(function(n){return (+n).toString(16).padStart(2,'0');}).join('');}
       sync();
     }
     currentSettle=function(){if(options.get().face&&preview.isConnected){config=M.clean(options.get().face,true);settleStore(null,null,true,true);}};   // a ready look: the editor's own arrangement
@@ -1793,11 +1814,11 @@
       return m;
     }
     // skinAfter: the look to draw afterwards (default: the working layout).
-    function glide(fn,skinAfter){
+    function glide(fn,skinAfter,drawn){
       var MM=window.MinkaMotion,a=MM&&MM.animate&&preview.isConnected?partCenters():null;
       fn();
       if(!a)return;
-      apply(preview,skinAfter?skinAfter():Object.assign({},options.get(),{face:config}));
+      if(!drawn)apply(preview,skinAfter?skinAfter():Object.assign({},options.get(),{face:config}));
       var b=partCenters(),sc=parseFloat(preview.style.getPropertyValue('--wf-preview-scale'))||1;
       Object.keys(b).forEach(function(k){
         if(!a[k])return;

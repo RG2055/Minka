@@ -1112,6 +1112,29 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
     .org-shell > :is(.org-left,.mk-skin-editor.org) {padding:12px 10px 20px;}
     .rg-finish button {font-size:12px !important;}
   }
+  .org-slot[data-tab="presets"] {
+    & .mk-preset-groups {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px !important;margin:0 0 16px;}
+    & .mk-preset-group {
+      display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:38px;min-width:0;
+      padding:7px 10px;border:0;border-radius:12px;background:none;color:var(--pp-on,#eef3fb);
+      font:550 13px/1.18 var(--pp-font,system-ui);text-align:left;white-space:normal;overflow-wrap:anywhere;
+      & span {opacity:.78;font-size:12px;font-variant-numeric:tabular-nums;}
+      &:hover {background:var(--pp-c3,#283344);}
+      &[aria-pressed=true] {background:var(--pp-primary,#a8c7fa);color:var(--pp-on-primary,#10243c);}
+    }
+  }
+  .org-shell [data-skin-panel="presets"] {
+    & .mk-skin-presets {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;}
+    & .mk-material-preset {
+      display:flex;align-items:stretch;padding:4px;gap:7px;background:none;border:0;border-radius:18px;
+      box-shadow:none;outline-offset:2px;color:var(--pp-on-var,#bdcadd);
+      & strong {font:550 13px/1.2 var(--pp-font,system-ui);padding:0 2px 4px;white-space:normal;overflow-wrap:anywhere;}
+      &:hover {color:var(--pp-on,#edf4ff);background:var(--pp-c2,#202935);}
+      &[aria-pressed=true] {background:var(--pp-c2,#202935);color:var(--pp-primary,#a8c7fa);outline:none;}
+      &[aria-pressed=true] strong::before {content:'✓ ';font-weight:750;}
+    }
+    @media(min-width:940px) {& .rg-find {position:sticky;top:0;z-index:12;}}
+  }
   .wf-thumb-photo b {transform:scale(.8,1.08);}
   .org-tabs-band > .org-tabs {background:linear-gradient(135deg,#ffffff06,#ffffff00),var(--pp-c2,#202935);box-shadow:inset 0 1px #ffffff38,inset 0 -1px #ffffff13,0 6px 20px #0003;}
   @media(forced-colors:active) {

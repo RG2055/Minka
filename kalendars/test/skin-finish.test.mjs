@@ -50,3 +50,22 @@ test('borderless can be selected and removed without changing other face options
     assert.equal(model.pack(draft.face),before);
   }
 });
+
+test('trying a set is independent of the last preview and preserves unrelated preferences', async () => {
+  await import('../js/card-face-model.js');
+  const model = globalThis.MinkaCardFaceModel;
+  const galleryBase = {face:model.preset('stone'),sf:'a',fa:'-2,1234567',bed:'sea',bp:'2',bq:'0',ez:'1.2',es:'b'};
+  const draft = {face:model.preset('classic'),tm:'d13'};
+  draft.face.parts.month[3] = 0;
+  draft.face.colors.month = '55ffee';
+  const preset = {bg:{t:'img',id:'dither-lode'},face:model.preset('dither'),u2:'m0'};
+  const build = vm.runInNewContext('('+source.slice(source.indexOf('    function bundleSkin('),source.indexOf('    // Each preset is a full clone'))+')',{galleryBase,draft});
+  const skin=build(preset);
+  assert.equal(skin.tm,undefined);
+  assert.equal(skin.face.parts.month[3],galleryBase.face.parts.month[3]);
+  assert.equal(skin.u2,'m0');
+  for(const field of ['sf','fa','bed','bp','bq','ez','es'])assert.equal(skin[field],galleryBase[field]);
+  skin.face.colors.month='ffddee';
+  assert.notEqual(preset.face.colors.month,'ffddee');
+  assert.notEqual(galleryBase.face.colors.month,'ffddee');
+});
