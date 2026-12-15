@@ -78,7 +78,7 @@
   var _m3Css=null, _m3Done=false;
   function loadM3Css(){
     if(_m3Css) return _m3Css;
-    var l=document.createElement('link'); l.href='css/page/ns-m3.css?v=20261207sd1';
+    var l=document.createElement('link'); l.href='css/page/ns-m3.css?v=20261215names2';
     var brand=document.querySelector('link[href*="nightsplit-brand.css"]');
     if(brand) brand.after(l); else document.head.append(l);
     _m3Css=Promise.all([brand,l].filter(Boolean).map(function(sheet){

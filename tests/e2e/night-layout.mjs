@@ -38,6 +38,17 @@ const CHECK=()=>{
   document.querySelectorAll('.ns-room-shell').forEach(sh=>{const s=R(sh); sh.querySelectorAll('.ns-room-bed').forEach(bd=>{const r=R(bd.querySelector('.ns-room-bed-picture')||bd); if(r.l<s.l-2||r.r>s.r+2||r.t<s.t-2||r.b>s.b+2) res.push('bed outside its room');});});
   ['.ns-cards-row','.ns-room-fit','.ns-stats-box','.ns-room-cat'].forEach(s=>{const r=R(document.querySelector(s)); if(r.b>cv.b+1||r.r>cv.r+1) res.push(s+' outside the panel');});
   const sb=document.querySelector('.ns-stats-body'); if(sb.scrollHeight>sb.clientHeight+2) res.push('history rows cut');
+  // The card and history use separate label layouts. A rounded overflow clip used to cut the first letter.
+  const history=sb.querySelectorAll('.ns-stat-row');
+  if(!history.length) res.push('missing history rows');
+  history.forEach((row,i)=>{
+    const label=row.querySelector('.ns-stat-name'), word=label.firstElementChild, emoji=label.querySelector('.ns-stat-emoji');
+    const fav=row.querySelector('.ns-stat-fav'), style=getComputedStyle(label);
+    if(parseFloat(style.borderTopLeftRadius)>0 && style.overflow==='hidden' && !parseFloat(style.paddingLeft)) res.push('history '+i+' clips initials');
+    if(emoji && Math.abs(R(emoji).t-R(word).t)>3) res.push('history '+i+' emoji wrapped');
+    if(R(word).t<R(row).t-1 || R(fav).b>R(row).b+1 || hit(R(label),R(fav))) res.push('history '+i+' label outside row or overlapping');
+    if(fav.scrollWidth>fav.clientWidth+1) res.push('history '+i+' part cut');
+  });
   return res;
 };
 const rects=()=>[...document.querySelectorAll('.nsc-full-card,.ns-room-shell,.ns-stats-box,.ns-room-cat')].map(e=>{const r=e.getBoundingClientRect(); return [r.left,r.top,r.width,r.height].map(Math.round).join(',');}).join(';');
@@ -47,6 +58,13 @@ for(const vp of SIZES){
   for(const [k,nm] of NAMES.entries()){
     for(const look of ['emoji','initials']){
       await p.evaluate(([nm,look,k])=>{
+        document.querySelectorAll('.ns-stat-name').forEach(e=>{
+          e.firstElementChild.textContent=nm;
+          let icon=e.querySelector('.ns-stat-emoji');
+          if(look==='initials'){ icon?.remove(); return; }
+          if(!icon){ icon=document.createElement('span'); icon.className='ns-stat-emoji'; e.append(icon); }
+          icon.textContent='🐱';
+        });
         document.querySelectorAll('.ns-cards-row .nsc-full-name').forEach(e=>{e.textContent=nm; e.style.setProperty('--nl',nm.length);});
         document.querySelectorAll('.ns-cards-row .nsc-duration-emoji').forEach(e=>{ if(look==='initials'){e.classList.add('nsc-duration-initials'); e.textContent=nm.slice(0,1)+'R';} else {e.classList.remove('nsc-duration-initials'); e.textContent=['🦖','🐈‍⬛','🎮','☀️'][k];} });
       },[nm,look,k]);

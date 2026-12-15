@@ -226,8 +226,7 @@ html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-seg-btn { padding-top: 6px !important; padding-bottom: 6px !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body { grid-auto-rows: auto !important; }
 @container nsp (max-height: 580px) {
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 8px !important; min-width: 0 !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span { font-size: clamp(14px, 1.15vw, 18px) !important; }
+html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span { font-size: clamp(11px, min(1.15vw, var(--ns-name-limit), var(--ns-rowh) * .33), 18px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stat-fav { font-size: 12px !important; white-space: nowrap !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-n { display: none !important; }
 }
@@ -266,11 +265,9 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-bed-title { height: 1
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body { grid-auto-rows: var(--ns-rowh) !important; align-content: start !important; overflow: hidden !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stats-foot { margin: 0 !important; padding: 0 !important; align-self: end !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-row { height: var(--ns-rowh) !important; box-sizing: border-box !important; overflow: hidden !important; padding-top: 0 !important; padding-bottom: 0 !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { justify-content: center !important; align-items: flex-start !important; text-align: left !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { justify-content: center !important; align-items: flex-start !important; text-align: left !important; min-width: 0 !important; gap: clamp(0px, var(--ns-rowh) - 36px, 3px) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars { align-self: center !important; }
 @container nshist (max-height: 266px) {
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { flex-direction: row !important; align-items: baseline !important; justify-content: flex-start !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-fav { white-space: nowrap !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-n { display: none !important; }
 }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body { gap: 0 !important; row-gap: 0 !important; }
@@ -282,7 +279,7 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel::after { content: none !importa
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-seg-btn.is-on, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-mode-btn.is-on, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-bedcare-action { color: #10151d !important; -webkit-text-fill-color: #10151d !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-part { width: min(38px, calc(var(--ns-rowh) - 8px)) !important; height: min(38px, calc(var(--ns-rowh) - 8px)) !important; min-width: 0 !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-part strong { font-size: clamp(14px, calc(var(--ns-rowh) * .38), 20px) !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-fav { font-size: clamp(11px, calc(var(--ns-rowh) * .28), 15px) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-fav { max-width: 100% !important; font-size: clamp(11px, calc(var(--ns-rowh) * .28), 15px) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-n { font-size: 10px !important; color: #aab3bd !important; -webkit-text-fill-color: #aab3bd !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stbar-c { font-size: clamp(11px, calc(var(--ns-rowh) * .3), 16px) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stats-foot { height: 28px !important; border-radius: 14px !important; background: #202a36 !important; text-align: center !important; font: 700 15px/28px var(--pp-font) !important; color: #f8f4e6 !important; -webkit-text-fill-color: #f8f4e6 !important; margin-top: 2px !important; }
@@ -291,11 +288,11 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stat-row:n
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stat-row:nth-last-child(4) { --rpc: var(--ns-p3); }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stat-row:nth-last-child(5) { --rpc: var(--ns-p4); }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-body > .ns-stat-row:nth-last-child(6) { --rpc: var(--ns-p5); }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name { display: inline-flex !important; align-items: center !important; gap: 6px !important; max-width: 100% !important; border-radius: 9999px !important; overflow: hidden !important; }
+/* Keep the emoji beside the name. The usual part sits below both, even in a short panel. */
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name { display: inline-flex !important; align-items: center !important; gap: 6px !important; max-width: 100% !important; flex-wrap: nowrap !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span { font: 800 clamp(12px, calc(var(--ns-rowh) * .3), 15px)/1.3 var(--pp-font) !important; text-transform: uppercase !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name .ns-stat-emoji { flex: none !important; font-size: clamp(12px, calc(var(--ns-rowh) * .3), 15px) !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { gap: 3px !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name .ns-stat-emoji { font-size: clamp(11px, calc(var(--ns-rowh) * .27), 15px) !important; line-height: 1.2 !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name span, html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-name .ns-stat-emoji { font-size: clamp(11px, min(var(--ns-rowh) * .27, var(--ns-name-limit, 15px)), 15px) !important; line-height: 1.2 !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-n { display: none !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars { height: calc(var(--ns-rowh) - 4px) !important; gap: 5px !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bars .ns-stbar-c { font-size: clamp(10px, calc(var(--ns-rowh) * .24), 14px) !important; line-height: 1.1 !important; margin: 0 !important; }
@@ -358,9 +355,8 @@ html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-dur { font-size: clamp(12px, min(6.2cqw, 17cqh), 34px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-desc { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.15 !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-inner { column-gap: 16px !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-person { min-width: 150px !important; }
-html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { width: auto !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-hcols: 40px minmax(0, 1fr) 140px 92px; }   /* 140: four "38%" labels side by side without touching */
+html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { width: auto !important; --ns-name-limit: 3.25cqw; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stats-box { --ns-hcols: 40px minmax(0, 1fr) clamp(112px, 100cqw - 290px, 140px) min(92px, 22cqw); }   /* Leave room for names in narrow history panels. */
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-cards-row .nsc-card-wrap .nsc-full-fat { font-size: clamp(9px, min(4.2cqw, 7.4cqh), 13px) !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout .ns-pets { scale: none !important; transform-origin: 0 0 !important; }
 html:root:not(.mk-mobile-shell):not(.mk-none) body #nsOverlay #nsPanel .ns-room-layout .ns-room-main .ns-pets { zoom: calc(var(--s) * 1.13 / 1px); }
@@ -481,7 +477,7 @@ html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-flow-bar .ns-flow-cursor { 
    box's top left, the room to their right and below them made the counts look off centre), and the squares as big as
    the row allows (2.6 squares tall with the gap and margin) */
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed { --bmc: clamp(13px, calc((var(--ns-rowh) - 4px) / 2.6), 24px) !important; }
-html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-room { display: grid !important; grid-template-columns: repeat(2, var(--bmc)) !important; grid-template-rows: none !important; grid-auto-rows: var(--bmc) !important; gap: calc(var(--bmc) * .2) !important; padding: calc(var(--bmc) * .2) !important; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; box-sizing: content-box !important; place-content: center !important; border-radius: calc(var(--bmc) * .45) !important; }
+html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-room { display: grid !important; grid-template-columns: repeat(2, var(--bmc)) !important; grid-template-rows: none !important; grid-auto-rows: var(--bmc) !important; --room-space: clamp(0px, (var(--ns-rowh) - 4px - 2 * var(--bmc)) / 3, var(--bmc) * .2); gap: var(--room-space) !important; padding: var(--room-space) !important; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; box-sizing: content-box !important; place-content: center !important; border-radius: calc(var(--bmc) * .45) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-room.ns-bm-nmp { grid-template-columns: var(--bmc) !important; }
 html:root:not(.mk-none) body #nsOverlay #nsPanel .ns-stat-bed .ns-bm-cell { margin: 0 !important; }
 
