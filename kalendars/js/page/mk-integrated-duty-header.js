@@ -113,8 +113,6 @@
   function setVar(el, name, value) {
     if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
   }
-  // The chosen day stays in view in the day row: once per day change, after the
-  // new roster's writes, with the row and pill geometry of that one frame.
   var revealPending = false;
   function revealActiveDay() {
     if (revealPending) return;
@@ -157,7 +155,8 @@
     [wrap, app, app.querySelector(':scope > .left-panel'), app.querySelector(':scope > .right-panel')]
       .concat([].slice.call(wrap.querySelectorAll('.mk-duty-wing-slot')))
       .forEach(function (el) { if (el) headerResizeObserver.observe(el); });
-    window.addEventListener('daySelected', revealActiveDay, { passive: true });
+    // g_selectDay already reveals the chosen pill through MkFrame after layout.
+    // Only the initial mount and a rebuilt month need their own reveal here.
     document.addEventListener('minka:monthReady', function(){
       moveDutyNodes();
       revealActiveDay();
