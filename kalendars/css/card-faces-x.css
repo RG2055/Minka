@@ -1067,3 +1067,31 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   }
   .card.rg-main.mk-watch-face[data-watch-face=gameboy] .mk-bitnum {height:.88em!important}
 }
+@layer rg-main {
+  .card.rg-main.mk-watch-face[data-coffee-mode=open] {
+    &[data-watch-face=gameboy] {
+      & .rg-select {display:none}
+      & [data-wf-part=coffee]:not([data-wf-plate]) .mk-coffee-step {
+        border-radius:999px!important;background:#3e3748!important;
+      }
+    }
+    &:is([data-watch-face=gameboy],[data-watch-face=dither],[data-watch-face=stone]) .mk-coffee-step > :is(.mk-coffee-sub,.mk-coffee-add) {
+      --mkc-on:#162338!important;--mkc-fill:#e1eeff!important;
+      background-color:#e1eeff!important;color:#162338!important;-webkit-text-fill-color:currentColor!important;
+      border-radius:50%!important;aspect-ratio:1;box-shadow:none!important;border:0!important;
+    }
+  }
+  .card.rg-main.mk-watch-face[data-watch-face=stone] > .mk-wf-art::before {
+    position:absolute;content:'';inset:0;background:url("../data/skins/skin-akmens-travertins.webp") center/cover;
+    opacity:.52;z-index:-1;
+  }
+  .card.rg-main.mk-watch-face[data-watch-face=analog] .mk-wf-hands > .m {height:39%!important}
+  .card.rg-main.mk-watch-face[data-watch-face=cover] .rg-journal::after {top:36%!important}
+}
+@layer rg-main {
+  .card.rg-main.mk-watch-face[data-watch-face=classic].mk-has-skin:not(.mk-fx-pic,.mk-fx-dither,.mk-txt-dark,[data-full-tint=tinted]) > .mk-wf-background::after {
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(#030d2336,#04082042 52%,#030d231c);
+  }
+  .card.rg-main.mk-watch-face[data-watch-face=ticket][data-coffee-mode=open] .rg-code {inset:53% 10% 27% 76%}
+}

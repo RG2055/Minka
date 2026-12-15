@@ -340,3 +340,21 @@ test('skin revisions follow their KV value, including unversioned data and reset
   assert.equal((await call('',{worker:'ALPHA TEST',skin:null})).status,200);
   assert.equal((await call(rev)).status,200);
 });
+
+test('pinned coffee has room on new faces and leaves manually moved parts alone', () => {
+  for (const face of ['classic', 'gameboy', 'dither', 'ticket', 'stone', 'lines']) {
+    const compact = M.preset(face);
+    const open = M.preset(face, { ...compact, coffeeMode: 1, coffeeExplicit: 1 });
+    assert.notDeepEqual(open.parts.coffee, compact.parts.coffee, face);
+    assert.deepEqual(M.unpack(M.pack(open)).parts.coffee, open.parts.coffee);
+    open.coffeeMode = 0;
+    M.fitStepper(open);
+    assert.deepEqual(open.parts.coffee, compact.parts.coffee);
+    compact.parts.coffee = [55, 87, 67, 1];
+    compact.parts.hours = [41, 47, 58, 1];
+    compact.coffeeMode = compact.coffeeExplicit = 1;
+    M.fitStepper(compact);
+    assert.deepEqual(compact.parts.coffee, [55, 87, 67, 1]);
+    assert.deepEqual(compact.parts.hours, [41, 47, 58, 1]);
+  }
+});

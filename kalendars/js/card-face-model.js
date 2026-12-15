@@ -134,6 +134,28 @@
     }
     return out;
   }
+  // The permanent stepper needs its own row in compact layouts. Use this
+  // only for a new template or an explicit switch, never when loading a save.
+  var stepperRows = {
+    classic: { coffee:[50,70,68], hours:[50,43,72] },
+    dither:  { coffee:[50,70,68], hours:[50,43,72] },
+    stone:   { coffee:[50,68,64], hours:[50,43,67] },
+    gameboy: { coffee:[40,88,68] },
+    ticket:  { coffee:[35,70,56], hours:[37,46,61], fatigue:[26,86,56], emoji:[52,86,52] },
+    lines:   { coffee:[25,85,50], fatigue:[52,85,52], remaining:[78,85,54] }
+  };
+  function fitStepper(v) {
+    var row=stepperRows[v.face];
+    if(!row || !v.parts.coffee[3])return v;
+    var open=effectiveCoffeeMode(v);
+    Object.keys(row).forEach(function(key){
+      var base=layouts[v.face][parts.indexOf(key)], part=v.parts[key];
+      var from=open?base:row[key], to=open?row[key]:base;
+      if(part[0]===from[0] && part[1]===from[1] && part[2]===from[2])
+        v.parts[key]=[to[0],to[1],to[2],part[3]];
+    });
+    return v;
+  }
   function preset(face, previous) {
     var value = Object.assign({}, previous || {}, { face: face, parts: null });
     if (!previous) {
@@ -150,7 +172,7 @@
     if (paletteChange) { value.colors = {}; value.fullTintMode = 0; }
     if (looks[face] && (!previous || previous.face !== face)) Object.assign(value, looks[face]);
     else if (previous && looks[previous.face] && !looks[face]) { var plain = preset(face, null); value.tint = plain.tint; value.metal = plain.metal; value.finish = plain.finish; }
-    return clean(value);
+    return fitStepper(clean(value));
   }
   function pack(value) { return packClean(clean(value, true)); }
   function packClean(v) {
@@ -274,5 +296,5 @@
     return value;
   }
 
-  root.MinkaCardFaceModel = { fitDial: fitDial, faces: faces, looks: looks, parts: parts, plateParts: plateParts, fontParts: fontParts, clean: clean, preset: preset, pack: pack, unpack: unpack, fitPart: fitPart, symbolPlacement: symbolPlacement, coffeeColors: coffeeColors, effectiveCoffeeMode: effectiveCoffeeMode };
+  root.MinkaCardFaceModel = { fitStepper: fitStepper, fitDial: fitDial, faces: faces, looks: looks, parts: parts, plateParts: plateParts, fontParts: fontParts, clean: clean, preset: preset, pack: pack, unpack: unpack, fitPart: fitPart, symbolPlacement: symbolPlacement, coffeeColors: coffeeColors, effectiveCoffeeMode: effectiveCoffeeMode };
 })(globalThis);
