@@ -1631,7 +1631,7 @@
     if (!src) { stage.innerHTML = '<p class="mk-acc-nocard">Tava kartīte parādīsies, kad būsi grafikā.</p>'; return; }
     var w = src.offsetWidth || 180, h = src.offsetHeight || 180;
     var c = src.cloneNode(true);
-    ['--cs', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (k) { c.style.removeProperty(k); });
+    ['--cs', '--cor-x', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (k) { c.style.removeProperty(k); });
     c.classList.remove('mk-cor-hot', 'mk-cor-fresh');
     c.removeAttribute('data-worker'); c.removeAttribute('id');
     c.querySelectorAll('[id],[data-worker]').forEach(function (el) { el.removeAttribute('id'); el.removeAttribute('data-worker'); });

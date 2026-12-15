@@ -426,9 +426,9 @@
     catch (e) { loadCache = { raw: null, value: null }; }
   }
   // A copy of a roster card for the editor: without its place in the corridor or a layout (corridor.js
-// --cs/--cx… and its hover state), else the copy is drawn at the corridor's size and spot.
+// --cs/--cor-x… and its hover state), else the copy is drawn at the corridor's size and spot.
 function unplace(card) {
-  ['--cs', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (p) { card.style.removeProperty(p); });
+  ['--cs', '--cor-x', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (p) { card.style.removeProperty(p); });
   card.classList.remove('mk-cor-hot', 'mk-cor-fresh');
   // the grid's minimum height (bundle.css .card) would stretch a card a layout drew smaller
   card.style.setProperty('min-height', '0', 'important');

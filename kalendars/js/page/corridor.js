@@ -30,7 +30,7 @@
   function clear() {
     root.classList.remove('mk-corridor');
     list.querySelectorAll('.card.mk-mid-card').forEach(function (c) {
-      ['--cs', '--cs-nat', '--csk', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', '--cor-mty', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
+      ['--cs', '--cs-nat', '--csk', '--cor-x', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', '--cor-mty', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
     });
     list.querySelectorAll('.cards-section-label').forEach(function (l) { l.style.removeProperty('--lx'); l.style.removeProperty('--ly'); });
   }
@@ -75,7 +75,7 @@
     if (!active() || tooSmallAt === size) { if (was) { clear(); if (window.__minkaScheduleMoodSectionLayout) window.__minkaScheduleMoodSectionLayout(); } return; }
     var l = layout();
     if (l && l.angle !== ANGLE) { ANGLE = l.angle; cos = Math.cos(ANGLE * Math.PI / 180); sin = Math.sin(ANGLE * Math.PI / 180); }
-    root.classList.add('mk-corridor');
+    if (!was) root.classList.add('mk-corridor');
     if (!was && window.__minkaScheduleMoodSectionLayout) window.__minkaScheduleMoodSectionLayout();
     var g = fast === true && geo && geo.iw === window.innerWidth && geo.ih === window.innerHeight ? geo : (geo = measure());
     // no room for the walls: the usual grid, not the corridor's class with nothing placed (every
@@ -245,43 +245,53 @@
         if (!card.style.getPropertyValue('--cs')) { card.classList.add('mk-cor-fresh'); fresh.push(card); }
         var row = Math.floor(i / cols), col = i % cols;   // column 0 stands next to the mood card
         var along = col * (size + GAP) + size / 2;
-        card.style.setProperty('--cs', size.toFixed(1) + 'px');
+        setProp(card, '--cs', size.toFixed(1) + 'px');
         // smaller than a card is drawn for: laid out at 140 px and scaled down as one piece (corridor.css),
         // so its face, names, coffee pill and decorations shrink together and nothing sticks out
-        if (size < NAT) { card.style.setProperty('--cs-nat', NAT + 'px'); card.style.setProperty('--csk', (size / NAT).toFixed(4)); }
-        else { card.style.removeProperty('--cs-nat'); card.style.removeProperty('--csk'); }
-        card.style.setProperty('--cx', (s * (start + along * cos)).toFixed(1) + 'px');
-        card.style.setProperty('--cyo', (wallTop + LABEL + row * (size + GAP) + size / 2 - cy).toFixed(1) + 'px');
-        card.style.setProperty('--cz', ((along - span + size / 2) * sin).toFixed(1) + 'px');
-        card.style.setProperty('--cry', (-s * ANGLE) + 'deg');
-        if (TILT) card.style.setProperty('--crx', TILT + 'deg'); else card.style.removeProperty('--crx');
+        if (size < NAT) { setProp(card, '--cs-nat', NAT + 'px'); setProp(card, '--csk', (size / NAT).toFixed(4)); }
+        else { remProp(card, '--cs-nat'); remProp(card, '--csk'); }
+        var x = s * (start + along * cos);
+        setProp(card, '--cyo', (wallTop + LABEL + row * (size + GAP) + size / 2 - cy).toFixed(1) + 'px');
+        setProp(card, '--cz', ((along - span + size / 2) * sin).toFixed(1) + 'px');
+        setProp(card, '--cry', (-s * ANGLE) + 'deg');
+        if (TILT) setProp(card, '--crx', TILT + 'deg'); else remProp(card, '--crx');
         // photos on a table: each one a little turned and off its place, the same every time
         // (never past the wall's own box: a turned card's corners reach ~5 % further, so it also
         // moves that much toward the middle)
         if (l && l.scatter) {
           var h = (i * 7 + (s > 0 ? 3 : 0) + row * 5) % 11;
-          card.style.setProperty('--crz', (h - 5) * 1.2 + 'deg');
-          card.style.setProperty('--cx', (s * (start + along * cos - size * 0.05 - (h * 13) % 9)).toFixed(1) + 'px');
-        } else card.style.removeProperty('--crz');
+          setProp(card, '--crz', (h - 5) * 1.2 + 'deg');
+          x = s * (start + along * cos - size * 0.05 - (h * 13) % 9);
+        } else remProp(card, '--crz');
+        var cxText = x.toFixed(1), cx = Number(cxText);
+        setProp(card, '--cor-x', cxText + 'px');
         // Pointed at it turns to face you and comes forward a little: no more than the gap between
         // cards (it never covers a neighbour), and it stays within its own wall's band, between the
         // wall's inner edge (the mood card or the other wall lies beyond) and the list's edge.
-        var czr = (along - span + size / 2) * sin, k = Math.min(P / (P - czr - 80), 1 + GAP * 0.6 / size), zHot = P - P / k;
-        // it turns toward you only as far as its column's width (and half the gaps) allows
-        var restW = size * cos * P / (P - czr), fit = (restW + GAP * 0.6) / (size * k), turn = fit >= 1 ? 0 : Math.acos(fit) * 180 / Math.PI;
-        var zIn = (size / 2 - span) * sin, innerB = start * P / (P - zIn), outerB = w / 2 - 6 - s * shift, half = size / 2 * k * Math.cos(turn * Math.PI / 180);
-        var lo = innerB + half, hi = outerB - half, d = s * parseFloat(card.style.getPropertyValue('--cx')) * P / (P - czr);   // from where it stands (Kolāža moves it)
-        d = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, d));
-        card.style.setProperty('--cin', (s * (d * (P - zHot) / P) - parseFloat(card.style.getPropertyValue('--cx'))).toFixed(1) + 'px');
-        card.style.setProperty('--chz', (zHot - czr).toFixed(1) + 'px');
-        card.style.setProperty('--chry', (-s * turn).toFixed(1) + 'deg');
-        // Kolāža: the photos lie close and turned; pointed at, one only straightens on its own place
-        if (l && l.scatter) { card.style.setProperty('--cin', '0px'); card.style.setProperty('--chz', '0px'); card.style.setProperty('--chry', (-s * ANGLE) + 'deg'); }
-        card.style.setProperty('z-index', String(10 + col), 'important');
+        if (l && l.scatter) {
+          // A photo straightens in place. Do not write the wall position first.
+          setProp(card, '--cin', '0px');
+          setProp(card, '--chz', '0px');
+          setProp(card, '--chry', (-s * ANGLE) + 'deg');
+        } else {
+          var czr = (along - span + size / 2) * sin, k = Math.min(P / (P - czr - 80), 1 + GAP * 0.6 / size), zHot = P - P / k;
+          // it turns toward you only as far as its column's width (and half the gaps) allows
+          var restW = size * cos * P / (P - czr), fit = (restW + GAP * 0.6) / (size * k), turn = fit >= 1 ? 0 : Math.acos(fit) * 180 / Math.PI;
+          var zIn = (size / 2 - span) * sin, innerB = start * P / (P - zIn), outerB = w / 2 - 6 - s * shift, half = size / 2 * k * Math.cos(turn * Math.PI / 180);
+          var lo = innerB + half, hi = outerB - half, d = s * cx * P / (P - czr);   // from where it stands (Kolāža moves it)
+          d = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, d));
+          setProp(card, '--cin', (s * (d * (P - zHot) / P) - cx).toFixed(1) + 'px');
+          setProp(card, '--chz', (zHot - czr).toFixed(1) + 'px');
+          setProp(card, '--chry', (-s * turn).toFixed(1) + 'deg');
+        }
+        var z = String(10 + col);
+        if (card.style.zIndex !== z || card.style.getPropertyPriority('z-index') !== 'important') {
+          card.style.setProperty('z-index', z, 'important');
+        }
       });
       if (label) {
-        label.style.setProperty('--lx', (s * (start + span / 2 * cos)).toFixed(1) + 'px');
-        label.style.setProperty('--ly', wallTop.toFixed(1) + 'px');
+        setProp(label, '--lx', (s * (start + span / 2 * cos)).toFixed(1) + 'px');
+        setProp(label, '--ly', wallTop.toFixed(1) + 'px');
       }
     });
     if (fresh.length) requestAnimationFrame(function () { requestAnimationFrame(function () {

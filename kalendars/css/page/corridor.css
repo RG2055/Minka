@@ -4,12 +4,27 @@
    its resting place by corridor.js, so it never shakes as it moves) turns to face you and
    springs forward. Loaded after mk-mood-x.css. */
 
+/* Keep per-card geometry local. Scale (--csk) is also used by children. */
+@property --cor-end { syntax: "*"; inherits: false; }
+@property --cor-x { syntax: "*"; inherits: false; }
+@property --cyo { syntax: "*"; inherits: false; }
+@property --cz { syntax: "*"; inherits: false; }
+@property --cry { syntax: "*"; inherits: false; }
+@property --crx { syntax: "*"; inherits: false; }
+@property --crz { syntax: "*"; inherits: false; }
+@property --cin { syntax: "*"; inherits: false; }
+@property --chz { syntax: "*"; inherits: false; }
+@property --chry { syntax: "*"; inherits: false; }
+@property --cs { syntax: "*"; inherits: false; }
+@property --cs-nat { syntax: "*"; inherits: false; }
+
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) {
   position: relative !important; display: block !important; padding: 0 !important; overflow: hidden auto !important;
   perspective: 1300px; perspective-origin: calc(50% + var(--cor-mx, 0px)) var(--cor-cy, 50%);   /* --cor-mx: the whole middle shifted (corridor.js) */
 }
 /* the corridor's end (corridor.js): room under the last row for the dock */
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list)::after {
+  --cor-end: inherit; /* only the end marker follows the list height */
   content: '' !important; display: block !important; position: absolute !important; left: 0 !important; top: var(--cor-end, 0px) !important;
   width: 1px !important; height: 1px !important; pointer-events: none !important; visibility: hidden !important;
 }
@@ -31,13 +46,13 @@ html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-
   margin: calc(var(--cs-nat, var(--cs, 180px)) / -2) 0 0 calc(var(--cs-nat, var(--cs, 180px)) / -2) !important;
   translate: none !important; rotate: none !important; scale: none !important;
   transform-origin: 50% 50%;
-  transform: translate3d(var(--cx, 0px), var(--cyo, 0px), var(--cz, 0px)) rotateY(var(--cry, 0deg)) rotateX(var(--crx, 0deg)) rotateZ(var(--crz, 0deg)) scale(var(--csk, 1)) !important;
+  transform: translate3d(var(--cor-x, 0px), var(--cyo, 0px), var(--cz, 0px)) rotateY(var(--cry, 0deg)) rotateX(var(--crx, 0deg)) rotateZ(var(--crz, 0deg)) scale(var(--csk, 1)) !important;
   /* short and without overshoot: the 520 ms bounce made the hover lift feel heavy */
   transition: transform 220ms cubic-bezier(.2, .8, .2, 1) !important;
 }
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.mk-mid-card:not(.rg-feedback-card):is(.mk-cor-hot, :focus-within) {
   z-index: 60 !important;
-  transform: translate3d(calc(var(--cx, 0px) + var(--cin, 0px)), var(--cyo, 0px), calc(var(--cz, 0px) + var(--chz, 80px))) rotateY(var(--chry, 0deg)) rotateX(0deg) rotateZ(0deg) scale(var(--csk, 1)) !important;
+  transform: translate3d(calc(var(--cor-x, 0px) + var(--cin, 0px)), var(--cyo, 0px), calc(var(--cz, 0px) + var(--chz, 80px))) rotateY(var(--chry, 0deg)) rotateX(0deg) rotateZ(0deg) scale(var(--csk, 1)) !important;
 }
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.mk-mid-card.mk-cor-fresh { transition: none !important; }
 @layer mk-mx {

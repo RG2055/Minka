@@ -790,7 +790,7 @@
     var wrap = document.createElement('div'); wrap.id = 'grafiks-list'; wrap.className = 'grid-view mk-skin-preview-list mkp-live';
     var c = src.cloneNode(true);
     c.removeAttribute('data-worker'); c.removeAttribute('id');
-    ['--cs', '--cx', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
+    ['--cs', '--cor-x', '--cyo', '--cz', '--cry', '--crx', '--crz', '--cin', '--chz', '--chry', 'z-index'].forEach(function (p) { c.style.removeProperty(p); });
     c.classList.remove('mk-cor-hot', 'mk-cor-fresh');
     c.querySelectorAll('[id],[data-worker]').forEach(function (el) { el.removeAttribute('id'); el.removeAttribute('data-worker'); });
     c.querySelectorAll('.mk-card-addon-portaled').forEach(function (el) { el.classList.remove('mk-card-addon-portaled'); });
