@@ -1565,7 +1565,8 @@ function normName(n) {
 
   /* ── Atsaukt: izskats + dekors pirms lielākām izmaiņām (Remix, Pieskaņot,
      komplekts, fons, noņemšana). Tikai šajā sesijā, maksimums 20 soļi. */
-  var undoStacks = Object.create(null);
+  var undoStacks = Object.create(null), redoStacks = Object.create(null);
+  function redoStack(name) { var k=normName(name); return redoStacks[k] || (redoStacks[k]=[]); }
   function undoStack(name) { var k = normName(name); return undoStacks[k] || (undoStacks[k] = []); }
   // The card's decorations (a list of up to three).
   function currentAddon(name) {
@@ -1574,6 +1575,7 @@ function normName(n) {
     return JSON.parse(JSON.stringify(list));
   }
   function pushUndo(name, skin) {
+    redoStack(name).length = 0;
     var stack = undoStack(name);
     stack.push({ skin: hasAny(skin) ? JSON.parse(JSON.stringify(skin)) : null, addon: currentAddon(name) });
     if (stack.length > 20) stack.shift();
@@ -1807,6 +1809,7 @@ function normName(n) {
       + '<div class="mk-skin-quick">'
       + '<button type="button" class="mk-remix" title="Jauns, saskaņots izskats, katru reizi citāds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2.8 4.3 2.4l2.4 3.6c1.1 1.6 2.3 2.4 4.3 2.4H21M3 17h3.5c2 0 3.2-.8 4.3-2.4M13.2 11l.4-.6C14.7 8.8 15.9 8 17.9 8H21M18 5l3 3-3 3M18 13l3 3-3 3"/></svg><span>Remix</span></button>'
       + '<button type="button" class="mk-skin-undo" aria-label="Atsaukt pēdējo izmaiņu" title="Atsaukt"' + (undoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
+      + '<button type="button" class="mk-skin-redo" aria-label="Atgriezt atsaukto izmaiņu" title="Atgriezt"' + (redoStack(name).length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>'
       + '<button type="button" class="mk-contrast-btn" aria-expanded="' + contrastOpen + '" aria-label="Kontrasts: vai viss labi salasāms" title="Kontrasts"><b>Aa</b><i class="mk-contrast-dot" aria-hidden="true"></i></button>'
       + '</div>'
       + '<label class="rg-readable-switch"><input type="checkbox">Salasāmāks teksts šajā ierīcē</label>'
@@ -2073,6 +2076,7 @@ function normName(n) {
     function rememberForUndo() {
       pushUndo(name, window.mkGetWorkerSkin(name));
       host.querySelector('.mk-skin-undo').disabled = false;
+      host.querySelector('.mk-skin-redo').disabled = true;
     }
     function selectOption(button, selector) {
       var previous = host.querySelector(selector + '[aria-pressed="true"]');
@@ -2354,16 +2358,20 @@ function normName(n) {
         : !!r && e.clientX >= r.left - 7 && e.clientX <= r.right + 7 && e.clientY >= r.top - 7 && e.clientY <= r.bottom + 7;
       prev.classList.toggle('can-move-focus', over);
     }, { passive: true });
-    host.querySelector('.mk-skin-undo').addEventListener('click', function() {
-      var step = undoStack(name).pop();
+    function travel(from, to) {
+      var step = from.pop();
       if (!step) return;
+      to.push({skin:hasAny(draft) ? JSON.parse(JSON.stringify(draft)) : null, addon:currentAddon(name)});
+      if (to.length>20) to.shift();
       paletteRevision++;
       draft = step.skin || {};
       setAddonQuiet(name, step.addon);
       cancelLive();
       setSkin(name, hasAny(draft) ? draft : null, 600);
       rerender();
-    });
+    }
+    host.querySelector('.mk-skin-undo').onclick = function(){travel(undoStack(name),redoStack(name));};
+    host.querySelector('.mk-skin-redo').onclick = function(){travel(redoStack(name),undoStack(name));};
 
     host.querySelectorAll('.mk-skin-main-tab').forEach(function(tab) {
       tab.addEventListener('click', function() {
@@ -2937,6 +2945,7 @@ function normName(n) {
           if (liveSaveTimer) {
             pushUndo(name,draft);
             host.querySelector('.mk-skin-undo').disabled = false;
+            host.querySelector('.mk-skin-redo').disabled = true;
           } else rememberForUndo();
           var wasOff = !draft.face || draft.face.metal === 12;
           var rimOnly = draft.face && draft.face.face === face.face && prev.matches('.mk-watch-face');

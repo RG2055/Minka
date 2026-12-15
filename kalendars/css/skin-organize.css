@@ -1148,3 +1148,23 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
 }
 #worker-modal .rg-readable-switch {display:flex;align-items:center;gap:10px;padding:4px 8px;cursor:pointer;color:var(--pp-on,#f5f6fa);font:550 14px/1.35 var(--font-ui,system-ui);}
 #worker-modal .rg-readable-switch input {width:19px;height:19px;accent-color:var(--pp-primary,#a8c7fa);}
+
+@layer rg-main {
+  #worker-modal .org-shell .mk-skin-quick {
+    grid-template-columns:minmax(0,1fr) repeat(3,42px)!important;
+    gap:6px!important;
+  }
+  #worker-modal .org-shell .mk-skin-quick .mk-remix {padding-inline:10px!important;min-width:0!important}
+  #worker-modal .org-shell .mk-skin-quick :is(.mk-skin-undo,.mk-skin-redo,.mk-contrast-btn) {
+    background:var(--pp-c3,#252c37)!important;color:var(--pp-on,#e3e7ee)!important;
+    width:42px!important;flex:0 0 42px!important;height:42px!important;padding:0!important;align-self:center
+  }
+  #worker-modal .mk-skin-redo svg {transform:scaleX(-1)}
+  #worker-modal .mk-skin-redo:disabled {opacity:.32;cursor:default!important}
+  #worker-modal .rg-align:not([hidden]) {display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0 14px}
+  #worker-modal .rg-align button {border:none;display:grid;place-items:center;min-height:36px;border-radius:10px;padding:0;
+    color:var(--pp-on,#e3e7ee);background:var(--pp-c3,#252c37);cursor:pointer}
+  #worker-modal .rg-align svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+  #worker-modal .rg-align button:is(:hover,:focus-visible) {background:var(--pp-primary,#b2ccff);color:var(--pp-on-primary,#102649)}
+  #worker-modal .rg-magnets {margin-top:12px!important}
+}

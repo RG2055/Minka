@@ -5593,12 +5593,16 @@ function filterFullList(btn) {
     }
     function refresh() {
       if (!owner) return;
-      const n = owner.querySelector('.mk-coffee-num').textContent.trim() || '0';
-      const svg = owner.querySelector('svg').cloneNode(true);
+      const n = owner.querySelector('.mk-coffee-num')?.textContent.trim() || '0';
+      const cup=owner.querySelector('.mk-coffee-cup');
+      if(!cup || !owner.isConnected)return close();
+      const svg=cup.cloneNode(true);
+      if(cup.dataset.cfx==='mycoffee' && owner.closest('.wf-colored')) svg.querySelectorAll('path').forEach(path=>path.setAttribute('fill',getComputedStyle(owner).color));
       svg.removeAttribute('class');
       panel.querySelector('i').replaceChildren(svg);
       panel.querySelector('output').textContent = n;
       panel.querySelector('[data-minus]').disabled = !(Number(n)>0);
+      panel.querySelector('i').setAttribute('title',owner.title || 'Kafija');
     }
     function open(button, mode) {
       const card = button.closest('.card');
@@ -5648,6 +5652,7 @@ function filterFullList(btn) {
         }
         card.classList.add('rg-dock-anchor');
         place();
+        if(!panel)return;
         document.body.append(panel);
         outerKey(true);
         observer=new MutationObserver(refresh);
@@ -5679,7 +5684,13 @@ function filterFullList(btn) {
       document.addEventListener('keydown',e=>{
         if(!owner)return;
         if(e.key==='Escape') escape(e);
-        else if(panel.contains(e.target) && e.key==='Tab'){close(true);}
+        else if(panel.contains(e.target) && e.key==='Tab'){
+          const back=panel.querySelector('[data-minus]');
+          if(e.shiftKey && e.target!==back && !back.disabled)return;
+          if(!e.shiftKey && e.target===back)return;
+          if(e.shiftKey)e.preventDefault();
+          close(true);
+        }
         else if(panel.contains(e.target) && /^Arrow(Left|Right)$/.test(e.key)){
           e.preventDefault();
           panel.querySelector(e.key==='ArrowLeft'?'[data-minus]':'[data-plus]').focus();

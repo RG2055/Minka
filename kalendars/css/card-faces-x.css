@@ -538,12 +538,15 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & .mk-mid-meta {grid-template-columns:34% 44% 22%!important;padding-inline:1px!important}
     & .mk-mid-meta-fat {padding-inline:0!important}
     & .mk-mid-meta-time .val {font:670 clamp(8px,7.15cqw,14px)/1.1 Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important}
+    & .mk-mid-meta-time:not(.duty-timer) .val {font-size:clamp(9px,8.2cqw,15px)!important}
     & .mk-mid-meta-value {font-variant-numeric:tabular-nums!important;letter-spacing:-.02em!important}
     & .mk-mid-meta-emoji.is-initials .mk-mid-meta-emoji-fly {letter-spacing:0!important}
     & .name-sub {letter-spacing:.025em!important;opacity:.97!important}
-    & .mk-mid-coffee .mk-coffee-step {padding-inline:1px!important;border-radius:20px!important}
-    & .mk-coffee-mid {min-height:24px!important;padding-inline:3px!important}
-    & .mk-coffee-num {font:740 clamp(10px,9cqw,16px)/1 Inter,system-ui,sans-serif!important}
+    & .mk-mid-coffee {left:2.5%!important}
+    & .mk-mid-coffee .mk-coffee-step {padding-inline:0!important;border-radius:20px!important}
+    & .mk-coffee-mid {min-height:24px!important;min-width:24px!important;padding-inline:2px!important;gap:1px!important}
+    & .mk-mid-coffee:not(.is-empty) .mk-coffee-mid svg {width:clamp(12px,11cqw,20px)!important;height:auto!important;aspect-ratio:1}
+    & .mk-coffee-num {font:740 clamp(9px,8.5cqw,16px)/1 Inter,system-ui,sans-serif!important}
     & .mk-coffee-mid svg {flex-shrink:0!important}
     &.rg-stock:not(.mk-has-num) .mk-mid-hours {
       background-image:linear-gradient(155deg,#eff4ffed,#d2dff4cb 52%,#dde8fbe0)!important

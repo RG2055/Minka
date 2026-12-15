@@ -36,6 +36,8 @@
   // Arrangements the editor makes itself (a layout, a ready look, an added element)
   // are always tidied; "Sakārtot" tidies on request.
   var FREE_KEY = 'minka:wf-free';
+  var MAGNET_KEY = 'minka:wf-magnets';
+  function magnetsOn(){try{return localStorage.getItem(MAGNET_KEY)!=='0';}catch(_e){return true;}}
   function freeMode() { try { return localStorage.getItem(FREE_KEY) !== '0'; } catch (_e) { return true; } }
   var previewObserver = null;
   var previewFrame = 0;
@@ -1255,6 +1257,11 @@
       + '<div class="wf-group" data-wf-group="parts" role="tabpanel">'
       + '<div class="wf-section"><div class="wf-label">Elementi <span>Velc priekšskatījumā</span></div><div class="wf-elements">'+M.parts.map(function(key){return '<button type="button" data-part="'+key+'">'+labels[key]+'</button>';}).join('')+'</div>'
       + '<div class="wf-part-head"><strong class="wf-part-name"></strong><button type="button" class="wf-remove">Noņemt</button></div>'
+      + '<div class="rg-align" role="group" aria-label="Līdzināt kartītē">'
+      + ['Pa kreisi','Centrēt horizontāli','Pa labi','Augšā','Centrēt vertikāli','Apakšā'].map(function(label,i){
+          var n=i%3, x=[4,12,20][n], bars=n===1?'M5 8H19M8 16H16':n===0?'M8 8H20M8 16H15':'M4 8H16M9 16H16';
+          return '<button type="button" data-rg-align="'+i+'" title="'+label+'" aria-label="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate('+(i<3?0:90)+' 12 12)"><path d="M'+x+' 4V20"/><path stroke-width="3" d="'+bars+'"/></g></svg></button>';
+        }).join('')+'</div>'
       + '<div class="wf-part-color"><span>Šī elementa krāsa</span><input type="color" class="wf-part-color-input" aria-label="Šī elementa krāsa"><button type="button" class="wf-part-color-clear">Kā akcenta krāsa</button></div>'
       // The element's plate, in the card tone's own words (and a light one, as on a watch).
       + '<div class="wf-part-font"><span>Fonts</span><div class="mk-nf-grid wf-font-modes" role="group" aria-label="Fonts">'+[['','Kā kartītei'],['x','Parasts'],['c','Hroms'],['n','Neons'],['z','Zelts'],['r','80-tie'],['b','3D bloks'],['k','Komikss'],['a','Plakāts'],['d','Rakstīts'],['l','Izkārtne'],['p','Pikseļi'],['e','Elegants']].map(function(m){return '<button type="button" data-part-font="'+m[0]+'"><i class="mk-nf-sample'+(m[0]&&m[0]!=='x'?' mk-nf-'+m[0]:'')+'" aria-hidden="true">'+'Aa'+'</i><b>'+m[1]+'</b></button>';}).join('')+'</div></div>'
@@ -1267,6 +1274,7 @@
       + '<div class="wf-coffee-options" hidden><div class="wf-segment wf-coffee-mode" aria-label="Kafijas vadība"><button type="button" data-coffee-mode="0">Zem kartītes</button><button type="button" data-coffee-mode="1">Vienmēr − / +</button></div><div class="wf-segment" aria-label="Kafijas tonis"><button type="button" data-coffee-contrast="0">Stikls</button><button type="button" data-coffee-contrast="1">Fona kontrasts</button><button type="button" data-coffee-contrast="2">Kartītes tonis</button></div></div>'
       + [['x','Horizontāli',5,95],['y','Vertikāli',5,95],['size','Izmērs',50,170]].map(function(r){return '<label class="wf-range wf-position"><span>'+r[1]+'</span><input type="range" data-position="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'"><output></output></label>';}).join('')
       + '<button type="button" class="wf-fit">Ietilpināt kartītē</button></div>'
+      + '<label class="wf-switch rg-magnets"><input type="checkbox" class="rg-magnet-toggle"><i aria-hidden="true"></i><span><b>Pievilkt pie vadlīnijām</b></span></label>'
       + '<label class="wf-switch wf-nooverlap"><input type="checkbox" class="wf-nooverlap-toggle"><i aria-hidden="true"></i><span><b>Neļaut pārklāties</b><small>Nomestais elements nosēžas tuvākajā brīvajā vietā, pārējie paliek. Izslēdz, lai liktu pilnīgi brīvi.</small></span></label>'
       + '<label class="wf-depth-control"><input type="checkbox" class="wf-depth-toggle"> Objekts priekšā ciparam</label>'
       + '<details class="wf-background"><summary>Attēla novietojums</summary>'+[['imageX','Horizontāli',0,100],['imageY','Vertikāli',0,100],['imageZoom','Tuvinājums',100,180]].map(function(r){return '<label class="wf-range"><span>'+r[1]+'</span><input type="range" data-image="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'"><output></output></label>';}).join('')+'</details>'
@@ -1333,6 +1341,8 @@
       pq('.wf-depth-control').hidden=!hasDepth;
       pq('.wf-depth-toggle').checked=options.get().depth!==false;
       pq('.wf-nooverlap-toggle').checked=!freeMode();
+      pq('.rg-magnet-toggle').checked=magnetsOn();
+      pq('.rg-align').hidden=!config.parts[selectedPart][3] || selectedPart==='emoji';
       pq('.wf-color').value='#'+config.tint;
 
       pq('.wf-part-name').textContent=labels[selectedPart];
@@ -1887,6 +1897,16 @@
       if(el.dataset.partPlate!=null){config.plates[selectedPart]=+el.dataset.partPlate;save();}
       if(el.dataset.partFont!=null){config.fonts=config.fonts||{};config.fonts[selectedPart]=el.dataset.partFont;save();}
       if(el.dataset.part){selKind='part';selectedPart=el.dataset.part;if(!config.parts[selectedPart][3]||!options.get().face){config.parts[selectedPart][3]=1;save('parts');}else sync();}
+      if(el.dataset.rgAlign!=null){
+        var idx=+el.dataset.rgAlign, axis=idx<3?0:1, target=preview.querySelector('[data-wf-part="'+selectedPart+'"]');
+        if(!target||target.hidden)return;
+        var box=partBox(selectedPart,target), bounds=preview.getBoundingClientRect();
+        var inset=Math.min(50,6+50*(axis?(box.bottom-box.top)/bounds.height:(box.right-box.left)/bounds.width));
+        selKind='part';
+        config.parts[selectedPart][axis]=Math.round([inset,50,100-inset][idx%3]);
+        save(freeMode()?true:'parts');
+        return;
+      }
       if(el.classList.contains('wf-remove')){config.parts[selectedPart][3]=config.parts[selectedPart][3]?0:1;save('parts');}
       if(el.classList.contains('wf-undo')&&history.length){var previous=history.pop();glide(function(){config=M.clean(previous);options.change(previous);preview.classList.toggle('wf-editing',!!previous);},function(){return options.get();});sync();sizePreview();}
       if(el.classList.contains('wf-fit'))save('fit');
@@ -1897,6 +1917,9 @@
       if(el.classList.contains('wf-original')){options.change(null);options.section('background');(options.commit||options.rebuild)();}
     });
     pq('.wf-depth-toggle').addEventListener('change',function(e){options.depth(e.target.checked);sync();});
+    pq('.rg-magnet-toggle').addEventListener('change',function(e){
+      try{localStorage.setItem(MAGNET_KEY,e.target.checked?'1':'0');}catch(_e){}
+    });
     pq('.wf-nooverlap-toggle').addEventListener('change',function(e){try{localStorage.setItem(FREE_KEY,e.target.checked?'0':'1');}catch(_e){}});
     onPanel('input',function(e){
       var el=e.target;
@@ -2041,7 +2064,7 @@
     }
     function snap(nx,ny,free){
       var g0=preview.querySelector(':scope > .wf-guides');
-      if(free){if(g0){g0.querySelector('.wf-g-v').hidden=true;g0.querySelector('.wf-g-h').hidden=true;}return [nx,ny];}
+      if(free || !pq('.rg-magnet-toggle').checked){if(g0){g0.querySelector('.wf-g-v').hidden=true;g0.querySelector('.wf-g-h').hidden=true;}return [nx,ny];}
       var SNAP=SNAP_PX/Math.max(1,drag.r.width)*100,SNAPY=SNAP_PX/Math.max(1,drag.r.height)*100;
       var xs=[[50,'center']],ys=[[50,'center']];
       M.parts.forEach(function(key){var p=config.parts[key];if(key===selectedPart||!p||!p[3])return;var el=preview.querySelector('[data-wf-part="'+key+'"]');if(!el||el.hidden)return;xs.push([p[0],'part']);ys.push([p[1],'part']);});
