@@ -1141,3 +1141,8 @@ html[data-motion="reduced"] #worker-modal .bld-stars span.on {animation:none;}
     button[aria-pressed=true],button[aria-selected=true] {outline:2px solid Highlight !important;outline-offset:-3px;}
   }
 }
+
+#worker-modal#worker-modal #modal-skin-view :is(.mk-addon-slots,.mk-addon-controls)[hidden] {display:none !important;}
+@media (prefers-reduced-motion:no-preference) {
+  #modal-skin-view :is(.mk-addon-choice,.mk-skin-category,.mk-skin-preset):active {transform:scale(.97);transition:transform .12s ease-out;}
+}

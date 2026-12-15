@@ -1338,6 +1338,7 @@
     function renderSlots() {
       var bar = panel.querySelector('.mk-addon-slots');
       if (!bar) return;
+      bar.hidden = !slots.some(function(c) { return c && c.id; });
       // each decoration on the card: its picture, and its own ✕ (no separate "remove" to find)
       var html = slots.map(function(c, i) {
         var item = c && ITEM_BY_ID[c.id];
@@ -1424,6 +1425,17 @@
       removeButton.setAttribute('aria-disabled', String(removeButton.disabled));
       syncLook();
       var chosen = config && ITEM_BY_ID[config.id], chosenBase = chosen ? (chosen.base || chosen.id) : '';
+      // The thumbnails depend on the group only. Preserve focus and loaded images.
+      if (grid.dataset.renderedGroup === activeGroup) {
+        var old = grid.querySelector('.mk-addon-choice.is-active');
+        var next = chosenBase && grid.querySelector('[data-addon-id="' + CSS.escape(chosenBase) + '"]');
+        if (old !== next) {
+          if (old) { old.classList.remove('is-active'); old.setAttribute('aria-pressed', 'false'); }
+          if (next) { next.classList.add('is-active'); next.setAttribute('aria-pressed', 'true'); }
+        }
+        return;
+      }
+      grid.dataset.renderedGroup = activeGroup;
       var shown = ITEMS.filter(function(item) { return item.group === activeGroup && !item.hidden; }).map(function(item, n) { return { item: item, n: n }; })
         .sort(function(a, b) { return (SUB_ORDER.indexOf(a.item.sub) - SUB_ORDER.indexOf(b.item.sub)) || (a.n - b.n); }).map(function(x) { return x.item; });
       var lastSub = null;
