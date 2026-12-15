@@ -841,6 +841,10 @@
     waRadio = { playing: !!d.playing, text: [d.artist, d.title].filter(Boolean).join(' - ') || d.name || '' };
     document.querySelectorAll('.card.wf-winamp').forEach(waMarquee);
   });
+  function paintMetal(card, index) {
+    card.style.setProperty('--wf-metal', metals[index][1]);
+    card.classList.toggle('wf-no-frame', index === 12);
+  }
   function apply(card, skin) {
     if (!card || !card.matches('.mk-mid-card, .mk-skin-preview-real')) return;
     // Optional rim and lettering are local to the centre card and its previews.
@@ -905,8 +909,7 @@
       if(effects.dataset.effect!==skin.fx){effects.innerHTML=[[8,12],[82,8],[94,52],[6,75],[75,92]].map(function(p){return '<span style="left:'+p[0]+'%;top:'+p[1]+'%">'+glyph+'</span>';}).join('');effects.dataset.effect=skin.fx;}
     }else if(effects)effects.remove();
     card.style.setProperty('--wf-tint', '#'+config.tint);
-    card.style.setProperty('--wf-metal', metals[config.metal][1]);
-    card.classList.toggle('wf-no-frame', config.metal === 12);
+    paintMetal(card,config.metal);
     card.style.setProperty('--wf-bg-x', config.imageX+'%');
     card.style.setProperty('--wf-bg-y', config.imageY+'%');
     card.style.setProperty('--wf-bg-zoom', config.imageZoom+'%');
@@ -1093,7 +1096,11 @@
       // the card's own size, not as drawn (a layout's wall turns it and sets it back: corridor.js)
       var src = options.source, measured = src.offsetWidth && src.offsetHeight ? {width: src.offsetWidth, height: src.offsetHeight} : src.getBoundingClientRect();
       if (measured.width && measured.height) {
-        sourceSize = {width: measured.width, height: measured.height, padding: getComputedStyle(src).padding};
+        // Narrow desktop windows can collapse the roster into a list. Keep
+        // the square skin editor independent of that temporary row geometry.
+        var collapsed = measured.height > measured.width * 1.5 || measured.width > measured.height * 1.5;
+        var side = Math.max(140, Math.min(300, measured.width));
+        sourceSize = {width: collapsed ? side : measured.width, height: collapsed ? side : measured.height, padding: getComputedStyle(src).padding};
       }
       if (!sourceSize) return;
       var r = sourceSize;
@@ -1168,6 +1175,29 @@
     currentAdopt = function (el) { if (!el || adopted.indexOf(el) >= 0) return; adopted.push(el); panelHandlers.forEach(function (h) { el.addEventListener(h[0], h[1]); }); mirrorPanel(); };
     function mirrorPanel() { adopted.forEach(function (a) { a.className = a.className.replace(/\bis-(winamp|dither)\b/g, '').trim(); if (panel.classList.contains('is-winamp')) a.classList.add('is-winamp'); if (panel.classList.contains('is-dither')) a.classList.add('is-dither'); }); }
     var config = M.clean(options.get().face);
+    var lastMetal = config.metal === 12 ? 0 : config.metal;
+    function selectMetal(value, material) {
+      if (value == null) value = lastMetal;
+      var existing = options.get().face;
+      if (material == null && (existing ? existing.metal === value : value === 12)) return;
+      if (value !== 12) lastMetal = value;
+      if (existing) config = M.clean(existing);
+      config.metal = value;
+      options.change(M.clean(config,true), 'frame', material);
+      syncMetal();
+    }
+    function syncMetal() {
+      var index = options.get().face ? config.metal : 12;
+      if (index !== 12) lastMetal = index;
+      pqa('[data-metal]').forEach(function(el) {
+        var pressed = String(+el.dataset.metal === index);
+        if (el.getAttribute('aria-pressed') !== pressed) el.setAttribute('aria-pressed', pressed);
+      });
+      var label = pq('.wf-metal-name'), text = index === 12 ? '' : metals[index][0];
+      // Preserve the text node. Replacing it invalidates the picker's subtree observers.
+      if (!label.firstChild) label.appendChild(document.createTextNode(text));
+      else if (label.firstChild.nodeValue !== text) label.firstChild.nodeValue = text;
+    }
     var selectedPart = keptSel.who === sourceWorker && config.parts[keptSel.part] ? keptSel.part : 'hours';
     var history = [];
     var faceTiles = M.faces.map(function(face,i) {
@@ -1199,7 +1229,7 @@
       + '<div class="wf-part-color"><span>Šī elementa krāsa</span><input type="color" class="wf-part-color-input" aria-label="Šī elementa krāsa"><button type="button" class="wf-part-color-clear">Kā akcenta krāsa</button></div>'
       // The element's plate, in the card tone's own words (and a light one, as on a watch).
       + '<div class="wf-part-font"><span>Fonts</span><div class="mk-nf-grid wf-font-modes" role="group" aria-label="Fonts">'+[['','Kā kartītei'],['x','Parasts'],['c','Hroms'],['n','Neons'],['z','Zelts'],['r','80-tie'],['b','3D bloks'],['k','Komikss'],['a','Plakāts'],['d','Rakstīts'],['l','Izkārtne'],['p','Pikseļi'],['e','Elegants']].map(function(m){return '<button type="button" data-part-font="'+m[0]+'"><i class="mk-nf-sample'+(m[0]&&m[0]!=='x'?' mk-nf-'+m[0]:'')+'" aria-hidden="true">'+'Aa'+'</i><b>'+m[1]+'</b></button>';}).join('')+'</div></div>'
-      + '<div class="wf-part-plate"><span>Plāksne</span><div class="wf-plate-modes" role="group" aria-label="Plāksne">'+[['0','Kā kartītei'],['1','Tumšs'],['2','Caurspīdīgs'],['3','Tonēts'],['4','Gaišs']].map(function(m){return '<button type="button" data-part-plate="'+m[0]+'"><i class="wf-plate-sample p'+m[0]+'" aria-hidden="true">9</i><span>'+m[1]+'</span></button>';}).join('')+'</div></div>'
+      + '<div class="wf-part-plate"><span>Plāksne</span><div class="wf-plate-modes" role="group" aria-label="Plāksne">'+[['0','Kā kartītei'],['1','Tumšs'],['2','Bez fona'],['3','Tonēts'],['4','Gaišs']].map(function(m){return '<button type="button" data-part-plate="'+m[0]+'"><i class="wf-plate-sample p'+m[0]+'" aria-hidden="true">9</i><span>'+m[1]+'</span></button>';}).join('')+'</div></div>'
       + '<div class="wf-timer-options" hidden><div class="wf-segment" aria-label="Taimeris"><button type="button" data-timer-style="">Cipari</button><button type="button" data-timer-style="a">Analogs</button></div>'
       + '<div class="wf-timer-digital"><div class="wf-digit-skins" role="group" aria-label="Ciparu izskats"><button type="button" data-timer-digit=""><span class="wf-digit-mini"><span class="mk-m3d m3-plain">7:42:10</span></span><b>Parasti</b></button>' + DIGIT_SKINS.map(function(k){return '<button type="button" data-timer-digit="'+k[0]+'"><span class="wf-digit-mini">'+digitPreview(k[0]+'11')+'</span><b>'+k[1]+'</b></button>';}).join('') + '</div></div>'
       + '<div class="wf-timer-analog"><div class="wf-dial-skins" role="group" aria-label="Pulksteņa izskats">' + DIAL_SKINS.map(function(k){return '<button type="button" data-timer-skin="'+k[0]+'"><span class="wf-dial-mini"></span><b>'+k[1]+'</b></button>';}).join('') + '</div>'
@@ -1236,23 +1266,31 @@
       apply(preview, options.get());
       sync();
     }
+    var thumbKey;
     function sync() {
       panel.classList.toggle('is-winamp',config.face==='winamp');
       panel.classList.toggle('is-dither',config.face==='dither');mirrorPanel();
       panel.dataset.sel=selKind==='part'?selectedPart:selKind;if(selKind==='part'){keptSel.who=sourceWorker;keptSel.part=selectedPart;}   // what is chosen (skin-organize shows its own settings with it)
-      var og=pq('[data-original]');if(og){og.setAttribute('aria-pressed',String(!options.get().face));og.querySelector('b').textContent=(preview.querySelector('.mk-mid-hours')||{}).textContent||'24';}
-      pqa('[data-face]').forEach(function(el){
-        el.setAttribute('aria-pressed',String(!!options.get().face&&el.dataset.face===config.face));
-        var look=M.preset(el.dataset.face,options.get().face?config:null);
-        el.style.setProperty('--wf-thumb-tint','#'+look.tint);
-        el.style.setProperty('--wf-thumb-metal',metals[look.metal][1]);
-        el.querySelector('b').textContent=(preview.querySelector('.mk-mid-hours')||{}).textContent||'24';
-      });
+      // Only a new palette, layout or shift can change the 17 miniature faces.
+      var hoursText = (preview.querySelector('.mk-mid-hours') || {}).textContent || '24';
+      var key = [!!options.get().face,config.face,config.tint,config.metal,hoursText].join('|');
+      if (key !== thumbKey) {
+        thumbKey = key;
+        var og=pq('[data-original]');
+        if(og){og.setAttribute('aria-pressed',String(!options.get().face));og.querySelector('b').textContent=hoursText;}
+        pqa('[data-face]').forEach(function(el){
+          el.setAttribute('aria-pressed',String(!!options.get().face&&el.dataset.face===config.face));
+          var look=M.preset(el.dataset.face,options.get().face?config:null);
+          el.style.setProperty('--wf-thumb-tint','#'+look.tint);
+          el.style.setProperty('--wf-thumb-metal',metals[look.metal][1]);
+          el.querySelector('b').textContent=hoursText;
+        });
+      }
       var depthThumb=preview.querySelector('.mk-wf-depth');
       host.style.setProperty('--wf-depth-thumbnail',depthThumb?depthThumb.firstElementChild.style.backgroundImage:'none');
       host.style.setProperty('--wf-thumbnail-image',preview.style.getPropertyValue('--mk-skin-img')||'linear-gradient(150deg,#323b53,#0c121c)');
       pqa('[data-tint]').forEach(function(el){el.setAttribute('aria-pressed',String(el.dataset.tint===config.tint));});
-      pqa('[data-metal]').forEach(function(el){el.setAttribute('aria-pressed',String(+el.dataset.metal===config.metal));});
+      syncMetal();
       panel.style.setProperty('--wf-tint','#'+config.tint);
       var sampleNum=((preview.querySelector('.mk-mid-hours')||{}).textContent||'24').trim()||'24';
       pqa('.wf-number-sample').forEach(function(el){
@@ -1267,7 +1305,7 @@
       pq('.wf-depth-toggle').checked=options.get().depth!==false;
       pq('.wf-nooverlap-toggle').checked=!freeMode();
       pq('.wf-color').value='#'+config.tint;
-      pq('.wf-metal-name').textContent=metals[config.metal][0];
+
       pq('.wf-part-name').textContent=labels[selectedPart];
       pq('.wf-coffee-options').hidden=selectedPart!=='coffee';
       var tmAll=TM_RE.test(String(options.get().tm||''))?options.get().tm:'', tm=DIAL_RE.test(tmAll)?tmAll:'', td=DIGIT_RE.test(tmAll)?tmAll[0]:'';
@@ -1744,7 +1782,7 @@
       if(keepNum){if(num==null)delete d.num;else d.num=num;var nc=host.querySelector('.mk-num-color');if(nc&&num)nc.value='#'+String(num).split(',').map(function(n){return (+n).toString(16).padStart(2,'0');}).join('');}
       sync();
     }
-    currentSettle=function(){if(options.get().face&&preview.isConnected)settleStore(null,null,true,true);};   // a ready look: the editor's own arrangement
+    currentSettle=function(){if(options.get().face&&preview.isConnected){config=M.clean(options.get().face,true);settleStore(null,null,true,true);}};   // a ready look: the editor's own arrangement
     currentQuiet=function(){if(preview.isConnected)placeSel();};
     /* Elements that change place glide there (the spring every other panel uses), so
        what moved and where to is seen, not guessed. Only `translate` is animated —
@@ -1799,7 +1837,7 @@
       if(el.hasAttribute('data-original')){if(options.get().face){options.change(null);(options.commit||options.rebuild)();}return;}
       if(el.dataset.face){var previous=options.get().face;if(previous)previous=M.clean(previous);config=M.preset(el.dataset.face,previous?config:null);if(previous)M.parts.forEach(function(key){config.parts[key][3]=previous.parts[key][3];});save('all');}
       if(el.dataset.tint){config.tint=el.dataset.tint;save();}
-      if(el.dataset.metal!=null){config.metal=+el.dataset.metal;save();}
+      if(el.dataset.metal!=null)selectMetal(+el.dataset.metal);
       if(el.dataset.finish!=null){config.finish=+el.dataset.finish;save('material');}
       if(el.dataset.timerStyle!=null||el.dataset.timerHand||el.dataset.timerFace||el.dataset.timerSkin||el.dataset.timerDigit!=null){
         var cur=DIAL_RE.test(String(options.get().tm||''))?options.get().tm:'a11';
@@ -2252,6 +2290,7 @@
     }
     mounted=true;
     if(options.active()==='face')activate();
+    return selectMetal;
   }
   // The editor is being emptied: stop watching its preview and card clones.
   function release(host) {
@@ -2259,7 +2298,7 @@
     cancelAnimationFrame(previewFrame); previewFrame = 0; refreshPreview = function() {}; currentPick = function () { return null; }; currentSettle = function () {}; currentQuiet = function () {}; currentAdopt = function () {}; releaseContours(); releaseContours = function () {};
     if (waSizes && host) host.querySelectorAll('.wf-winamp').forEach(function (card) { waSizes.unobserve(card); });
   }
-  window.MinkaCardFaces = { dialPreview: dialPreview, dialMarkup: dialMarkup, dialSkins: DIAL_SKINS, digitSkins: DIGIT_SKINS, digitPreview: digitPreview, pick: function(e){ return currentPick(e); }, settle: function(){ currentSettle(); }, quiet: function(on){ if (quietParts !== !!on) { quietParts = !!on; currentQuiet(); } }, adopt: function(el){ currentAdopt(el); }, apply: apply, mount: mount, release: release, refreshPreview: function(){refreshPreview();}, warmCoffee: warmCoffee };
+  window.MinkaCardFaces = { dialPreview: dialPreview, dialMarkup: dialMarkup, dialSkins: DIAL_SKINS, digitSkins: DIGIT_SKINS, digitPreview: digitPreview, pick: function(e){ return currentPick(e); }, settle: function(){ currentSettle(); }, quiet: function(on){ if (quietParts !== !!on) { quietParts = !!on; currentQuiet(); } }, adopt: function(el){ currentAdopt(el); }, apply: apply, paintMetal: paintMetal, mount: mount, release: release, refreshPreview: function(){refreshPreview();}, warmCoffee: warmCoffee };
 })();
 
 /* Coffee makes room: when a card's coffee opens into its pill (on hover, a tap or the

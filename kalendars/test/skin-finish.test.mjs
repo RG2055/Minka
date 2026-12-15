@@ -25,3 +25,28 @@ test('finish and emoji style round trip independently of older appearance fields
   assert.equal(scope.packSkin(scope.unpackSkin('u2:gh')),'u2:gh');
   assert.equal(scope.unpackSkin('u2:invalid'),null);
 });
+
+test('borderless can be selected and removed without changing other face options', async () => {
+  await import('../js/card-face-model.js');
+  const model = globalThis.MinkaCardFaceModel;
+  const js = readFileSync(new URL('../js/card-faces.js', import.meta.url), 'utf8');
+  const select = js.slice(js.indexOf('    var lastMetal ='), js.indexOf('    function syncMetal()'));
+  const init = new Function('M','options','syncMetal',
+    'var config = M.clean(options.get().face);' + select + '\nreturn selectMetal;');
+  for (const id of model.faces) {
+    const draft = {face:model.preset(id)};
+    draft.face.metal = 4;
+    draft.face.plates.month = 2;
+    const before = model.pack(draft.face);
+    const change = init(model, {get:()=>draft,change(face,kind,material){
+      assert.equal(kind,'frame');
+      draft.face = face;
+      if (material) draft.u2 = material;
+    }},()=>{});
+    change(12);
+    assert.equal(model.unpack(model.pack(draft.face)).metal,12);
+    change(null,'go');
+    assert.equal(draft.u2,'go');
+    assert.equal(model.pack(draft.face),before);
+  }
+});

@@ -108,6 +108,7 @@
     // the numeral's style joins its colour and size there; in Krāsas it is back
     // among the card's colours. Both places are inside the face panel.
     var finish = face.querySelector('.wf-finish'), metalSec = face.querySelector('.wf-metal');
+    if (metalSec) metalSec.parentElement.prepend(metalSec);
     var finishLbl = finish && finish.querySelector('.wf-label'); if (finishLbl) finishLbl.textContent = 'Ciparu stils';
     // The emoji's look (Fluent / system / black / white) likewise joins the Emoji element.
     var emojiLook = document.createElement('div'); emojiLook.className = 'org-emoji-look';
@@ -299,6 +300,15 @@
     if (host.__orgRO) host.__orgRO.observe(row);
     function show(name) {
       current = name;
+      // The gallery stays mounted across trials. Recreate other controls from
+      // the final selection only when the user actually opens those panels.
+      if (host.__org && host.__org.presetChanged && name !== 'presets' && name !== 'layout') {
+        var keyboard = row.contains(document.activeElement);
+        if (host.__flushLive) host.__flushLive();
+        window.mkRenderSkinPicker(host);
+        if (keyboard) host.querySelector('[data-org-tab="' + name + '"]').focus({preventScroll:true});
+        return;
+      }
       var prevTab = row.querySelector('.is-active');
       row.querySelectorAll('[data-org-tab]').forEach(function (b) { var on = b.dataset.orgTab === name; b.classList.toggle('is-active', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-selected', String(on)); });
       var MM = window.MinkaMotion, nextTab = row.querySelector('.is-active');
@@ -458,7 +468,7 @@
       host.__orgBound = true;
       host.addEventListener('input', function (e) { if (e.target.type === 'range' && host.__org) host.__org.paint(e.target); }, true);
       host.addEventListener('click', function (e) {
-        if (e.target.closest('.rg-finish,.mk-nf-grid,.mk-txt-fx,.mk-emoji-style')) return;
+        if (e.target.closest('.wf-metals,.rg-finish,.mk-nf-grid,.mk-txt-fx,.mk-emoji-style')) return;
         if (host.__orgPaint) return;
         host.__orgPaint = requestAnimationFrame(function () {
           host.__orgPaint = 0;

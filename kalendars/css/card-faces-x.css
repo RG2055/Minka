@@ -353,27 +353,43 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
 /* Izskats 2.0. Paint only the existing rim. Keep the content box, crop, alpha,
    accent and original metal token. Winamp and Dither draw their own cases. */
 @layer mk-fx {
-  #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face[data-look2]:is([data-look2^="g"],[data-look2^="m"]):not(.wf-no-frame,[data-watch-face="winamp"],[data-watch-face="dither"]) {
-    --rg-rim:linear-gradient(137deg,#fff 2%,#ffffffca 16%,#c2faff22 35%,#e0eaff08 55%,#ccfbff60 80%,#fff 98%),
-      linear-gradient(40deg,#e5f7ff99,#f6fcff0d 25%,#edfff40c 70%,#d1f1ff88);
-    border-color:transparent !important;
-    background-image:var(--rg-rim) !important;
-    background-origin:border-box !important;
-    background-clip:border-box !important;
-    background-size:100% 100% !important;
-    background-color:color-mix(in srgb,var(--wf-metal) 30%,#16222c) !important;
-    background-blend-mode:normal !important;
-    &::after {
-      inset:0 !important;
-      background:none !important;
-      border:1px solid #ffffff47 !important;
-      box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 1px #08162652 !important;
+  /* One outer silhouette for the roster and its live preview, including the
+     ticket and hardware looks. Keep the artwork and the movable parts inside. */
+  html body :is(#grafiks-app #grafiks-list,#worker-modal #modal-skin-view #grafiks-list).grid-view .card.mk-mid-card.mk-watch-face[data-watch-face] {
+    border-radius:22% !important;
+    mask-image:none !important;
+    &[data-watch-face="cover"] [data-wf-part="name"] {
+      max-width:calc(92% / max(1,var(--wf-scale,1))) !important;
+      & :is(.name-main,.name-sub) {max-width:100%;overflow:hidden;text-overflow:ellipsis;}
     }
-    &[data-look2^="m"] {
-      --rg-rim:linear-gradient(138deg,#fff 1%,var(--wf-metal) 15%,color-mix(in srgb,var(--wf-metal),white 65%) 22%,
-        color-mix(in srgb,var(--wf-metal),black 48%) 40%,color-mix(in srgb,var(--wf-metal),black 72%) 51%,
-        color-mix(in srgb,var(--wf-metal),black 25%) 66%,var(--wf-metal) 78%,#fff 85%,var(--wf-metal) 96%);
-      &::after {border-color:#12161b80 !important;}
+    &.wf-no-frame:not(.wf-winamp), &[data-look2^="g"]:not(.wf-winamp,[data-watch-face="dither"]) {
+      border-width:0 !important;
+      &::before {inset:0 !important;}
+      &::after {border:0 !important;box-shadow:none !important;background:none !important;}
+    }
+    &[data-look2]:is([data-look2^="g"],[data-look2^="m"]):not(.wf-no-frame,.wf-winamp,[data-watch-face="dither"]) {
+      --rg-edge:color-mix(in srgb,var(--wf-metal) 58%,white);
+      --rg-line:1.5px;
+      --rg-shine:linear-gradient(151deg,#fff 0%,var(--rg-edge) 10%,#ffffff3b 26%,#ffffff08 48%,#ffffff21 72%,var(--rg-edge) 94%,#fff);
+      &::after {
+        content:"" !important;display:block !important;position:absolute !important;
+        inset:0 !important;border-radius:inherit !important;pointer-events:none !important;
+        box-sizing:border-box !important;z-index:9 !important;
+        border:1px solid var(--rg-edge) !important;
+        @supports (mask-composite:exclude) {
+          border:0 !important;padding:var(--rg-line) !important;
+          background:var(--rg-shine) !important;
+          mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0) !important;
+          mask-composite:exclude !important;
+        }
+      }
+      &[data-look2^="m"] {
+        --rg-shine:linear-gradient(138deg,#fff 1%,var(--wf-metal) 15%,color-mix(in srgb,var(--wf-metal),white 65%) 22%,
+          color-mix(in srgb,var(--wf-metal),black 48%) 40%,color-mix(in srgb,var(--wf-metal),black 72%) 51%,
+          color-mix(in srgb,var(--wf-metal),black 25%) 66%,var(--wf-metal) 78%,#fff 85%,var(--wf-metal) 96%);
+        --rg-line:3px;
+        border-color:transparent !important;
+      }
     }
   }
   #grafiks-list .card.mk-mid-card[data-look2$="h"] :is(.name-main,.name-sub) {

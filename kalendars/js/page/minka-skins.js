@@ -375,7 +375,7 @@
     var hide=[50,50,100,0];
     vapor('Secret_','vapor-secret','ffffff',2,'255,255,255','d13','3a2bf2',
       [{id:'object-david-vapor',scale:1,side:'left',x:6,y:-4}],
-      {hours:[76,20,86,1],name:[66,90,70,1],remaining:[82,62,90,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
+      {hours:[76,23,86,1],name:[66,90,70,1],remaining:[82,62,90,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
     vapor('Floral','vapor-floral','4fe0b0',2,'255,255,255','b21','4fe0b0',
       [{id:'object-david',scale:1.05,side:'left',x:4,y:-2}],
       {hours:[80,46,74,1],name:[66,91,68,1],remaining:[82,72,84,1],coffee:[14,11,72,1],moon:[58,9,56,0],month:hide.slice(),fatigue:hide.slice(),emoji:hide.slice(),initials:hide.slice(),clock:hide.slice()});
@@ -1971,8 +1971,9 @@ function normName(n) {
     }
     function flushLive() {
       if (!liveFrame && !liveSaveTimer) return;
+      var needsPreview = !!liveFrame;
       cancelLive();
-      livePreview(true);
+      if (needsPreview) livePreview(true);
       setSkin(name, hasAny(draft) ? draft : null, true);
     }
     host.__flushLive = function() {
@@ -1992,8 +1993,8 @@ function normName(n) {
       setSkin(name, hasAny(draft) ? draft : null);
       try { host.dispatchEvent(new CustomEvent('mk-skin-quiet', { detail: { fx: draft.fx || '', num: draft.num || '' } })); } catch (_e) {}
     }
-    function persistLive() {
-      if (!liveFrame) liveFrame = requestAnimationFrame(function() { liveFrame = 0; livePreview(true); });
+    function persistLive(previewReady) {
+      if (previewReady !== true && !liveFrame) liveFrame = requestAnimationFrame(function() { liveFrame = 0; livePreview(true); });
       clearTimeout(liveSaveTimer);
       liveSaveTimer = setTimeout(flushLive, 220);
     }
@@ -2547,13 +2548,24 @@ function normName(n) {
     host.querySelectorAll('.mk-skin-preset').forEach(function(b) {
       b.addEventListener('click',function(){
         var p=PRESETS[+b.dataset.preset];
+        flushLive();
         rememberForUndo();draft=bundleSkin(p);disableAutoPalette();
-        // A whole look brings its decoration (the old ones can come back with Atsaukt).
         if(p.addons)setAddonQuiet(name,JSON.parse(JSON.stringify(p.addons)));
-        commit();
-        // The look's layout drawn for other names and numbers: make room where they collide (card-faces settle).
-        // (Not for the new layouts: they are drawn on their own grid, and the card must look like its tile.)
-        if(!p.keepLayout)requestAnimationFrame(function(){ if(window.MinkaCardFaces&&window.MinkaCardFaces.settle)window.MinkaCardFaces.settle(); });
+        if (!host.__org) { commit(); return; }
+        host.__org.presetChanged = true;
+        var last = host.querySelector('.mk-skin-preset[aria-pressed=true]');
+        if (last) last.removeAttribute('aria-pressed');
+        b.setAttribute('aria-pressed','true');
+        livePreview(true);
+        // The editable preview intentionally has no data-worker. Roster updates skip it.
+        if (p.addons && window.MinkaCardAddons) window.MinkaCardAddons.applyTo(prev,p.addons);
+        setSkin(name,draft,true);
+        if (p.addons && window.MinkaCardFaces) window.MinkaCardFaces.refreshPreview();
+        // Keep only the most recent request to settle an older preset.
+        var picked = draft;
+        if(!p.keepLayout)requestAnimationFrame(function(){
+          if(draft===picked && host.contains(prev) && window.MinkaCardFaces)window.MinkaCardFaces.settle();
+        });
       });
     });
     host.querySelector('[data-skin-section="presets"]').addEventListener('click',renderBundles);
@@ -2830,10 +2842,29 @@ function normName(n) {
       setSkin(name, null);
       rerender();
     });
-    if (window.MinkaCardFaces) window.MinkaCardFaces.mount(host, {
+    var selectMetal = window.MinkaCardFaces && window.MinkaCardFaces.mount(host, {
       source: previewSizeSource,
       get: function() { return draft; },
-      change: function(face) {
+      change: function(face, kind, material) {
+        if (kind === 'frame') {
+          // Keep undo steps for rapid swatches without saving every trial to disk.
+          if (liveSaveTimer) {
+            pushUndo(name,draft);
+            host.querySelector('.mk-skin-undo').disabled = false;
+          } else rememberForUndo();
+          var wasOff = !draft.face || draft.face.metal === 12;
+          var rimOnly = draft.face && draft.face.face === face.face && prev.matches('.mk-watch-face');
+          draft.face = face;
+          if (material != null) {
+            if (material === '00') delete draft.u2; else draft.u2 = material;
+          }
+          if (updateRim && (wasOff || face.metal === 12)) updateRim();
+          if (!rimOnly) { persistLive(); return; }
+          window.MinkaCardFaces.paintMetal(prev,face.metal);
+          if (draft.u2) prev.dataset.look2 = draft.u2; else delete prev.dataset.look2;
+          persistLive(true);
+          return;
+        }
         if (face) {
           draft.face = face;
           // The accent is also the number colour, but never overwrites the picture effect's ink.
@@ -2864,8 +2895,10 @@ function normName(n) {
       group.setAttribute('aria-label', label);
       function sync() {
         var current = (draft.u2 || '00')[index];
-        group.querySelectorAll('button').forEach(function(b) {
-          b.setAttribute('aria-pressed', String(b.dataset.choice[1] === current));
+        var off = !index && (!draft.face || draft.face.metal === 12);
+        group.querySelectorAll('[data-choice]').forEach(function(b) {
+          var pressed = String(!off && b.dataset.choice[1] === current);
+          if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
         });
       }
       group.innerHTML = options.map(function(opt) {
@@ -2874,9 +2907,13 @@ function normName(n) {
       }).join('');
       group.addEventListener('click', function(event) {
         var b = event.target.closest('button');
-        if (!b || b.disabled || host.dataset.wmGate || !host.contains(prev)) return;
+        if (!b || !b.dataset.choice || b.disabled || host.dataset.wmGate || !host.contains(prev)) return;
         var current = draft.u2 || '00', value = b.dataset.choice[1];
         var code = index ? current[0] + value : value + current[1];
+        if (!index && (!draft.face || draft.face.metal === 12)) {
+          selectMetal(null, code);
+          return;
+        }
         if (code === current) return;
         flushLive();
         rememberForUndo();
@@ -2891,15 +2928,20 @@ function normName(n) {
         title.className = 'rg-finish-label'; title.textContent = label;
         parent.append(title, group);
       } else {
+        var off = parent.querySelector('[data-metal="12"]');
+        off.innerHTML = '<i aria-hidden="true"></i>Bez ietvara';
+        group.prepend(off);
         parent.querySelector('.wf-label').after(group);
-        var note = document.createElement('small'); note.className = 'rg-rim-note'; group.after(note);
+        var note = document.createElement('small'); note.hidden = true; note.className = 'rg-rim-note'; group.after(note);
         updateRim = function() {
-          var f = draft.face;
-          var reason = !f ? 'Vispirms izvēlies izkārtojumu vai ietvara toni.'
-            : f.metal === 12 ? 'Lai izvēlētos materiālu, vispirms izvēlies toni.'
-            : /^(winamp|dither)$/.test(f.face) ? 'Šim izkārtojumam ir savs ietvars.' : '';
-          note.textContent = reason; note.hidden = !reason;
-          group.querySelectorAll('button').forEach(function(b) { b.disabled = !!reason; });
+          var f = draft.face, fixed = !!f && /^(winamp|dither)$/.test(f.face);
+          sync();
+          off.setAttribute('aria-pressed', String(!f || f.metal === 12));
+          if (note.hidden === fixed) {
+            note.textContent = fixed ? 'Šim izkārtojumam ir savs ietvars.' : '';
+            note.hidden = !fixed;
+          }
+          group.querySelectorAll('button').forEach(function(b) { if (b.disabled !== fixed) b.disabled = fixed; });
         };
         updateRim();
       }

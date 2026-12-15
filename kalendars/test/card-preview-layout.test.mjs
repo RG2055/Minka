@@ -47,3 +47,13 @@ test('preview still fits a narrower column while the source is absent', () => {
   assert.equal(f.preview.style['--wf-preview-padding'], '0px');
   assert.equal(400 * f.preview.style['--wf-preview-scale'], 144);
 });
+
+test('a collapsed roster row does not stretch the square editor preview', () => {
+  const f = fixture();
+  f.initial.getBoundingClientRect = () => ({width: 80, height: 310});
+  f.resize();
+  assert.equal(f.slot.style.height, f.slot.clientWidth + 'px');
+  f.initial.getBoundingClientRect = () => ({width: 430, height: 90});
+  f.resize();
+  assert.equal(f.slot.style.height, f.slot.clientWidth + 'px');
+});
