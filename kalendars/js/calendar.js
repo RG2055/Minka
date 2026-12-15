@@ -1793,6 +1793,9 @@ function filterFullList(btn) {
     if (g_dayVT) { try { g_dayVT.skipTransition(); } catch (_e) {} }
     root.classList.add('mk-day-vt');
     const vt = g_dayVT = vtHost.startViewTransition(() => { g_selectDay(date); return g_dayReady(); });
+    // skipTransition rejects ready even when the update and finished succeed.
+    // A newer selection or the timeout may cancel this snapshot normally.
+    vt.ready.catch(error => { if (error.name !== 'AbortError') throw error; });
     // A held switch must never outlive its hold: while the transition lives, its
     // layer takes every touch, so a stuck one reads as a frozen app. Past the
     // hold plus a generous margin it is cut and the new day shows at once.
