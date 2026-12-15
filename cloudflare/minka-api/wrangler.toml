@@ -1,5 +1,5 @@
 name = "minka-api"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-08-24"
 compatibility_flags = ["nodejs_compat"]
 account_id = "a678c2143bd64a6ef4b783aac9953e94"
@@ -40,3 +40,11 @@ id = "72f5893dcfc44771bd2ab40913ae99b4"
 # Refreshes the schedule copy from Apps Script (see refreshSchedule in src/index.js).
 [triggers]
 crons = ["*/2 * * * *", "*/10 * * * *"]
+
+[[durable_objects.bindings]]
+name = "BOLUS_LIVE"
+class_name = "BolusLive"
+
+[[migrations]]
+tag = "bolus-live-v1"
+new_sqlite_classes = ["BolusLive"]

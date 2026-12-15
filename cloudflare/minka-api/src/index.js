@@ -570,7 +570,7 @@ function bolusMedia(row) {
 
 const BOLUS_HISTORY = "SELECT room, ts, name, left_conc, left_ml, nacl_ml, right_conc, right_ml FROM bolus_entries ORDER BY ts DESC, id ASC";
 
-async function readBolus(request, db, known) {
+async function readBolus(request, db, known, live) {
   let rows, rev;
   if (known !== null) {
     // One transaction and one round trip. LIMIT 0 skips the history scan and
@@ -587,6 +587,10 @@ async function readBolus(request, db, known) {
     }
   }
   const headers = rev ? { "x-bolus-revision": rev, "access-control-expose-headers": "x-bolus-revision" } : {};
+  if (rev && live) {
+    headers["x-bolus-live"] = "1";
+    headers["access-control-expose-headers"] += ", x-bolus-live";
+  }
   if (rev && rev === known) return jsonText(request, null, 204, headers);
   if (!rows) rows = await db.prepare(BOLUS_HISTORY).all();
   const out = { ge: { changedAt: null, history: [] }, philips: { changedAt: null, history: [] } };
@@ -1059,6 +1063,19 @@ async function route(request, env, ctx) {
       }
 
       return json(request, { ok: true, token: await createSession(env, "pair") });
+    }
+
+    // Browser upgrades cannot set Authorization. Only accept an origin-bound,
+    // single-use ticket issued by the authenticated HTTP endpoint below.
+    if (url.pathname === "/api/bolus/live" && method === "GET") {
+      const origin = allowedOrigin(request.headers.get("origin"));
+      if (!env.BOLUS_LIVE || !origin || request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+        return json(request, { ok: false }, 403);
+      }
+      return env.BOLUS_LIVE.getByName("bolus").fetch(new Request(request.url, { headers: {
+        upgrade: "websocket", origin,
+        "sec-websocket-protocol": request.headers.get("sec-websocket-protocol") || ""
+      }}));
     }
 
     const auth = await authKind(request, env);
@@ -1800,14 +1817,27 @@ async function route(request, env, ctx) {
       return jsonText(request, row.body);
     }
 
+    if (url.pathname === "/api/bolus/live" && method === "POST") {
+      const origin = allowedOrigin(request.headers.get("origin"));
+      if (!env.BOLUS_LIVE || !origin) return json(request, { ok: false }, 403);
+      const ticket = await env.BOLUS_LIVE.getByName("bolus").ticket(origin);
+      return json(request, { ticket });
+    }
+
     if (url.pathname === "/api/bolus" && method === "GET") {
-      return readBolus(request, env.DB, url.searchParams.get("rev"));
+      return readBolus(request, env.DB, url.searchParams.get("rev"), env.BOLUS_LIVE);
     }
 
     if (url.pathname === "/api/bolus" && method === "POST") {
       const body = await readJson(request, 8 * 1024);
       if (!body) return json(request, { ok: false, error: "invalid body" }, 400);
       const result = await handleBolusPost(env, ctx, body);
+      // A missed hint is repaired by polling. Never turn a committed write
+      // into a failed save (and a possible duplicate) if the stream is down.
+      if (result.body.ok && env.BOLUS_LIVE) {
+        ctx.waitUntil(Promise.resolve().then(() => env.BOLUS_LIVE.getByName("bolus").changed())
+          .catch(() => console.warn("Bolus notification unavailable")));
+      }
       return json(request, result.body, result.status);
     }
 

@@ -82,13 +82,12 @@ for (const path of ['js/bolus.js']) {
     const pending = deferred();
     c.fetch = () => pending.promise;
     const oldRead = c._kvPull(() => paints++);
-    c._lastLocalWriteAt.ge = Date.now();
+    c._invalidateBolus();
     c._state.ge.changedAt = 456;
     pending.resolve({ ok: true, json: async () => ({ ge: { history: [{ ts: 999 }] } }) });
     await oldRead;
     assert.equal(c._state.ge.changedAt, 456);
     assert.equal(saves, 0);
-    c._lastLocalWriteAt.ge = 0;
     c.fetch = async () => ({ ok: true, json: async () => ({ ge: { history: [] } }) });
     await c._kvPull(() => paints++);
     assert.equal(c._state.ge.changedAt, null, 'remote deletion can move the clock backward');

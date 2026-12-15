@@ -29,8 +29,18 @@
     if (json) headers['content-type'] = 'application/json';
     return headers;
   }
-  function _bolusPost(body) {
-    return fetch(BOLUS_API, { method: 'POST', headers: _bolusHeaders(true), body: JSON.stringify(body) });
+  async function _bolusPost(body) {
+    _writes++;
+    _invalidateBolus();
+    try {
+      var res = await fetch(BOLUS_API, { method: 'POST', headers: _bolusHeaders(true),
+        body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+      if (res.ok) _bcSync();
+      return res;
+    } finally {
+      _writes--;
+      _requestFresh();
+    }
   }
   var WARN_MS   = 24 * 60 * 60 * 1000; // 24h
   // Divi kabineti — GE un PHILIPS
@@ -42,10 +52,6 @@
     ge:      { changedAt: null },
     philips: { changedAt: null }
   };
-  var _lastLocalWriteAt = { ge: 0, philips: 0 };
-  // Local history edits/deletes: block remote history overwrite briefly and
-  // track inline editor state per room (-1 = nothing open)
-  var _lastLocalHistWriteAt = { ge: 0, philips: 0 };
   var _histEdit = { ge: -1, philips: -1 };
   var _histDel = { ge: -1, philips: -1 };
   var _histExpanded = { ge: false, philips: false };
@@ -268,11 +274,11 @@
     return '<div class="bnm-tpdrop">'+col('h',h)+'<div class="bnm-tpsep">:</div>'+col('m',mn)+'</div>';
   }
   var _open = false, _tick = null, _bc = null;
-  var _syncTimer = null, _lastSyncAt = 0;
+  var _syncTimer = null;
   try { _bc = new BroadcastChannel('minka-bolus-sync'); } catch(e) {}
 
   function _bcSync() {
-    if (_bc) try { _bc.postMessage({ type: 'bolus', state: JSON.parse(JSON.stringify(_state)), history: JSON.parse(JSON.stringify(_history)) }); } catch(e) {}
+    if (_bc) try { _bc.postMessage({ type: 'bolus' }); } catch(e) {}
   }
   function _kvPush(roomId) {
     var ts = _state[roomId] && _state[roomId].changedAt;
@@ -288,7 +294,6 @@
       if (!result || result.ok !== true) throw new Error('Bolus save rejected');
       _mkToast('Saglabāts', 'ok');
     }).catch(function(){ _mkToast('Bolusa saglabāšana neizdevās', 'error'); });
-    _bcSync();
   }
   // Edit/delete a single history entry on the server.
   function _kvEntryOp(action, roomId, params) {
@@ -315,10 +320,8 @@
     _history[roomId].sort(function(a, b) { return (b.ts || b) - (a.ts || a); });
     _histEdit[roomId] = -1;
     _recalcChangedAt(roomId);
-    _markLocalWrite(roomId); _markLocalHistWrite(roomId);
     _save(); _saveHistory(); _render(); _updateLed();
     _kvEntryOp('edit_entry', roomId, { oldTs: oldTs, ts: newTs, name: safeName });
-    _bcSync();
   }
   function _applyHistDelete(roomId, i) {
     var entry = _history[roomId] && _history[roomId][i];
@@ -327,22 +330,9 @@
     _history[roomId].splice(i, 1);
     _histDel[roomId] = -1;
     _recalcChangedAt(roomId);
-    _markLocalWrite(roomId); _markLocalHistWrite(roomId);
     _save(); _saveHistory(); _render(); _updateLed();
     _kvEntryOp('delete_entry', roomId, { ts: ts });
-    _bcSync();
   }
-  function _markLocalWrite(roomId) {
-    _invalidateBolus();
-    _lastLocalWriteAt[roomId] = Date.now();
-  }
-  function _markLocalHistWrite(roomId) {
-    _lastLocalHistWriteAt[roomId] = Date.now();
-  }
-  function _remoteHistOverwriteAllowed(roomId) {
-    return (Date.now() - (_lastLocalHistWriteAt[roomId] || 0)) > 90000;
-  }
-
   // ── Gamification: month leaderboard, champion crown, personal thanks ──
   function _escHtml(v) {
     return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -400,12 +390,44 @@
           '<span class="btops-cnt">' + t.count + '×</span></div>';
       }).join('') : '<div class="btops-row">Šomēnes vēl nav ierakstu</div>');
   }
-  function _remoteOverwriteAllowed(roomId) {
-    return (Date.now() - (_lastLocalWriteAt[roomId] || 0)) > 15000;
+  // Polling remains independent. A socket is just a hint to check D1 earlier.
+  var _live = null, _connecting = null;
+  function _disconnectLive() {
+    if (_connecting) _connecting.abort();
+    if (_live) _live.close();
+    _live = null;
+  }
+  async function _connectLive() {
+    if (_live || _connecting || document.hidden || !window.WebSocket) return;
+    var controller = _connecting = new AbortController();
+    var timeout = setTimeout(function() { controller.abort(); }, 10000);
+    try {
+      var res = await fetch(BOLUS_API + '/live', {
+        method: 'POST', headers: _bolusHeaders(false), signal: controller.signal
+      });
+      if (!res.ok) return;
+      var ticket = (await res.json()).ticket;
+      if (!ticket || document.hidden || controller.signal.aborted) return;
+      var socket = _live = new WebSocket(BOLUS_API.replace(/^https/, 'wss') + '/live', ticket);
+      socket.onclose = function() { if (socket === _live) _live = null; };
+      // Cover changes between the last GET and the completed handshake.
+      socket.onopen = function() { if (socket === _live) _requestFresh(); };
+      socket.onmessage = function(e) {
+        if (socket === _live && e.data === 'changed') _requestFresh();
+      };
+    } catch (e) { /* retry on the next successful poll */ }
+    finally { clearTimeout(timeout); _connecting = null; }
+  }
+  function _requestFresh() {
+    if (document.hidden) return;
+    if (_pullPromise || _writes) { _refreshPending = true; return; }
+    _refreshPending = false;
+    _runSync();
   }
   var _pullPromise = null;
   // Only a fully reconciled, in-memory pair of rooms may accept a 204.
-  var _revision = '', _generation = 0;
+  var _refreshPending = false;
+  var _revision = '', _generation = 0, _writes = 0;
   function _invalidateBolus() {
     _revision = '';
     _generation++;
@@ -429,7 +451,9 @@
       // Chrome skips its cached CORS preflight for no-store requests.
       return fetch(url, { headers: _bolusHeaders(false), signal: controller.signal });
     }).then(async function(r) {
+      if (r.status === 401) _disconnectLive();
       if (!r.ok) throw new Error('Bolus read failed');
+      if (r.headers && r.headers.get('x-bolus-live') === '1') _connectLive();
       var rev = r.headers && r.headers.get('x-bolus-revision');
       if (r.status === 204) {
         if (!rev || url !== BOLUS_API + '?rev=' + rev) throw new Error('Unexpected Bolus revision');
@@ -442,7 +466,8 @@
   function _kvPull(cb) {
     if (_pullPromise) return _pullPromise.then(function(changed) { if (changed && cb) cb(); return changed; });
     if (window.__minkaHasApiAuth && !window.__minkaHasApiAuth()) return;
-    var readStartedAt = Date.now(), generation = _generation;
+    if (_writes) return;
+    var generation = _generation;
     _pullPromise = _readBolusJson(BOLUS_API + '?rev=' + _revision).then(function(reply) {
       if (generation !== _generation) return false;
       if (!reply) {
@@ -460,8 +485,7 @@
       _pullRetryDelay = 4000;
       ROOMS.forEach(function(r) {
         var rem = remote[r.id], loc = _state[r.id];
-        if (!rem || (_lastLocalWriteAt[r.id] || 0) >= readStartedAt || (_lastLocalHistWriteAt[r.id] || 0) >= readStartedAt) { complete = false; return; }
-        if (Array.isArray(rem.history) && _remoteHistOverwriteAllowed(r.id) && _remoteOverwriteAllowed(r.id)) {
+        if (rem && Array.isArray(rem.history)) {
           // Until the updated Apps Script deployment is live, an older server
           // returns matching history rows without the new media fields. Keep
           // media already recorded on this device instead of erasing it on the
@@ -490,7 +514,7 @@
           if (historyChanged) changed = true;
         } else {
           complete = false;
-          if (rem.changedAt && _remoteOverwriteAllowed(r.id) && (!loc.changedAt || rem.changedAt > loc.changedAt)) {
+          if (rem && rem.changedAt && (!loc.changedAt || rem.changedAt > loc.changedAt)) {
             _state[r.id] = { changedAt: rem.changedAt }; changed = true;
           }
         }
@@ -508,7 +532,10 @@
         setTimeout(function() { _scheduleSync(retry); }, 0);
       }
       return false;
-    }).finally(function() { _pullPromise = null; });
+    }).finally(function() {
+      _pullPromise = null;
+      if (_refreshPending) _requestFresh();
+    });
     return _pullPromise.then(function(changed) { if (changed && cb) cb(); return changed; });
   }
   function _scheduleSync(delay) {
@@ -519,15 +546,8 @@
   }
   function _runSync() {
     if (document.hidden) return;
-    _lastSyncAt = Date.now();
     _kvPull(function(){ if (_open) _render(); _updateLed(); });
     _scheduleSync();
-  }
-  function _refreshSync(force) {
-    if (document.hidden) return;
-    var maxAge = 30000;
-    if (force || !_lastSyncAt || Date.now() - _lastSyncAt >= maxAge) _runSync();
-    else _scheduleSync(maxAge - (Date.now() - _lastSyncAt));
   }
   function _load() {
     try {
@@ -1131,7 +1151,6 @@
         if (!(_names[room] || '').trim()) { _mkToast('Izvēlies, kurš nomainīja bolusu', 'error'); return; }
         if (ts === null) { _mkToast('Norādi derīgu datumu un laiku', 'error'); return; }
         _state[room].changedAt=ts; _pick[room]=null;
-        _markLocalWrite(room);
         _calOpen[room]=false; _tpOpen[room]=false; _calView[room]=null;
         _history[room].unshift({ts:ts,name:_names[room]||'Anonīms',media:_mediaSnapshot(room)});
         _mediaSyncTs[room] = ts; _saveMediaSync();
@@ -1229,7 +1248,6 @@
       if (ts === null) { _mkToast('Nederīgs datums vai laiks — gaida DD.MM.GGGG HH:MM', 'error'); return; }
       if (ts !== null) {
         _state[roomId].changedAt = ts;
-        _markLocalWrite(roomId);
         _history[roomId].unshift({ ts: ts, name: _names[roomId] || 'Anonīms', media: _mediaSnapshot(roomId) });
         _mediaSyncTs[roomId] = ts; _saveMediaSync();
         _save(); _saveHistory(); _kvPush(roomId); _render(); _updateLed();
@@ -1790,7 +1808,7 @@
     }
     var btn = document.getElementById('bolusDocBtn');
     if (btn) { btn.classList.toggle('bolus-open', _open); btn.classList.toggle('is-active', _open); }
-    if (_open) { _render(); _startTick(); _refreshSync(true); }
+    if (_open) { _render(); _startTick(); _requestFresh(); }
     else { _stopTick(); _scheduleSync(); }
   };
   function _startTick() {
@@ -1800,32 +1818,8 @@
   }
   function _stopTick() { if(_tick){clearInterval(_tick);_tick=null;} }
   function _initBc() {
-    if (!_bc) return;
-    _bc.onmessage = function(evt) {
-      try {
-        var d = evt.data;
-        if (!d || d.type !== 'bolus' || !d.state) return;
-        _invalidateBolus();
-        var ch = false;
-        ROOMS.forEach(function(r){
-          var rem=d.state[r.id],loc=_state[r.id];
-          if(!rem||!_remoteOverwriteAllowed(r.id)) return;
-          var remHist = d.history && d.history[r.id];
-          if (remHist) {
-            // Same rule as _kvPull: history is the source of truth, and after
-            // a delete in another tab the correct changedAt moves BACKWARD.
-            _history[r.id] = remHist;
-            var top = remHist[0];
-            var topTs = top ? (top.ts || top) : null;
-            if (topTs !== loc.changedAt) _state[r.id] = { changedAt: topTs };
-            ch = true;
-          } else if (rem.changedAt && (!loc.changedAt || rem.changedAt > loc.changedAt)) {
-            _state[r.id] = { changedAt: rem.changedAt }; ch = true;
-          }
-        });
-        ROOMS.forEach(function(r) { if (_syncMediaFromHistory(r.id)) ch = true; });
-        if(ch){_save();_saveHistory();if(_open)_render();_updateLed();}
-      } catch(e) {}
+    if (_bc) _bc.onmessage = function(e) {
+      if (e.data && e.data.type === 'bolus') _requestFresh();
     };
   }
   function init() {
@@ -1930,18 +1924,24 @@
     document.body.appendChild(em);
     _initBc();
     _updateLed();
-    setTimeout(function(){ _refreshSync(true); }, 2000);
+    setTimeout(function(){ _requestFresh(); }, 2000);
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
+        _disconnectLive();
         _stopTick();
         if (_syncTimer) { clearTimeout(_syncTimer); _syncTimer = null; }
       } else {
         if (_open) { _updateRings(); _startTick(); }
         _updateLed();
-        _refreshSync(Date.now() - _lastSyncAt >= 30000);
+        _requestFresh();
       }
     }, { passive: true });
-    document.addEventListener('minka:auth-ok', function() { _refreshSync(true); });
+    window.addEventListener('online', _requestFresh);
+    window.addEventListener('pagehide', _disconnectLive);
+    window.addEventListener('pageshow', function(e) { if (e.persisted) _requestFresh(); });
+    document.addEventListener('minka:auth-ok', function() {
+      _disconnectLive(); _invalidateBolus(); _requestFresh();
+    });
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){setTimeout(init,500);});
   else setTimeout(init, 500);
