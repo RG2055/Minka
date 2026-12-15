@@ -52,3 +52,22 @@ test('tier priority, expiry and undo restore the original cup', () => {
   assert.equal(button.title, undefined);
   assert.ok(card.layer.removed);
 });
+
+test('the drink level belongs to the cup, clears on undo and never paints a liquid layer', () => {
+  const { card, button, aura } = fixture();
+  const values = new Map();
+  button.style = {
+    setProperty: (key, value) => values.set(key, value),
+    removeProperty: key => values.delete(key)
+  };
+  aura(card, 'mycoffee', '', 80);
+  const low = parseFloat(values.get('--sip-level'));
+  assert.ok(low > 0);
+  assert.ok(values.get('--sip-ink'));
+  aura(card, 'mycoffee', '', 250);
+  const high = parseFloat(values.get('--sip-level'));
+  assert.ok(high > low && high <= 360);
+  assert.equal(card.layer.innerHTML, '');
+  aura(card, '', '', 0);
+  assert.equal(values.size, 0);
+});

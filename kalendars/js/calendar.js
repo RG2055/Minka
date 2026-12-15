@@ -5681,7 +5681,10 @@ function filterFullList(btn) {
             if(pinned || !b.isConnected || document.querySelector('.mk-coffee-picker')) return;
             const card=b.closest('.card');
             // A corridor card can rise by more than half the height of the cup.
-            if(card?.matches(':hover')) open(b,'hover');
+            if(card?.matches(':hover')) {
+              const a=b.getBoundingClientRect();
+              if(e.clientX>=a.left-12 && e.clientX<=a.right+12 && e.clientY>=a.top-18 && e.clientY<=a.bottom+18) open(b,'hover');
+            }
           },145);
         }
       });
@@ -6612,6 +6615,7 @@ function filterFullList(btn) {
           ${['L', 'XL'].map(s => `<button type="button" class="${s === size ? 'is-on' : ''}" data-size="${s}">${s}</button>`).join('')}
         </div>
         <div class="mk-caf-curve" hidden></div>
+        <div class="rg-selected-drink" aria-live="polite"></div>
         <label class="mk-coffee-price-row">
           <span>Cena, €</span>
           <input class="mk-coffee-price" type="number" min="0" max="50" step="0.01" inputmode="decimal" value="0.00">
@@ -6730,11 +6734,7 @@ function filterFullList(btn) {
           const curve = picker.querySelector(':scope > .mk-caf-curve');
           [...picker.children].forEach(el => { if (el !== curve) (el.matches('.mk-coffee-picker-title, .mk-coffee-source-row, .mk-coffee-size-row') ? left : right).appendChild(el); });
           picker.append(left, right);
-          const title=document.createElement('div');
-          title.className='rg-selected-drink';
-          title.setAttribute('aria-live','polite');
-          right.prepend(title);
-          showSelectedDrink(title);
+
           // the cup size (Narvesen) stands in the price's row here, so the window keeps its height when it appears
           const sizeRow = picker.querySelector('.mk-coffee-size-row'), priceInput = picker.querySelector('.mk-coffee-price');
           if (sizeRow && priceInput) priceInput.before(sizeRow);

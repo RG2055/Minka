@@ -627,6 +627,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & .mk-coffee-price:focus-visible {outline:2px solid #b9dcff!important;outline-offset:1px}
     & .mk-coffee-price:read-only {color:#b4c6da!important}
   }
+  .mk-coffee-picker.rg-drinks:not(.is-wide) > .rg-selected-drink {display:none!important}
 
   /* Original standard face: retain the name tab, rim, photo, translucent
      digits and shared lower strip. Reserve space for the seconds and count. */
@@ -1017,7 +1018,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       }
     }
     &[data-watch-face=analog] {
-      & [data-wf-part=hours]:not([data-wf-plate]) {z-index:4!important;line-height:.85!important;-webkit-text-fill-color:var(--wf-tint,#ffaf48)!important;paint-order:stroke fill;-webkit-text-stroke:.13em #0b101b!important}
+      & [data-wf-part=hours]:not([data-wf-plate]) {z-index:4!important;line-height:.85!important;-webkit-text-fill-color:var(--wf-tint,#ffaf48)!important;paint-order:stroke fill;-webkit-text-stroke:.067em #0b101b!important}
       & :is([data-wf-part=remaining],[data-wf-part=name],[data-wf-part=month]):not([data-wf-plate]) {border-radius:2em!important;background:#171b26!important}
     }
     &[data-watch-face=emojiclock] [data-wf-part=name]:not([data-wf-plate]) :is(.name-main,.name-sub) {text-shadow:0 1px 2px #04151a!important}
