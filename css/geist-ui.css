@@ -11,8 +11,12 @@
 /* Layered important declarations outrank legacy inline stylesheet shorthands,
    without changing font sizes, line heights or the dashboard's geometry. */
 @layer minka-typography {
-  :is(#minkaBarWrap, #headerAppearance, #radioWindow, #bottomBtnBar),
-  :is(#minkaBarWrap, #headerAppearance, #radioWindow, #bottomBtnBar) *:not(i):not([class*="fa-"]):not(.fa):not([class*="material-"]) {
+  /* Explicit IDs let Chrome reject unrelated calendar cards before testing icon exclusions. */
+  #minkaBarWrap, #headerAppearance, #radioWindow, #bottomBtnBar,
+  #minkaBarWrap :not(i):not([class*="fa-"]):not(.fa):not([class*="material-"]),
+  #headerAppearance :not(i):not([class*="fa-"]):not(.fa):not([class*="material-"]),
+  #radioWindow :not(i):not([class*="fa-"]):not(.fa):not([class*="material-"]),
+  #bottomBtnBar :not(i):not([class*="fa-"]):not(.fa):not([class*="material-"]) {
     font-family: var(--font-ui) !important;
   }
 }
