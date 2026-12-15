@@ -28,6 +28,7 @@ test('every drink has its own persistent mark, even without motion', () => {
     pour(card, name);
     assert.equal(cup.dataset.cfx, name);
     assert.equal(button['aria-description'], name);
+    assert.equal(button['data-drink'], name);
     assert.equal(card.layer.dataset.k, name);
     assert.ok(!cup.innerHTML.includes('<text'));
     assert.equal(card.__stopPour, undefined);
@@ -42,14 +43,19 @@ test('tier priority, expiry and undo restore the original cup', () => {
   assert.equal(card.layer.dataset.k, 'mycoffee');
   aura(card, 'mycoffee', 'gold', 80);
   assert.equal(cup.dataset.cfx, 'goldcup');
+  assert.equal(button['data-drink'], 'mycoffee');
+  aura(card, 'narvesen', 'gold');
+  assert.equal(button['data-drink'], 'narvesen');
   aura(card, '', 'diamond', 0);
   assert.equal(cup.dataset.cfx, 'diamondcup');
+  assert.equal(button['data-drink'], 'diamond');
   assert.equal(card.layer.innerHTML, '');
   assert.equal(button.title, 'Dimanta krūzīte');
   aura(card, '', '', 0);
   assert.equal(cup.innerHTML, '<path/>');
   assert.equal(cup.dataset.cfx, undefined);
   assert.equal(button.title, undefined);
+  assert.equal(button['data-drink'], undefined);
   assert.ok(card.layer.removed);
 });
 

@@ -819,8 +819,11 @@ function normName(n) {
   function emoFromCodes(s) { try { return String.fromCodePoint.apply(null, String(s).split('.').map(function (h) { return parseInt(h, 16); })); } catch (_e) { return ''; } }
   // A background's tail: a 3D emoji as its picture's id ("xr29"), any other as its code points.
   function emoTail(e) { var id = window.MinkaEmoji3D && window.MinkaEmoji3D.decode(e); return id ? 'x' + id : emoCodes(e); }
+  function legacyCentre(id) { return window.MINKA_APP !== 'rad' && /^b[0-3]m?-/.test(id); }
   function emoSpec(id, owner) {
     var m = /^([bcp])([0-3])(m?)-(.+)$/.exec(String(id || '')); if (!m || !EMO_RE.test(id)) return null;
+    // Read pre-corner RG backgrounds through the current layout without changing saved IDs.
+    if (legacyCentre(id)) m[1] = 'c';
     // "Mans emoji" follows the person's emoji, a 3D one as its picture
     var mine = m[3] && owner && window.MinkaEmoji && window.MinkaEmoji.get ? window.MinkaEmoji.get(owner) : '';
     var mine3d = mine && window.MinkaEmoji3D && window.MinkaEmoji3D.decode(mine);
@@ -835,7 +838,7 @@ function normName(n) {
   }
   function centreEmoji(id, owner, soft) {
     var spec = emoSpec(id, owner);
-    if (spec && soft) { spec.soft = true; spec.key = 'soft|' + spec.key; }
+    if (spec && (soft || legacyCentre(id))) { spec.soft = true; spec.key = 'soft|' + spec.key; }
     return spec;
   }
   function emoPaint(spec) {
@@ -1855,7 +1858,7 @@ function normName(n) {
       + (draft.face && draft.face.fonts && draft.face.fonts.name ? '<button type="button" class="rg-font-inherit">Vārdam ir atsevišķs fonts. Lietot kartītes fontu</button>' : '')
       + '<label class="mk-switch mk-nf-only-switch"><input type="checkbox" class="mk-nf-only-toggle"' + (draft.nf && draft.nf !== draft.nf.toLowerCase() ? ' checked' : '') + (draft.nf ? '' : ' disabled') + '><span></span><b>Tikai vārdam</b></label>'
       + '</div>';
-    html += '<div class="mk-skin-tool mk-skin-tool-emoji"><div class="mk-skin-tool-head">Emoji fonā</div><div class="mk-skin-custom">'
+    html += '<div class="mk-skin-tool mk-skin-tool-emoji"><div class="mk-skin-tool-head">Emoji izskats</div><div class="mk-skin-custom">'
       + '<div class="mk-emoji-style" role="group" aria-label="Emoji izskats">' + [['', 'Fluent', ''], ['s', 'Sistēmas', 'mk-emoji-sys'], ['b', 'Melns', 'mk-emoji-black'], ['w', 'Balts', 'mk-emoji-white']].map(function (o) {
           return '<button type="button" data-emoji-style="' + o[0] + '" aria-pressed="' + ((draft.es || '') === o[0]) + '"><span class="mk-emoji-style-sample ' + o[2] + '" aria-hidden="true">😺</span><b>' + o[1] + '</b></button>';
         }).join('') + '</div>'
@@ -1922,7 +1925,7 @@ function normName(n) {
     html += '</div></div>';
 
     // Emoji fons: any emoji as the background (the person's own, which then follows it,
-    // or any other from the Fluent set), in three layouts and four looks.
+    // or any other from the Fluent set), in two layouts and four looks.
     var myEmoji = window.MinkaEmoji && window.MinkaEmoji.get ? window.MinkaEmoji.get(name) : '';
     var emoNow = draft.t === 'emo' ? /^([bcp])([0-3])(m?)-(.+)$/.exec(String(draft.id || '')) : null;
     var emoSpecNow = emoNow ? window.mkEmojiBackground.spec(draft.id, name) : null;
@@ -1937,12 +1940,12 @@ function normName(n) {
       + (myEmoji ? '<button type="button" class="mk-bg-emoji-mine" aria-pressed="' + emoMine + '"><i>' + (my3d ? '<img src="' + skinEsc(window.MinkaEmoji3D.url(my3d, 128)) + '" alt="">' : skinEsc(myEmoji)) + '</i><b>Mans emoji</b></button>' : '')
       + '<button type="button" class="mk-bg-emoji-other" aria-expanded="false" aria-pressed="' + (!!emoNow && !emoMine) + '"><i>' + (emoNow && !emoMine ? emoGlyph(1) : '＋') + '</i><b>' + (emoNow && !emoMine ? 'Mainīt emoji' : 'Izvēlēties emoji') + '</b></button>'
       + '</div>'
-      + (emoNow ? '<div class="rg-emo-options"><label class="mk-switch"><input class="rg-emo-soft" type="checkbox"' + (draft.softEmoji ? ' checked' : '') + '><span></span><b>Maigs fons</b></label>'
+      + (emoNow ? '<div class="rg-emo-options"><label class="mk-switch"><input class="rg-emo-soft" type="checkbox"' + ((draft.softEmoji || legacyCentre(draft.id)) ? ' checked' : '') + '><span></span><b>Maigs fons</b></label>'
         + '<button type="button" class="rg-emo-clear" aria-label="Noņemt emoji fonu">Noņemt fonu</button></div>' : '')
       + '<div class="mk-bg-emoji-pop" hidden><div class="mk-bg-emoji-tabs" role="tablist" aria-label="Emoji grupas"></div><div class="mk-bg-emoji-grid"></div></div>'
       + (emoShown
         ? '<div class="mk-bg-emoji-layouts" role="group" aria-label="Emoji fona izkārtojums">' + [['c', 'Stūrī'], ['p', 'Raksts']].map(function (l) {
-            return '<button type="button" data-emo-layout="' + l[0] + '" aria-pressed="' + (!!emoNow && emoNow[1] === l[0]) + '"><span class="mk-emo-mini mk-emo-' + l[0] + '" aria-hidden="true">' + emoGlyph(l[0] === 'p' ? 6 : 1) + '</span><b>' + l[1] + '</b></button>';
+            return '<button type="button" data-emo-layout="' + l[0] + '" aria-pressed="' + (!!emoSpecNow && emoSpecNow.layout === l[0]) + '"><span class="mk-emo-mini mk-emo-' + l[0] + '" aria-hidden="true">' + emoGlyph(l[0] === 'p' ? 6 : 1) + '</span><b>' + l[1] + '</b></button>';
           }).join('') + '</div>'
           + '<div class="mk-bg-emoji-looks" role="group" aria-label="Emoji fona izskats">' + [['0', 'Fluent'], ['1', 'Sistēmas'], ['2', 'Melns'], ['3', 'Balts']].map(function (o) {
             return '<button type="button" data-emo-look="' + o[0] + '" aria-pressed="' + (emoNow ? emoNow[2] === o[0] : o[0] === '0') + '">' + o[1] + '</button>';
@@ -2441,6 +2444,10 @@ function normName(n) {
         : follow && mine ? window.mkEmojiBackground.tail(mine)
         : cur ? cur[4] : mine ? window.mkEmojiBackground.tail(mine) : '';
       if (!tail) return;
+      if (cur && legacyCentre(draft.id)) {
+        cur[1] = 'c';
+        if (soft == null) soft = true;
+      }
       var id = (layout || (cur ? cur[1] : 'c')) + (look != null ? look : (cur ? cur[2] : '0')) + (follow && mine ? 'm' : '') + '-' + tail;
       if (soft == null) soft = cur ? !!draft.softEmoji : true;
       if (cur && draft.id === id && !!draft.softEmoji === soft) return;

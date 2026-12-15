@@ -249,6 +249,10 @@
     if (!key && !el && !card.__stopPour && !(cup && cup.dataset.cfx)) return;
     var button = cup && cup.closest('.mk-coffee-mid');
     if (button) {
+      // A gold/diamond icon may outlive the drink. Keep their states independent.
+      var drink = fx ? source : tier;
+      if (drink) button.setAttribute('data-drink', drink);
+      else button.removeAttribute('data-drink');
       var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
         tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(', ');
       if ((button.getAttribute('aria-description') || '') !== text) {

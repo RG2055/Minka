@@ -923,7 +923,6 @@
     card.classList.toggle('rg-main', main);
     card.classList.toggle('rg-standard', main && !config);
     card.classList.toggle('rg-stock', main && !config && !(skin && skin.t));
-    card.classList.toggle('rg-watermark', !!(skin && Number(skin.em)>0));
     card.classList.toggle('mk-watch-face', !!config);
     if (!config) {
       card.classList.remove('wf-no-frame','wf-night-shift');
@@ -951,7 +950,7 @@
       card.querySelectorAll('.mk-wf-art,.mk-wf-clock,.mk-wf-moon,.mk-wf-effects,.mk-wf-depth,.mk-wf-background,.mk-wf-hands').forEach(function(el) { el.remove(); });
       delete card.dataset.fullTintPalette;delete card.dataset.fullTint;delete card.dataset.fullTintScheme;['--wf-full-tint-hue','--wf-full-tint-sat'].forEach(function(p){card.style.removeProperty(p);});
       clearWinamp(card);
-      var originalEmoji=card.querySelector('.mk-mid-bg-emoji');if(originalEmoji)originalEmoji.hidden=false;
+      var originalEmoji=card.querySelector('.mk-mid-bg-emoji');if(originalEmoji)originalEmoji.hidden=main;
       ['--wf-tint','--wf-metal','--wf-bg-x','--wf-bg-y','--wf-bg-zoom','--wf-name-chars','--wf-surname-chars','--wf-number-alpha'].forEach(function(p) { card.style.removeProperty(p); });
       if(window.MinkaDither&&window.MinkaDither.skin)window.MinkaDither.skin(card); return;
     }
@@ -972,7 +971,7 @@
       depth.style.backgroundImage='none';
       depth.firstElementChild.style.backgroundImage='url("'+new URL((material.foreground||material.path)+'?v=20260912photos1',document.baseURI).href+'")';
     }else if(depth)depth.remove();
-    var backgroundEmoji=card.querySelector('.mk-mid-bg-emoji');if(backgroundEmoji)backgroundEmoji.hidden=!!material||!config.parts.emoji[3];
+    var backgroundEmoji=card.querySelector('.mk-mid-bg-emoji');if(backgroundEmoji)backgroundEmoji.hidden=main||!!material||!config.parts.emoji[3];
     card.dataset.watchFinish = String(config.finish);
     card.style.setProperty('--wf-number-alpha',Math.max(.15,Math.min(1,Number(skin.numA == null ? 1 : skin.numA)||0)));
     var effects=card.querySelector('.mk-wf-effects');

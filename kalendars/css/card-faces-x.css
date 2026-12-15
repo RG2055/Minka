@@ -494,7 +494,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
 
 /* Shared schedule slots. Keep theme ink, personalized faces and pinned steppers. */
 @layer rg-main {
-  .rg-main:not(.rg-watermark) .mk-mid-bg-emoji {display:none!important}
+  .rg-main .mk-mid-bg-emoji {display:none!important}
   .rg-main:not([data-coffee-mode="open"]) {
     & .mk-coffee-step > :is(.mk-coffee-sub,.mk-coffee-add) {display:none!important}
     & .mk-coffee-step {width:max-content!important;min-width:0!important;transition:none!important}
@@ -504,8 +504,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & .mk-mid-coffee:not(.is-empty) .mk-coffee-copy {display:flex!important;opacity:1!important;max-width:none!important;margin:0!important;padding:0!important;border:none!important}
     & .mk-mid-coffee:not(.is-empty) .mk-coffee-num {display:block!important;opacity:1!important;font-variant-numeric:tabular-nums!important}
     & .mk-mid-coffee.is-empty .mk-coffee-copy {display:none!important}
-    &.mk-watch-face [data-wf-part=coffee] {width:max-content!important;min-width:0!important}
-    &.mk-watch-face:not([data-watch-face=material]) .mk-coffee-step {padding-inline:4px!important}
     & .mk-coffee-cup[data-cfx=mycoffee] {shape-rendering:crispEdges!important}
     & .wf-colored .mk-coffee-cup[data-cfx=mycoffee] path {fill:currentColor!important}
   }
@@ -632,7 +630,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   /* Original standard face: retain the name tab, rim, photo, translucent
      digits and shared lower strip. Reserve space for the seconds and count. */
   .card.mk-mid-card.rg-standard {
-    &.rg-stock .mk-mid-bg-emoji {display:none!important}
     & .mk-mid-meta {grid-template-columns:34% 44% 22%!important;padding-inline:1px!important}
     & .mk-mid-meta-fat {padding-inline:0!important}
     & .mk-mid-meta-time .val {font:670 clamp(8px,7.15cqw,14px)/1.1 Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important}
@@ -646,7 +643,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & .mk-mid-meta-emoji.is-initials .mk-mid-meta-emoji-fly {letter-spacing:0!important}
     & .name-sub {letter-spacing:.025em!important;opacity:.97!important}
     & .mk-mid-coffee {left:2.5%!important}
-    & .mk-mid-coffee .mk-coffee-step {padding-inline:0!important;border-radius:20px!important}
     & .mk-coffee-mid {min-height:24px!important;min-width:24px!important;padding-inline:2px!important;gap:1px!important}
     & .mk-mid-coffee:not(.is-empty) .mk-coffee-mid svg {width:clamp(12px,11cqw,20px)!important;height:auto!important;aspect-ratio:1}
     & .mk-coffee-num {font:740 clamp(9px,8.5cqw,16px)/1 Inter,system-ui,sans-serif!important}
@@ -791,8 +787,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   }
   .card.rg-main.rg-standard .mk-mid-meta {box-sizing:border-box!important;max-width:100%!important}
   .card.rg-main.rg-standard.mk-has-skin {
-    & .mk-coffee-step {background:rgba(16,23,32,.65)!important;box-shadow:inset 0 0 0 1px #ffffff30!important}
-    & .mk-coffee-num {color:#fff!important;-webkit-text-fill-color:currentColor!important}
     /* The chosen transparency is already included in the numeral's RGBA. */
     &.mk-has-num .mk-mid-hours {
       opacity:1!important;
@@ -800,38 +794,12 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       -webkit-text-fill-color:currentColor!important;
     }
   }
-  .card.rg-main:not([data-coffee-mode=open],.wf-winamp,[data-watch-face=material]) .mk-mid-coffee {
-    --rg-cup-size:clamp(23px,20cqw,42px);
-    /* The old hover rule reserved room for two in-card buttons and clamped
-       the centre using that width even after those buttons moved outside. */
-    --wf-coffee-width:var(--rg-cup-size)!important;
-    transition:none!important;
-    width:var(--rg-cup-size)!important;height:var(--rg-cup-size)!important;
-    min-width:0!important;min-height:0!important;
-    & .mk-coffee-step, & .mk-coffee-mid {
-      box-sizing:border-box!important;width:100%!important;height:100%!important;
-      max-height:none!important;min-height:0!important;min-width:0!important;
-      padding:0!important;margin:0!important;border-radius:50%!important;
-      display:flex!important;justify-content:center!important;align-items:center!important;
-      gap:1px!important;
-    }
-    & .mk-coffee-mid .mk-coffee-cup {
-      width:calc(var(--rg-cup-size) * .64)!important;height:calc(var(--rg-cup-size) * .64)!important;
-      max-width:none!important;max-height:none!important;filter:none!important;
-    }
-    &:not(.is-empty) .mk-coffee-mid .mk-coffee-cup {
-      width:calc(var(--rg-cup-size) * .45)!important;height:calc(var(--rg-cup-size) * .45)!important;
-    }
-    & .mk-coffee-copy {min-width:0!important;flex:0 0 auto!important}
-    & .mk-coffee-num {font-size:calc(var(--rg-cup-size) * .35)!important;letter-spacing:-.03em!important}
-  }
   /* Measure final positions, even when switching while a transition runs. */
   .card.rg-main.wf-editing [data-wf-part] {transition:none!important}
   .card.rg-main[data-watch-face=gameboy] {
     & .mk-mid-coffee {--rg-cup-size:16cqw!important}
     & [data-wf-part=hours] {z-index:3!important;opacity:1!important}
     & .mk-bitnum {fill:var(--wf-tint)!important;opacity:var(--wf-number-alpha,1)!important}
-    & .mk-coffee-step {background:#a6abb4!important}
   }
   /* Leave a clear gutter between the LCD, title and side controls. */
   .card.rg-main.wf-winamp {
@@ -851,8 +819,7 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   }
   .card.rg-main[data-watch-face=analog] {
     & .mk-mid-coffee {--rg-cup-size:26cqw!important}
-    & [data-wf-part]:is([data-wf-part=emoji],[data-wf-part=fatigue],[data-wf-part=month]):not([data-wf-plate]),
-    & [data-wf-part=coffee]:not([data-wf-plate]) .mk-coffee-step {background:#232733!important}
+    & [data-wf-part]:is([data-wf-part=emoji],[data-wf-part=fatigue],[data-wf-part=month]):not([data-wf-plate]) {background:#232733!important}
     & .mk-mid-meta-value {font-size:7.6cqw!important;letter-spacing:-.04em!important}
     & [data-wf-part=fatigue] {display:flex!important;justify-content:center!important;align-items:center!important}
     & [data-wf-part=fatigue] .mk-mid-meta-value {width:100%!important;text-align:center!important;white-space:nowrap!important}
@@ -895,14 +862,12 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       box-shadow:inset 0 1.1cqw 2cqw #18240b66!important;
     }
     & > .mk-wf-background::after {opacity:.5!important}
-    & [data-wf-part=coffee]:not([data-wf-plate]) .mk-coffee-step,
     & [data-wf-part=emoji]:not([data-wf-plate]) {
       background:linear-gradient(145deg,#c83264,#850633)!important;border-radius:50%!important;
       box-shadow:inset 0 1px 1px #fff6,0 1px 1px #38182b,0 0 0 .72cqw #9998a8,0 .9cqw 0 .68cqw #fcfcff!important;
       border:0!important;
     }
     &:not([data-coffee-mode=open]) .mk-mid-coffee {--rg-cup-size:14cqw!important}
-    & [data-wf-part=coffee]:not(.wf-colored) :is(.mk-coffee-mid,.mk-coffee-num,.mk-coffee-cup,.mk-coffee-cup *) {color:#fff4ea!important}
     & :is([data-wf-part=fatigue],[data-wf-part=remaining],[data-wf-part=month]):not([data-wf-plate]) {
       border:0!important;background:none!important;box-shadow:none!important;
     }
@@ -980,7 +945,8 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
       &.mk-txt-dark > .mk-wf-background::after {background:#f8f6e587!important}
       & [data-wf-part=name]:not(.wf-colored,[data-wf-plate]) :is(.name-main,.name-sub) {paint-order:stroke fill;-webkit-text-stroke:.085em #081321!important}
       &.mk-txt-dark [data-wf-part=name]:not(.wf-colored,[data-wf-plate]) :is(.name-main,.name-sub) {-webkit-text-stroke:.085em #fff9ef!important}
-      & [data-wf-part=hours]:not(.wf-colored) {paint-order:stroke fill;-webkit-text-stroke:.048em #05091199!important}
+      /* The scrim provides contrast. Stroking a background-clipped number
+         outlines the font's overlapping paths, cutting through 6, 8 and 9. */
     }
     & > .mk-wf-art {border-radius:inherit!important}
     &:is([data-watch-face=gameboy],[data-watch-face=stone],[data-watch-face=dither],[data-watch-face=cover]) > .mk-wf-art {overflow:hidden!important}
@@ -1127,4 +1093,75 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   .card.rg-main.mk-watch-face:is(.mk-fx-dither,[data-watch-face=dither]) .mk-mid-hours.card-shift {
     paint-order:stroke fill!important;-webkit-text-stroke-width:clamp(.45px,.018em,1.3px)!important;
   }
+}
+
+/* One small translucent surface. The drink sets the tint, independent of
+   the earned icon. Only the cup changes on press, never the card background. */
+@layer rg-main {
+  .card.rg-main:not([data-coffee-mode=open]) .mk-mid-coffee {
+    --rg-cup-size:clamp(23px,20cqw,42px);
+    --rg-bubble-width:max(23px,calc(var(--rg-cup-size) * 1.28));
+    --wf-coffee-width:var(--rg-bubble-width)!important;
+    box-sizing:border-box!important;
+    width:var(--rg-bubble-width)!important;height:var(--rg-cup-size)!important;
+    min-width:0!important;min-height:0!important;
+    padding:0!important;border:none!important;box-shadow:none!important;
+    background:none!important;transition:none!important;
+    &.is-empty {--rg-bubble-width:calc(var(--rg-cup-size) * 1.12)}
+    & .mk-coffee-step, & .mk-coffee-mid {
+      box-sizing:border-box!important;width:100%!important;height:100%!important;
+      max-height:none!important;min-height:0!important;min-width:0!important;
+      padding:0!important;margin:0!important;border-radius:999px!important;
+      display:flex!important;justify-content:center!important;align-items:center!important;
+      gap:calc(var(--rg-cup-size) * .055)!important;border:none!important;
+    }
+    & .mk-coffee-step {background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+    & .mk-coffee-mid {
+      --foam:#b5edce; --roast:#184639;
+      position:relative;
+      color:var(--roast)!important;
+      background:linear-gradient(145deg,#fff5,transparent 58%,#fff2),var(--foam)!important;
+      background:linear-gradient(145deg,#fff5,transparent 58%,#fff2),
+        color-mix(in srgb,var(--foam) 86%,transparent)!important;
+      box-shadow:inset 0 1px 1px #ffffff91,inset 0 -1px 1px #fff3,0 1px 3px #11192228!important;
+      text-shadow:none!important;
+      &[data-drink="narvesen"]     {--foam:#ffcb98;--roast:#74360e}
+      &[data-drink="philips"]      {--foam:#e6c19e;--roast:#4a2719}
+      &[data-drink="lofbergs"]     {--foam:#dac5ff;--roast:#412468}
+      &[data-drink="mycoffee"]     {--foam:#ffbdce;--roast:#881537}
+      &[data-drink="cupcoffee"]    {--foam:#ffe4c3;--roast:#643b2c}
+      &[data-drink="monster"]      {--foam:#c4ef9a;--roast:#254613}
+      &[data-drink="monsterultra"] {--foam:#e0eafa;--roast:#334360}
+      &[data-drink="redbull"]      {--foam:#a6d8ff;--roast:#173873}
+      &[data-drink="brite"]        {--foam:#e5ef83;--roast:#3c470d}
+      &[data-drink="dynamit"]      {--foam:#ffda76;--roast:#612e09}
+      &[data-drink="kongstrong"]   {--foam:#bbc6ff;--roast:#282f72}
+      &[data-drink="gold"]         {--foam:#ffebae;--roast:#573c02}
+      &[data-drink="diamond"]      {--foam:#caf4ff;--roast:#124560}
+      &[aria-expanded=true] {box-shadow:inset 0 1px 2px #fff9,0 2px 6px #10192a33!important}
+      &:focus-visible {outline:2px solid #fff!important;box-shadow:0 0 0 4px #172135!important}
+    }
+    & .mk-coffee-mid .mk-coffee-cup {
+      width:calc(var(--rg-cup-size) * .62)!important;height:calc(var(--rg-cup-size) * .62)!important;
+      color:var(--roast)!important;--brew-body:var(--roast);--brew-hi:#fff9;
+      max-width:none!important;max-height:none!important;filter:none!important;flex:none!important;
+    }
+    &:not(.is-empty) .mk-coffee-mid .mk-coffee-cup {
+      width:calc(var(--rg-cup-size) * .51)!important;height:calc(var(--rg-cup-size) * .51)!important;
+    }
+    & .mk-coffee-mid .mk-coffee-cup[data-cfx]:not([data-cfx$="cup"]) path:not([fill="none"]) {fill:var(--roast)!important}
+    & .mk-coffee-mid .mk-coffee-cup[data-cfx] path.mk-cfx-light {fill:color-mix(in srgb,var(--roast) 58%,var(--foam))!important}
+    & .mk-coffee-copy {min-width:0!important;flex:0 0 auto!important;background:none!important}
+    & .mk-coffee-mid .mk-coffee-num {
+      font:760 max(8.5px,calc(var(--rg-cup-size) * .4))/1 Inter,system-ui,sans-serif!important;
+      font-variant-numeric:tabular-nums!important;letter-spacing:-.03em!important;
+      color:var(--roast)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      & .mk-coffee-mid {transition:scale .16s ease-out!important}
+      & .mk-coffee-mid:active {scale:.93}
+    }
+  }
+  .card.rg-main.wf-winamp .mk-mid-coffee {--rg-cup-size:calc(var(--u) * 16)}
+  .card.rg-main[data-watch-face=material] .mk-mid-coffee {--rg-cup-size:18cqw}
 }

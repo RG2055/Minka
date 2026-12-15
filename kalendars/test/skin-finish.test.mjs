@@ -69,3 +69,19 @@ test('trying a set is independent of the last preview and preserves unrelated pr
   assert.notEqual(preset.face.colors.month,'ffddee');
   assert.notEqual(galleryBase.face.colors.month,'ffddee');
 });
+
+test('RG reads legacy centre emoji in the corner without rewriting saved skins', () => {
+  const view = vm.createContext({window: {MINKA_APP:'rg'}});
+  vm.runInContext(parts[0] + '\n' +
+    source.slice(source.indexOf('  function emoFromCodes('), source.indexOf('  function emoPaint(')), view);
+  const old = 'emo:b0-1f995;em:0.92';
+  const skin = scope.unpackSkin(old);
+  const legacy = view.centreEmoji(skin.id, null, false);
+  assert.equal(legacy.layout, 'c');
+  assert.equal(legacy.soft, true);
+  assert.notEqual(legacy.key, view.centreEmoji('c0-1f995').key);
+  assert.equal(view.emoSpec('p0-1f995').layout, 'p');
+  assert.equal(scope.packSkin(skin), old);
+  view.window.MINKA_APP = 'rad';
+  assert.equal(view.centreEmoji(skin.id).layout, 'b');
+});
