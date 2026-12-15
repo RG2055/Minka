@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Chrome / glass / holo pieces for the Focus kit (pure PIL, no numpy).
 
-- decorations (kalendars/data/card-addons/focus-v1): chrome shapes with a
-  chromatic streak and grain, a holographic stripe frame (transparent centre)
 - card backgrounds (kalendars/data/skins/skin-focus-*.webp): grainy blue
   ribbons (cool and warm), chrome set on black, holo stripes on ultramarine
 No violet anywhere (house rule). Run: python3 scripts/build-chrome-art.py
@@ -11,7 +9,6 @@ import colorsys, math, os, random
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'kalendars', 'data')
-DECOR = os.path.join(ROOT, 'card-addons', 'focus-v1')
 SKINS = os.path.join(ROOT, 'skins')
 random.seed(5)
 
@@ -83,7 +80,6 @@ pieces = {'chrome-d': ('d', (-1, -.4)), 'chrome-half': ('half', (1, -.6)), 'chro
 made = {}
 for i, (name, (kind, lt)) in enumerate(pieces.items()):
     made[name] = chrome(kind, light=lt, seed=i)
-    save(made[name], os.path.join(DECOR, name + '.webp'))
 
 # the whole set, stacked like a logo (also a card background on black)
 def chrome_set(size=512, bg=None):
@@ -96,7 +92,6 @@ def chrome_set(size=512, bg=None):
         if cy == 2: im = im.transpose(Image.FLIP_TOP_BOTTOM)
         canvas.alpha_composite(im, (ox + cx * cell, 6 + cy * cell - (cy * 8)))
     return canvas
-save(chrome_set(), os.path.join(DECOR, 'chrome-set.webp'))
 save(chrome_set(640, (4, 5, 8, 255)).convert('RGB'), os.path.join(SKINS, 'skin-focus-chrome.webp'), 82)
 
 # ---------- grainy ribbons (backgrounds) ----------
@@ -172,6 +167,5 @@ def holo(W=512, H=512, bg=None, seed=4):
                 out.append((clamp(r), clamp(gg), clamp(b), a))
     im = Image.new('RGBA', (W, H)); im.putdata(out)
     return im
-save(holo(), os.path.join(DECOR, 'frame-holo.webp'))
 save(holo(640, 640, (20, 30, 128, 255)).convert('RGB'), os.path.join(SKINS, 'skin-focus-holo.webp'), 82)
 print('ok')

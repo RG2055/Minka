@@ -1628,7 +1628,7 @@ function normName(n) {
     // Flat text labels are picked by hand only: dropped in at random they look like a bug.
     var ids = A.items.filter(function(i) { return i.group === group && !i.hidden && !i.flat; }).map(function(i) { return i.id; });
     if (!ids.length) return null;
-    var addon = { id: freshId(ids), scale: { topper: 1, charm: .9, sticker: .8, object: .85, tape: .9, strip: .9 }[group] || .9,
+    var addon = { id: freshId(ids), scale: { topper: 1, charm: .9, life: .8, object: .85, nature: .8, vibe: .85 }[group] || .9,
       side: Math.random() < .5 ? 'left' : 'right', x: 0, y: 0 };
     if (fx) addon.fx = fx;
     if (fx && fx !== 'card' && fx !== 'none') addon.tune = String(6 + rnd(3)) + String(4 + rnd(3));
@@ -1672,7 +1672,7 @@ function normName(n) {
     } else if (kind === 'poster') {
       var posters = PRESETS.filter(function(x) { return x.group === 'poster'; }), pp = pickOne(posters);
       skin = { t: 'img', id: freshId(REMIX_EFFECT_PHOTOS), fx: 'poster', depth: false, face: carryFace(JSON.parse(JSON.stringify(pp.face)), current) };
-      if (Math.random() < .35) addon = remixAddon(['sticker', 'frame', 'chrome'], null);
+      if (Math.random() < .35) addon = remixAddon(['vibe', 'nature', 'life'], null);
     } else if (kind === 'photo' || kind === 'dither') {
       // Hand-tuned bundles: their layout and accent stay, the rest follows the photo.
       var pool = PRESETS.filter(function(p) { return kind === 'dither' ? p.group === 'dither' && /^dither-/.test(p.bg.id) : ['wildlife', 'botanical', 'ocean', 'landscape'].indexOf(p.group) >= 0; });
@@ -1685,7 +1685,7 @@ function normName(n) {
       if (p.depth === false) skin.depth = false;
       skin.num = p.num;
       opts = { force: true, keepAccent: true };
-      if (Math.random() < (kind === 'photo' ? .35 : .5)) addon = remixAddon(kind === 'photo' ? ['topper', 'charm', 'sticker'] : ['object', 'charm'], kind === 'dither' ? 'dither' : null);
+      if (Math.random() < (kind === 'photo' ? .35 : .5)) addon = remixAddon(kind === 'photo' ? ['topper', 'charm', 'nature'] : ['object', 'charm'], kind === 'dither' ? 'dither' : null);
     } else if (kind === 'effect') {
       var fx = weighted([[24, 'dither'], [10, 'ditherpaper'], [8, 'halftone'], [8, 'duotone'], [5, 'dithercolor'], [4, 'ascii'],
         [6, 'bricks'], [6, 'mosaic'], [5, 'led'], [5, 'lines'], [5, 'cmyk'], [4, 'riso'], [3, 'heatmap'], [3, 'focus'], [3, 'split'],
@@ -1701,14 +1701,14 @@ function normName(n) {
       var hue = pickOne([8, 20, 35, 45, 95, 140, 165, 185, 200, 215, 335, 350]);   // bez violetā
       skin = { t: 'hue', rgb: hslToRgb(hue, 40, 7).join(','), depth: false, face: carryFace(M.preset('classic'), current) };
       skin.face.finish = pickOne([3, 4, 5]); skin.face.parts.hours[2] = 112;
-      if (Math.random() < .4) addon = remixAddon(['sticker', 'charm'], null);
+      if (Math.random() < .4) addon = remixAddon(['life', 'charm'], null);
     } else {
       skin = { t: 'img', id: freshId(REMIX_SCENE_PHOTOS), depth: false, face: carryFace(M.preset(pickOne(['classic', 'photo', 'orbit', 'modular'])), current) };
       skin.face.finish = weighted([[4, 0], [2, 1], [1, 2], [2, 4], [1, 3], [3, 5]]);
       var look = Math.random();
       if (look < .12) { skin.face.fullTintMode = 3; skin.face.fullTintAuto = 1; }
       else if (look < .2) skin.face.fullTintMode = 1;
-      if (Math.random() < .3) addon = remixAddon(['topper', 'tape', 'charm', 'sticker'], null);
+      if (Math.random() < .3) addon = remixAddon(['topper', 'nature', 'charm', 'vibe'], null);
     }
     // The person's own emoji and timer settings stay.
     // (A ready-made set with its own timer keeps it; elsewhere the dial gets a free spot.)

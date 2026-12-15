@@ -286,6 +286,54 @@ html body > .mk-card-addon.mk-card-addon-portal.is-visible {
 }
 .mk-card-addon[data-addon-side="left"][data-addon-group="toy"] { left: -3%; right: auto; object-position: bottom left; transform-origin: bottom left; }
 
+.mk-card-addon[data-addon-group="life"] {
+  width: 34%;
+  height: 42%;
+  right: -5%;
+  bottom: -5%;
+  object-position: bottom right;
+  transform-origin: bottom right;
+  z-index: 3 !important;
+}
+.mk-card-addon[data-addon-side="left"][data-addon-group="life"] {
+  left: -5%;
+  right: auto;
+  object-position: bottom left;
+  transform-origin: bottom left;
+}
+
+.mk-card-addon[data-addon-group="nature"] {
+  width: 36%;
+  height: 40%;
+  top: -8%;
+  right: -7%;
+  object-position: top right;
+  transform-origin: top right;
+  z-index: 3 !important;
+}
+.mk-card-addon[data-addon-side="left"][data-addon-group="nature"] {
+  left: -7%;
+  right: auto;
+  object-position: top left;
+  transform-origin: top left;
+}
+
+.mk-card-addon[data-addon-group="vibe"] {
+  width: 32%;
+  height: 30%;
+  top: -6%;
+  right: -5%;
+  object-position: top right;
+  transform-origin: top right;
+  z-index: 3 !important;
+}
+.mk-card-addon[data-addon-side="left"][data-addon-group="vibe"] {
+  left: -5%;
+  right: auto;
+  object-position: top left;
+  transform-origin: top left;
+}
+
 .mk-card-addon[data-addon-group="object"] {
   width: 50%;
   height: 78%;
@@ -545,6 +593,7 @@ html body :is(#grafiks-app,#worker-modal) .card.mk-watch-face.mk-addon-active.mk
 }
 
 /* The photographic collection already carries its own material shading. */
+.mk-card-addon[src*="/studio-v2/"],
 .mk-card-addon[src*="/realistic-v1/"] {
   filter: drop-shadow(0 2px 3px rgba(0,0,0,.28));
 }

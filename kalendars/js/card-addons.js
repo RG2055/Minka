@@ -2,10 +2,8 @@
   'use strict';
 
   var STORAGE_KEY = 'mkWorkerCardAddonsV1';
-  var CACHE_BUST = '20260912realistic1';
-  // The Focus kit has its own version, so the kept pictures stay in everyone's cache.
-  var FOCUS_BUST = '20260927focus3';
-  var activeGroup = 'topper';
+  var CACHE_BUST = '20261215neon2';
+  var activeGroup = 'life';
   var scanFrame = 0;
   var sectionFrame = 0;
   var portalFrame = 0;
@@ -28,22 +26,18 @@
   // worker skins, but its operational cards must stay clean and uncluttered.
   var CARD_SELECTOR = '#grafiks-list .card[data-worker]';
 
-  // Defined before ITEMS: the coffee items are built from them.
-  var COFFEE_DRINKS = [['narvesen', 'Narvesen'], ['monster', 'Monster'], ['monsterultra', 'Monster Ultra'], ['redbull', 'Red Bull'],
-    ['brite', 'Brite'], ['dynamit', 'Dynamit'], ['kongstrong', 'Kong Strong'], ['philips', 'Philips'], ['lofbergs', 'Löfbergs'], ['mycoffee', 'Mana kafija']];
+  // Only the two saved drink stickers. Their count modes stay editable.
+  var COFFEE_DRINKS = [['monster', 'Monster'], ['philips', 'Philips']];
   var COFFEE_STATS = [['', 'Bez skaitļa'], ['n', 'Šodien pie katras'], ['t', 'Šodien kopā'], ['a', 'Visu laiku']];
-  /* Groups in the picker. Kept: everything someone uses (checked in the cloud,
-     2026-09-27). The unused originals made way for the Focus kit (focus-v1,
-     scripts/build-focus-addons.py): gradient-map "fokuss" and halftone cut-outs,
-     editorial labels, full-card frames and light, plus live coffee stickers. */
   var GROUPS = [
+    { id: 'life', label: 'Dzīve' },
+    { id: 'nature', label: 'Daba' },
     { id: 'topper', label: 'Topperi' },
+    { id: 'vibe', label: 'Noskaņa' },
     { id: 'object', label: 'Objekti' },
     { id: 'toy', label: 'Rotaļlietas' },
     { id: 'e3d', label: '3D emoji' },
     { id: 'charm', label: 'Piekariņi' },
-    { id: 'chrome', label: 'Hroms' },
-    { id: 'frame', label: 'Kadri' },
     { id: 'light', label: 'Gaisma' },
     { id: 'sticker', label: 'Zīmes' },
     { id: 'coffee', label: 'Kafija' }
@@ -51,118 +45,50 @@
 
   function optimized(file) { return 'data/card-addons/realistic-v1/' + file; }
   function focusKit(file) { return 'data/card-addons/focus-v1/' + file; }
+  function studioV2(file) { return 'data/card-addons/studio-v2/' + file; }
 
   var ITEMS = [
-    { id: 'topper-flower-white-cat', label: 'Ziedu baltais kaķis', group: 'topper', dockY: 5, aspect: '640 / 523', src: optimized('topper-flower-white-cat.webp') },
-    { id: 'topper-neon-black-cat', label: 'Neona melnais kaķis', group: 'topper', dockY: 5, aspect: '640 / 610', src: optimized('topper-neon-black-cat.webp') },
-    { id: 'topper-cosmic-moon', label: 'Kosmiskais mēness', group: 'topper', dockY: 7, aspect: '640 / 404', src: optimized('topper-cosmic-moon.webp') },
-    { id: 'topper-music-orange-cat', label: 'Mūzikas rudais kaķis', group: 'topper', dockY: 6, aspect: '640 / 544', src: optimized('topper-music-orange-cat.webp') },
-    { id: 'topper-night-nurse-cat', label: 'Nakts mediķa kaķis', group: 'topper', dockY: 5, aspect: '640 / 501', src: optimized('topper-night-nurse-cat.webp') },
-    { id: 'topper-medic-tuxedo-cat', label: 'Mediķa kaķis', group: 'topper', dockY: 6, aspect: '601 / 640', src: optimized('topper-medic-tuxedo-cat.webp') },
-    { id: 'topper-focus-tabby', label: 'Kaķis fokusā', group: 'topper', dockY: 5, aspect: '512 / 410', src: focusKit('topper-focus-tabby.webp') },
-    { id: 'topper-halftone-cat', label: 'Rastra kaķis', group: 'topper', dockY: 5, aspect: '512 / 422', src: focusKit('topper-halftone-cat.webp') },
-
+    { id: 'life-iced-latte', label: 'Ledus latte', group: 'life', src: studioV2('life-iced-latte.webp') },
+    { id: 'life-iced-matcha', label: 'Ledus matcha', group: 'life', src: studioV2('life-iced-matcha.webp') },
+    { id: 'life-croissant', label: 'Kruasāns', group: 'life', src: studioV2('life-croissant.webp') },
+    { id: 'life-headphones', label: 'Austiņas', group: 'life', src: studioV2('life-headphones.webp') },
+    { id: 'life-monstera', label: 'Istabas augs', group: 'life', src: studioV2('life-monstera.webp') },
+    { id: 'life-camera', label: 'Fotoaparāts', group: 'life', src: studioV2('life-camera.webp') },
+    { id: 'nature-eucalyptus', label: 'Eikalipts', group: 'nature', src: studioV2('nature-eucalyptus.webp') },
+    { id: 'nature-sakura', label: 'Sakuras zars', group: 'nature', src: studioV2('nature-sakura.webp') },
+    { id: 'nature-jellyfish', label: 'Stikla medūza', group: 'nature', src: studioV2('nature-jellyfish.webp') },
+    { id: 'nature-silk-bow', label: 'Zīda bante', group: 'nature', src: studioV2('nature-silk-bow.webp') },
+    { id: 'nature-glass-moon', label: 'Stikla mēness', group: 'nature', src: studioV2('nature-glass-moon.webp') },
+    { id: 'nature-butterfly', label: 'Stikla tauriņš', group: 'nature', src: studioV2('nature-butterfly.webp') },
+    { id: 'topper-sleeping-cat', label: 'Guļošs kaķītis', group: 'topper', dockY: 5, aspect: '320 / 200', src: studioV2('topper-sleeping-cat.webp') },
+    { id: 'topper-sleeping-shiba', label: 'Guļošs suns', group: 'topper', dockY: 5, aspect: '320 / 222', src: studioV2('topper-sleeping-shiba.webp') },
+    { id: 'topper-cloud-moon', label: 'Miega mākonis', group: 'topper', dockY: 6, aspect: '320 / 256', src: studioV2('topper-cloud-moon.webp') },
+    { id: 'vibe-battery-12', label: 'Baterija 12%', group: 'vibe', src: studioV2('vibe-battery-12.webp') },
+    { id: 'vibe-night-dnd', label: 'Nakts režīms', group: 'vibe', src: studioV2('vibe-night-dnd.webp') },
+    { id: 'vibe-vacation-plane', label: 'Atvaļinājums', group: 'vibe', src: studioV2('vibe-vacation-plane.webp') },
+    { id: 'topper-flower-white-cat', label: 'Ziedu baltais kaķis', group: 'topper', dockY: 5, aspect: '384 / 375', src: optimized('topper-flower-white-cat.webp') },
+    { id: 'topper-neon-black-cat', label: 'Neona melnais kaķis', group: 'topper', dockY: 5, aspect: '384 / 368', src: optimized('topper-neon-black-cat.webp') },
+    { id: 'topper-cosmic-moon', label: 'Kosmiskais mēness', group: 'topper', dockY: 7, aspect: '380 / 384', src: optimized('topper-cosmic-moon.webp') },
+    { id: 'topper-music-orange-cat', label: 'Mūzikas rudais kaķis', group: 'topper', dockY: 6, aspect: '384 / 353', src: optimized('topper-music-orange-cat.webp') },
+    { id: 'topper-night-nurse-cat', label: 'Nakts mediķa kaķis', group: 'topper', dockY: 5, aspect: '371 / 384', src: optimized('topper-night-nurse-cat.webp') },
+    { id: 'topper-medic-tuxedo-cat', label: 'Mediķa kaķis', group: 'topper', dockY: 6, aspect: '372 / 384', src: optimized('topper-medic-tuxedo-cat.webp') },
     { id: 'object-holo-helmet', label: 'Holo ķivere', group: 'object', src: optimized('object-holo-helmet.webp') },
     { id: 'object-david', label: 'Dāvids', group: 'object', src: optimized('object-david.webp') },
     { id: 'object-strawberry', label: 'Zemene', group: 'object', src: optimized('object-strawberry.webp') },
     { id: 'object-radiology-cat', label: 'Radioloģijas kaķis', group: 'object', src: optimized('object-radiology-cat.webp') },
-    { id: 'object-glitch-statue', label: 'Neona statuja', group: 'object', src: optimized('object-glitch-statue.webp') },
-    { id: 'object-floral-skull', label: 'Ziedu galvaskauss', group: 'object', src: optimized('object-floral-skull.webp') },
     { id: 'object-skeleton-peace', label: 'Skeleta miera zīme', group: 'object', src: optimized('object-skeleton-peace.webp') },
     { id: 'object-astronaut', label: 'Mēness astronauts', group: 'object', src: optimized('object-astronaut.webp') },
-    { id: 'object-crystal-cat', label: 'Kristāla kaķis', group: 'object', src: optimized('object-crystal-cat.webp') },
     { id: 'object-owl', label: 'Baltā pūce', group: 'object', src: optimized('object-owl.webp') },
     { id: 'object-david-vapor', label: 'Dāvids vaporwave', group: 'object', src: focusKit('object-david-vapor.webp') },
-    { id: 'object-david-focus', label: 'Dāvids fokusā', group: 'object', src: focusKit('object-david-focus.webp') },
-    { id: 'object-owl-focus', label: 'Pūce fokusā', group: 'object', src: focusKit('object-owl-focus.webp') },
-    { id: 'object-astronaut-focus', label: 'Astronauts fokusā', group: 'object', src: focusKit('object-astronaut-focus.webp') },
-    { id: 'object-skull-focus', label: 'Galvaskauss fokusā', group: 'object', src: focusKit('object-skull-focus.webp') },
-    { id: 'object-skeleton-halftone', label: 'Miera zīme rastrā', group: 'object', src: focusKit('object-skeleton-halftone.webp') },
-    { id: 'object-cat-halftone', label: 'Kaķis rastrā', group: 'object', src: focusKit('object-cat-halftone.webp') },
-    { id: 'object-statue-halftone', label: 'Statuja rastrā', group: 'object', src: focusKit('object-statue-halftone.webp') },
-
     { id: 'charm-masked-night-skull', label: 'Mediķis maskā', group: 'charm', src: optimized('charm-masked-night-skull.webp') },
     { id: 'charm-blue-moon', label: 'Zilais mēness', group: 'charm', src: optimized('charm-blue-moon.webp') },
-    { id: 'charm-night-nurse-skull', label: 'Nakts māsiņa', group: 'charm', src: optimized('charm-night-nurse-skull.webp') },
     { id: 'charm-prism-star', label: 'Kristāla zvaigzne', group: 'charm', src: optimized('charm-prism-star.webp') },
     { id: 'charm-white-bone', label: 'Baltais kauliņš', group: 'charm', src: optimized('charm-white-bone.webp') },
     { id: 'charm-coffee', label: 'Kafija', group: 'charm', src: optimized('charm-coffee.webp') },
     { id: 'charm-paw', label: 'Ķepiņa', group: 'charm', src: optimized('charm-paw.webp') },
-    { id: 'charm-lens', label: 'Objektīvs', group: 'charm', src: focusKit('charm-lens.svg') },
-    { id: 'charm-reticle', label: 'Tēmēklis', group: 'charm', src: focusKit('charm-reticle.svg') },
-    { id: 'charm-halftone-orb', label: 'Rastra lode', group: 'charm', src: focusKit('charm-halftone-orb.svg') },
-    { id: 'charm-focus-tag', label: 'Fokusa birka', group: 'charm', src: focusKit('charm-focus-tag.svg') },
-
-    { id: 'chrome-set', label: 'Hroma komplekts', group: 'chrome', src: focusKit('chrome-set.webp') },
-    { id: 'chrome-d', label: 'Hroma puse', group: 'chrome', src: focusKit('chrome-d.webp') },
-    { id: 'chrome-half', label: 'Hroma loks', group: 'chrome', src: focusKit('chrome-half.webp') },
-    { id: 'chrome-drop', label: 'Hroma lāse', group: 'chrome', src: focusKit('chrome-drop.webp') },
-    { id: 'chrome-circle', label: 'Hroma disks', group: 'chrome', src: focusKit('chrome-circle.webp') },
-    { id: 'chrome-pill', label: 'Hroma kapsula', group: 'chrome', src: focusKit('chrome-pill.webp') },
-
-    { id: 'frame-holo', label: 'Holo svītras', group: 'frame', src: focusKit('frame-holo.webp') },
-    { id: 'frame-focus', label: 'Fokuss', group: 'frame', src: focusKit('frame-focus.svg') },
-    { id: 'frame-viewfinder', label: 'Skatu meklētājs', group: 'frame', src: focusKit('frame-viewfinder.svg') },
-    { id: 'frame-thirds', label: 'Trešdaļas', group: 'frame', src: focusKit('frame-thirds.svg') },
-    { id: 'frame-registration', label: 'Drukas zīmes', group: 'frame', src: focusKit('frame-registration.svg') },
-    { id: 'frame-ruler', label: 'Lineāls', group: 'frame', src: focusKit('frame-ruler.svg') },
-
     { id: 'light-leak-warm', label: 'Silta noplūde', group: 'light', src: focusKit('light-leak-warm.svg') },
-    { id: 'light-leak-cool', label: 'Vēsa noplūde', group: 'light', src: focusKit('light-leak-cool.svg') },
-    { id: 'light-bokeh', label: 'Bokeh', group: 'light', src: focusKit('light-bokeh.svg') },
-    { id: 'light-flare', label: 'Saules atspīdums', group: 'light', src: focusKit('light-flare.svg') },
     { id: 'light-shine', label: 'Spīdums', group: 'light', src: focusKit('light-shine.svg') },
-
-    { id: 'sticker-24h-duty', label: '24H Duty', group: 'sticker', src: optimized('sticker-24h-duty.webp') },
-    { id: 'label-focus', label: 'Focus', group: 'sticker', flat: true, src: focusKit('label-focus.svg') },
-    // Hidden: three tiny words on a card read as a bug, not a decoration (still drawn where saved).
-    { id: 'label-light-shine', label: 'light focus shine', group: 'sticker', flat: true, hidden: true, src: focusKit('label-light-shine.svg') },
     { id: 'label-rec', label: 'REC', group: 'sticker', flat: true, src: focusKit('label-rec.svg') },
-    { id: 'label-exposure', label: 'Ekspozīcija', group: 'sticker', flat: true, src: focusKit('label-exposure.svg') },
-    { id: 'label-night', label: 'Nakts maiņa', group: 'sticker', flat: true, src: focusKit('label-night.svg') },
-    { id: 'label-lens-dot', label: 'On duty', group: 'sticker', src: focusKit('label-lens-dot.svg') },
-    { id: 'label-barcode', label: 'Svītrkods', group: 'sticker', flat: true, src: focusKit('label-barcode.svg') },
-
-    /* Retired from the picker (nobody had them on a card, 2026-09-27). Kept hidden so
-       a decoration saved on some device still draws instead of vanishing. */
-    { id: 'topper-happy-tabby', label: 'Priecīgais kaķis', group: 'topper', hidden: true, dockY: 5, aspect: '640 / 513', src: optimized('topper-happy-tabby.webp') },
-    { id: 'topper-space-cat', label: 'Kosmosa kaķis', group: 'topper', hidden: true, dockY: 5, aspect: '640 / 527', src: optimized('topper-space-cat.webp') },
-    { id: 'sticker-good-vibes', label: 'Good Vibes', group: 'sticker', hidden: true, src: optimized('sticker-good-vibes.webp') },
-    { id: 'sticker-night-mode', label: 'Night Mode', group: 'sticker', hidden: true, src: optimized('sticker-night-mode.webp') },
-    { id: 'sticker-coffee-first', label: 'Coffee First', group: 'sticker', hidden: true, src: optimized('sticker-coffee-first.webp') },
-    { id: 'sticker-focus', label: 'Focus', group: 'sticker', hidden: true, src: optimized('sticker-focus.webp') },
-    { id: 'sticker-planet', label: 'Planēta', group: 'sticker', hidden: true, src: optimized('sticker-planet.webp') },
-    { id: 'sticker-prism', label: 'Kristāls', group: 'sticker', hidden: true, src: optimized('sticker-prism.webp') },
-    { id: 'sticker-pink-paw', label: 'Rozā ķepiņa', group: 'sticker', hidden: true, src: optimized('sticker-pink-paw.webp') },
-    { id: 'charm-gold-moon', label: 'Zelta mēness', group: 'charm', hidden: true, src: optimized('charm-gold-moon.webp') },
-    { id: 'charm-planet', label: 'Planēta', group: 'charm', hidden: true, src: optimized('charm-planet.webp') },
-    { id: 'charm-holo-dice', label: 'Holo kauliņi', group: 'charm', hidden: true, src: optimized('charm-holo-dice.webp') },
-    { id: 'charm-holo-heart', label: 'Holo sirds', group: 'charm', hidden: true, src: optimized('charm-holo-heart.webp') },
-    { id: 'strip-night-shift', label: 'Night Shift', group: 'strip', hidden: true, src: optimized('strip-night-shift.webp') },
-    { id: 'strip-ct-ramp', label: 'CT Ramp', group: 'strip', hidden: true, src: optimized('strip-ct-ramp.webp') },
-    { id: 'strip-nmp', label: 'NMP', group: 'strip', hidden: true, src: optimized('strip-nmp.webp') },
-    { id: 'strip-xray-hand', label: 'Rentgena roka', group: 'strip', hidden: true, src: optimized('strip-xray-hand.webp') },
-    { id: 'strip-ct-hazard', label: 'CT brīdinājums', group: 'strip', hidden: true, src: optimized('strip-ct-hazard.webp') },
-    { id: 'tape-black', label: 'Melna', group: 'tape', hidden: true, src: optimized('tape-black.webp') },
-    { id: 'tape-white', label: 'Balta', group: 'tape', hidden: true, src: optimized('tape-white.webp') },
-    { id: 'tape-paper', label: 'Papīra', group: 'tape', hidden: true, src: optimized('tape-paper.webp') },
-    { id: 'tape-grid', label: 'Rūtiņu', group: 'tape', hidden: true, src: optimized('tape-grid.webp') },
-    { id: 'tape-cream', label: 'Krēmkrāsas', group: 'tape', hidden: true, src: optimized('tape-cream.webp') },
-    { id: 'tape-iridescent', label: 'Hologrāfiska', group: 'tape', hidden: true, src: optimized('tape-iridescent.webp') },
-    { id: 'tape-gold', label: 'Zelta', group: 'tape', hidden: true, src: optimized('tape-gold.webp') },
-    { id: 'tape-on-duty', label: 'On Duty', group: 'tape', hidden: true, src: optimized('tape-on-duty.webp') },
-    { id: 'tape-rakus', label: 'Rakus', group: 'tape', hidden: true, src: optimized('tape-rakus.webp') },
-    { id: 'tape-holographic', label: 'Holo spīdums', group: 'tape', hidden: true, src: optimized('tape-holographic.webp') },
-    { id: 'tape-botanical-leaves', label: 'Eikalipta zaļumi', group: 'tape', hidden: true, src: optimized('tape-botanical-leaves.webp') },
-    { id: 'object-floral-statue', label: 'Ziedu statuja', group: 'object', hidden: true, src: optimized('object-floral-statue.webp') },
-    { id: 'object-snake', label: 'Baltā čūska', group: 'object', hidden: true, src: optimized('object-snake.webp') },
-    { id: 'object-lilies', label: 'Lilijas', group: 'object', hidden: true, src: optimized('object-lilies.webp') },
-    { id: 'object-new-floral-statue', label: 'Liliju statuja', group: 'object', hidden: true, src: optimized('object-new-floral-statue.webp') },
-    { id: 'object-holo-skull', label: 'Holo galvaskauss', group: 'object', hidden: true, src: optimized('object-holo-skull.webp') },
-    { id: 'object-green-glitter-bear', label: 'Zaļais spīdumu lācis', group: 'object', hidden: true, src: optimized('object-green-glitter-bear.webp') },
-    { id: 'object-cloud-cat', label: 'Kaķis uz mākoņa', group: 'object', hidden: true, src: optimized('object-cloud-cat.webp') },
-    // Kept for the one card that still has it; no longer offered in the picker.
-    { id: 'tape-clear', label: 'Caurspīdīga', group: 'tape', hidden: true, src: optimized('tape-clear.webp') },
   ].concat(coffeeItems());
 
   /* Kafija: live stickers from the person's own coffee log (the same drinks and
@@ -171,9 +97,10 @@
      id suffix (-n / -t / -a), so the cloud format stays the same. */
   function coffeeItems() {
     var out = [];
-    [['coffee-today', 'Šodienas kafijas', '']].concat(COFFEE_DRINKS.map(function(d) { return ['coffee-' + d[0], d[1], d[0]]; })).forEach(function(d) {
+    COFFEE_DRINKS.forEach(function(d) {
+      var base = 'coffee-' + d[0];
       COFFEE_STATS.forEach(function(st) {
-        out.push({ id: d[0] + (st[0] ? '-' + st[0] : ''), base: d[0], stat: st[0], drink: d[2], label: d[1], group: 'coffee', dynamic: true, hidden: !!st[0] });
+        out.push({ id: base + (st[0] ? '-' + st[0] : ''), base: base, stat: st[0], drink: d[0], label: d[1], group: 'coffee', dynamic: true, hidden: !!st[0] });
       });
     });
     return out;
@@ -291,31 +218,15 @@
     return (card && card.getAttribute && card.getAttribute('data-worker')) || currentWorkerName();
   }
 
-  // The big groups are shown in parts, each under its own heading (renderGrid).
-  var TOY_SUB = {};
-  [['Lācīši', 'toy-teddy toy-teddy-cream toy-teddy-grey toy-panda toy-koala'],
-    ['Mājās', 'toy-bunny toy-cat toy-cat-black toy-dog toy-hamster toy-mouse toy-pig toy-cow toy-sheep toy-chick toy-duck'],
-    ['Savvaļā', 'toy-fox toy-raccoon toy-lion toy-monkey toy-elephant toy-hedgehog toy-owl toy-unicorn toy-dino toy-ladybug toy-bee'],
-    ['Ūdenī', 'toy-penguin toy-frog toy-turtle toy-whale toy-dolphin toy-seal toy-octopus'],
-    ['Formas', 'toy-star toy-heart toy-cloud']].forEach(function (g) { g[1].split(' ').forEach(function (id) { TOY_SUB[id] = g[0]; }); });
-  var SUB_ORDER = ['Lācīši', 'Mājās', 'Savvaļā', 'Ūdenī', 'Formas', 'Emoji 18', 'Noto 3D', 'Noto', 'Roji', 'Baloni'];
-  /* Rotaļlietas: the plush toys from the night beds (people's favourites), sitting on
-     the card's bottom corner. Same pictures as in Nakts (assets/rooms/beds). */
-  [['toy-teddy', 'Lācītis'], ['toy-teddy-cream', 'Krēmīgais lācītis'], ['toy-teddy-grey', 'Pelēkais lācītis'], ['toy-panda', 'Panda'], ['toy-koala', 'Koala'],
-    ['toy-bunny', 'Zaķītis'], ['toy-cat', 'Kaķītis'], ['toy-cat-black', 'Melnais kaķītis'], ['toy-dog', 'Sunītis'], ['toy-fox', 'Lapsiņa'], ['toy-raccoon', 'Jenots'],
-    ['toy-lion', 'Lauva'], ['toy-monkey', 'Pērtiķis'], ['toy-pig', 'Sivēns'], ['toy-cow', 'Gotiņa'], ['toy-sheep', 'Aitiņa'], ['toy-unicorn', 'Vienradzis'],
-    ['toy-elephant', 'Zilonītis'], ['toy-dino', 'Dinozaurs'], ['toy-penguin', 'Pingvīns'], ['toy-owl', 'Pūce'], ['toy-chick', 'Cālītis'], ['toy-duck', 'Pīlīte'],
-    ['toy-mouse', 'Pelīte'], ['toy-hamster', 'Kāmis'], ['toy-hedgehog', 'Ezītis'], ['toy-frog', 'Vardīte'], ['toy-turtle', 'Bruņurupucis'], ['toy-ladybug', 'Mārīte'],
-    ['toy-bee', 'Bitīte'], ['toy-whale', 'Valis'], ['toy-dolphin', 'Delfīns'], ['toy-seal', 'Ronis'], ['toy-octopus', 'Astoņkājis'], ['toy-star', 'Zvaigzne'],
-    ['toy-heart', 'Sirsniņa'], ['toy-cloud', 'Mākonītis']].forEach(function(t) {
-    ITEMS.push({ id: t[0], label: t[1], group: 'toy', sub: TOY_SUB[t[0]] || 'Savvaļā', src: 'assets/rooms/beds/acc-' + t[0] + '.webp' });
+  // These shared libraries are also used by beds and the emoji picker.
+  // Limit only the decorations, without enumerating the entire emoji library.
+  [['toy-sheep', 'Aitiņa'], ['toy-ladybug', 'Mārīte'], ['toy-heart', 'Sirsniņa']].forEach(function(t) {
+    ITEMS.push({ id: t[0], label: t[1], group: 'toy', src: 'assets/rooms/beds/acc-' + t[0] + '.webp' });
   });
-  // 3D emoji (js/emoji3d.js): Roji x Moji faces, emoji balloons and Noto, as stickers on the card.
   if (window.MinkaEmoji3D) {
-    var E3_SUB = {};
-    window.MinkaEmoji3D.sets.forEach(function(st) { E3_SUB[st[0]] = st[1]; });
-    window.MinkaEmoji3D.list().forEach(function(it) {
-      ITEMS.push({ id: 'e3d-' + it.id, label: it.label, group: 'e3d', sub: E3_SUB[it.set] || 'Baloni', src: window.MinkaEmoji3D.url(it.id, 320) });
+    ['n37', 'r22', 'r34', 'r37', 'r44'].forEach(function(id) {
+      var it = window.MinkaEmoji3D.get(id);
+      if (it) ITEMS.push({ id: 'e3d-' + id, label: it.label, group: 'e3d', src: window.MinkaEmoji3D.url(id, 320) });
     });
   }
   var ITEM_BY_ID = Object.create(null);
@@ -415,9 +326,9 @@
 
   function assetUrl(item, card) {
     if (item.dynamic) return coffeeSvgUrl(item, cardWorkerName(card));
-    var v = item.src.indexOf('focus-v1/') >= 0 ? FOCUS_BUST : CACHE_BUST;
-    try { return new URL(item.src + '?v=' + v, document.baseURI).href; }
-    catch (_error) { return item.src + '?v=' + v; }
+    var src = item.src.indexOf('?') < 0 ? item.src + '?v=' + CACHE_BUST : item.src;
+    try { return new URL(src, document.baseURI).href; }
+    catch (_error) { return src; }
   }
 
   function surfaceSignature(card) {
@@ -1162,6 +1073,7 @@
     panel.dataset.skinPanel = 'addons';
     var groupsHtml = GROUPS.map(function(group) {
       var count = ITEMS.filter(function(item) { return item.group === group.id && !item.hidden; }).length;
+      if (!count) return '';
       return '<button type="button" class="mk-addon-group' + (activeGroup === group.id ? ' is-active' : '')
         + '" data-addon-group="' + group.id + '">' + esc(group.label) + '<span>' + count + '</span></button>';
     }).join('');
@@ -1375,13 +1287,14 @@
         occupied.push({left:card.right-2, right:card.right+38, top:card.top+12,
           bottom:card.bottom-8, width:40, height:card.height-20});
         var best, left = side === 'left', inset = card.width * .012;
-        var bottom = item.group === 'object' || item.group === 'toy';
+        var bottom = item.group === 'object' || item.group === 'toy' || item.group === 'life';
+        var upper = item.group === 'nature' || item.group === 'vibe';
         var minimum = edge ? originalScale : Math.min(.4, originalScale);
         for (var step = 0; step <= 8; step++) {
           var scale = Math.max(minimum, originalScale - .1 * step);
           var w = box.width * scale / originalScale, h = box.height * scale / originalScale;
-          var x0 = box.left + (box.width-w) * (bottom ? (left ? 0 : 1) : .5);
-          var y0 = box.top + (box.height-h) * (bottom ? 1 : .5);
+          var x0 = box.left + (box.width-w) * (bottom || upper ? (left ? 0 : 1) : .5);
+          var y0 = box.top + (box.height-h) * (bottom ? 1 : upper ? 0 : .5);
           var xs = [x0,card.left-.045*card.width,card.right+.045*card.width-w,card.left+card.width*.5-w*.5];
           var ys = edge ? [y0] : [y0, card.bottom-h+.035*card.height, card.top-.035*card.height];
           for (var k=1; k<10; k++) {
@@ -1493,15 +1406,11 @@
         return;
       }
       grid.dataset.renderedGroup = activeGroup;
-      var shown = ITEMS.filter(function(item) { return item.group === activeGroup && !item.hidden; }).map(function(item, n) { return { item: item, n: n }; })
-        .sort(function(a, b) { return (SUB_ORDER.indexOf(a.item.sub) - SUB_ORDER.indexOf(b.item.sub)) || (a.n - b.n); }).map(function(x) { return x.item; });
+      var shown = ITEMS.filter(function(item) { return item.group === activeGroup && !item.hidden; });
       search.value=''; search.hidden=shown.length<9; empty.hidden=true;
-      var lastSub = null;
       grid.innerHTML = shown.map(function(item) {
         var selected = chosenBase === item.id;
-        var head = item.sub && item.sub !== lastSub ? '<h6 class="mk-addon-sub">' + esc(item.sub) + '<span>' + shown.filter(function(x) { return x.sub === item.sub; }).length + '</span></h6>' : '';
-        lastSub = item.sub;
-        return head + '<button type="button" class="mk-addon-choice' + (selected ? ' is-active' : '') + '" data-addon-id="' + esc(item.id) + '" aria-label="' + esc(item.label) + '" aria-pressed="' + selected + '" title="' + esc(item.label) + '">'
+        return '<button type="button" class="mk-addon-choice' + (selected ? ' is-active' : '') + '" data-addon-id="' + esc(item.id) + '" aria-label="' + esc(item.label) + '" aria-pressed="' + selected + '" title="' + esc(item.label) + '">'
           + '<span><img loading="lazy" decoding="async" draggable="false" src="' + esc(assetUrl(item, null)) + '" alt=""></span><b>' + esc(item.label) + '</b></button>';
       }).join('');
       // CC BY 4.0: the 3D emoji carry their authors' names
