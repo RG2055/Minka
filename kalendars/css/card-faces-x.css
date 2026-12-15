@@ -463,8 +463,8 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
 }
 
 /* Device-only preference, independent of the worker's saved style. */
-@layer minka-time {
-  html.rg-readable body #grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) {
+@layer mk-fx {
+  html.rg-readable body #grafiks-list#grafiks-list.grid-view .card.mk-mid-card:not(.rg-feedback-card) {
     & :is(.name-main,.name-sub,.mk-mid-month-num,.mk-mid-timer,.mk-mid-meta-time,.mk-mid-initials,.mk-mid-hours.card-shift,[data-wf-part="initials"]) {
       font-family:'Geist Sans',system-ui,sans-serif !important;
       font-variant-numeric:tabular-nums !important;
@@ -475,10 +475,15 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     & :is(.name-main,.name-sub,.mk-mid-month-num,.mk-mid-timer,.mk-mid-meta-time,.mk-mid-initials,[data-wf-part="initials"]) {
       opacity:1 !important;
       color:#fff !important;
-      -webkit-text-fill-color:currentColor !important;
-      -webkit-text-stroke:.10em #10131c !important;
+      -webkit-text-fill-color:#fff !important;
+      -webkit-text-stroke:.085em #10131c !important;
       paint-order:stroke fill !important;
       text-shadow:none !important;
+    }
+    &.mk-txt-dark:not(.mk-fx-dither,[data-watch-face="dither"]) :is(.name-main,.name-sub) {
+      color:#10131c !important;
+      -webkit-text-fill-color:#10131c !important;
+      -webkit-text-stroke-color:#ffffffe6 !important;
     }
   }
 }
