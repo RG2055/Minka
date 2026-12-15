@@ -944,6 +944,20 @@ function normName(n) {
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
   }
+  var skinClasses = new Set([
+    'mk-has-skin', 'mk-has-grad', 'mk-skin-fit', 'mk-has-num', 'mk-has-txt',
+    'mk-txt-dark', 'mk-emoji-sys', 'mk-emoji-black', 'mk-emoji-white', 'mk-txtfx-f',
+    'mk-txtfx-g', 'mk-txtfx-o', 'mk-txtfx-h', 'mk-nf', 'mk-nf-only',
+    'mk-emoji-zs', 'mk-has-spark', 'mk-fx-hearts', 'mk-fx-mirdz', 'mk-fx-burb',
+    'mk-fx-ziedi', 'mk-fx-taur', 'mk-fx-dither', 'mk-fx-ditherpaper', 'mk-fx-dithercolor',
+    'mk-fx-pic', 'mk-fx-xray', 'mk-fx-halftone', 'mk-fx-duotone', 'mk-fx-ascii',
+    'mk-fx-focus', 'mk-fx-poster', 'mk-fx-split', 'mk-fx-mosaic', 'mk-fx-bricks',
+    'mk-fx-lines', 'mk-fx-led', 'mk-fx-pixelate', 'mk-fx-cmyk', 'mk-fx-riso',
+    'mk-fx-pointillism', 'mk-fx-heatmap', 'mk-fx-threshold', 'mk-fx-outline', 'mk-fx-posterize',
+    'mk-emoji-custom', 'mk-emoji-normal', 'mk-skin-hue', 'nsc-worker-skinned', 'nsc-skin-hue',
+    'nsc-skin-contain', 'ns-room-bed-skin-hue'
+  ]);
+  NAME_STYLES.forEach(function(o) { if (o[0]) skinClasses.add('mk-nf-' + o[0]); });
   window.mkApplySkinToEl = function(el, skin) {
     if (window.MINKA_APP === 'rad') skin = radUndither(skin);
     if (el.classList.contains('mk-next-person')) { applyNextShiftSkin(el, skin); return; }
@@ -956,8 +970,10 @@ function normName(n) {
     if (numEl) { numEl.style.removeProperty('color'); numEl.style.removeProperty('-webkit-text-fill-color'); }
     // Night duration sits on a fixed dark info strip, independent of skin text colours.
     if (el.classList.contains('nsc-full-card')) numEl = null;
-    ['mk-has-skin','mk-has-grad','mk-skin-fit','mk-has-num','mk-has-txt','mk-txt-dark','mk-emoji-sys','mk-emoji-black','mk-emoji-white','mk-txtfx-f','mk-txtfx-g','mk-txtfx-o','mk-txtfx-h','mk-nf','mk-nf-only','mk-emoji-zs','mk-has-spark','mk-fx-hearts','mk-fx-mirdz','mk-fx-burb','mk-fx-ziedi','mk-fx-taur','mk-fx-dither','mk-fx-ditherpaper','mk-fx-dithercolor','mk-fx-pic','mk-fx-xray','mk-fx-halftone','mk-fx-duotone','mk-fx-ascii','mk-fx-focus','mk-fx-poster','mk-fx-split','mk-fx-mosaic','mk-fx-bricks','mk-fx-lines','mk-fx-led','mk-fx-pixelate','mk-fx-cmyk','mk-fx-riso','mk-fx-pointillism','mk-fx-heatmap','mk-fx-threshold','mk-fx-outline','mk-fx-posterize','mk-emoji-custom','mk-emoji-normal','mk-skin-hue','nsc-worker-skinned','nsc-skin-hue','nsc-skin-contain','ns-room-bed-skin-hue'].forEach(function(c){ el.classList.remove(c); });
-    NAME_STYLES.forEach(function(o){ if (o[0]) el.classList.remove('mk-nf-' + o[0]); });
+    // Removing even absent class tokens can notify attribute observers.
+    // Keep classes owned by the layout, other effects and add-ons intact.
+    var stale = Array.from(el.classList).filter(function(token) { return skinClasses.has(token); });
+    if (stale.length) el.classList.remove(...stale);
     ['--mk-skin-img','--mk-ez','--mk-emoji-tint','--mk-emoji-tint-a','--mk-num-color','--mk-num-alpha','--mk-txt-color','--mk-emoji-op','--mk-fx-scale','--mk-focus-x','--mk-focus-y'].forEach(function(p){ el.style.removeProperty(p); });
     if (!skin) { if (window.MinkaCardFaces) window.MinkaCardFaces.apply(el, null); return; }
     if (el.classList.contains('nsc-full-card')) el.classList.add('nsc-worker-skinned');
@@ -1298,12 +1314,11 @@ function normName(n) {
     var cur = window.mkGetWorkerSkin(name), next = cur ? JSON.parse(JSON.stringify(cur)) : {};
     Object.keys(patch || {}).forEach(function(k) { if (patch[k] == null || patch[k] === '') delete next[k]; else next[k] = patch[k]; });
     setSkin(name, hasAny(next) ? next : null, wait || 800);
-    var k2 = normName(name);
-    var inList = false;
-    document.querySelectorAll('#grafiks-list .card[data-worker], #nsPanel .ns-room-bed[data-worker], #nsPanel .nsc-full-card[data-worker]').forEach(function(c) {
-      if (normName(c.getAttribute('data-worker')) !== k2) return;
-      window.mkApplySkinToEl(c, hasAny(next) ? next : null);
-      if (c.closest('#grafiks-list')) inList = true;
+    // setSkin already painted all matching cards and beds via applyToCards.
+    // Only the roster needs the delayed rebuild, including after clearing a look.
+    var key = normName(name);
+    var inList = Array.prototype.some.call(document.querySelectorAll('#grafiks-list .card[data-worker]'), function(c) {
+      return normName(c.getAttribute('data-worker')) === key;
     });
     // The change shows at once on the card itself; once the changes pause, the day is drawn again, and RG Engine
     // replaces that card by its fresh build (its signature changed), so nothing of the earlier look stays on it.

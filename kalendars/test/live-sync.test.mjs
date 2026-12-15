@@ -224,6 +224,27 @@ function skinClient(initialSkins) {
   });
 }
 
+test('patching or clearing a skin paints each matching card and bed once and coalesces the redraw', () => {
+  const client = skinClient();
+  const c = client.context;
+  let redraws = 0;
+  c.mkRedrawDay = () => { redraws++; };
+  const card = name => ({ getAttribute: () => name, closest: () => true });
+  const roster = [card('ANNA'), card('BERTA')], bed = card('ANNA');
+  client.document.querySelectorAll = selector => selector.includes('#nsPanel') ? [...roster, bed] : roster;
+  const seen = [];
+  c.mkApplySkinToEl = (el, skin) => seen.push([el, skin?.txt ?? null]);
+  c.mkPatchWorkerSkin('ANNA', { txt: '200,220,240' });
+  c.mkPatchWorkerSkin('ANNA', { txt: null });
+  assert.deepEqual(seen, [
+    [roster[0], '200,220,240'], [bed, '200,220,240'],
+    [roster[0], null], [bed, null]
+  ]);
+  client.runTimer(200);
+  assert.equal(redraws, 1);
+  assert.ok(![...client.timers.values()].some(t => t.delay === 200));
+});
+
 test('saved skins are available before the first cached roster, without a network request', () => {
   const start = html.indexOf('(function MinkaSkins() {');
   const end = html.indexOf('\n})();', start);
