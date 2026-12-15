@@ -31,7 +31,7 @@ html body :is(#grafiks-app #grafiks-list, #worker-modal #modal-skin-view #grafik
   & .mk-wa-mqbox .mk-wa-bmp:not(.is-scrolling) { left:50%;transform:translateX(-50%); }
   @container (max-width:184px) {
     & .mk-wa-lcd {transform:none !important;}
-    & .mk-wa-lcd b {display:none;}
+    & .mk-wa-lcd b {display:none !important;}
     & .mk-wa-lcd::before {content:attr(data-text);font:700 7cqw/1 ui-monospace,monospace;letter-spacing:0;color:var(--wa-lcd);}
   }
   & .mk-wa::after {

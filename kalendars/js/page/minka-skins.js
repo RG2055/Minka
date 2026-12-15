@@ -1106,9 +1106,9 @@ function normName(n) {
       var tc = String(skin.txt).split(',').map(function (v) { v = Number(v) / 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
       if (tc[0] * .2126 + tc[1] * .7152 + tc[2] * .0722 < .105) el.classList.add('mk-txt-dark');
     }
-    if (skin.em != null) {
+    if (skin.em != null || skin.t === 'img' || skin.t === 'emo') {
       el.classList.add('mk-emoji-custom');
-      el.style.setProperty('--mk-emoji-op', skin.em);
+      el.style.setProperty('--mk-emoji-op', skin.em == null ? '0' : skin.em);
     }
     if (skin.emn === '0') el.classList.add('mk-emoji-normal');
     // Emoji look for the card's emoji and the background one: system, black, white (Fluent by default).
@@ -1788,7 +1788,7 @@ function normName(n) {
         previewSizeSource = Array.prototype.find.call(rosterCards, function(card) { return card.classList.contains(role); }) || rosterCards[0];
       }
     }
-    var emVal = draft.em != null ? Math.round(parseFloat(draft.em) * 100) : (draft.face ? 10 : 12);
+    var emVal = draft.em != null ? Math.round(parseFloat(draft.em) * 100) : (draft.t === 'img' || draft.t === 'emo' ? 0 : draft.face ? 10 : 12);
     var emShown = emVal > 0;
     if (draft.t === 'img' && SCENIC_IDS[draft.id]) {
       activeImageGroup = 0;
@@ -2836,7 +2836,7 @@ function normName(n) {
         var hint = box.querySelector('.mk-focus-hint');
         hint.hidden = kind !== 'focus' && kind !== 'split';
         hint.textContent = kind === 'split' ? 'Velc krāsu robežu kartītē' : 'Satver krāsaino lodziņu kartītē un pārvieto to';
-        box.querySelectorAll('[data-pic-effect]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.picEffect === (kind || ''))); });
+        box.querySelectorAll('[data-pic-effect]').forEach(function(x){ var next = String(x.dataset.picEffect === (kind || '')); if (x.ariaPressed !== next) x.setAttribute('aria-pressed', next); });
         box.querySelectorAll('[data-card-dither]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.cardDither === v)); });
       }
       host.querySelectorAll('.mk-skin-fx').forEach(function(x){ var on=(draft.fx||'')===x.dataset.fx; x.classList.toggle('is-on',on); x.setAttribute('aria-pressed',String(on)); });

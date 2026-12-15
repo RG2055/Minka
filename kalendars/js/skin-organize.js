@@ -349,24 +349,27 @@
     // so the face editor is active and the drag starts from the current layout.
     var previewList = q('.mk-skin-preview-list');
     // Effect buttons show the card's own picture with that effect (once, small, cached).
-    var thumbRun = 0;
     function effectThumbs() {
-      var run = ++thumbRun;
       var D = window.MinkaDither, card = previewList && previewList.querySelector('.mk-mid-card');
       if (!D || !card) return;
       var m = (card.style.getPropertyValue('--mk-skin-img') || '').match(/url\((['"]?)([^'")]+)\1\)/);
       if (!m) return;
-      var src = m[2], cs = getComputedStyle(card);
+      var src = m[2], cs = card.style.getPropertyValue('--mk-num-color') ? card.style : getComputedStyle(card);
       var ink = (cs.getPropertyValue('--mk-num-color').trim().split(',').map(Number));
       if (!(ink.length === 3 && ink.every(isFinite))) ink = [236, 234, 228];
       var k = Math.max(1, Math.round(window.devicePixelRatio || 1)), box = [64, 64];   // small square tiles
       var modes = thumbModes(ink, k);
       host.querySelectorAll('[data-pic-effect],[data-card-dither]').forEach(function (b) {
         var v = b.hasAttribute('data-card-dither') ? b.dataset.cardDither : b.dataset.picEffect, o = modes[v];
+        // The applied thumbnail belongs to the button. Most modes ignore ink.
+        // Don't compete with full-size pictures for the 30-entry effect cache.
+        var signature = src + '|' + k + '|' + (o && o.ink ? o.ink.join(',') : '');
+        if (b.__thumbInput === signature) return;
+        b.__thumbInput = signature;
         b.classList.add('has-thumb');
         if (o === null) { var raw = 'url("' + src + '")'; if (b.style.getPropertyValue('--thumb') !== raw) b.style.setProperty('--thumb', raw); return; }
         if (!o) return;
-        D.url(src, Object.assign({ box: box, pos: [.5, .5], stale: function () { return run !== thumbRun || !b.isConnected; } }, o)).then(D.ready || function (u) { return u; }).then(function (u) { if (run !== thumbRun || !b.isConnected) return; var v2 = 'url("' + u + '")'; if (b.style.getPropertyValue('--thumb') !== v2) b.style.setProperty('--thumb', v2); }, function () {});
+        D.url(src, Object.assign({ box: box, pos: [.5, .5], stale: function () { return signature !== b.__thumbInput || !b.isConnected; } }, o)).then(D.ready || function (u) { return u; }).then(function (u) { if (signature !== b.__thumbInput || !b.isConnected) return; var v2 = 'url("' + u + '")'; if (b.style.getPropertyValue('--thumb') !== v2) b.style.setProperty('--thumb', v2); }, function () { if (b.__thumbInput === signature) delete b.__thumbInput; });
       });
     }
     // Controls that cannot work with the current effect are greyed out with the reason

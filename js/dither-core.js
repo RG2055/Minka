@@ -607,6 +607,14 @@
     try { var u = new URL(src, doc.baseURI); return u.origin === host.location.origin || u.protocol === 'data:' || u.protocol === 'blob:'; } catch (_) { return false; }
   }
 
+  // Evictions can still be on screen (notably the editor grid). Revisit
+  // those URLs when the editor closes, after its thumbnails have detached.
+  var retained = new Set();
+  function release(u) {
+    if (inUse(u)) { retained.add(u); return; }
+    retained.delete(u); forget(u);
+    try { URL.revokeObjectURL(u); } catch (_) {}
+  }
   var MAX_CACHE = 30;   // 8 GB work PCs: keep few finished pictures around
   function remember(key, value) {
     cache.set(key, value);
@@ -617,7 +625,7 @@
     // card sets the URL a moment after it resolves, so only revoke it later, if unused.
     var settledNow = !!(old && old._url);
     Promise.resolve(old).then(function (u) {
-      var drop = function () { if (u && !inUse(u) && cache.get(oldKey) !== old) { forget(u); try { URL.revokeObjectURL(u); } catch (_) {} } };
+      var drop = function () { if (u && cache.get(oldKey) !== old) release(u); };
       if (settledNow) drop(); else host.setTimeout(drop, 5000);
     }, function () {});
   }
@@ -726,6 +734,7 @@
      Jobs still running are left alone (their card is waiting for them). */
   function trim() {
     sources.clear();
+    retained.forEach(release);
     Array.from(cache.keys()).forEach(function (key) {
       var job = cache.get(key), u = job && job._url;
       if (!u || inUse(u)) return;
