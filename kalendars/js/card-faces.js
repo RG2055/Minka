@@ -1275,7 +1275,7 @@
       var existing = options.get().face;
       if (material == null && (existing ? existing.metal === value : value === 12)) return;
       if (value !== 12) lastMetal = value;
-      if (existing) config = layoutForView(existing);
+      if (existing) config = M.clean(existing);
       config.metal = value;
       options.change(M.clean(config,true), 'frame', material);
       syncMetal();
