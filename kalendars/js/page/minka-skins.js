@@ -148,6 +148,17 @@
   var MATERIALS = window.MinkaCardMaterials || [];
   IMG_GROUPS.unshift({label:'Dzīvā daba', ids:MATERIALS.filter(function(m){return m.kind==='depth';}).map(function(m){return m.id;})});
   MATERIALS.forEach(function(m){IMG_LABELS[m.id]=m.label;});
+  // Local, individually addressable WebP files. Only viewed tiles need to load.
+  [['night','Nakts gaismas',['Impulss','Kobalts','Hroms','Frekvence','Polārblāzma','Piena Ceļš','Medūza','Paisums','Granāts','Magnolija','Kincugi','Paparde','Saulriets','Orbits','Režģis','Rozā mākonis']],
+   ['day','Gaišie toņi',['Perlamutrs','Baseins','Mandarīns','Ķiršu ziedi','Tintes kalni','Magone','Koi','Papīra pakalni','Travertīns','Debesu sega','Porcelāns','Ceriņu stikls','Vilnis','Rītausma','Saturns','Vasaras lauks']]
+  ].forEach(function(album,index){
+    var ids=album[2].map(function(label,i){
+      var id='rg-'+album[0]+'-'+(i+1);
+      IMG_LABELS[id]=label;
+      return id;
+    });
+    IMG_GROUPS.splice(1+index,0,{label:album[1],ids:ids});
+  });
   /* Viena bilde drīkst būt tikai vienā kategorijā. Šis aizsargs neļauj
      nejaušam nākamajam papildinājumam izvēlnē radīt dublikātus. */
   (function dedupeImageGroups() {
@@ -395,12 +406,20 @@
   })();
   // Ordinary editable skins. No new storage format or preset identifiers in saved cards.
   [
+    ['Pults','rg-night-1','winamp','66ffa4','',12,'',false],
     ['Polārā nakts','dither-kapas','dither','94f5df','p',12,'',false],
-    ['Porcelāns','akmens-travertins','classic','1b3450','e',0,'m0',true],
-    ['Saulriets','grain-persiks','classic','762033','l',12,'',true],
+    ['Porcelāns','rg-day-11','classic','1b3450','e',0,'m0',true],
+    ['Saulriets','rg-day-3','classic','762033','l',12,'',true],
     ['Planēta','dither-lode','dither','ffb36b','',6,'m0',false],
-    ['Meža migla','grain-mints','classic','0d413a','',12,'',true],
-    ['Zvaigžņu putekļi','grain-ogles','classic','ffca89','e',0,'gh',false]
+    ['Meža migla','rg-day-5','classic','0d413a','',12,'',true],
+    ['Zvaigžņu putekļi','rg-night-6','classic','ffca89','e',0,'gh',false],
+    ['Hroms','rg-night-3','winamp','74ff90','',12,'',false],
+    ['Zīds','rg-night-9','classic','ffe2c4','e',6,'mh',false],
+    ['Pērle','rg-day-1','classic','573456','d',0,'g0',true],
+    ['Kincugi','rg-night-11','stone','efcb90','e',6,'mh',false],
+    ['Okeāns','rg-night-8','photo','c4f6ff','',12,'0h',false],
+    ['Vasaras lauks','rg-day-16','classic','653144','l',12,'',true],
+    ['Orbitāle','rg-night-14','classic','ffe2ba','',12,'',false]
   ].forEach(function(p){
     var face=window.MinkaCardFaceModel.preset(p[2]), light=p[7], print=p[2]==='dither';
     face.metal=p[5];face.tint=p[3];face.finish=2;
@@ -409,12 +428,14 @@
     face.parts.month=[78,78,66,1];face.parts.fatigue=[24,78,65,1];
     face.parts.coffee=[13,49,61,1];face.parts.emoji=[87,49,65,1];
     face.parts.remaining=[50,90,76,1];
-    if(p[1]==='akmens-travertins'||p[1]==='grain-mints'){
+    if(p[1]==='rg-day-11'||p[1]==='rg-day-5'||p[1]==='rg-night-9'){
       face.parts.name=[50,66,79,1];face.parts.hours=[50,38,86,1];
       face.parts.month=[77,14,66,1];face.parts.fatigue=[24,85,66,1];face.parts.remaining=[67,85,69,1];
     }
+    if(p[2]==='stone')face.parts.hours[2]=74;
+    if(p[2]==='winamp')face.parts=window.MinkaCardFaceModel.preset('winamp').parts;
     face.parts.moon=window.MinkaCardFaceModel.symbolPlacement(face.parts,face.face);
-    window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=print?1:light&&k==='fatigue'?4:2;});
+    window.MinkaCardFaceModel.plateParts.forEach(function(k){face.plates[k]=p[2]==='winamp'?0:print?1:light?4:2;});
     PRESETS.push({label:p[0],group:'studio',isNew:true,keepLayout:true,bg:{t:'img',id:p[1]},
       num:hexToRgb('#'+p[3]),na:'1',txt:light?'20,30,36':'248,246,236',face:face,nf:p[4],u2:p[6],depth:false,sw:'url(data/skins/skin-'+p[1]+'.webp)'});
   });
