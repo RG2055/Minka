@@ -8622,7 +8622,7 @@ function showModalView(view) {
     if (toggleSkin) toggleSkin.classList.add('active');
     if (typeof window.mkRenderSkinPicker === 'function') {
       if (!window.mkRenderSkinPicker.__bld && window.__mkLoadScript) {
-        window.__mkLoadScript('js/skin-organize.js?v=20261215look2')
+        window.__mkLoadScript('js/skin-organize.js?v=20261215look3')
           .then(() => window.__mkLoadScript('js/skin-builder.js?v=20261215look2'))
           .then(() => {
             if (skinView && !skinView.classList.contains('hide') && typeof window.mkRenderSkinPicker === 'function') {
