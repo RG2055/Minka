@@ -1427,8 +1427,9 @@ function filterFullList(btn) {
         picker.value = selectedMonth;
         g_renderMonth();
       }
-      const todayExists = getMergedDays(activeMonth).some(day => day.date === g_todayStr);
-      const firstDate = getMergedDays(activeMonth)[0]?.date || null;
+      const currentDays = getMergedDays(activeMonth);
+      const todayExists = currentDays.some(day => day.date === g_todayStr);
+      const firstDate = currentDays[0]?.date || null;
       g_selectDay(selectedStillExists ? selectedBeforeRefresh : (todayExists ? g_todayStr : firstDate));
       g_updateLive();
       revealGrafiksApp();
@@ -1479,8 +1480,9 @@ function filterFullList(btn) {
           g_sizeMonthPicker();
           if(loader) hideGrafiksLoader(loader);
           g_renderMonth();
-          const todayExists = getMergedDays(activeMonth).some(day => day.date === g_todayStr);
-          const firstDate = getMergedDays(activeMonth)[0]?.date || null;
+          const currentDays = getMergedDays(activeMonth);
+          const todayExists = currentDays.some(day => day.date === g_todayStr);
+          const firstDate = currentDays[0]?.date || null;
           g_selectDay(todayExists ? g_todayStr : firstDate);
           g_updateLive();
           revealGrafiksApp();
@@ -4663,158 +4665,53 @@ function filterFullList(btn) {
 
     updateTimers();
 
-    // Lanes: today/past → live today data; future date → static preview of that date
-    let _laneStops = activeStops;
-    let _laneAxisStart = activeStart;
-    let _laneAxisEnd   = activeEnd;
-    let _laneNow       = displayNow;
-
-    // Include ALL of today's scheduled workers in lanes:
-    // active ones are already in activeStops; add upcoming (not started) + past (already done)
-    if (!activeDateStr || !g_todayStr || activeDateStr === g_todayStr) {
-      const _seen = new Set(activeStops.map(function(s) {
-        return s.name + ':' + (s.start instanceof Date ? s.start.getTime() : +s.start);
-      }));
-      const _extra = [];
-      for (const _src of [store, storeRad]) {
-        for (const _mo of Object.keys(_src || {})) {
-          const _days = _src[_mo];
-          if (!Array.isArray(_days)) continue;
-          const _day = _days.find(function(d) { return d.date === g_todayStr; });
-          if (!_day || !Array.isArray(_day.workers)) continue;
-          _day.workers.forEach(function(_w) {
-            const _dutyStart = getDutyStartTime(_w);
-            if (!_dutyStart || !getDutyEndTime(_w)) return;
-            if (isPreviousShiftDayCarryover(_w, g_todayStr)) return;
-            const [_wh, _wm] = _dutyStart.split(':').map(Number);
-            // Use g_todayStr date, not now.getDate() — avoids midnight date-rollover bug
-            // where now is already May 16 00:xx but duty date is still May 15
-            const _tdp = g_todayStr.split('.');
-            const _wStart = new Date(+_tdp[2], +_tdp[1]-1, +_tdp[0], _wh, _wm, 0);
-            const _wEnd = getShiftEnd(_w, g_todayStr);
-            if (!_wEnd) return;
-            // Skip workers whose shift is currently active (already in activeStops)
-            if (_wStart <= now && now < _wEnd) return;
-            const _key = _w.name + ':' + _wStart.getTime();
-            if (_seen.has(_key)) return;
-            _seen.add(_key);
-            _extra.push({
-              name: _w.name || '',
-              emoji: getSidePersonEmoji(_w.name || ''),
-              end: _wEnd, start: _wStart,
-              shiftH: getDutyShiftHours(_w) || Math.round((_wEnd - _wStart) / 3600000),
-              isRadiologist: _src === storeRad
-            });
+    // Only the live day reaches here. Add scheduled workers who have
+    // finished or have not yet started to the already active lanes.
+    const _seen = new Set(activeStops.map(function(s) {
+      return s.name + ':' + (s.start instanceof Date ? s.start.getTime() : +s.start);
+    }));
+    const _extra = [];
+    for (const _src of [store, storeRad]) {
+      for (const _mo of Object.keys(_src || {})) {
+        const _days = _src[_mo];
+        if (!Array.isArray(_days)) continue;
+        const _day = _days.find(function(d) { return d.date === g_todayStr; });
+        if (!_day || !Array.isArray(_day.workers)) continue;
+        _day.workers.forEach(function(_w) {
+          const _dutyStart = getDutyStartTime(_w);
+          if (!_dutyStart || !getDutyEndTime(_w)) return;
+          if (isPreviousShiftDayCarryover(_w, g_todayStr)) return;
+          const [_wh, _wm] = _dutyStart.split(':').map(Number);
+          // Use g_todayStr date, not now.getDate() — avoids midnight date-rollover bug
+          // where now is already May 16 00:xx but duty date is still May 15
+          const _tdp = g_todayStr.split('.');
+          const _wStart = new Date(+_tdp[2], +_tdp[1]-1, +_tdp[0], _wh, _wm, 0);
+          const _wEnd = getShiftEnd(_w, g_todayStr);
+          if (!_wEnd) return;
+          // Skip workers whose shift is currently active (already in activeStops)
+          if (_wStart <= now && now < _wEnd) return;
+          const _key = _w.name + ':' + _wStart.getTime();
+          if (_seen.has(_key)) return;
+          _seen.add(_key);
+          _extra.push({
+            name: _w.name || '',
+            emoji: getSidePersonEmoji(_w.name || ''),
+            end: _wEnd, start: _wStart,
+            shiftH: getDutyShiftHours(_w) || Math.round((_wEnd - _wStart) / 3600000),
+            isRadiologist: _src === storeRad
           });
-        }
-      }
-      if (_extra.length) _laneStops = activeStops.concat(_extra);
-    }
-
-    if (activeDateStr && g_todayStr && activeDateStr !== g_todayStr) {
-      const _sp = activeDateStr.split('.');
-      const _tp = g_todayStr.split('.');
-      const _selD = new Date(+_sp[2], +_sp[1]-1, +_sp[0]);
-      const _todD = new Date(+_tp[2], +_tp[1]-1, +_tp[0]);
-
-      if (_selD > _todD) {
-        // Future date: build zero-progress preview lanes
-        _laneStops = [];
-        const _fd = new Date(+_sp[2], +_sp[1]-1, +_sp[0], 8, 0, 0);
-        _laneAxisStart = _fd;
-        _laneAxisEnd   = nextDaySameTime(_fd);
-        _laneNow       = _fd;
-
-        for (const _src of [store, storeRad]) {
-          for (const _mo of Object.keys(_src || {})) {
-            const _days = _src[_mo];
-            if (!Array.isArray(_days)) continue;
-            const _day = _days.find(function(d) { return d.date === activeDateStr; });
-            if (!_day || !Array.isArray(_day.workers)) continue;
-            _day.workers.forEach(function(_w) {
-              const _dutyStart = getDutyStartTime(_w);
-              if (!_dutyStart || !getDutyEndTime(_w)) return;
-              if (isPreviousShiftDayCarryover(_w, activeDateStr)) return;
-              const _wEnd = getShiftEnd(_w, activeDateStr);
-              if (!_wEnd) return;
-              const _wp = _dutyStart.split(':').map(Number);
-              const _wStart = new Date(+_sp[2], +_sp[1]-1, +_sp[0], _wp[0], _wp[1], 0);
-              _laneStops.push({
-                name: _w.name || '',
-                emoji: getSidePersonEmoji(_w.name || ''),
-                end: _wEnd, start: _wStart,
-                shiftH: getDutyShiftHours(_w) || Math.round((_wEnd - _wStart) / 3600000),
-                isRadiologist: _src === storeRad
-              });
-            });
-          }
-        }
-        if (_laneStops.length) {
-          const _minMs = Math.min.apply(null, _laneStops.map(function(s) { return s.start.getTime(); }));
-          _laneAxisStart = new Date(_minMs);
-          _laneAxisStart.setHours(8, 0, 0, 0);
-          _laneAxisEnd = nextDaySameTime(_laneAxisStart);
-        }
-      } else {
-        // Past date: show that day's completed workers (100% progress)
-        _laneStops = [];
-        const _fd = new Date(+_sp[2], +_sp[1]-1, +_sp[0], 8, 0, 0);
-        _laneAxisStart = _fd;
-        _laneAxisEnd   = nextDaySameTime(_fd);
-        _laneNow       = _laneAxisEnd; // 100% — all shifts completed
-
-        for (const _src of [store, storeRad]) {
-          for (const _mo of Object.keys(_src || {})) {
-            const _days = _src[_mo];
-            if (!Array.isArray(_days)) continue;
-            const _day = _days.find(function(d) { return d.date === activeDateStr; });
-            if (!_day || !Array.isArray(_day.workers)) continue;
-            _day.workers.forEach(function(_w) {
-              const _dutyStart = getDutyStartTime(_w);
-              if (!_dutyStart || !getDutyEndTime(_w)) return;
-              if (isPreviousShiftDayCarryover(_w, activeDateStr)) return;
-              const _wEnd = getShiftEnd(_w, activeDateStr);
-              if (!_wEnd) return;
-              const _wp = _dutyStart.split(':').map(Number);
-              const _wStart = new Date(+_sp[2], +_sp[1]-1, +_sp[0], _wp[0], _wp[1], 0);
-              _laneStops.push({
-                name: _w.name || '',
-                emoji: getSidePersonEmoji(_w.name || ''),
-                end: _wEnd, start: _wStart,
-                shiftH: getDutyShiftHours(_w) || Math.round((_wEnd - _wStart) / 3600000),
-                isRadiologist: _src === storeRad
-              });
-            });
-          }
-        }
-        if (_laneStops.length) {
-          const _minMs = Math.min.apply(null, _laneStops.map(function(s) { return s.start.getTime(); }));
-          _laneAxisStart = new Date(_minMs);
-          _laneAxisStart.setHours(8, 0, 0, 0);
-          _laneAxisEnd = nextDaySameTime(_laneAxisStart);
-          _laneNow = _laneAxisEnd;
-        }
+        });
       }
     }
 
-    // Keep the elapsed/remaining counter tied to the full shift window. The
-    // night-split chart can zoom to 00:00-07:20, but "ATLIKUŠAS" should not
-    // jump away from the normal 08:00 shift countdown when the chart is opened.
-    const _counterAxisStart = _laneAxisStart;
-    const _counterAxisEnd = _laneAxisEnd;
-
-    // Night-split: zoom lane axis to the actual night window (splitPlan.start → splitPlan.end)
-    if (_nsBarOn && splitPlan && splitPlan.start && splitPlan.end &&
-        (!activeDateStr || !g_todayStr || activeDateStr === g_todayStr)) {
-      _laneAxisStart = splitPlan.start;
-      _laneAxisEnd   = splitPlan.end;
-    }
-
-    // Pass the night split plan when 🌙 is active (for the overlay bar)
-    const _nsOverlay = (_nsBarOn && splitPlan && splitPlan.segments && splitPlan.segments.length)
-      ? splitPlan : null;
-
-    buildShiftLanes(_laneStops, _laneAxisStart, _laneAxisEnd, _laneNow, _nsOverlay, _counterAxisStart, _counterAxisEnd);
+    // Zoom the ruler without changing the full-shift countdown.
+    const zoom = _nsBarOn && splitPlan && splitPlan.start && splitPlan.end;
+    const overlay = _nsBarOn && splitPlan?.segments?.length ? splitPlan : null;
+    buildShiftLanes(
+      _extra.length ? activeStops.concat(_extra) : activeStops,
+      zoom ? splitPlan.start : activeStart, zoom ? splitPlan.end : activeEnd,
+      displayNow, overlay, activeStart, activeEnd
+    );
   }
 
   function buildCircadianChartHtml(axisStartMs, axisEndMs, nowMs, overlay) {
