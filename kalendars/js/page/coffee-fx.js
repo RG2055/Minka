@@ -218,21 +218,22 @@
       '#fff1db','M2 5H14Q14 16 6 18Q2 16 2 11Z'),
     monster: clawsMark('#85df37','#d3ff91'),
     monsterultra: clawsMark('#c2d6ef','#ffffff'),
-    redbull: mark('#afcbff','M1 3H23L20 8H12L18.6 10L16 14H9L14 16L10 21Q3 20 3 12Z',
-      '#fff6db','M1 3H23L20 8H3ZM3 10H18L16 14H4Z'),
-    brite: mark('#c3e94d','M1 12A11 11 0 0 0 23 12ZM2 10A10 10 0 0 1 22 10ZM6 8H10V4Q7 5 6 8ZM14 4V8H18Q17 5 14 4Z',
-      '#fff49f','M4 12H20A8 8 0 0 1 4 12Z'),
+    redbull: mark('#95bfff','M1 18C4 8 11 4 23 3Q22 8 10 11L20 9Q18 14 8 15L15 15Q12 21 3 21Q1 21 1 18Z',
+      '#fff4d8','M1 18C4 8 11 4 23 3Q22 8 10 11Q5 13 1 18Z'),
+    brite: mark('#a7d92f','M2 14A9 9 0 1 1 20 14A9 9 0 1 1 2 14ZM12 4Q15 0 23 1Q22 7 17 6Z',
+      '#fff6a2','M5 13Q5 9 10 8V13ZM12 8Q16 9 17 13H12ZM5 15H10V20Q6 19 5 15ZM12 15H17Q16 19 12 20Z'),
+    lofbergs: mark('#ae89f7','M3 8H21V18Q21 22 17 22H7Q3 22 3 18ZM9 4A3 3 0 1 1 15 4A3 3 0 1 1 9 4Z',
+      '#f2dbff','M3 8H21V11H3ZM7 13H10V18H15V20H7Z'),
     dynamit: mark('#ffb537','M13 1H21L14 10H21L6 23L10 14H3Z','#fff781','M13 1H21L14 10L3 14Z'),
     kongstrong: mark('#78a6ff','M5 5Q12 -2 19 5L21 8Q25 7 23 13L20 15L18 20Q12 25 6 20L4 15L1 13Q-1 7 3 8ZM5 8L10 10V12L6 11ZM19 8L14 10V12L18 11ZM8 16V18H16V16Z',
       '#cedfff','M6 6Q12 -2 18 6L12 8Z')
   };
   // The card and its earned cups use the same path geometry and local inks.
-  var TINT = { bronze: ['#ffdcac','#bb7748'], gold: ['#fff0bf','#f0b736'], diamond: ['#ffffff','#8fc8ec'] };
+  var TINT = { gold: ['#fff0bf','#f0b736'], diamond: ['#ffffff','#8fc8ec'] };
   function tintCup(kind) {
     var c=TINT[kind], art=window.__minkaCupSvg && window.__minkaCupSvg('filled');
     return art ? art.replace('<path ', '<g style="--brew-hi:'+c[0]+';--brew-body:'+c[1]+'"><path ').replace('</svg>','</g></svg>') : BEAN[0];
   }
-  MARK.lofbergs = tintCup('bronze');
   // where the liquid stands for this much caffeine: 80 mg about a seventh of the card, 400 mg half of it
   function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
   // A single painted surface, shared by the pour and its resting state.
@@ -262,7 +263,7 @@
     var button = cup && cup.closest('.mk-coffee-mid');
     if (button) {
       var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
-        tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(' · ');
+        tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(', ');
       if ((button.getAttribute('aria-description') || '') !== text) {
         if (text) { button.setAttribute('aria-description', text); button.title = text; }
         else { button.removeAttribute('aria-description'); button.removeAttribute('title'); }
@@ -315,7 +316,7 @@
     active.add(stop);
     owner.__stopPour = stop;
     return function (el, frames, duration, delay, last) {
-      var a = el.animate(frames, {duration: duration, delay: delay || 0, easing: 'cubic-bezier(.22,.6,.26,1)', fill: 'both'});
+      var a = el.animate(frames, {duration: duration, delay: delay || 0, easing: frames.length > 2 ? 'cubic-bezier(.3,.1,.4,1)' : 'ease-out', fill: 'both'});
       playing.push(a);
       if (last) a.onfinish = a.oncancel = stop;
     };
@@ -401,11 +402,11 @@
   }
   function land(x, y, source) {
     if (!Object.prototype.hasOwnProperty.call(MARK, source) || (reduce && reduce.matches) || !document.body.animate) return;
-    var color = tone(source), label = FX[source].line[0];
+    var label = FX[source].line[0];
     var left = Math.max(86, Math.min(innerWidth - 86, x));
     var el = node(left, y < 62 ? y + 34 : y - 34, 168, 32, '', 'display:flex;justify-content:center;align-items:center');
     el.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:18px;background:#111720f2;color:#fff;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap">'
-      + '<i style="width:18px;height:18px;color:' + color + '">' + MARK[source] + '</i>' + label + '</span>';
+      + '<i style="width:18px;height:18px">' + MARK[source] + '</i>' + label + '</span>';
     response(land, el)(el, [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none',offset:.16},
       {opacity:1,transform:'none',offset:.76},{opacity:0,transform:'translateY(-6px)'}], 1080, 0, true);
   }
