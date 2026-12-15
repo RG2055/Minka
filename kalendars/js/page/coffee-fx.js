@@ -209,23 +209,13 @@
     philips: BEAN[0], cupcoffee: BEAN[0], narvesen: BEAN[0], lofbergs: null, mycoffee: HEART[0],
     monster: CLAW('#8ff04a'), monsterultra: CLAW('#f2f6fa'), brite: LEMON[0], dynamit: BOLT[0], kongstrong: '🦍'
   };
-  /* The cups: exactly the pill's own cup (calendar.js buildCoffeeCup, the same 16 px rects), only
-     tinted the way Apple tints a symbol: one hue from light at the top to deeper at the bottom, the
-     crema line its lightest, the handle its deepest. Bronze for the vending machine's coffee, gold and
-     diamond for the earned cups; an earned one has, now and then, a slow soft light passing over it.
-     Colours are set !important (some faces ink the cup in one colour); ids are the cup's own. */
-  var TINT = { bronze: ['#f6d2a8', '#d39a5f', '#ad713a'], gold: ['#fff0bf', '#f2c24f', '#c8901f'], diamond: ['#ffffff', '#cdebfb', '#8fc8ec'] };
-  var cupN = 0, cupStill = reduce && reduce.matches;
+  // The card and its earned cups use the same path geometry and local inks.
+  var TINT = { bronze: ['#ffdcac','#bb7748'], gold: ['#fff0bf','#f0b736'], diamond: ['#ffffff','#8fc8ec'] };
   function tintCup(kind) {
-    var n = 'q' + (++cupN).toString(36), c = TINT[kind] || TINT.gold;
-    var r = function (x, y, w2, h2, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w2 + '" height="' + h2 + '" style="fill:' + f + ' !important"/>'; };
-    var body = 'url(#' + n + 'f)';
-    var art = '<defs><linearGradient id="' + n + 'f" x1="0" y1="4" x2="0" y2="13" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".4" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient>'
-      + '</defs>'
-      + r(3, 4, 8, 8, body) + r(4, 12, 6, 1, body) + r(11, 5, 2, 1, c[2]) + r(13, 5, 1, 4, c[2]) + r(11, 8, 2, 1, c[2]) + r(4, 5, 6, 1, c[0]);
-    return svg('0 0 16 16', art);
+    var c=TINT[kind], art=window.__minkaCupSvg && window.__minkaCupSvg('filled');
+    return art ? art.replace('<path ', '<g style="--brew-hi:'+c[0]+';--brew-body:'+c[1]+'"><path ').replace('</svg>','</g></svg>') : BEAN[0];
   }
-  MARK.lofbergs = tintCup('bronze');   // the vending machine's coffee: a bronze cup, still
+  MARK.lofbergs = tintCup('bronze');
   // where the liquid stands for this much caffeine: 80 mg about a seventh of the card, 400 mg half of it
   function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
   var STILL = (function () {   // the liquid's still surface: a low wave along its top edge
@@ -242,8 +232,9 @@
     var tier = gold === 'diamond' ? 'diamond' : gold ? 'gold' : '';
     var el = card.querySelector('.mk-cfx-aura'), fx = FX[source], h = fx ? Math.round(level(mg)) : 0, key = (fx ? source + ':' + h : '') + (tier ? '|' + tier : '');
     var cup = card.querySelector('.mk-coffee-mid .mk-coffee-cup'), want = tier ? tier + 'cup' : fx ? source : '';
-    if (!key) { if (el) el.remove(); cupMark(cup, ''); return; }
+    if (!key) { if (card.__stopPour) card.__stopPour(); if (el) el.remove(); cupMark(cup, ''); return; }
     if (el && el.dataset.k === key && (!cup || cup.dataset.cfx === want)) return;
+    if (el && card.__stopPour && el.dataset.k.split(':')[0] !== source) card.__stopPour();
     if (!el) { el = document.createElement('div'); el.className = 'mk-cfx-aura'; el.setAttribute('aria-hidden', 'true'); card.appendChild(el); }
     el.dataset.k = key;
     el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:6;'
@@ -264,11 +255,11 @@
     // An earned cup's passing light is an HTML layer over the cup (mk-layer-fix-v1.css .mk-cup-glint) that the
     // compositor moves; drawn inside the SVG it restyled, laid out and painted the page every frame of the pass.
     var glint = cup.nextElementSibling && cup.nextElementSibling.classList.contains('mk-cup-glint') ? cup.nextElementSibling : null;
-    if (cupKind && !cupStill) { if (!glint) { glint = document.createElement('i'); glint.className = 'mk-cup-glint'; glint.setAttribute('aria-hidden', 'true'); cup.after(glint); } }
+    if (cupKind && !(reduce && reduce.matches)) { if (!glint) { glint = document.createElement('i'); glint.className = 'mk-cup-glint'; glint.setAttribute('aria-hidden', 'true'); cup.after(glint); } }
     else if (glint) glint.remove();
     if (m) {
       cup.dataset.cfx = what;
-      cup.setAttribute('viewBox', m[1]); cup.setAttribute('shape-rendering', /cup$|^lofbergs$/.test(what) ? 'crispEdges' : 'geometricPrecision'); cup.innerHTML = m[2];
+      cup.setAttribute('viewBox', m[1]); cup.setAttribute('shape-rendering', 'geometricPrecision'); cup.innerHTML = m[2];
     } else if (old) {
       delete cup.dataset.cfx;
       cup.setAttribute('viewBox', old[0]); cup.innerHTML = old[1];
@@ -290,7 +281,7 @@
   function pour(card, source, mg) {
     var fx = FX[source];
     if (!fx || !card || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
-    [].forEach.call(card.querySelectorAll('.mk-cfx-pour,.mk-cfx-scan'), function (o) { o.remove(); });
+    if (card.__stopPour) card.__stopPour();
     var color = fx.line[1], H = card.clientHeight, rest = card.querySelector('.mk-cfx-aura');
     var make = function (cls, css, html) {
       var o = document.createElement('div');
@@ -302,7 +293,12 @@
     };
     // the negative: a direct child of the card, so it blends with the card's own picture
     var neg = make('mk-cfx-scan', 'background:#fff;mix-blend-mode:difference;');
-    neg.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 62% 0)', offset: .275 }, { clipPath: 'inset(62% 0 0 0)', offset: .725 }, { clipPath: 'inset(100% 0 0 0)' }],
+    // Move one fixed band instead of recomputing a clip path on every frame.
+    neg.style.overflow='hidden';neg.style.background='none';
+    var band=document.createElement('i');
+    band.style.cssText='position:absolute;inset:0 0 62%;background:#fff';
+    neg.appendChild(band);
+    band.animate([{transform:'translateY(-100%)'},{transform:'translateY(265%)'}],
       { duration: 640, fill: 'both' }).onfinish = function () { neg.remove(); };
     var el = make('mk-cfx-pour', 'overflow:hidden;',
       '<i style="position:absolute;left:0;right:0;top:-2px;height:3px;background:#eaffff;box-shadow:0 0 10px 3px rgba(160,240,255,.9)"></i>'
@@ -329,12 +325,23 @@
       { opacity: 0, filter: 'grayscale(0) invert(0) brightness(1)', transform: 'translateY(40%) rotate(14deg) scale(.6)' }
     ], { duration: 1960, fill: 'both', easing: 'ease-in-out' });
     if (rest) rest.style.opacity = '0';   // the still level waits under the pour
-    el.animate([{ opacity: 1 }, { opacity: 1, offset: .88 }, { opacity: 0 }], { duration: 2240, fill: 'both' }).onfinish = function () {
-      el.remove();
-      [].forEach.call(card.querySelectorAll('.mk-cfx-aura'), function (r) { r.style.opacity = ''; });
-      thump(card);
-    };
-    setTimeout(function () { [].forEach.call(card.querySelectorAll('.mk-cfx-aura'), function (r) { r.style.opacity = ''; }); }, 1900);
+    var fade=el.animate([{opacity:1},{opacity:1,offset:.88},{opacity:0}],{duration:2240,fill:'both'});
+    var reveal = function () { if (rest) rest.style.opacity = ''; };
+    var revealTimer = setTimeout(reveal, 1900);
+    function stop() {
+      if (card.__stopPour !== stop) return;
+      delete card.__stopPour;
+      clearTimeout(revealTimer);
+      fade.onfinish=fade.oncancel=null;
+      [neg,el].forEach(function(layer){
+        layer.getAnimations({subtree:true}).forEach(function(a){a.cancel();});
+        layer.remove();
+      });
+      reveal();
+    }
+    card.__stopPour=stop;
+    fade.oncancel=stop;
+    fade.onfinish=function(){stop();if(card.isConnected)thump(card);};
   }
   // the saved drink turned out to be a golden can: the card flashes gold and pays out
   function goldBurst(card, kind) {

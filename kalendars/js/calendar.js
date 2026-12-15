@@ -6662,6 +6662,9 @@ function filterFullList(btn) {
       const save = picker.querySelector('.mk-coffee-save');
       if (save) {
         save.addEventListener('click', () => {
+          // A second click can arrive during the closing animation or mood prompt.
+          if (save.disabled || !picker.isConnected || picker.classList.contains('is-closing')) return;
+          save.disabled = true;
           // Remember this price as the new default for the source on this device
           // (skips the free Philips machine and per-size Narvesen).
           if (selected !== 'philips' && selected !== 'narvesen') saveCoffeePriceOverride(selected, priceCents);
@@ -6774,19 +6777,19 @@ function filterFullList(btn) {
       );
     }
 
+    // One silhouette shared by the picker, the count and the live card.
+    // Palette changes keep a single SVG. No document-wide paint server IDs.
     function buildCoffeeCup(mode) {
       const filled = mode !== 'hint';
-      const body = filled ? '#c8842a' : 'rgba(160,166,184,.28)';
-      const crema = filled ? '#f0b860' : 'rgba(160,166,184,.24)';
-      return `<svg class="mk-coffee-cup${filled ? ' filled' : ' hint'}" width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="3" y="4" width="8" height="8" fill="${body}"></rect>
-        <rect x="4" y="12" width="6" height="1" fill="${body}"></rect>
-        <rect x="11" y="5" width="2" height="1" fill="${body}"></rect>
-        <rect x="13" y="5" width="1" height="4" fill="${body}"></rect>
-        <rect x="11" y="8" width="2" height="1" fill="${body}"></rect>
-        <rect x="4" y="5" width="6" height="1" fill="${crema}"></rect>
+      return `<svg class="mk-coffee-cup${filled ? ' filled' : ' hint'}" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="mk-brew-steam" d="M8.2 6c1.9-2.2-1.6-2.6.1-4.5M12.7 6c1.7-2-.9-2.3.2-3.7" fill="none" stroke="var(--brew-hi,#ffdfb2)" stroke-linecap="round" stroke-width="1.65"/>
+        <path d="M17 9h2.1a3 3 0 0 1 0 6H16" fill="none" stroke="var(--brew-body,#e4a866)" stroke-width="2.3"/>
+        <path d="M2.3 8h16v3.6a7.6 7.6 0 0 1-7.6 7.6H9.9a7.6 7.6 0 0 1-7.6-7.6Z" fill="var(--brew-body,#e4a866)"/>
+        <path d="M3.3 9h11.8C14.3 14.4 10 16.8 6 16.9A8 8 0 0 1 3.3 9Z" fill="var(--brew-hi,#ffdfb2)"/>
+        <path d="M3 21h15" stroke="var(--brew-body,#e4a866)" stroke-width="1.8" stroke-linecap="round"/>
       </svg>`;
     }
+    window.__minkaCupSvg = buildCoffeeCup;
 
     function buildCoffeeCups(count) {
       const total = Math.max(0, Number(count) || 0);
@@ -6862,8 +6865,11 @@ function filterFullList(btn) {
       const count = getCoffeeCount(name);
       const cups = row.querySelector('.mk-coffee-cups');
       const numEl = row.querySelector('.mk-coffee-num');
-      if (cups) cups.innerHTML = buildCoffeeCups(count);
-      if (numEl) numEl.textContent = String(count);
+      if (cups && cups.dataset.count !== String(count)) {
+        cups.dataset.count = String(count);
+        cups.innerHTML = buildCoffeeCups(count);
+      }
+      if (numEl && numEl.textContent !== String(count)) numEl.textContent = String(count);
       /* Bez atzīmētas kafijas rāda tikai krūzi — ne skaitli, ne uzrakstu. */
       row.classList.toggle('is-empty', count <= 0);
     }
@@ -7179,7 +7185,10 @@ function filterFullList(btn) {
           const host=cardOf(e), icon=e.currentTarget;
           if(host.dataset.coffeeMode==='icon'){
             // Desktop uses the whole card's hover area; taps/keyboard can toggle.
-            if(window.matchMedia('(hover: hover)').matches&&e.detail>0)return;
+            if(window.matchMedia('(hover: hover)').matches && e.detail>0 && e.pointerType!=='touch'){
+              showCoffeePicker(host.dataset.worker||w.name,host,icon);
+              return;
+            }
             const expanded=host.dataset.coffeeExpanded!=='true';
             host.dataset.coffeeExpanded=String(expanded);
             icon.setAttribute('aria-expanded',String(expanded));
@@ -7187,8 +7196,15 @@ function filterFullList(btn) {
           }else showCoffeePicker(host.dataset.worker||w.name,host,icon);
         };
         {
-          card.addEventListener('pointerenter',(e)=>{const c=e.currentTarget,icon=c.querySelector('.mk-coffee-mid');if(icon&&c.dataset.coffeeMode==='icon'&&window.matchMedia('(hover: hover)').matches)icon.setAttribute('aria-expanded','true');});
-          card.addEventListener('pointerleave',(e)=>{const c=e.currentTarget,icon=c.querySelector('.mk-coffee-mid');if(icon&&c.dataset.coffeeMode==='icon')icon.setAttribute('aria-expanded',String(c.dataset.coffeeExpanded==='true'));});
+          card.addEventListener('pointerenter',(e)=>{const c=e.currentTarget,icon=c.querySelector('.mk-coffee-mid');if(icon&&c.dataset.coffeeMode==='icon'&&window.matchMedia('(hover: hover)').matches){
+            icon.setAttribute('aria-expanded','true');
+            icon.setAttribute('aria-label','Atvērt kafijas izvēlni');
+          }});
+          card.addEventListener('pointerleave',(e)=>{const c=e.currentTarget,icon=c.querySelector('.mk-coffee-mid');if(icon&&c.dataset.coffeeMode==='icon'){
+            const expanded=c.dataset.coffeeExpanded==='true';
+            icon.setAttribute('aria-expanded',String(expanded));
+            icon.setAttribute('aria-label',expanded?'Sakļaut kafijas pogas':'Atvērt kafijas pogas');
+          }});
         }
         const coffeeBtn = card.querySelector('.mk-coffee-add');
         if (coffeeBtn) {

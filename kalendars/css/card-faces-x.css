@@ -439,3 +439,25 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     text-shadow:none !important;
   }
 }
+
+/* The calendar cup stays still between interactions. Theme ink takes priority. */
+@layer mk-fx {
+  #grafiks-list .card.mk-mid-card {
+    & .mk-coffee-step {font-variant-numeric:tabular-nums;}
+    & .mk-mid-meta-value, & .mk-mid-month-num, & .duty-timer {font-variant-numeric:tabular-nums;}
+    & .mk-coffee-cup {shape-rendering:geometricPrecision;}
+    &.wf-winamp, & .wf-colored[data-wf-part="coffee"], &[data-watch-face="material"], &[data-watch-face="gameboy"], &[data-watch-face="dots"], &[data-watch-face="lines"] {
+      & .mk-coffee-cup {--brew-body:currentColor;--brew-hi:currentColor;}
+    }
+    & .mk-cup-glint::before {animation-iteration-count:1 !important;}
+    @media(prefers-reduced-motion:no-preference) {
+      & .mk-coffee-mid:is(:hover,:focus-visible) .mk-brew-steam {animation:rg-brew .72s ease-out;}
+      & .mk-coffee-mid:active .mk-coffee-cup {scale:.92;}
+    }
+  }
+}
+@keyframes rg-brew {
+  0%,100% {transform:translateY(0);opacity:1;}
+  48% {transform:translateY(-2px);opacity:0;}
+  49% {transform:translateY(1px);opacity:0;}
+}
