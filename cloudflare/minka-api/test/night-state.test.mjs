@@ -55,3 +55,35 @@ test('one writer wins per revision, conflicts cannot append history and failed l
   assert.equal((await f.send('rooms',{date,beds:{}})).status,502);
   assert.equal(f.db.prepare("SELECT count(*) n FROM night_state WHERE kind='rooms'").get().n,0);
 });
+
+test('long-lived clients revalidate without replaying writes, then catch a missed room edit',async t=>{
+  const f=fixture(t);
+  const notices=[];
+  f.env.BOLUS_LIVE={getByName:()=>({changed:topic=>notices.push(topic)})};
+  const save=async name=>{
+    const response=await f.send('rooms',{date,beds:{main_left_top:name},base:rev});
+    assert.equal(response.status,200);
+    return (await response.json()).rev;
+  };
+  let rev='0';
+  rev=await save(order[0]);
+  const check='rooms?date='+date+'&rev='+rev;
+  const statsRev=(await f.send('stats')).headers.get('x-rg-revision');
+  assert.ok(statsRev);
+  const before=notices.length;
+  for(let i=0;i<500;i++){
+    assert.equal((await f.send(check)).status,204);
+    assert.equal((await f.send('stats?rev='+statsRev)).status,204);
+  }
+  assert.equal(notices.length,before);
+  const next=await save(order[1]);
+  assert.notEqual(next,rev);
+  assert.equal(notices.at(-1),'rooms:'+date);
+  const corrected=await (await f.send(check)).json();
+  assert.equal(corrected.beds.main_left_top,order[1]);
+  const after=await f.send('stats?rev='+statsRev);
+  assert.equal(after.status,200);
+  const rows=f.db.prepare('SELECT * FROM night_stats_log ORDER BY id').all();
+  assert.equal(rows.length,2);
+  assert.deepEqual(await after.json(),JSON.parse(JSON.stringify(computeNightStats(rows))));
+});
