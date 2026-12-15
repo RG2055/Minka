@@ -384,6 +384,24 @@ async function pushNightStats(env, payload, savedPlan) {
   }
 }
 
+// Migration 0012 changes the revision on every log mutation. A slow reader
+// can return its snapshot but cannot republish it over a newer revision.
+async function nightStatsBody(db) {
+  const snapshot = await db.prepare("SELECT revision, body FROM night_stats_cache WHERE id = 1")
+    .first().catch(() => null); // The log also works before the cache migration.
+  if (snapshot?.body) return snapshot.body;
+  const rows = await db.prepare(
+    "SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id"
+  ).all();
+  const { computeNightStats } = await import("./night-stats.js");
+  const body = JSON.stringify(computeNightStats(rows.results || []));
+  if (snapshot) {
+    await db.prepare("UPDATE night_stats_cache SET body = ?1 WHERE id = 1 AND revision = ?2 AND body IS NULL")
+      .bind(body, snapshot.revision).run().catch(() => console.warn("Night statistics cache write failed"));
+  }
+  return body;
+}
+
 /* ── Schedule copy ──────────────────────────────────────────────────────
    The schedule itself stays in Google Sheets (colleagues edit it there); the
    Apps Script reply takes ~8 s. The cron (every 2 min) and any request that
@@ -882,9 +900,7 @@ async function refreshFatigue(env, edit) {
       edit?.date === d ? edit.plan : env.MINKA_EMOJI.get("ns::" + d, "json")));
     const plans = {};
     dates.forEach((d, i) => { if (stored[i]) plans[d] = stored[i]; });
-    const rows = await env.DB.prepare("SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id").all();
-    const { computeNightStats } = await import("./night-stats.js");
-    const habit = computeNightStats(rows.results || []).parts;
+    const habit = JSON.parse(await nightStatsBody(db)).parts;
     const started = Date.now();
     const body = JSON.stringify(precomputeFatigue({ schedule, deptDays, plans, habit, now }));
     if (rigaDay(Date.now()) !== day) return false;
@@ -1698,11 +1714,7 @@ async function route(request, env, ctx) {
 
     if (url.pathname === "/api/ns-stats" && method === "GET") {
       try {
-        const rows = await env.DB.prepare(
-          "SELECT date, saved_at, order_json, beds_json FROM night_stats_log ORDER BY id"
-        ).all();
-        const { computeNightStats } = await import("./night-stats.js");
-        return json(request, computeNightStats(rows.results || []));
+        return jsonText(request, await nightStatsBody(env.DB));
       } catch (err) {
         console.error(JSON.stringify({ message: "Night stats from D1 failed", error: String(err) }));
       }
@@ -1768,7 +1780,7 @@ async function route(request, env, ctx) {
       const row = await read();
       ctx.waitUntil(refreshFatigue(env).catch((error) => console.error(JSON.stringify({ message: "Fatigue precompute failed", error: String(error) }))));
       if (!row || !row.body) return json(request, { ok: false, error: "Fatigue unavailable" }, 503);
-      return new Response(row.body, { headers: { ...cors(request), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+      return jsonText(request, row.body);
     }
 
     if (url.pathname === "/api/bolus" && method === "GET") {
@@ -1941,7 +1953,11 @@ function cleanRadNight(body) {
 }
 
 function json(request, data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), {
+  return jsonText(request, JSON.stringify(data), status, extraHeaders);
+}
+
+function jsonText(request, body, status = 200, extraHeaders = {}) {
+  return new Response(body, {
     status,
     headers: {
       ...cors(request),

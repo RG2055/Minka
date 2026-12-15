@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { setImmediate as turn } from 'node:timers/promises';
 import worker from '../src/index.js';
 
-export function localWorker(schedule) {
+export function localWorker(schedule, migrated = true) {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../migrations/0003_night_stats.sql', import.meta.url), 'utf8'));
+  if (migrated) db.exec(readFileSync(new URL('../migrations/0012_night_stats_cache.sql', import.meta.url), 'utf8'));
   db.exec(`CREATE TABLE upstream_cache (key TEXT PRIMARY KEY, body TEXT, hash TEXT,
     fetched_at INTEGER DEFAULT 0, changed_at INTEGER DEFAULT 0, lock_until INTEGER DEFAULT 0, last_error TEXT)`);
   db.prepare("INSERT INTO upstream_cache(key,body,hash) VALUES('schedule',?,'s1')").run(JSON.stringify(schedule));
@@ -25,7 +26,12 @@ export function localWorker(schedule) {
     return {
       bind: (...values) => prepare(sql, values),
       first: async () => { await turn(); return execute('get') ?? null; },
-      all: async () => { await turn(); return {results: execute('all')}; },
+      all: async () => {
+        await turn();
+        const results = execute('all');
+        await hooks.afterQuery?.();
+        return {results};
+      },
       run: async () => { await turn(); return {meta: execute('run')}; },
       execute
     };
