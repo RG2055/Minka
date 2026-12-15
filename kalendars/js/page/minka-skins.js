@@ -2059,7 +2059,7 @@ function normName(n) {
         if (run !== cRun || !prev.isConnected) return null;
         return window.MinkaContrast.audit(prev);
       }).then(function(rep) {
-        if (!rep || run !== cRun) return;
+        if (!rep || run !== cRun || !prev.isConnected) return;
         var rounds = cFixWanted; cFixWanted = 0;
         if (rounds > 0 && !rep.ok && canOwnColour()) {
           var changed = rep.parts.filter(function(p) { return !p.pass; }).map(function(p) { return applyContrastFix(p); }).some(Boolean);
@@ -2075,10 +2075,10 @@ function normName(n) {
       var fails = rep.parts.filter(function(p) { return !p.pass; });
       if (cBtn) {
         cBtn.dataset.state = rep.unknown ? 'unknown' : fails.length ? 'fail' : 'pass';
-        cBtn.title = rep.unknown ? 'Kontrasts: šo fonu nevar izmērīt' : fails.length ? 'Kontrasts: ' + fails.length + ' slikti salasāmi' : 'Kontrasts: viss labi salasāms';
+        cBtn.title = rep.unknown ? 'Nevar novērtēt kontrastu' : fails.length ? 'Kontrasts: ' + fails.length + ' slikti salasāmi' : 'Kontrasts: viss labi salasāms';
       }
       if (!cBox || cBox.hidden) return;
-      if (rep.unknown || !rep.parts.length) { cBox.innerHTML = '<p class="mk-contrast-wait">Šo fonu nevar izmērīt (attēls no citas vietnes).</p>'; return; }
+      if (rep.unknown || !rep.parts.length) { cBox.innerHTML = '<p class="mk-contrast-wait">Nevar novērtēt. Nav izmērāma teksta vai fona.</p>'; return; }
       var w = rep.worst, lv = w.levels;
       var html = '<div class="mk-contrast-head"><span class="mk-contrast-sample" style="background:' + w.bg + ';color:' + w.fg + '">Aa</span>'
         + '<div><strong>' + w.ratio.toFixed(2) + '</strong><small>' + (fails.length ? 'Vājākais: ' + skinEsc(w.label) : 'Viss labi salasāms') + '</small></div></div>'
@@ -2087,16 +2087,17 @@ function normName(n) {
       // A colour is offered only where it really helps: on a very busy spot the best
       // colour can be the one already there (Mainīt then did nothing) — the dark tone
       // calms the picture instead.
-      var darkOk = !!(draft.face && draft.face.fullTintMode !== 1), fixable = 0;
+      var darkOk = !!(draft.face && draft.face.fullTintMode !== 1), fixable = 0, stuck = false;
       function helps(p, sg) { return !!sg && (sg.reaches || sg.ratio > p.ratio / p.need + .03); }
       // a plate behind just that element (none yet, or a clear one)
       function plateOk(key) { var M = window.MinkaCardFaceModel; return !!(draft.face && M && (M.plateParts || []).indexOf(key) >= 0 && draft.face.face !== 'winamp' && !((draft.face.plates || {})[key] % 2)); }
       rep.parts.slice().sort(function(a, b) { return a.ratio / a.need - b.ratio / b.need; }).forEach(function(p) {
         var sg = p.pass ? null : contrastSuggest(p), can = canOwnColour() && helps(p, sg);
         if (can) fixable++;
+        if (sg && !sg.reaches) stuck = true;
         html += '<li class="' + (p.pass ? 'is-pass' : 'is-fail') + '" data-contrast-part="' + p.key + '">'
           + '<span class="mk-contrast-sw" style="background:' + p.bg + ';color:' + p.fg + '">Aa</span>'
-          + '<span class="mk-contrast-name">' + skinEsc(p.label) + '<small>' + (p.large ? 'liels teksts, vajag 3' : p.caption ? 'paraksts, vajag 3' : 'mazs teksts, vajag 4.5') + '</small></span>'
+          + '<span class="mk-contrast-name">' + skinEsc(p.label) + '<small>' + (p.large ? 'liels teksts, vajag 3' : 'mazs teksts, vajag 4,5') + '</small></span>'
           + '<b class="mk-contrast-ratio">' + p.ratio.toFixed(2) + '</b>'
           + (p.pass ? '<span class="mk-c-mini is-pass">Pass ✓</span>'
             : can ? '<button type="button" class="mk-contrast-fix" data-contrast-fix="' + p.key + '" title="Mainīt uz ' + sg.color + '"><i style="background:' + sg.color + '"></i>Mainīt</button>'
@@ -2108,7 +2109,6 @@ function normName(n) {
       });
       html += '</ul>';
       // Where no colour reads (a busy spot), the dark tone calms the picture itself.
-      var stuck = fails.some(function(p) { var sg = contrastSuggest(p); return sg && !sg.reaches; });
       if (stuck && draft.face && draft.face.fullTintMode !== 1) html += '<p class="mk-contrast-note">Dažviet fons ir pārāk raibs jebkurai krāsai. Tumšs tonis nomierina bildi.</p><button type="button" class="mk-contrast-dark">Ieslēgt tumšu toni</button>';
       if (fixable && canOwnColour()) html += '<button type="button" class="mk-contrast-fixall">Salabot visu (' + fixable + ')</button>';
       else if (fails.length && !canOwnColour()) html += '<p class="mk-contrast-note">Izskats "Tonēts" krāso visu vienā tonī: izvēlies citu izskatu, lai varētu mainīt krāsas.</p>';

@@ -298,9 +298,8 @@
         });
         var px = parseFloat(cs.fontSize) * (el.offsetHeight ? r.height / el.offsetHeight : 1) / (card.offsetWidth ? cr.width / card.offsetWidth : 1);
         var bold = (parseInt(cs.fontWeight, 10) || 400) >= 700;
-        // A faded caption (a label drawn at reduced opacity by design) is held to 3:1,
-        // like large text; the value it labels keeps the full 4.5:1.
-        var large = px >= 24 || (bold && px >= 18.66), caption = !large && a < .95 && !svgText;
+        // Fading text does not make it large. Apply the threshold to every leaf.
+        var large = px >= 24 || (bold && px >= 18.66);
         // The fatigue value is its level colour mixed into the element's colour
         // (card-faces.css: 25 % once the element has its own colour, which is what a
         // suggestion gives it): a new element colour moves it only part of the way.
@@ -309,7 +308,7 @@
           var lvl = parseColor(host.getComputedStyle(el).getPropertyValue('--mk-mid-fat-color')) || [48, 209, 88, 1];
           mix = { c: lvl.slice(0, 3), w: .25 };
         }
-        leaves.push({ el: el, rect: box(r), fg: fg.slice(0, 3), a: a, halo: halo, large: large, caption: caption, px: px, mix: mix,
+        leaves.push({ el: el, rect: box(r), fg: fg.slice(0, 3), a: a, halo: halo, large: large, px: px, mix: mix,
           main: !!rootFg && Math.abs(fg[0] - rootFg[0]) + Math.abs(fg[1] - rootFg[1]) + Math.abs(fg[2] - rootFg[2]) < 60 });
       });
       if (leaves.length) parts.push({ key: key, label: PARTS[key], leaves: leaves, plates: plates, rootFg: rootFg });
@@ -348,15 +347,15 @@
           lf.bg = sampleRegion(data, W, H, lf.rect, lf.halo);
           if (dataBase && af > .01) { lf.bgBase = sampleRegion(dataBase, W, H, lf.rect, lf.halo); lf.af = af; }
           lf.ratio = score(lf.fg, lf.a, lf.bg);
-          lf.need = lf.large || lf.caption ? 3 : 4.5;
+          lf.need = lf.large ? 3 : 4.5;
           if (!worst || lf.ratio / lf.need < worst.ratio / worst.need) worst = lf;
         });
         if (!worst) return;
         out.push({ key: p.key, label: p.label, ratio: worst.ratio, need: worst.need, pass: worst.ratio >= worst.need, levels: levels(worst.ratio),
-          fg: hex(worst.fg), bg: hex(meanOf(worst.bg)), leaves: p.leaves, large: worst.large, caption: worst.caption });
+          fg: hex(worst.fg), bg: hex(meanOf(worst.bg)), leaves: p.leaves, large: worst.large });
       });
       var worstPart = out.reduce(function (w, p) { return !w || p.ratio / p.need < w.ratio / w.need ? p : w; }, null);
-      return { parts: out, worst: worstPart, ok: out.every(function (p) { return p.pass; }), fails: out.filter(function (p) { return !p.pass; }).length };
+      return { parts: out, worst: worstPart, unknown: !out.length, ok: !!out.length && out.every(function (p) { return p.pass; }), fails: out.filter(function (p) { return !p.pass; }).length };
     });
   }
 
@@ -407,8 +406,10 @@
   // The ratio most of the text has (15th percentile over the pixels under it): one
   // bright speck does not fail a word, a busy half of the box does.
   function score(fg, a, bg) {
+    var solid = a >= .999, light = solid ? lum(fg) : 0;
     var rs = bg.map(function (c) {
-      var f = a >= .999 ? fg : [fg[0] * a + c[0] * (1 - a), fg[1] * a + c[1] * (1 - a), fg[2] * a + c[2] * (1 - a)];
+      if (solid) return ratioL(light, lum(c));
+      var f = [fg[0] * a + c[0] * (1 - a), fg[1] * a + c[1] * (1 - a), fg[2] * a + c[2] * (1 - a)];
       return ratio(f, c);
     }).sort(function (x, y) { return x - y; });
     return rs[Math.floor(rs.length * .15)];
@@ -420,18 +421,19 @@
   /* A colour close to `from` (same hue and saturation, nearest lightness) that
      reaches `need` on every given leaf; or the best one there is. */
   function suggest(from, leaves, need) {
-    var h = toHsl(from), best = null, bestMiss = null;
+    var h = toHsl(from), bestMiss = null;
     for (var step = 0; step <= 50; step++) for (var sgn = -1; sgn <= 1; sgn += 2) {
       if (!step && sgn > 0) continue;
       var l = h[2] + sgn * step / 50;
       if (l < 0 || l > 1) continue;
       var c = fromHsl(h[0], l > .9 || l < .1 ? h[1] * .6 : h[1], l), worst = Infinity;
       leaves.forEach(function (lf) { var r = score(through(c, lf), lf.a, bgFor(lf, c)) / (need || lf.need); if (r < worst) worst = r; });
-      if (worst >= 1.08 && !best) best = { color: hex(c), ratio: worst };
+      // Candidates are already ordered by distance from the chosen lightness.
+      if (worst >= 1.08) return { color: hex(c), reaches: true, ratio: worst };
       if (!bestMiss || worst > bestMiss.ratio) bestMiss = { color: hex(c), ratio: worst };
     }
     // ratio: the worst part's ratio / need with that colour (so a caller can tell a real gain)
-    return best ? { color: best.color, reaches: true, ratio: best.ratio } : { color: bestMiss.color, reaches: false, ratio: bestMiss.ratio };
+    return { color: bestMiss.color, reaches: false, ratio: bestMiss.ratio };
   }
   function ratioFor(color, leaves) {
     var c = parseColor(color); if (!c) return 0;
