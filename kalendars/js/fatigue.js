@@ -39,6 +39,7 @@
     { max: 100, key: 'crit', label: 'Kritisks', level: 'KRITISKS', className: 'fatigue-critical', color: '#ff5c70' },
   ];
   const historyCache = new Map();
+  let shiftsByName = null;
   const resultCache = new Map();
   const sampleCache = new Map();
   const planCache = new Map();
@@ -57,6 +58,7 @@
 
   function clearFatigueCache() {
     historyCache.clear();
+    shiftsByName = null;
     resultCache.clear();
     sampleCache.clear();
     planCache.clear();
@@ -512,53 +514,54 @@
 
   //  DATU VĀKŠANA
 
-  function gatherWorkerHistory(workerName) {
-    syncFatigueCache();
-    const cacheKey = String(workerName || '').trim();
-    if (historyCache.has(cacheKey)) return historyCache.get(cacheKey);
-    const stores = [window.__grafiksStore, window.__grafiksStoreRad];
-    const entries = [];
-
-    for (const store of stores) {
-      if (!store || typeof store !== 'object') continue;
-      for (const month of Object.keys(store)) {
-        const days = store[month];
+  // The page and the Worker each publish a pair of finished stores.
+  // Index once per cache lifetime. Preserve role, month and row order so
+  // the first occurrence of a repeated shift remains authoritative.
+  function indexHistoryRows() {
+    const rows = new Map();
+    for (const store of [window.__grafiksStore, window.__grafiksStoreRad]) {
+      for (const days of Object.values(store || {})) {
         if (!Array.isArray(days)) continue;
         for (const day of days) {
-          if (!day || !Array.isArray(day.workers)) continue;
-          for (const w of day.workers) {
-            if (w.name !== workerName) continue;
-            const s = String(w.shift || '').toUpperCase().trim();
-            if (s === 'N' || s.includes('A')) continue;
-            const normDateStr = normalizeDateStr(day.date);
-            const d = parseDate(normDateStr);
-            if (!d) continue;
-            const hrs = shiftHours(w.shift);
-            entries.push({
-              date: d, dateStr: normDateStr, shift: w.shift,
-              type: (hrs >= 24 ? 'DIENNAKTS' : (w.type || '')),
-              startTime: w.startTime || '', endTime: w.endTime || '',
-              hours: hrs,
-              isNight: isNightShift((hrs >= 24 ? 'DIENNAKTS' : (w.type || '')), w.shift, w.startTime),
-            });
+          if (!Array.isArray(day?.workers)) continue;
+          for (const worker of day.workers) {
+            let list = rows.get(worker.name);
+            if (!list) rows.set(worker.name, list = []);
+            list.push({ date: day.date, worker });
           }
         }
       }
     }
+    return rows;
+  }
 
-    // Step 1: dedup by exact dateStr+shift
+  function gatherWorkerHistory(workerName) {
+    syncFatigueCache();
+    const cacheKey = String(workerName || '').trim();
+    if (historyCache.has(cacheKey)) return historyCache.get(cacheKey);
+    shiftsByName ??= indexHistoryRows();
+    const entries = [];
     const seen = new Set();
-    let unique = entries.filter(e => {
-      const key = [e.dateStr, e.shift, e.startTime, e.endTime].join('|');
-      if (seen.has(key)) return false;
+    for (const { date, worker: w } of shiftsByName.get(workerName) || []) {
+      const shift = String(w.shift || '').toUpperCase().trim();
+      if (shift === 'N' || shift.includes('A')) continue;
+      const dateStr = normalizeDateStr(date);
+      const startTime = w.startTime || '', endTime = w.endTime || '';
+      const key = [dateStr, w.shift, startTime, endTime].join('|');
+      if (seen.has(key)) continue;
+      const parsed = parseDate(dateStr);
+      if (!parsed) continue;
       seen.add(key);
-      return true;
-    });
-    unique.sort((a, b) => a.date - b.date);
-
-    const keep = unique;
-    historyCache.set(cacheKey, keep);
-    return keep;
+      const hours = shiftHours(w.shift);
+      const type = hours >= 24 ? 'DIENNAKTS' : (w.type || '');
+      entries.push({
+        date: parsed, dateStr, shift: w.shift, type, startTime, endTime, hours,
+        isNight: isNightShift(type, w.shift, w.startTime)
+      });
+    }
+    entries.sort((a, b) => a.date - b.date);
+    historyCache.set(cacheKey, entries);
+    return entries;
   }
 
   // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•

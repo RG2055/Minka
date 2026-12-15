@@ -480,3 +480,16 @@ test('light comparison requires a real plan and does not suggest elapsed alterna
  const missing=env([shift('07.09.2026')]);
  assert.equal((await missing.c.__fatigue.compareLight(names[0],entry,new Date())).missingPlan,true);
 });
+
+test('history across roles keeps first duplicate, separate shifts and resets on either roster replacement', () => {
+ const day='07.09.2026', name=names[0];
+ const e=env([shift(day,8,'08:00','16:00',[name])]);
+ const api=e.c.__fatigue;
+ e.c.__grafiksStoreRad={d:[shift(day,8,'08:00','16:00',[name]),shift(day,12,'20:00','08:00',[name])]};
+ const hours=()=>Array.from(api.gatherWorkerHistory(name),row=>row.hours);
+ assert.deepEqual(hours(),[8,12]);
+ e.c.__grafiksStoreRad={};
+ assert.deepEqual(hours(),[8]);
+ e.c.__grafiksStore={d:[shift(day)]};
+ assert.deepEqual(hours(),[24]);
+});
