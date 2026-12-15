@@ -510,12 +510,13 @@
     return hz >= 10 && hz <= 30 ? hz : 15;
   })();
   function syncTickTimer() {
-    var w = ambientFns.length ? 1000 / TICK_HZ : (tickFns.length ? 2000 / TICK_HZ : 0);
+    var w = document.hidden ? 0 : ambientFns.length ? 1000 / TICK_HZ : (tickFns.length ? 2000 / TICK_HZ : 0);
     if (w === tickStep) return;
     if (tickTimer) { clearInterval(tickTimer); tickTimer = 0; }
     tickStep = w;
     if (w) tickTimer = setInterval(runTicks, w);
   }
+  document.addEventListener('visibilitychange', syncTickTimer);
   function runTicks() {
     var now = performance.now(), call = function (fn) { try { fn(now); } catch (_e) {} };
     tickCount++;

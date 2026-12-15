@@ -55,13 +55,24 @@
   var _bedPixelsBySrc=new Map(), _bedTints=new Map(), _thumbTints=new Map();
   var _bedImages=new Map();
   function bedImage(url){
-    if(!_bedImages.has(url)) _bedImages.set(url,new Promise(function(resolve,reject){
+    // The same window can see a long sequence of personal skin URLs.
+    // Keep recent images, but release load handlers as soon as they settle.
+    var hit=_bedImages.get(url);
+    if(hit){ _bedImages.delete(url); _bedImages.set(url,hit); return hit; }
+    var task=new Promise(function(resolve,reject){
       var im=new Image(); if(!/^(blob|data):/.test(url)) im.crossOrigin='anonymous';
-      // decoded off the main thread before it is drawn (drawImage would decode it there, in one go)
-      im.onload=function(){ if(im.decode) im.decode().then(function(){ resolve(im); },function(){ resolve(im); }); else resolve(im); };
-      im.onerror=function(){ _bedImages.delete(url); reject(new Error('image')); }; im.src=url;
-    }));
-    return _bedImages.get(url);
+      im.onload=function(){
+        im.onload=im.onerror=null;
+        if(im.decode) im.decode().then(function(){ resolve(im); },function(){ resolve(im); });
+        else resolve(im);
+      };
+      im.onerror=function(){ im.onload=im.onerror=null; reject(new Error('image')); };
+      im.src=url;
+    });
+    _bedImages.set(url,task);
+    if(_bedImages.size>64) _bedImages.delete(_bedImages.keys().next().value);
+    task.catch(function(){ if(_bedImages.get(url)===task) _bedImages.delete(url); });
+    return task;
   }
   // Each linen zone's median light on the neutral bed (scripts/build-bed-linens.py).
   var LINEN_REF={ duvet:202.3, pillow:190.8, fold:210.8, sheet:192.8 };

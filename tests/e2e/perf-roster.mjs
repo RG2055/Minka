@@ -32,7 +32,7 @@ for(let n=0;n<+runs;n++) for(const scenario of mode.split(',')){
    }`);
   } else body=body.replace('let local=null;\n    const model=p?', 'if(p)window.probe.pre++;let local=null;\n    const model=p?')
     .replace('const settings={...sleepAssumptions(workerName),...overrides};','window.probe.local++;const settings={...sleepAssumptions(workerName),...overrides};')
-    .replace('if(sleepCache.has(key))return sleepCache.get(key);','$&window.probe.build++;')
+    .replace('if(models.has(key))return models.get(key);','$&window.probe.build++;')
     .replace('function g_updateList() {','$& window.probe.list++;')
     .replace('function buildSideScheduleIndex(sourceStore, selectedDateStr, now) {','$& window.probe.side++;')
     .replace('function getMonthHoursForWorker(workerName, isRd) {','$& window.probe.month++;');

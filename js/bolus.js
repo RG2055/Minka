@@ -1779,6 +1779,7 @@
   };
   function _startTick() {
     _stopTick();
+    if (document.hidden) return;
     _tick = setInterval(function(){ if(_open) _updateRings(); _updateLed(); }, 1000);
   }
   function _stopTick() { if(_tick){clearInterval(_tick);_tick=null;} }
@@ -1924,8 +1925,11 @@
     setTimeout(function(){ _refreshSync(true); }, 2000);
     document.addEventListener('visibilitychange', function() {
       if (document.hidden) {
+        _stopTick();
         if (_syncTimer) { clearTimeout(_syncTimer); _syncTimer = null; }
       } else {
+        if (_open) { _updateRings(); _startTick(); }
+        _updateLed();
         _refreshSync(Date.now() - _lastSyncAt >= 30000);
       }
     }, { passive: true });

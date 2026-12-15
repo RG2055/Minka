@@ -744,10 +744,10 @@
   }
   function manualAt(m,t){ return m&&+t>=m[1]-15*60000?m[0]:0; }
   function manualKey(workerName){const m=manualOf(workerName);return m?m.join(','):'';}
-  function sleepTimeline(history,workerName,now,overrides,scenario){
+  function sleepTimeline(history,workerName,now,overrides,scenario,previewModels){
     const p=!(overrides&&Object.keys(overrides).length)&&!scenario&&preTimeline(workerName,now);
     let local=null;
-    const model=p?{...p,at:t=>p.at(t)||(local||=sleepTimelineModel(history,workerName,now,overrides,scenario)).at(t)}:sleepTimelineModel(history,workerName,now,overrides,scenario),m=manualOf(workerName);
+    const model=p?{...p,at:t=>p.at(t)||(local||=sleepTimelineModel(history,workerName,now,overrides,scenario,previewModels)).at(t)}:sleepTimelineModel(history,workerName,now,overrides,scenario,previewModels),m=manualOf(workerName);
     if(!m)return model;
     return {...model,manual:m,at(t){
       const v=model.at(t),d=manualAt(m,t);
@@ -845,7 +845,7 @@
     result.assumptions=settings;result.knownPlanNights=knownDates.size;
     return result;
   }
-  function sleepTimelineModel(history,workerName,now,overrides,scenario){
+  function sleepTimelineModel(history,workerName,now,overrides,scenario,previewModels){
     const settings={...sleepAssumptions(workerName),...overrides};
     const work=mergeWorkWindows(history);
     const nowMs=+now;
@@ -854,7 +854,11 @@
     const startMs=+start,endMs=+end;
     const recoveryEnsemble=settings.recoveryVariant===undefined&&overrides?.homeHours===undefined&&overrides?.recoveryHours===undefined;
     const key=workerName+'|'+startMs+'|'+endMs+'|'+recoveryEnsemble+'|'+JSON.stringify(settings)+'|'+JSON.stringify(scenario)+'|'+new Date().toDateString()+'|'+(new Date().getHours()>=8);
-    if(sleepCache.has(key))return sleepCache.get(key);
+    // A what-if plan has a millisecond start. Its full trees are only useful
+    // while sampling this preview. Keep the compact results in scenarioCache
+    // and forecastCache without evicting reusable real-roster models.
+    const models=scenario ? (previewModels || new Map()) : sleepCache;
+    if(models.has(key))return models.get(key);
 
     // Precompute schedule-only structures ONCE for this worker (reused across all recovery/habit variants).
     const overnightEnds=[];
@@ -927,7 +931,7 @@
     } else {
       result=buildWithHabits(settings);
     }
-    sleepCache.set(key,result);if(sleepCache.size>240)sleepCache.delete(sleepCache.keys().next().value);
+    models.set(key,result);if(models.size>240)models.delete(models.keys().next().value);
     return result;
   }
   function planTimeline(entry, workerName) {
@@ -1263,7 +1267,7 @@
     }
     return {hours:(to-from)/HOUR,nightHours,nights};
   }
-  function forecast(workerName,entry,scenario=null){
+  function forecast(workerName,entry,scenario=null,previewModels=scenario ? new Map() : null){
     syncFatigueCache();
     const iv={...getShiftStartEnd(entry),entry};
     const key=workerName+'|'+(+iv.start)+'|'+(+iv.end)+'|'+JSON.stringify(scenario);
@@ -1276,7 +1280,7 @@
     let peak={score:-1,time:+iv.start},ownPeak=null;
     const samples=[];
     for(const t of [...times].sort((a,b)=>a-b)){
-      const score=scenario?sleepTimeline(history,workerName,new Date(t),{},scenario).at(t).score:scoreAt(workerName,new Date(t));
+      const score=scenario?sleepTimeline(history,workerName,new Date(t),{},scenario,previewModels).at(t).score:scoreAt(workerName,new Date(t));
       samples.push({time:t,score});
       if(score>peak.score)peak={score,time:t};
       const own=pieces.some(p=>p.inNight&&!p.rest&&t>=p.start&&t<=p.end);
@@ -1301,7 +1305,7 @@
     const earlyNightWorkHours=earlyNightWorkSpans.reduce((sum,p)=>sum+(p.end-p.start)/HOUR,0);
     // A second, explicitly hypothetical case: no sleep in this duty. Earlier
     // duty/home assumptions stay identical; this is not a confidence interval.
-    const noSleepModel=nightPieces.length?sleepTimeline(gatherWorkerHistory(workerName),workerName,iv.end,{noSleepDutyDate:entry.dateStr},scenario):null;
+    const noSleepModel=nightPieces.length?sleepTimeline(gatherWorkerHistory(workerName),workerName,iv.end,{noSleepDutyDate:entry.dateStr},scenario,previewModels):null;
     const noSleepSamples=noSleepModel?samples.map(s=>({time:s.time,score:noSleepModel.at(s.time).score})):null;
     const result={samples,noSleepSamples,noSleepEndScore:noSleepSamples?.at(-1).score??null,nightBands,restBands:pieces.filter(p=>p.rest).map(p=>({start:p.start,end:p.end})),earlyNightWorkHours,earlyNightWorkSpans,startScore:samples[0].score,endScore:samples.at(-1).score,peak,ownPeak,restBeforeHours:before,restAfterHours:after,longestRestHours:longest,hasNightPlan:nightPieces.length>0,nightParts:nightPieces.at(-1)?.plan?.parts??null,between:restWindowSummary(previous?.end,iv.start)};
     forecastCache.set(key,result);if(forecastCache.size>60)forecastCache.delete(forecastCache.keys().next().value);
@@ -1324,20 +1328,22 @@
     }).join(',');
     if(scenarioCache.has(key))return scenarioCache.get(key);
     const history=gatherWorkerHistory(workerName),shift=getShiftStartEnd(entry);
+    // Share across the two endpoints and the selected option's forecast.
+    const previewModels=new Map();
     const options=shape.order.map((_,i)=>{
       const order=shape.order.filter(n=>n!==workerName);order.splice(i,0,workerName);
       const plan={...shape,order},window=savedNightWindow(entry,workerName,plan);
       const selected=actual.part===i+1;
       if(window.ownStart<+now&&!selected)return {part:i+1,start:window.ownStart,end:window.ownEnd,unavailable:true,selected:false};
       const scenario={date:entry.dateStr,from:+now,plan};
-      const sample=t=>sleepTimeline(history,workerName,new Date(t),{},scenario).at(t).score;
-      const simulation=sleepTimeline(history,workerName,shift.end,{},scenario);
+      const sample=t=>sleepTimeline(history,workerName,new Date(t),{},scenario,previewModels).at(t).score;
+      const simulation=sleepTimeline(history,workerName,shift.end,{},scenario,previewModels);
       const sleep=simulation.sleep.map(p=>({start:Math.max(p.start,window.start),end:Math.min(p.end,window.end)})).filter(p=>p.end>p.start);
       return {part:i+1,start:window.ownStart,end:window.ownEnd,selected,unavailable:window.ownEnd<=+now,endScore:sample(window.ownEnd),shiftEndScore:sample(+shift.end),sleep};
     });
     // The headline and curve use exactly the selected alternative's assumptions.
     // Draft plans only affect the future preview, never the live/history score.
-    const projection=forecast(workerName,entry,{date:entry.dateStr,from:+now,plan:shape});
+    const projection=forecast(workerName,entry,{date:entry.dateStr,from:+now,plan:shape},previewModels);
     const result={options,projection,saved:!!saved&&window.MinkaNightHistory.shape(saved)&&JSON.stringify(shape)===JSON.stringify(window.MinkaNightHistory.shape(saved)),date:entry.dateStr};
     scenarioCache.set(key,result);if(scenarioCache.size>80)scenarioCache.delete(scenarioCache.keys().next().value);
     return result;

@@ -28,8 +28,17 @@ function loadMotion({ stored = null, reduce = false } = {}) {
     performance: { now: () => 0 },
     Promise, JSON, Math, Date, Number, String
   };
+  const timers = new Map(), events = new Map();
+  let next = 0;
+  context.setInterval = fn => { timers.set(++next, fn); return next; };
+  context.clearInterval = id => timers.delete(id);
+  context.document.addEventListener = (name, fn) => events.set(name, fn);
+  function hide(hidden) {
+    context.document.hidden = hidden;
+    events.get('visibilitychange')();
+  }
   vm.runInNewContext(motion, context);
-  return { api: window.MinkaMotion, attrs, store };
+  return { api: window.MinkaMotion, attrs, store, timers, hide };
 }
 
 test('both documents load the shared tokens and motion layer', () => {
@@ -84,4 +93,54 @@ test('the radio grows out of and back into the dock button as itself', () => {
   const pose = reveal.slice(reveal.indexOf('function buttonPose(rw)'), reveal.indexOf('function run(open)'));
   assert.match(pose, /Math\.max\(b\.width \/ r\.width, b\.height \/ r\.height\)/, 'one uniform scale, nothing stretches');
   assert.match(pose, /transformOrigin/, 'the skins\' bottom origin is accounted for');
+});
+
+test('the shared visual clock sleeps while hidden and resumes only once', () => {
+  const { api, timers, hide } = loadMotion();
+  let calls = 0;
+  const off = api.onSlowTick(() => calls++);
+  assert.equal(timers.size, 1);
+  for (let i = 0; i < 50; i++) {
+    hide(true);
+    const stopAmbient = api.onAmbientTick(() => {});
+    assert.equal(timers.size, 0);
+    stopAmbient();
+    hide(false);
+    hide(false);
+    assert.equal(timers.size, 1);
+    timers.values().next().value();
+  }
+  assert.equal(calls, 50);
+  off();
+  hide(true);
+  hide(false);
+  assert.equal(timers.size, 0);
+});
+
+test('overlapping card warm-ups decode only current images and release old ones', async () => {
+  const source = await read('../js/page/card-pictures-warm.js');
+  const idle = [], loaded = [];
+  let id = 'a';
+  const window = {
+    requestIdleCallback: fn => idle.push(fn),
+    MinkaCardAddons: { getAll: () => ({ worker: [{ id }, { id }] }), src: key => key + '.png' }
+  };
+  class Image {
+    complete = true;
+    naturalWidth = 1;
+    decode() { loaded.push(this.src); return Promise.resolve(); }
+  }
+  const document = { readyState: 'loading', baseURI: 'http://localhost/', addEventListener() {} };
+  vm.runInNewContext(source, { window, document, URL, Image });
+  const { run, has } = window.MinkaWarm;
+  run();
+  run();
+  while (idle.length) idle.shift()();
+  assert.ok(has('a.png'));
+  id = 'b';
+  run();
+  while (idle.length) idle.shift()();
+  assert.ok(!has('a.png'));
+  assert.ok(has('b.png'));
+  assert.deepEqual(loaded, ['http://localhost/a.png', 'http://localhost/b.png']);
 });

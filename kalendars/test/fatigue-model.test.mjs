@@ -18,10 +18,29 @@ function env(days,at='2026-09-08T07:20:00+03:00',plan=null,stats=null){
  vm.runInContext(fs.readFileSync(new URL('../js/sleep-model.js',import.meta.url),'utf8'),c);
  vm.runInContext(fs.readFileSync(new URL('../js/recovery-model.js',import.meta.url),'utf8'),c);
  vm.runInContext(fs.readFileSync(new URL('../js/light-model.js',import.meta.url),'utf8'),c);
- vm.runInContext(source,c);
+ vm.runInContext(source.replace('const sleepCache = new Map();','const sleepCache = window.retained = new Map();'),c);
  return {c,doc,score:name=>c.__fatigue.calculateFatigue(name||names[0]),at(value){timestamp=+new Date(value)},plan(value){raw=JSON.stringify(value);emit({type:'minka:night-plan-changed'})},run(){for(const [id,t] of [...timers])if(t.delay===100){timers.delete(id);t.fn()}},paints:()=>paints};
 }
 const plan=(order=names,sh=0,ei=0)=>({'07.09.2026':{order,sh,ei,savedAt:1}});
+test('night previews keep their output without filling the roster model cache',()=>{
+ const e=env([shift('07.09.2026')],'2026-09-07T10:00:00+03:00',plan());
+ const api=e.c.__fatigue,entry=api.gatherWorkerHistory(names[0])[0];
+ const timeline=e.c.MinkaSleepModel.timeline;
+ let builds=0;
+ e.c.MinkaSleepModel={...e.c.MinkaSleepModel,timeline(...args){builds++;return timeline(...args)}};
+ for(let i=0;i<5;i++){
+  const at=new Date(e.c.Date.now()+i*60000);
+  const result=api.nightScenarios(names[0],entry,at);
+  const count=builds;
+  assert.equal(api.nightScenarios(names[0],entry,at),result);
+  assert.equal(builds,count);
+  assert.equal(result.options.length,4);
+  assert.equal(result.options.find(o=>o.selected).shiftEndScore,result.projection.endScore);
+  assert.equal(e.c.retained.size,0);
+ }
+ // Four options plus one no-sleep comparison, each with three recovery variants.
+ assert.equal(builds,5*5*3);
+});
 test('score stays continuous when a 24h duty ends',()=>{
  const e=env([shift('03.09.2026',12,'08:00','20:00'),shift('07.09.2026')],'2026-09-08T07:59:00+03:00');
  const before=e.score().score;e.at('2026-09-08T08:00:00+03:00');const after=e.score().score;

@@ -1517,14 +1517,26 @@ function filterFullList(btn) {
     if (window.__minkaLiveStarted) return;
     window.__minkaLiveStarted = true;
     let resumePaintTimer = 0;
-    setInterval(function(){ if (!document.hidden) g_updateLive(); }, 1000);
+    let liveTimer = 0, refreshTimer = 0;
+    function syncLiveTimers() {
+      if (document.hidden) {
+        clearInterval(liveTimer);
+        clearInterval(refreshTimer);
+        liveTimer = refreshTimer = 0;
+      } else if (!liveTimer) {
+        liveTimer = setInterval(() => g_updateLive(), 1000);
+        refreshTimer = setInterval(revalidate, 30000);
+      }
+    }
+    syncLiveTimers();
     // The schedule itself is small, but it may be edited while this installed
     // PWA stays open for days. Revalidate quietly every two minutes; the current
     // cards remain mounted until a complete response is ready.
-    setInterval(function(){
+    function revalidate() {
       if (!document.hidden && Date.now() - __gLastFreshAt >= 120000) g_init(0, true);
-    }, 30000);
+    }
     document.addEventListener('visibilitychange', function() {
+      syncLiveTimers();
       clearTimeout(resumePaintTimer);
       // Let Chrome paint the restored window and accept input before the full
       // calendar refresh. This matters on throttled/low-end workstations.
@@ -1697,6 +1709,13 @@ function filterFullList(btn) {
   // Days already shown complete in this session (at this window width): their
   // pictures are all in memory, so they switch at once, with no hold at all.
   const g_dayComplete = new Set();
+  function rememberDay(set, key) {
+    // At most three months of date/width hints per set. Older entries
+    // fall back to the usual image readiness check.
+    set.delete(key);
+    set.add(key);
+    if (set.size > 96) set.delete(set.values().next().value);
+  }
   // the width read once and on resize: reading it in the click forced a style pass of the half-built day
   // A synthetic resize runs in the middle of header assembly. Do not
   // synchronously lay out the document to key the neighbour-day cache.
@@ -1711,7 +1730,7 @@ function filterFullList(btn) {
   const g_dayKey = date => normalizeDateStr(date) + '|' + g_viewW;
   function g_noteDayComplete(date) {
     requestAnimationFrame(() => {
-      if (normalizeDateStr(activeDateStr) === normalizeDateStr(date) && !g_dayMissing()) g_dayComplete.add(g_dayKey(date));
+      if (normalizeDateStr(activeDateStr) === normalizeDateStr(date) && !g_dayMissing()) rememberDay(g_dayComplete, g_dayKey(date));
     });
   }
   // Days next to the shown one, built apart while idle; their pictures fetched and decoded.
@@ -1730,7 +1749,7 @@ function filterFullList(btn) {
     frag.querySelectorAll('img[src]').forEach(img => urls.add(img.getAttribute('src')));
     frag.querySelectorAll('[style*="url("]').forEach(el => { for (const m of el.getAttribute('style').matchAll(/url\((['"]?)(.*?)\1\)/g)) urls.add(m[2]); });
     if (F && F.staticSrc) frag.querySelectorAll('.mk-emoji-side, .mk-mid-person-emoji, .mk-mid-meta-emoji-fly').forEach(el => { const u = F.staticSrc((el.textContent || '').trim()); if (u) urls.add(u); });
-    Promise.all(RGEngine.decode([...urls])).then(() => g_dayPrepared.add(key));
+    Promise.all(RGEngine.decode([...urls])).then(() => rememberDay(g_dayPrepared, key));
   }
   let g_prepareToken = 0;
   function g_prepareAround(date) {
@@ -3738,13 +3757,20 @@ function filterFullList(btn) {
     const now = g_now();
     let shouldRefresh = false;
     updateShiftStripTimers(now);
+    const shifts = new Map();
     document.querySelectorAll('.duty-timer').forEach(timer => {
       const workerName = timer.dataset.worker;
       const dateStr = timer.dataset.date;
       const startTime = timer.dataset.start;
       const endTime = timer.dataset.end;
       if (!workerName || !dateStr || !startTime || !endTime) return;
-      const uiState = getWorkerUiState({ startTime, endTime, shift: timer.dataset.shift || '' }, dateStr, now);
+      const shift = timer.dataset.shift || '';
+      const key = dateStr + '|' + startTime + '|' + endTime + '|' + shift;
+      let uiState = shifts.get(key);
+      if (!uiState) {
+        uiState = getWorkerUiState({ startTime, endTime, shift }, dateStr, now);
+        shifts.set(key, uiState);
+      }
       const valEl = timer.querySelector('.val');
       if (uiState.isActive && uiState.remainingMs > 0) {
         // Analog dial (card-faces.js) shows this timer once a minute: no per-second text for it.
@@ -5149,7 +5175,7 @@ function filterFullList(btn) {
     var scrubPct = Math.max(0, Math.min(100, (nowMs - axisStartMs) / axisDur * 100));
     var rEl = wrap.querySelector('.sl-ruler-elapsed'); if (rEl) rEl.style.width = scrubPct.toFixed(2) + '%';
     var rFut = wrap.querySelector('.sl-ruler-future'); if (rFut) rFut.style.left = scrubPct.toFixed(2) + '%';
-    var rPct = wrap.querySelector('.sl-ruler-pct'); if (rPct) rPct.textContent = Math.round(scrubPct) + '%';
+    var rPct = wrap.querySelector('.sl-ruler-pct'); if (rPct) setTextIfChanged(rPct, Math.round(scrubPct) + '%');
     var rNow = wrap.querySelector('.sl-ruler-now');
     if (rNow) {
       var nd = new Date(nowMs);
@@ -5170,7 +5196,7 @@ function filterFullList(btn) {
         var laneDur = Math.max(1, laneEndMs - laneStartMs);
         var pct = Math.max(0, Math.min(100, (nowMs - laneStartMs) / laneDur * 100));
         var fill = lane.querySelector('.sl-fill'); if (fill) fill.style.width = pct.toFixed(1) + '%';
-        var pctEl = lane.querySelector('.sl-pct'); if (pctEl) pctEl.textContent = Math.round(pct) + '%';
+        var pctEl = lane.querySelector('.sl-pct'); if (pctEl) setTextIfChanged(pctEl, Math.round(pct) + '%');
       });
     }
     if (isToday) {
@@ -5180,7 +5206,7 @@ function filterFullList(btn) {
       var remEl = wrap.querySelector('.sl-ts-rem');
       if (remEl) {
         var _reH = Math.floor(_reMs / 3600000), _reM = Math.floor((_reMs % 3600000) / 60000), _reS = Math.floor((_reMs % 60000) / 1000);
-        remEl.textContent = String(_reH).padStart(2, '0') + ':' + String(_reM).padStart(2, '0') + ':' + String(_reS).padStart(2, '0');
+        setTextIfChanged(remEl, String(_reH).padStart(2, '0') + ':' + String(_reM).padStart(2, '0') + ':' + String(_reS).padStart(2, '0'));
         remEl.style.color = _reMs > 14400000 ? 'rgba(100,210,255,0.95)' : _reMs > 7200000 ? 'rgba(251,191,36,0.95)' : 'rgba(239,68,68,0.95)';
         var rnRemaining = rNow && rNow.querySelector('.sl-rn-remaining');
         if (rnRemaining) setTextIfChanged(rnRemaining, rulerRemainingText(_reMs, remEl.textContent));
@@ -5202,13 +5228,16 @@ function filterFullList(btn) {
   function _scheduleRulerLayout(wrap, rNow, scrubPct) {
     _rulerArgs = [wrap, rNow, scrubPct];
     if (_rulerFrame) return;
-    _rulerFrame = requestAnimationFrame(function() {
+    _rulerFrame = 1;
+    function placeLiveRuler() {
       _rulerFrame = 0;
       var a = _rulerArgs; _rulerArgs = null;
       if (!a || !a[1].isConnected || !_layoutCompactRulerNow(a[0], a[1], a[2])) return;
       var _pending = a[1].closest('.sl-ruler.sl-ruler-pending');
       if (_pending) { _pending.classList.remove('sl-ruler-pending'); _playRulerEnter(_pending); }
-    });
+    }
+    if (window.MkFrame) MkFrame.fit(placeLiveRuler, 0);
+    else requestAnimationFrame(placeLiveRuler);
   }
 
   function buildShiftLanes(stops, axisStart, axisEnd, nowDate, nsOverlay, counterStart, counterEnd) {
@@ -5682,11 +5711,18 @@ function filterFullList(btn) {
     // their nodes. The mood card is not part of the build: it stays where it is, and is kept for
     // mount() if its section goes.
     const moodCard = container.querySelector('.rg-feedback-card');
-    const frag = document.createDocumentFragment();
+    // Coffee callbacks outlive this render and share its closure. Hand off
+    // ownership so neither a prepared day nor unused morph nodes stay in it.
+    let frag = document.createDocumentFragment();
+    function takeDay() {
+      const ready = frag;
+      frag = null;
+      return ready;
+    }
     const listClass = isGridView ? 'grid-view' : 'list-view';
     if (!g_preparing && container.className !== listClass) container.className = listClass;
     const putDay = () => {
-      const out = RGEngine.morph(container, frag, { quiet: true });
+      const out = RGEngine.morph(container, takeDay(), { quiet: true });
       if (moodCard && !container.contains(moodCard)) { moodCard.remove(); window.__minkaReusableFeedbackCard = moodCard; }
       return out;
     };
@@ -5709,7 +5745,7 @@ function filterFullList(btn) {
 
     if (!hasRg && !hasRd) {
       frag.appendChild(document.createRange().createContextualFragment("<div style='color:#666;width:100%;text-align:center;margin-top:50px;'>Nav datu</div>"));
-      if (g_preparing) return frag;
+      if (g_preparing) return takeDay();
       RGEngine.notify(container, putDay());
       return;
     }
@@ -7422,7 +7458,7 @@ function filterFullList(btn) {
     // paints. On a day switch that briefly pushed the radiographer cards down
     // before snapping them back. When the integration hook is available,
     // finalize the complete roster atomically inside this render.
-    if (g_preparing) return frag;     // a day prepared ahead: built, not shown
+    if (g_preparing) return takeDay();     // a day prepared ahead: built, not shown
     const pt2 = probe ? performance.now() : 0;
     const patched = putDay();
     try {

@@ -20,10 +20,10 @@
   function abs(src) { try { return new URL(src, document.baseURI).href; } catch (_e) { return ''; } }
   function add(list, src) {
     var u = src && abs(src);
-    if (u && !/^(data|blob):/.test(u) && !kept.has(u) && list.indexOf(u) < 0) list.push(u);
+    if (u && !/^(data|blob):/.test(u)) list.add(u);
   }
   function collect() {
-    var urls = [];
+    var urls = new Set();
     var A = window.MinkaCardAddons, E = window.MinkaEmoji, E3 = window.MinkaEmoji3D, F = window.MinkaEmojiFilm;
     try {
       var addons = A && A.getAll ? A.getAll() : {};
@@ -49,20 +49,26 @@
     if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 3000 });
     else setTimeout(fn, 200);
   }
+  var generation = 0;
   function warm() {
     // The "auto" coffee colours of every card face, worked out once and kept
     // (card-faces.js), so the coffee chip does not change colour after a card shows.
     try { if (window.MinkaCardFaces && window.MinkaCardFaces.warmCoffee && window.mkGetAllSkins) idle(function () { window.MinkaCardFaces.warmCoffee(window.mkGetAllSkins()); }); } catch (_e) {}
-    var urls = collect();
+    // Each pass has the complete current set. Release old decorations and
+    // skip stale idle batches when two warm-ups overlap.
+    var wanted = collect(), pass = ++generation;
+    kept.forEach(function (_, u) { if (!wanted.has(u)) kept.delete(u); });
+    var urls = Array.from(wanted).filter(function (u) { return !kept.has(u); });
     stats.queued += urls.length;
     var next = function () {
       idle(function () {
+        if (pass !== generation) return;
         urls.splice(0, 8).forEach(function (u) {
           var im = new Image();
           im.decoding = 'async';
           im.src = u;
           kept.set(u, im);
-          (im.decode ? im.decode() : Promise.resolve()).then(function () { stats.ready++; }, function () { stats.failed++; kept.delete(u); });
+          (im.decode ? im.decode() : Promise.resolve()).then(function () { stats.ready++; }, function () { stats.failed++; if (kept.get(u) === im) kept.delete(u); });
         });
         if (urls.length) next();
       });
