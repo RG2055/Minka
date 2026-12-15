@@ -232,3 +232,29 @@ test('validated history reuses the loaded model, never a restored storage entry'
   await refresh(2,200);
   assert.doesNotMatch(h.requests[2].path,/rev=/);
 });
+
+test('other dates invalidate shared history without requesting the active plan twice', async()=>{
+  const h=setup({age:100});
+  h.c.activeDateKey=()=>'15.12.2026';
+  const hint=detail=>h.c.nsHistoryHint({detail});
+  hint('order:15.12.2026');
+  hint('rooms:15.12.2026');
+  hint('coffee:14.12.2026');
+  await tick();
+  assert.equal(h.requests.length,0);
+  hint('rooms:14.12.2026');
+  await tick();
+  assert.equal(h.requests.length,1);
+  h.reply(0,stats(11));await tick();
+  assert.equal(h.c.nsCachedStats().nights,11);
+  h.document.hidden=true;
+  hint('order:14.12.2026');
+  await tick();
+  assert.equal(h.requests.length,1);
+  h.document.hidden=false;
+  hint('resume');
+  await tick();
+  assert.equal(h.requests.length,2);
+  h.reply(1,stats(12));await tick();
+  assert.equal(h.c.nsCachedStats().nights,12);
+});

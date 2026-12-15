@@ -749,6 +749,32 @@
     return job;
   }
 
+  function nsHistoryHint(event){
+    // Active-date reads already invalidate history on a confirmed change.
+    // Other dates share the same history, but must never replace today's plan.
+    var topic=event.detail;
+    if(typeof topic!=='string') return;
+    if(topic!=='resume'){
+      if(!/^(order|rooms):/.test(topic)) return;
+      if(topic.slice(topic.indexOf(':')+1)===activeDateKey()) return;
+    }
+    nsRefreshHistory();
+  }
+
+  function nsRefreshHistory(){
+    var previous=_nsStats;
+    var expired=Date.now()-_nsStatsAt>=NS_STATS_TTL;
+    _nsStatsPromise=null;
+    _nsStatsAt=_nsStatsRetryAt=0;
+    if(document.hidden) return;
+    var refreshed=nsStatsFetch(true);
+    if(refreshed) refreshed.then(function(data){
+      if(!expired && data===previous && _nsStatsAt) return;
+      if(window.__nsOverlayOpen && st) nsRenderStats(st.sl);
+      window.MinkaDaybookStats?.refreshNight?.();
+    });
+  }
+
   function nsWarmStats(){
     if(!document.hidden) nsStatsFetch();
   }
@@ -4333,15 +4359,8 @@
     // This does not wait on, modify, or delay the application loader.
     if(window.requestIdleCallback) window.requestIdleCallback(nsWarmStats,{timeout:2000});
     else setTimeout(nsWarmStats,0);
-    document.addEventListener('rg:night-history',function(){
-      _nsStatsPromise=null;
-      _nsStatsAt=_nsStatsRetryAt=0;
-      var refreshed=nsStatsFetch(true);
-      if(refreshed) refreshed.then(function(){
-        if(window.__nsOverlayOpen && st) nsRenderStats(st.sl);
-        window.MinkaDaybookStats?.refreshNight?.();
-      });
-    });
+    document.addEventListener('rg:night-history',nsRefreshHistory);
+    document.addEventListener('rg:change',nsHistoryHint);
     document.addEventListener('minka:auth-ok',nsWarmStats);
     document.addEventListener('minka:auth-required',nsForgetStats);
     window.addEventListener('storage',function(e){
