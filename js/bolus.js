@@ -1191,7 +1191,6 @@
     var inp = document.getElementById('bolus-edit-inp');
     inp.value = _dtText(_state[roomId].changedAt);
     modal.style.display = 'flex';
-    if (window.updateBuddyUiSuppression) window.updateBuddyUiSuppression();
     setTimeout(function(){ inp.focus(); try { inp.select(); } catch(ex) {} }, 100);
     // Clone buttons to remove old listeners
     var saveBtn   = document.getElementById('bolus-edit-save');
@@ -1211,16 +1210,13 @@
         _save(); _saveHistory(); _kvPush(roomId); _render(); _updateLed();
       }
       modal.style.display = 'none';
-      if (window.updateBuddyUiSuppression) window.updateBuddyUiSuppression();
     });
     newCancel.addEventListener('click', function() {
       modal.style.display = 'none';
-      if (window.updateBuddyUiSuppression) window.updateBuddyUiSuppression();
     });
     modal.onclick = function(e) {
       if (e.target === modal) {
         modal.style.display = 'none';
-        if (window.updateBuddyUiSuppression) window.updateBuddyUiSuppression();
       }
     };
   }
@@ -1769,7 +1765,6 @@
     }
     var btn = document.getElementById('bolusDocBtn');
     if (btn) { btn.classList.toggle('bolus-open', _open); btn.classList.toggle('is-active', _open); }
-    if (window.updateBuddyUiSuppression) window.updateBuddyUiSuppression();
     if (_open) { _render(); _startTick(); _refreshSync(true); }
     else { _stopTick(); _scheduleSync(); }
   };

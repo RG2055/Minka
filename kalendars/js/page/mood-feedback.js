@@ -3752,7 +3752,6 @@
       galleryOrigin = trigger || null;
       window.MinkaMotion.openSurface(dialog, { key: 'gallery', origin: galleryOrigin, scrim: g });
     }
-    syncFeedbackModalState(true);
     if (window.MinkaDitherBackdrop) window.MinkaDitherBackdrop.attach(g, { box: dialog });
     if (window.MinkaGallery3D && window.MinkaGallery3D.pause) window.MinkaGallery3D.pause(true);
     hof.confirm = '';
@@ -3920,7 +3919,6 @@
     if (!g || g.hidden || galleryClosing) return;
     if (window.MinkaGallery3D && window.MinkaGallery3D.pause) window.MinkaGallery3D.pause(false);
     var dialog = g.querySelector('.mx-gal');
-    syncFeedbackModalState(false);
     if (window.MinkaMotion && dialog) {
       galleryClosing = true;
       g.classList.add('is-closing');
@@ -4498,13 +4496,6 @@
   var messageRequestId = 0;
 
 
-  function syncFeedbackModalState(open) {
-    if (window.parent === window) return;
-    try {
-      window.parent.postMessage({ type: 'mk_feedback_modal', open: !!open }, window.location.origin);
-    } catch (_e) {}
-  }
-
   function updateTextState() {
     var length = textarea.value.length;
     chars.textContent = length + ' / 700';
@@ -4519,7 +4510,6 @@
     targetDay.textContent = 'Par ' + displayDay(modalDay);
     textarea.placeholder = isComment ? 'Uzraksti komentāru…' : 'Ko RG lietotnē vajadzētu uzlabot vai pievienot?';
     modal.hidden = false;
-    syncFeedbackModalState(true);
     textarea.value = '';
     updateTextState();
     remoteMessages = [];
@@ -4535,7 +4525,6 @@
   }
   function closeModal() {
     modal.hidden = true;
-    syncFeedbackModalState(false);
     var closedAt = Date.now();
     markSeen('comment', closedAt);
     markSeen('suggestion', closedAt);
@@ -5597,7 +5586,6 @@
       commsOrigin = trigger || window.MinkaMotion.recentLauncher();
       window.MinkaMotion.openSurface(dialog, { key: 'comms', origin: commsOrigin, scrim: modal });
     }
-    syncFeedbackModalState(true);
     textarea.value = '';
     refreshCommunityAuthors();
     commsTopicInput.value = kind === 'suggestion' ? 'Idejas' : '';
@@ -5629,7 +5617,6 @@
       modal.hidden = true;
     }
     communityLoadId += 1;
-    syncFeedbackModalState(false);
     var closedAt = Date.now();
     markSeen('comment', closedAt);
     markSeen('suggestion', closedAt);
@@ -6007,7 +5994,6 @@
   // someone chose a new emoji: the bubbles show it now, not after the next day switch
   document.addEventListener('minka:personal-emoji', scheduleMoodCoffeeRefresh);
   if (window.__minkaInitialDecorationsReady) scheduleMoodCoffeeRefresh();
-  syncFeedbackModalState(false);
   mount();
   paintCounts();
   loadGlobalEntryCount('comment');

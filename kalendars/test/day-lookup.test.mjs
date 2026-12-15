@@ -10,9 +10,9 @@ const lookup = new Function('window', 'parseMonthYearKey', [
   'let activeMonth;',
   read('  const normShift =', '  // The roster store pipeline'),
   read('  function normalizeDateStr(', '  /* A day switch'),
-  read('  function knownCarryovers()', '  function getRemainingMs('),
+  read('  function knownCarryovers()', '  function formatRemainingHHMMSS('),
   read('  const monthHours = new WeakMap()', '  const NIGHT_SPLIT_STORE_KEY'),
-  read('  function getRemainingMs(', '  // The workshop needs'),
+  read('  function formatRemainingHHMMSS(', '  // The workshop needs'),
   'return (store,date,month) => { activeMonth=month; return getWorkersForDateWithDate(store,date); };'
 ].join('\n'))(calendar,globalThis.MinkaStoreBuild.parseMonthYearKey);
 

@@ -66,7 +66,7 @@ function coffeeClient() {
   c.paintMoodCoffee = force => { assert.equal(force, true); paints++; };
   vm.runInContext(calendar.slice(calendar.indexOf('    function applyCoffeeCounts('), calendar.indexOf('    function formatCoffeeEuro(')), c);
   const start = html.indexOf('  var moodCoffeeWatch = 0;');
-  vm.runInContext(html.slice(start, html.indexOf('  syncFeedbackModalState(false);', start)), c);
+  vm.runInContext(html.slice(start, html.indexOf('  mount();\n  paintCounts();', start)), c);
   return Object.assign(env, {
     reply(value) { reply = value; },
     select(value) { day = value; c.__activeDateStr = value; },

@@ -759,16 +759,6 @@ if (typeof hospitalDatabase !== 'undefined') { resultsArea.style.display = 'none
 // ------------------------------------------------------------
 //  FULL LIST MODAL
 // ------------------------------------------------------------
-function notifyBuddyNumbers(open){
-  try {
-    if (window.parent && window.parent !== window) window.parent.postMessage({
-      type: 'mk_numbers_state',
-      open: !!open
-    }, window.location.origin);
-  } catch(e) {}
-}
-notifyBuddyNumbers(false);
-
 function toggleFullListModal(ev){
   const modal = document.getElementById('full-list-modal');
   if(!modal) return;
@@ -867,7 +857,6 @@ function openFullListModal(ev) {
     fullListOrigin = window.MinkaMotion.recentLauncher();
     window.MinkaMotion.openSurface(modal, { key: 'fulllist', origin: fullListOrigin });
   }
-  notifyBuddyNumbers(true);
 }
 // The <dialog> closed itself (Escape, a tap outside): play our close.
 document.getElementById('full-list-modal')?.addEventListener('close', () => {
@@ -883,7 +872,6 @@ function closeFullListModal() {
     modal.classList.add('fl-closing');
     window.MinkaMotion.closeSurface(modal, { key: 'fulllist', origin: fullListOrigin }, () => modal.classList.remove('fl-closing'));
   }
-  notifyBuddyNumbers(false);
 }
 function filterFullList(btn) {
   if (!btn) return;
@@ -1252,6 +1240,69 @@ function filterFullList(btn) {
     ? new Promise(resolve => document.addEventListener('readystatechange', resolve, { once: true }))
     : null;
 
+  function setDutyDay() {
+    // Our shift "day" changes at 08:00 (not at midnight).
+    // Before 08:00, we still consider the active shift to belong to the previous calendar day.
+    const _now = g_now();
+    const effective = new Date(_now);
+    if (effective.getHours() < 8) effective.setDate(effective.getDate() - 1);
+    g_todayStr = `${String(effective.getDate()).padStart(2,'0')}.${String(effective.getMonth()+1).padStart(2,'0')}.${effective.getFullYear()}`;
+    window.__g_todayStr = g_todayStr;
+  }
+
+  function showRoster(payload, loader, { refresh = false, firstPaint = false } = {}) {
+    completeRoster(store, storeRad, deptDays);
+    window.__grafiksStore = store;
+    window.__grafiksStoreRad = storeRad;
+    // Signal search that worker data is now available
+    document.dispatchEvent(new CustomEvent('minka:storeReady'));
+    publishWorkerIndex();
+    const selectedBeforeRefresh = refresh ? normalizeDateStr(activeDateStr || '') : '';
+    const picker = document.getElementById('grafiks-monthPicker');
+    activeMonth = '';
+    const months = getAllMonths();
+    const requestedMonth = resolveRequestedMonth(payload);
+    picker.innerHTML = months.map(m => {
+      const isCur = sameMonthYear(parseMonthYearKey(m), requestedMonth);
+      if (isCur) { activeMonth = m; window.__activeMonth = m; }
+      return `<option value="${m}" ${isCur ? 'selected' : ''}>${m.replace(/\s+\d{4}\s*$/, '').toUpperCase()}</option>`;
+    }).join('');
+    if (!activeMonth && months.length > 0) { activeMonth = months[0]; window.__activeMonth = months[0]; }
+    document.dispatchEvent(new CustomEvent('minka:monthReady', { detail: { month: activeMonth } }));
+    g_sizeMonthPicker();
+    if (loader) hideGrafiksLoader(loader);
+    g_renderMonth();
+    const selectedMonth = selectedBeforeRefresh && g_getMonthForDate(selectedBeforeRefresh);
+    const selectedStillExists = !!selectedMonth;
+    if (selectedStillExists && selectedMonth !== activeMonth) {
+      activeMonth = selectedMonth;
+      window.__activeMonth = selectedMonth;
+      picker.value = selectedMonth;
+      g_renderMonth();
+    }
+    const currentDays = getMergedDays(activeMonth);
+    const todayExists = currentDays.some(day => day.date === g_todayStr);
+    const firstDate = currentDays[0]?.date || null;
+    g_selectDay(selectedStillExists ? selectedBeforeRefresh : (todayExists ? g_todayStr : firstDate));
+    g_updateLive(firstPaint);
+    revealGrafiksApp();
+    notifyHostAppReady();
+  }
+
+  function restoreRoster(cached, loader, firstPaint) {
+    setDutyDay();
+    window.MinkaKnownCarryovers.setKnownCarryovers(cached.knownCarryovers);
+    store = normalizeStoreKeys(getScheduleChannel(cached, 'radiographers'));
+    storeRad = normalizeStoreKeys(getScheduleChannel(cached, 'radiologists'));
+    prepareRoster(store, storeRad);
+    // Compare the unpatched inputs with the live response before touching the DOM again.
+    const inputs = firstPaint ? JSON.stringify([store, storeRad, cached.knownCarryovers, deptDays, g_todayStr]) : '';
+    showRoster(cached, loader, { firstPaint });
+    __gCacheRendered = true;
+    ensureLiveUpdates();
+    return inputs;
+  }
+
   async function g_init(retryCount, refreshOnly) {
     retryCount = retryCount || 0;
     if (!__gHasAuth()) {
@@ -1294,45 +1345,7 @@ function filterFullList(btn) {
       // (no cache, 60 s deadline) received the edited roster.
       if (!liveReady && cachedAtStart && cachedAtStart.knownCarryovers && !__gCacheRendered && !refreshOnly) {
         try {
-          const _now = g_now();
-          const effective = new Date(_now);
-          if (effective.getHours() < 8) effective.setDate(effective.getDate() - 1);
-          g_todayStr = `${String(effective.getDate()).padStart(2,'0')}.${String(effective.getMonth()+1).padStart(2,'0')}.${effective.getFullYear()}`;
-          window.__g_todayStr = g_todayStr;
-          window.MinkaKnownCarryovers.setKnownCarryovers(cachedAtStart.knownCarryovers);
-          store = normalizeStoreKeys(getScheduleChannel(cachedAtStart, 'radiographers'));
-          storeRad = normalizeStoreKeys(getScheduleChannel(cachedAtStart, 'radiologists'));
-          prepareRoster(store, storeRad);
-          const cacheInputs = JSON.stringify([store, storeRad, cachedAtStart.knownCarryovers, deptDays, g_todayStr]);
-          completeRoster(store, storeRad, deptDays);
-          window.__grafiksStore = store;
-          window.__grafiksStoreRad = storeRad;
-          document.dispatchEvent(new CustomEvent('minka:storeReady'));
-          publishWorkerIndex();
-
-          const picker = document.getElementById('grafiks-monthPicker');
-          picker.innerHTML = '';
-          activeMonth = '';
-          const months = getAllMonths();
-          const requestedMonth = resolveRequestedMonth(cachedAtStart);
-          months.forEach(m => {
-            const isCur = sameMonthYear(parseMonthYearKey(m), requestedMonth);
-            if (isCur) { activeMonth = m; window.__activeMonth = m; }
-            picker.innerHTML += `<option value="${m}" ${isCur ? 'selected' : ''}>${m.replace(/\s+\d{4}\s*$/, '').toUpperCase()}</option>`;
-          });
-          if (!activeMonth && months.length) { activeMonth = months[0]; window.__activeMonth = activeMonth; }
-          document.dispatchEvent(new CustomEvent('minka:monthReady', { detail: { month: activeMonth } }));
-          g_sizeMonthPicker();
-          if (loader) hideGrafiksLoader(loader);
-          g_renderMonth();
-          const cachedDays = getMergedDays(activeMonth);
-          g_selectDay(cachedDays.some(day => day.date === g_todayStr) ? g_todayStr : (cachedDays[0]?.date || null));
-          g_updateLive(true);
-          revealGrafiksApp();
-          notifyHostAppReady();
-          __gCacheRendered = true;
-          painted = cacheInputs;
-          ensureLiveUpdates();
+          painted = restoreRoster(cachedAtStart, loader, true);
         } catch (cacheError) {
           console.warn('Cached schedule first paint failed:', cacheError);
         }
@@ -1354,13 +1367,7 @@ function filterFullList(btn) {
       }
       window.MinkaKnownCarryovers.setKnownCarryovers(d.knownCarryovers);
       const cachedBeforeRefresh = cachedAtStart || readCachedSchedule();
-      // Our shift "day" changes at 08:00 (not at midnight).
-      // Before 08:00, we still consider the active shift to belong to the previous calendar day.
-      const _now = g_now();
-      const effective = new Date(_now);
-      if (effective.getHours() < 8) effective.setDate(effective.getDate() - 1);
-      g_todayStr = `${String(effective.getDate()).padStart(2,'0')}.${String(effective.getMonth()+1).padStart(2,'0')}.${effective.getFullYear()}`;
-      window.__g_todayStr = g_todayStr;
+      setDutyDay();
       const fresh = mergeCachedDutyMonths(
         getScheduleChannel(d, 'radiographers'),
         getScheduleChannel(cachedBeforeRefresh, 'radiographers'),
@@ -1381,45 +1388,7 @@ function filterFullList(btn) {
       }
       store = fresh;
       storeRad = freshRad;
-      completeRoster(store, storeRad, deptDays);
-
-      window.__grafiksStore = store;
-      window.__grafiksStoreRad = storeRad;
-      // Signal search that worker data is now available
-      document.dispatchEvent(new CustomEvent('minka:storeReady'));
-      publishWorkerIndex();
-
-      const selectedBeforeRefresh = normalizeDateStr(activeDateStr || '');
-      const picker = document.getElementById('grafiks-monthPicker');
-      picker.innerHTML = "";
-      activeMonth = '';
-      const months = getAllMonths();
-      const requestedMonth = resolveRequestedMonth(d);
-      months.forEach(m => {
-        const isCur = sameMonthYear(parseMonthYearKey(m), requestedMonth);
-        if (isCur) { activeMonth = m; window.__activeMonth = m; }
-        picker.innerHTML += `<option value="${m}" ${isCur ? 'selected' : ''}>${m.replace(/\s+\d{4}\s*$/, '').toUpperCase()}</option>`;
-      });
-      if(!activeMonth && months.length > 0) { activeMonth = months[0]; window.__activeMonth = months[0]; }
-      document.dispatchEvent(new CustomEvent('minka:monthReady', { detail: { month: activeMonth } }));
-      g_sizeMonthPicker();
-      const _ldr=document.getElementById('grafiks-loader'); if(_ldr) hideGrafiksLoader(_ldr);
-      g_renderMonth();
-      const selectedMonth = selectedBeforeRefresh && g_getMonthForDate(selectedBeforeRefresh);
-      const selectedStillExists = !!selectedMonth;
-      if (selectedStillExists && selectedMonth !== activeMonth) {
-        activeMonth = selectedMonth;
-        window.__activeMonth = selectedMonth;
-        picker.value = selectedMonth;
-        g_renderMonth();
-      }
-      const currentDays = getMergedDays(activeMonth);
-      const todayExists = currentDays.some(day => day.date === g_todayStr);
-      const firstDate = currentDays[0]?.date || null;
-      g_selectDay(selectedStillExists ? selectedBeforeRefresh : (todayExists ? g_todayStr : firstDate));
-      g_updateLive();
-      revealGrafiksApp();
-      notifyHostAppReady();
+      showRoster(d, loader, { refresh: true });
       finishLiveSchedule(remoteFingerprint);
     } catch(e) {
       console.warn('g_init retry:', e);
@@ -1431,42 +1400,7 @@ function filterFullList(btn) {
           return;
         }
         try {
-          const _now = g_now();
-          const effective = new Date(_now);
-          if (effective.getHours() < 8) effective.setDate(effective.getDate() - 1);
-          g_todayStr = `${String(effective.getDate()).padStart(2,'0')}.${String(effective.getMonth()+1).padStart(2,'0')}.${effective.getFullYear()}`;
-          window.__g_todayStr = g_todayStr;
-          window.MinkaKnownCarryovers.setKnownCarryovers(cached.knownCarryovers);
-          store = normalizeStoreKeys((cached.radiographers && typeof cached.radiographers === "object") ? cached.radiographers : (cached.allMonths || {}));
-          storeRad = normalizeStoreKeys((cached.radiologists && typeof cached.radiologists === "object") ? cached.radiologists : (cached.radiologi || {}));
-          prepareRoster(store, storeRad);
-          completeRoster(store, storeRad, deptDays);
-          window.__grafiksStore = store; window.__grafiksStoreRad = storeRad;
-          document.dispatchEvent(new CustomEvent('minka:storeReady'));
-          publishWorkerIndex();
-          const picker = document.getElementById('grafiks-monthPicker');
-          picker.innerHTML = '';
-          const months = getAllMonths();
-          const requestedMonth = resolveRequestedMonth(cached);
-          months.forEach(m => {
-            const isCur = sameMonthYear(parseMonthYearKey(m), requestedMonth);
-            if (isCur) { activeMonth = m; window.__activeMonth = m; }
-            picker.innerHTML += `<option value="${m}" ${isCur ? 'selected' : ''}>${m.replace(/\s+\d{4}\s*$/, '').toUpperCase()}</option>`;
-          });
-          if(!activeMonth && months.length > 0) { activeMonth = months[0]; window.__activeMonth = months[0]; }
-          document.dispatchEvent(new CustomEvent('minka:monthReady', { detail: { month: activeMonth } }));
-          g_sizeMonthPicker();
-          if(loader) hideGrafiksLoader(loader);
-          g_renderMonth();
-          const currentDays = getMergedDays(activeMonth);
-          const todayExists = currentDays.some(day => day.date === g_todayStr);
-          const firstDate = currentDays[0]?.date || null;
-          g_selectDay(todayExists ? g_todayStr : firstDate);
-          g_updateLive();
-          revealGrafiksApp();
-          notifyHostAppReady();
-          __gCacheRendered = true;
-          ensureLiveUpdates();
+          restoreRoster(cached, loader, false);
           if (window.__nsKv) window.__nsKv.startPolling();
           __gScheduleRetry(60000);
           return;
@@ -1556,10 +1490,6 @@ function filterFullList(btn) {
 
     if (!activeMonth) return;
 
-    // We still compute mergedDays (for logic elsewhere), yet the scroller must show ALL calendar days
-    // even if a specific date has no workers (e.g. March 31).
-    const mergedDays = getMergedDays(activeMonth);
-
     // Parse activeMonth like "FEBRUĀRIS 2026" / "MARTS 2026"
     const lower = String(activeMonth || '').toLowerCase().trim();
     const yearMatch = lower.match(/(20\d{2})/);
@@ -1586,6 +1516,7 @@ function filterFullList(btn) {
 
     // Fallback: derive month/year from first merged day if parsing failed
     if (monthIndex === undefined || monthIndex === null) {
+      const mergedDays = getMergedDays(activeMonth);
       if (mergedDays.length && mergedDays[0]?.date) {
         const parts = mergedDays[0].date.split('.').map(Number);
         if (parts.length === 3) {
@@ -2093,13 +2024,6 @@ function filterFullList(btn) {
     // the type the sheet gave it — no day shift finishes when the day starts.
     const api = knownCarryovers();
     return !!(api && api.isMorningTailShift(worker));
-  }
-
-  function getRemainingMs(worker, dateStr, now) {
-    if (!getDutyStartTime(worker) || !getDutyEndTime(worker)) return 0;
-    const end = getShiftEnd(worker, dateStr);
-    if (!end) return 0;
-    return end - now;
   }
 
   function formatRemainingHHMMSS(ms) {
@@ -5308,9 +5232,6 @@ function filterFullList(btn) {
       '<span id="sl-ns-slot" class="sl-ns-slot"></span>' +
       '<span class="sl-ts-label sl-ts-remaining-label">ATLIKUŠAS</span><strong class="sl-ts-val sl-ts-rem" data-end-ms="' + counterEndMs + '" style="color:' + _reColor + '">' + _reStr + '</strong>' +
     '</div>';
-    // Buddy is gone, so the placeholder row he needed on other days is gone too.
-    var _buddyOnlyStrip = '';
-
     // Night split overlay bar (shown when 🌙 is active)
     if (nsOverlay) {
       html += buildCircadianChartHtml(axisStartMs, axisEndMs, nowMs, nsOverlay);
@@ -5357,10 +5278,7 @@ function filterFullList(btn) {
       html += '</div>'; // close sl-bars-wrap
     }
 
-    // Only show elapsed/remaining for today; preserve Buddy's header slot on
-    // every other selected day so the unified header never collapses under him.
-    var _isToday = !activeDateStr || !g_todayStr || activeDateStr === g_todayStr;
-    html += _isToday ? _timesStrip : _buddyOnlyStrip;
+    if (_isToday) html += _timesStrip;
 
     // Rescue the buttons from wrap BEFORE innerHTML destroys them
     var _nsBtn = document.getElementById('ns-bar-toggle');
@@ -6267,12 +6185,6 @@ function filterFullList(btn) {
       postCoffeeDelta(name, eq, card, { source, size, priceCents });
     }
 
-    function setCoffeePickerBuddyFlag(open) {
-      // The buddy mascot lives in the parent shell and can overlap the picker's
-      // Saglabāt button. Ask the shell to hide it while the picker is open.
-      try { window.parent && window.parent.postMessage({ type: 'mk_coffee_picker', open: !!open }, window.location.origin); } catch (_e) {}
-    }
-
     // Closing: the picker returns into its "+" (js/mk-motion.js) and is removed
     // after that has played. A picker that is being replaced goes at once.
     function closeCoffeePicker(immediate) {
@@ -6288,7 +6200,6 @@ function filterFullList(btn) {
       if (returnFocus && returnFocus.isConnected) returnFocus.focus({preventScroll:true});
       document.querySelectorAll('.mk-coffee-backdrop').forEach(el => el.remove());
       document.removeEventListener('keydown', onCoffeePickerKey, true);
-      setCoffeePickerBuddyFlag(false);
     }
 
     /* Saved: the chosen drink's own icon flies in an arc from the card to its day on
@@ -6445,7 +6356,6 @@ function filterFullList(btn) {
       picker.className = 'mk-coffee-picker';
       picker._returnFocus = anchor;
       picker.setAttribute('role','dialog'); picker.setAttribute('aria-label','Kafija'); picker.setAttribute('aria-modal','true');
-      setCoffeePickerBuddyFlag(true);
       picker.innerHTML = `
         <div class="mk-coffee-picker-title">Kafija</div>
         <div class="mk-coffee-source-row">
@@ -7049,7 +6959,7 @@ function filterFullList(btn) {
        Aizstāj veco 10 segmentu noguruma līkni — tā aizņēma visu rindu un
        neteica neko par to, KAD cilvēks strādā. Trīs kolonnas ar dalītājiem,
        tāpat kā nakts sadalījuma kartītēm, lai valoda ir viena. */
-    function buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials) {
+    function buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel) {
       const trend = midFatigueTrend(w && w.name);
       const start = getDutyStartTime(w);
       const end = getDutyEndTime(w);
@@ -7084,7 +6994,7 @@ function filterFullList(btn) {
       return `
             <div class="mk-mid-meta ${trend.cls}" style="--mk-mid-fat-color:${fatigueColor}">
               <span class="mk-mid-meta-fat">
-                <span class="mk-mid-meta-label" title="${escapeHtml(window.__fatigue?.calculateFatigue(w.name)?.contextLabel || 'Tagad')}">${midShown.what}</span>
+                <span class="mk-mid-meta-label" title="${escapeHtml(contextLabel || 'Tagad')}">${midShown.what}</span>
                 <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${Math.round(fatigueScore)}"${trend.icon ? ` data-arrow="${trend.icon}"` : ''}` : ''}>${fatHtml}</span>
               </span>
               ${timeCell}
@@ -7103,11 +7013,13 @@ function filterFullList(btn) {
       const isDoneCard = isToday && w.startTime && w.endTime && isWorkerShiftDone(w, activeDateStr, now);
 
       // Get fatigue score
+      let contextLabel;
       const bcFat = probe ? performance.now() : 0;
       let fatigueScore = 0, fatigueColor = 'rgba(0,255,136,0.7)', hasFatigueScore = false;
       try {
         if (window.__fatigue) {
           const f = window.__fatigue.calculateFatigue(w.name);
+          contextLabel = f?.contextLabel;
           if (f && Number.isFinite(f.score)) {
             hasFatigueScore = true;
             fatigueScore = Math.max(0, f.score);
@@ -7167,7 +7079,7 @@ function filterFullList(btn) {
             ${buildCoffeeRow(w.name)}
           </div>
           <div class="mk-mid-bottom">
-            ${buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials)}
+            ${buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel)}
           </div>`;
 
         const _wSkin = (typeof window.mkGetWorkerSkin === 'function') ? window.mkGetWorkerSkin(w.name) : null;
@@ -8071,7 +7983,6 @@ function showWorkerSchedule(workerName, currentShift, opts) {
     workerModalOrigin = (opts && opts.origin && opts.origin.isConnected ? opts.origin : null) || window.MinkaMotion.recentLauncher();
     window.MinkaMotion.openSurface(modal, { key: 'worker', origin: workerModalOrigin, scrim: bd });
   }
-  setWorkerModalBuddyFlag(true);
 }
 
 
@@ -8462,10 +8373,6 @@ function modalCalendarMonth(delta) {
   renderModalCalendar();
 }
 
-function setWorkerModalBuddyFlag(open) {
-  try { window.parent && window.parent.postMessage({ type: 'mk_worker_modal', open: !!open }, window.location.origin); } catch (_e) {}
-}
-
 /* Tab switch motion (js/mk-motion.js): only the selected pill slides to the
    new tab (labels ease their colour meanwhile); the view swaps at once. */
 const WM_TABS = ['fatigue', 'calendar', 'emoji', 'skin'];
@@ -8654,7 +8561,6 @@ let workerModalOrigin = null;
 function closeWorkerModal() {
   if (window.MinkaEmoji && window.MinkaEmoji.flush) window.MinkaEmoji.flush();
   clearTimeout(workerModalCloseTimer);
-  setWorkerModalBuddyFlag(false);
   const modal = document.getElementById('worker-modal');
   const bd = document.getElementById('worker-modal-backdrop');
   if (modal) {

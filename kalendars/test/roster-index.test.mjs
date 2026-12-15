@@ -11,7 +11,7 @@ const slice = (a,b) => {
 const {monthHoursFor,buildSideScheduleIndex} = new Function('window', [
   slice('  const normShift =', '  function g_findDay('),
   slice('  function normalizeDateStr(', '  /* A day switch'),
-  slice('  function knownCarryovers()', '  function getRemainingMs('),
+  slice('  function knownCarryovers()', '  function formatRemainingHHMMSS('),
   slice('  const monthHours = new WeakMap()', '  const NIGHT_SPLIT_STORE_KEY'),
   slice('  function sideDateNumber(', '  /* What the cards'),
   'return {monthHoursFor,buildSideScheduleIndex}'

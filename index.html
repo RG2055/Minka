@@ -4237,21 +4237,11 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 @keyframes mobileQrSpin{to{transform:rotate(360deg)}}
 </style>
 
-<script src="js/bolus.js?v=20261215b2" defer></script>
+<script src="js/bolus.js?v=20261215b10" defer></script>
 
 <script>
 var _nsOpen = false;
 document.getElementById('calIframe')?.addEventListener('load', function(){ document.body.classList.remove('stats-work-open'); });
-
-function setBuddyUiFlag(name, open) {
-  /* Buddy no longer exists. Keep this compatibility hook because older UI
-     handlers still call it, but do not mutate body classes or force styles. */
-}
-
-function updateBuddyUiSuppression() {
-  /* Intentionally empty after Buddy removal. */
-}
-window.updateBuddyUiSuppression = updateBuddyUiSuppression;
 
 function openStatsFromDock() {
   var iframe = document.getElementById("calIframe");
@@ -4265,11 +4255,9 @@ function openStatsFromDock() {
     if (open) {
       if (typeof iframe.contentWindow.closeStatsModal === 'function') iframe.contentWindow.closeStatsModal();
       else { modal.style.display = 'none'; document.body.classList.remove('stats-work-open'); }
-      setBuddyUiFlag('stats', false);
       return;
     }
   } catch (_e) {}
-  setBuddyUiFlag('stats', true);
   // The dialog grows out of the dock button: hand the calendar the button's
   // box in the calendar document's own coordinates.
   var origin = dockOrigin('statsDocBtn');
@@ -4282,14 +4270,12 @@ function openStatsFromDock() {
   try {
     iframe.contentWindow.postMessage({ type: "mk_open_stats" }, window.location.origin);
   } catch (_e) {
-    setBuddyUiFlag('stats', false);
   }
 }
 
 function openSettingsFromDock() {
   var iframe = document.getElementById("calIframe");
   if (!iframe || !iframe.contentWindow) return;
-  setBuddyUiFlag('settings', true);
   iframe.contentWindow.postMessage({ type: "mk_open_settings" }, window.location.origin);
 }
 
@@ -4318,16 +4304,8 @@ window.addEventListener('message', function(e) {
   var calendarFrame = document.getElementById('calIframe');
   if (e.origin !== window.location.origin || !calendarFrame || e.source !== calendarFrame.contentWindow) return;
   if (e.data && e.data.type === 'mk_monthcal_state') {
-    setBuddyUiFlag('monthcal', !!e.data.open);
     var mcBtn = document.getElementById('monthCalDocBtn');
     if (mcBtn) mcBtn.classList.toggle('mc-open', !!e.data.open);
-  }
-  if (e.data && e.data.type === 'mk_numbers_state') {
-    setBuddyUiFlag('numbers', !!e.data.open);
-  }
-  /* Meklēšana pārņem visu joslu — Buddy tur sēž virsū, tāpēc paslēpjam. */
-  if (e.data && e.data.type === 'mk_search_state') {
-    setBuddyUiFlag('search', !!e.data.open);
   }
   if (e.data && e.data.type === 'minka-calendar-selected-day-state' && e.data.payload) {
     window.__minkaLastSelectedDayState = e.data.payload;
@@ -4358,32 +4336,16 @@ window.addEventListener('message', function(e) {
     document.body.classList.remove('stats-work-open');
     var btn = document.getElementById('statsDocBtn');
     if (btn) btn.classList.remove('stats-open');
-    setBuddyUiFlag('stats', false);
   } else if (e.data && e.data.type === 'mk_stats_opened') {
     document.body.classList.add('stats-work-open');
     var btn = document.getElementById('statsDocBtn');
     if (btn) btn.classList.add('stats-open');
-    setBuddyUiFlag('stats', true);
   } else if (e.data && e.data.type === 'mk_settings_closed') {
     var sbtn = document.getElementById('settingsDockBtn');
     if (sbtn) sbtn.classList.remove('settings-open');
-    setBuddyUiFlag('settings', false);
   } else if (e.data && e.data.type === 'mk_settings_opened') {
     var sbtn = document.getElementById('settingsDockBtn');
     if (sbtn) sbtn.classList.add('settings-open');
-    setBuddyUiFlag('settings', true);
-  } else if (e.data && e.data.type === 'mk_coffee_picker') {
-    // Hide the buddy while the in-calendar coffee picker is open so it can't
-    // cover the Saglabāt button; it reappears when the picker closes/saves.
-    setBuddyUiFlag('coffee', !!e.data.open);
-  } else if (e.data && e.data.type === 'mk_worker_modal') {
-    // Hide the buddy while the worker modal (Nogurums/Saraksts/Kalendārs/
-    // Emoji/Izskats) is open — it overlaps the modal's bottom controls.
-    setBuddyUiFlag('workermodal', !!e.data.open);
-  } else if (e.data && e.data.type === 'mk_feedback_modal') {
-    // Feedback is rendered inside the calendar iframe while Buddy belongs to
-    // this parent shell, so explicitly suppress him until the modal closes.
-    setBuddyUiFlag('feedback', !!e.data.open);
   }
 });
 
@@ -4576,7 +4538,6 @@ window.addEventListener('message', function(e) {
       frame.src = 'about:blank';
     }
     if (btn) btn.classList.remove('lacitis-open');
-    updateBuddyUiSuppression();
   };
 
   window.__mkEnsureFrame = function (pId, id, t, css, rp) {
@@ -4615,7 +4576,6 @@ window.addEventListener('message', function(e) {
     frame.src = href;
     full.style.display = 'block';
     full.setAttribute('aria-hidden', 'false');
-    updateBuddyUiSuppression();
   };
 
   window.closeLacitisFull = function closeLacitisFull() {
@@ -4626,7 +4586,6 @@ window.addEventListener('message', function(e) {
       full.setAttribute('aria-hidden', 'true');
     }
     if (frame) frame.src = 'about:blank';
-    updateBuddyUiSuppression();
   };
 
   window.toggleLacitisPhoneSize = function toggleLacitisPhoneSize() {
@@ -4779,7 +4738,6 @@ function mkSheetClose(sheet, panel, key, btn, done) {
     positionPlanotajsSheet();
     loadPlanotajs();
     mkSheetOpen(sheet, document.getElementById('planotajsSheetPanel'), 'planotajs', btn);
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
   };
 
   window.closePlanotajsSheet = function closePlanotajsSheet() {
@@ -4798,7 +4756,6 @@ function mkSheetClose(sheet, panel, key, btn, done) {
       });
     } else if (frame) frame.src = 'about:blank';
     if (btn) btn.classList.remove('planotajs-open');
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
     if (lastPlanotajsFocus && typeof lastPlanotajsFocus.focus === 'function') {
       lastPlanotajsFocus.focus({ preventScroll: true });
     }
@@ -5182,7 +5139,6 @@ window.__mkMiniDock = (function () {
     loadRgMusic();
     offerBack();
     mkSheetOpen(sheet, document.getElementById('rgMusicSheetPanel'), 'rgmusic', keyRest || btn);
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
   };
 
   window.closeRgMusicSheet = function closeRgMusicSheet() {
@@ -5196,7 +5152,6 @@ window.__mkMiniDock = (function () {
       sheet.style.display = 'none';
     });
     if (btn) btn.classList.remove('rgmusic-open');
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
     if (lastRgMusicFocus && typeof lastRgMusicFocus.focus === 'function') lastRgMusicFocus.focus({ preventScroll: true });
     lastRgMusicFocus = null;
     // Closed while it plays (or loads the next song): the mini player beside the dock takes over at once.
@@ -5617,7 +5572,6 @@ window.__mkMiniDock = (function () {
     sheet.style.display = 'block';
     sheet.setAttribute('aria-hidden', 'false');
     mkSheetOpen(sheet, document.getElementById('rgpoolSheetPanel'), 'rgpool', origin);
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
   };
   window.closeRgpoolSheet = function closeRgpoolSheet() {
     var sheet = document.getElementById('rgpoolSheet');
@@ -5628,7 +5582,6 @@ window.__mkMiniDock = (function () {
       sheet.style.display = 'none';
       clearTimeout(unloadTimer);
       unloadTimer = setTimeout(function () { if (frame && sheet.style.display === 'none') frame.setAttribute('src', 'about:blank'); }, IDLE_MS);
-      if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
     });
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     lastFocus = null;
@@ -5683,14 +5636,12 @@ function toggleNsFromParent() {
     led.style.animation = 'rledPulse 2.5s ease-in-out infinite';
   }
   if (btn) btn.classList.toggle('ns-open', _nsOpen);
-  setBuddyUiFlag('ns', _nsOpen);
 }
 // Listen for NS close from iframe
 window.addEventListener('message', function(e) {
   var calendarFrame = document.getElementById('calIframe');
   if (e.origin === window.location.origin && calendarFrame && e.source === calendarFrame.contentWindow && e.data && e.data.type === 'nsClosed') {
     _nsOpen = false;
-    setBuddyUiFlag('ns', false);
     const btn = document.getElementById('nsToggleBtnParent');
     const led = document.getElementById('nsLedParent');
     if (btn) { btn.style.borderColor = ''; btn.style.boxShadow = ''; btn.classList.remove('ns-open'); }
@@ -5706,9 +5657,6 @@ window.addEventListener('message', function(e) {
 (function(){
   var ORIGIN = 'https://pusdieninas.pages.dev';
 
-  function suppressBuddy() {
-    if (typeof window.updateBuddyUiSuppression === 'function') window.updateBuddyUiSuppression();
-  }
   function isOpen() {
     var sheet = document.getElementById('pusdienasSheet');
     return !!sheet && sheet.style.display !== 'none' && sheet.dataset.closing !== '1';
@@ -5736,7 +5684,6 @@ window.addEventListener('message', function(e) {
     if (!wasShown) mkSheetOpen(sheet, document.getElementById('pusdienasSheetPanel'), 'pusdienas', btn);
     if (!frame.src || frame.src.indexOf(ORIGIN) !== 0) frame.src = url;
     else if (mode) frame.src = url; // same page, new hash: the frame switches section without reloading
-    suppressBuddy();
   };
 
   window.closePusdienasSheet = function closePusdienasSheet() {
@@ -5748,7 +5695,6 @@ window.addEventListener('message', function(e) {
       sheet.style.display = 'none';
     });
     if (btn) btn.classList.remove('pusdienas-open');
-    suppressBuddy();
   };
 
   // Esc inside the frame (with no dish open) asks to close; Esc out here closes too.
@@ -5908,7 +5854,6 @@ window.addEventListener('message', function(e) {
     modal.style.display = 'block';
     modal.setAttribute('aria-hidden', 'false');
     if (btn) btn.classList.add('mobile-open');
-    updateBuddyUiSuppression();
     requestAnimationFrame(function(){
       var closeBtn = document.getElementById('mobileQrCloseBtn');
       if (closeBtn) closeBtn.focus({ preventScroll: true });
@@ -5922,7 +5867,6 @@ window.addEventListener('message', function(e) {
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
     if (btn) btn.classList.remove('mobile-open');
-    updateBuddyUiSuppression();
   };
 
   window.copyMobileQrUrl = async function copyMobileQrUrl() {
