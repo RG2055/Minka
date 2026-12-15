@@ -6316,18 +6316,20 @@ function filterFullList(btn) {
       icon.innerHTML = coffeeIcon(source);
       icon.style.left = (sx - 22) + 'px'; icon.style.top = (sy - 22) + 'px';
       document.body.appendChild(icon);
-      icon.animate(frames, { duration: 900, easing: 'cubic-bezier(.45,.05,.3,1)' }).onfinish = () => {
+      const flight = icon.animate(frames, { duration: 570, easing: 'cubic-bezier(.45,.05,.3,1)' });
+      flight.oncancel = () => icon.remove();
+      flight.onfinish = () => {
         icon.remove();
-        window.MkCoffeeFx?.land(sx + dx, sy + dy, source, icon.innerHTML);   // the drink's own effect where it lands (js/page/coffee-fx.js)
-        if (!point) return;
+        window.MkCoffeeFx?.land(sx + dx, sy + dy, source);   // the drink's own effect where it lands (js/page/coffee-fx.js)
+        if (!point || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const url = coffeeRing();
-        if (url) [0, 140].forEach(delay => {
+        if (url) {
           const ring = document.createElement('div');
           ring.className = 'mk-coffee-ring';
           ring.style.left = (sx + dx - 24) + 'px'; ring.style.top = (sy + dy - 24) + 'px'; ring.style.backgroundImage = `url(${url})`;
           document.body.appendChild(ring);
-          ring.animate([{ transform: 'scale(.35)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 640, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => ring.remove();
-        });
+          ring.animate([{ transform: 'scale(.35)', opacity: 1 }, { transform: 'scale(1.45)', opacity: 0 }], { duration: 400, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => ring.remove();
+        }
       };
       window.MinkaEmojiParticles?.haptic('light');
       return true;
@@ -6337,6 +6339,7 @@ function filterFullList(btn) {
     // a point for every 14 mg, 15 at most (a cup peaks near 5, a large energy drink near 10). Known from the drink
     // on, for an hour at least, and for as long as 15 mg are left.
     window.__minkaCoffeeIcon = coffeeIcon;
+    window.__minkaCoffeeLabel = src => coffeeSourceMeta[cleanCoffeeSource(src)]?.label || '';
     window.__minkaCoffeeColor = src => (coffeeSourceMeta[cleanCoffeeSource(src)] || {}).color || '';   // the drink's own colour (js/page/mk-outline.js takes the caffeine's tone from it)
     function caffeineNowOf(all, now) {
       const drinks = all.filter(d => d.at <= now);
@@ -6367,6 +6370,7 @@ function filterFullList(btn) {
         || moodCoffeeNumber
         || (card && card.querySelector('.mk-coffee-num'))
         || (card && card.querySelector('.mk-coffee-mid'));
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (drink && flyCoffeeToCurve(card, drink, target)) return;
       if (!window.MinkaEmojiParticles) return;
       window.MinkaEmojiParticles.flyTo(source, target, '☕', {
@@ -6672,8 +6676,8 @@ function filterFullList(btn) {
           const drink = selected, gold = window.MkCoffeeGold?.saved(name, drink);   // about one in fifteen is a golden can (js/page/coffee-gold.js): rolled now, shown with the rest
           const celebrate = () => {
             playCoffeeAddedEffect(card, drink, name);
-            // on the person's own card the drink is scanned and poured in (js/page/coffee-fx.js)
-            window.MkCoffeeFx?.pour?.(card, drink, (coffeeAura(name) || {}).mg);
+            // on the person's own card the drink leaves its mark (js/page/coffee-fx.js)
+            window.MkCoffeeFx?.pour?.(card, drink);
             gold?.then(cup => { if (cup) { window.MkCoffeeFx?.gold?.(card, cup); window.__minkaCoffeeAuraRefresh(); } });
           };
           if (moodAskDue()) { askMood(celebrate); return; }

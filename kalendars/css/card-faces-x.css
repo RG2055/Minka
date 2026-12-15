@@ -445,7 +445,11 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
   #grafiks-list .card.mk-mid-card {
     & .mk-coffee-step {font-variant-numeric:tabular-nums;}
     & .mk-mid-meta-value, & .mk-mid-month-num, & .duty-timer {font-variant-numeric:tabular-nums;}
-    & .mk-coffee-cup {shape-rendering:geometricPrecision;}
+    & .mk-coffee-cup {shape-rendering:geometricPrecision;transform-origin:center;}
+    & .mk-coffee-cup [fill="none"] {fill:none !important;}
+    &.wf-winamp, & .wf-colored[data-wf-part="coffee"], &[data-watch-face="material"] {
+      & .mk-coffee-cup[data-cfx] path:not([fill="none"]) {fill:currentColor !important;}
+    }
     &.wf-winamp, & .wf-colored[data-wf-part="coffee"], &[data-watch-face="material"], &[data-watch-face="gameboy"], &[data-watch-face="dots"], &[data-watch-face="lines"] {
       & .mk-coffee-cup {--brew-body:currentColor;--brew-hi:currentColor;}
     }

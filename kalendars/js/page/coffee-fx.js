@@ -1,11 +1,5 @@
-/* Coffee charm (calendar.js showCoffeePicker / flyCoffeeToCurve), sliced like Fruit Ninja: a blade
-   streaks across the drink, it falls apart in two halves under gravity, its own juice splashes out
-   and leaves a stain that fades. On top of that every drink throws out something of its own: coffee
-   beans, the vending machine's coins, Monster's claw, Red Bull's wings, Brite's lemon and lime,
-   Dynamit's lightning, Kong Strong's gorilla. Picking a drink in the menu slices its icon (it pops
-   back); saving slices the drink where it lands, bigger, with its own line in big type, and on the
-   person's own card the drink is scanned as on an X-ray table and poured in (pour, aura).
-   Web Animations only: nothing loops, every node removes itself, nothing at all with reduced motion. */
+/* Coffee marks. The picker, the live level and the landing use one set of
+   glyphs. The separate burst API retains the game's original particle art. */
 (function () {
   'use strict';
   var reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -204,10 +198,33 @@
   };
 
   /* ── the drink's mark on the person's card, while its caffeine is in the body ─── */
-  var CLAW = function (color) { return svg('0 0 40 40', '<g fill="none" stroke="' + color + '" stroke-width="4" stroke-linecap="round"><path d="M9 4q7 15 2 32"/><path d="M19 2q7 16 2 35"/><path d="M29 4q7 15 2 32"/></g>'); };
+  // A 24-unit silhouette and one lit facet. Keep cut-outs open at 13px and
+  // let monochrome watch faces recolour both paths without losing the outline.
+  function mark(ink, shape, light, facet) {
+    return svg('0 0 24 24', '<path fill-rule="evenodd" fill="' + ink + '" d="' + shape + '"/>'
+      + (facet ? '<path class="mk-cfx-light" fill="' + light + '" d="' + facet + '"/>' : ''));
+  }
+  function clawsMark(ink, light) {
+    return mark(ink, 'M1 3Q10 7 6 21L3 15ZM8 1Q18 7 13 23L10 15ZM15 3Q25 6 20 21L17 14Z',
+      light, 'M1 3Q9 6 6 15ZM8 1Q16 5 13 15ZM15 3Q23 6 20 15Z');
+  }
   var MARK = {
-    philips: BEAN[0], cupcoffee: BEAN[0], narvesen: BEAN[0], lofbergs: null, mycoffee: HEART[0],
-    monster: CLAW('#8ff04a'), monsterultra: CLAW('#f2f6fa'), brite: LEMON[0], dynamit: BOLT[0], kongstrong: '🦍'
+    mycoffee: mark('#ff587f', 'M12 22C9 20 1 14 1 8.4C1 2.5 8 .1 12 5.2C16 .1 23 2.5 23 8.4C23 14 15 20 12 22Z',
+      '#ffc0cf', 'M4 10Q2 5 7 4.5Q10 4.5 10 6Q6 6 4 10Z'),
+    philips: mark('#d99158', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17ZM4 19Q11 17 12 11Q13 5 19 3C27 11 14 28 4 19Z',
+      '#ffdaa1', 'M3 17C0 9 10 0 17 2Q11 4 10 10Q9 15 3 17Z'),
+    narvesen: mark('#ff973e','M4 7H20L18 22H6ZM2 6V3H4V1H20V3H22V6Z','#ffe3bd','M4.5 10H19.5L19 14H5ZM2 6V3H4V1H20V3H22V6Z'),
+    cupcoffee: mark('#e5b696','M2 5H17V7H19A4 4 0 0 1 19 15H16Q14 19 10 19Q2 19 2 11ZM17 9V13H19A2 2 0 0 0 19 9ZM2 20H19L17 22H4Z',
+      '#fff1db','M2 5H14Q14 16 6 18Q2 16 2 11Z'),
+    monster: clawsMark('#85df37','#d3ff91'),
+    monsterultra: clawsMark('#c2d6ef','#ffffff'),
+    redbull: mark('#afcbff','M1 3H23L20 8H12L18.6 10L16 14H9L14 16L10 21Q3 20 3 12Z',
+      '#fff6db','M1 3H23L20 8H3ZM3 10H18L16 14H4Z'),
+    brite: mark('#c3e94d','M1 12A11 11 0 0 0 23 12ZM2 10A10 10 0 0 1 22 10ZM6 8H10V4Q7 5 6 8ZM14 4V8H18Q17 5 14 4Z',
+      '#fff49f','M4 12H20A8 8 0 0 1 4 12Z'),
+    dynamit: mark('#ffb537','M13 1H21L14 10H21L6 23L10 14H3Z','#fff781','M13 1H21L14 10L3 14Z'),
+    kongstrong: mark('#78a6ff','M5 5Q12 -2 19 5L21 8Q25 7 23 13L20 15L18 20Q12 25 6 20L4 15L1 13Q-1 7 3 8ZM5 8L10 10V12L6 11ZM19 8L14 10V12L18 11ZM8 16V18H16V16Z',
+      '#cedfff','M6 6Q12 -2 18 6L12 8Z')
   };
   // The card and its earned cups use the same path geometry and local inks.
   var TINT = { bronze: ['#ffdcac','#bb7748'], gold: ['#fff0bf','#f0b736'], diamond: ['#ffffff','#8fc8ec'] };
@@ -218,11 +235,18 @@
   MARK.lofbergs = tintCup('bronze');
   // where the liquid stands for this much caffeine: 80 mg about a seventh of the card, 400 mg half of it
   function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
-  var STILL = (function () {   // the liquid's still surface: a low wave along its top edge
-    var pts = ['0 100%'];
-    for (var i = 0; i <= 12; i++) pts.push((i / 12 * 100).toFixed(1) + '% ' + (Math.sin(i * 1.3) * 2.2 + 3).toFixed(1) + 'px');
-    return 'polygon(' + pts.concat('100% 100%').join(',') + ')';
-  })();
+  // A single painted surface, shared by the pour and its resting state.
+  // Non-scaling stroke stays hairline-thin on both the live grid and zoomed faces.
+  function surface(color, h) {
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;width:100%;height:' + h + '%;color:' + color + '">'
+      + '<path d="M0 10Q19 1 43 9T100 7V100H0Z" fill="currentColor" opacity=".09"/>'
+      + '<path d="M0 10Q19 1 43 9T100 7" fill="none" stroke="currentColor" stroke-opacity=".46" vector-effect="non-scaling-stroke"/>'
+      + '<path d="M0 67Q46 99 100 30V100H0Z" fill="currentColor" opacity=".09"/></svg>';
+  }
+  function tone(source) {
+    return source === 'mycoffee' ? '#ff8eac' : source === 'narvesen' ? '#ffad57' :
+      source === 'cupcoffee' ? '#ffdfbe' : FX[source].line[1];
+  }
   // The card as a cup: the drink stands in it as high as there is caffeine in the body (mg), with the
   // drink's mark above; a golden can adds a gold edge. Drawn still, redrawn when the level changes.
   // gold: '' / 'gold' / 'diamond' (coffee-gold.js), the best cup earned today; it shows in the pill
@@ -230,16 +254,27 @@
   function aura(card, source, gold, mg) {
     if (!card) return;
     var tier = gold === 'diamond' ? 'diamond' : gold ? 'gold' : '';
-    var el = card.querySelector('.mk-cfx-aura'), fx = FX[source], h = fx ? Math.round(level(mg)) : 0, key = (fx ? source + ':' + h : '') + (tier ? '|' + tier : '');
+    var el = card.querySelector('.mk-cfx-aura'), fx = Object.prototype.hasOwnProperty.call(FX, source) && FX[source];
+    var h = fx ? Math.round(level(mg)) : 0, key = (fx ? source + ':' + h : '') + (tier ? '|' + tier : '');
     var cup = card.querySelector('.mk-coffee-mid .mk-coffee-cup'), want = tier ? tier + 'cup' : fx ? source : '';
-    if (!key) { if (card.__stopPour) card.__stopPour(); if (el) el.remove(); cupMark(cup, ''); return; }
     if (el && el.dataset.k === key && (!cup || cup.dataset.cfx === want)) return;
+    if (!key && !el && !card.__stopPour && !(cup && cup.dataset.cfx)) return;
+    var button = cup && cup.closest('.mk-coffee-mid');
+    if (button) {
+      var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
+        tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(' · ');
+      if ((button.getAttribute('aria-description') || '') !== text) {
+        if (text) { button.setAttribute('aria-description', text); button.title = text; }
+        else { button.removeAttribute('aria-description'); button.removeAttribute('title'); }
+      }
+    }
+    if (!key) { if (card.__stopPour) card.__stopPour(); if (el) el.remove(); cupMark(cup, ''); return; }
     if (el && card.__stopPour && el.dataset.k.split(':')[0] !== source) card.__stopPour();
     if (!el) { el = document.createElement('div'); el.className = 'mk-cfx-aura'; el.setAttribute('aria-hidden', 'true'); card.appendChild(el); }
     el.dataset.k = key;
     el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:6;'
       + (tier === 'diamond' ? 'box-shadow:inset 0 0 0 1.5px #cfeeff;' : tier ? 'box-shadow:inset 0 0 0 1.5px #e9c25a;' : '');
-    el.innerHTML = fx ? '<i style="position:absolute;left:0;right:0;bottom:0;height:' + h + '%;background:' + fx.line[1] + ';opacity:.3;clip-path:' + STILL + '"></i>' : '';
+    el.innerHTML = fx ? surface(tone(source), h) : '';
     cupMark(cup, want);
   }
   // The drink's mark is drawn in the coffee pill's own cup icon, so it sits where every card face already
@@ -249,8 +284,7 @@
     if (!cup || (cup.dataset.cfx || '') === what) return;
     if (!cup.dataset.cfx) cup.__cfxCup = [cup.getAttribute('viewBox'), cup.innerHTML, cup.getAttribute('shape-rendering')];
     var cupKind = what === 'goldcup' ? 'gold' : what === 'diamondcup' ? 'diamond' : '';
-    var src = what === 'redbull' ? WING : cupKind ? tintCup(cupKind) : MARK[what];
-    if (what === 'kongstrong') src = '<svg viewBox="0 0 16 16"><text x="8" y="13.5" font-size="14" text-anchor="middle">🦍</text></svg>';
+    var src = cupKind ? tintCup(cupKind) : MARK[what];
     var m = src && /viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>$/.exec(src), old = cup.__cfxCup;
     // An earned cup's passing light is an HTML layer over the cup (mk-layer-fix-v1.css .mk-cup-glint) that the
     // compositor moves; drawn inside the SVG it restyled, laid out and painted the page every frame of the pass.
@@ -266,91 +300,126 @@
       if (old[2]) cup.setAttribute('shape-rendering', old[2]); else cup.removeAttribute('shape-rendering');
     }
   }
-  function thump(card) {
-    [].forEach.call(card.querySelectorAll('.mk-coffee-mid .mk-coffee-cup[data-cfx]'), function (m, i) {
-      var flip = m.style.transform.indexOf('scaleX(-1)') >= 0 ? 'scaleX(-1) ' : '';
-      var kf = [{ transform: flip + 'scale(1)' }, { transform: flip + 'scale(1.25) rotate(-8deg)', offset: .25 }, { transform: flip + 'scale(1)', offset: .5 }, { transform: flip + 'scale(1.2) rotate(6deg)', offset: .75 }, { transform: flip + 'scale(1)' }],
-        opt = { duration: 700, delay: i * 60, easing: 'ease-in-out' }, g = m.nextElementSibling;
-      m.animate(kf, opt);
-      if (g && g.classList.contains('mk-cup-glint')) g.animate(kf, opt);   // the light stays on the cup
+  // Each response has one owner. A new selection, undo or motion preference
+  // change can retire it synchronously, including animations on existing nodes.
+  var active = new Set();
+  function response(owner, layer) {
+    if (owner.__stopPour) owner.__stopPour();
+    var playing = [];
+    function stop() {
+      if (!active.delete(stop)) return;
+      delete owner.__stopPour;
+      playing.forEach(function (a) { a.onfinish = a.oncancel = null; a.cancel(); });
+      layer.remove();
+    }
+    active.add(stop);
+    owner.__stopPour = stop;
+    return function (el, frames, duration, delay, last) {
+      var a = el.animate(frames, {duration: duration, delay: delay || 0, easing: 'cubic-bezier(.22,.6,.26,1)', fill: 'both'});
+      playing.push(a);
+      if (last) a.onfinish = a.oncancel = stop;
+    };
+  }
+  if (reduce && reduce.addEventListener) reduce.addEventListener('change', function () {
+    if (!reduce.matches) return;
+    active.forEach(function (stop) { stop(); });
+    document.querySelectorAll('.mk-coffee-ring,.mk-coffee-flyer').forEach(function (el) {
+      el.getAnimations().forEach(function (a) { a.cancel(); });
+      el.remove();
+    });
+  });
+
+  // One soft reflection and a pair of small rising marks, anchored to the
+  // real cup rather than a fixed point in the layout. No idle animation.
+  function bloom(play, anchor, source, size) {
+    var color = tone(source);
+    var halo = document.createElement('i');
+    halo.style.cssText = 'position:absolute;inset:-65%;border-radius:50%;background:radial-gradient(' + color + '70, ' + color + '00 70%)';
+    anchor.appendChild(halo);
+    play(halo, [{opacity:0,transform:'scale(.45)'},{opacity:1,transform:'scale(.82)',offset:.28},{opacity:0,transform:'scale(1.2)'}], 520);
+    [1, -1].forEach(function (side, i) {
+      var dot = document.createElement('i');
+      var w = Math.round(size * (i ? .46 : .64));
+      dot.style.cssText = 'position:absolute;top:50%;left:50%;width:' + w + 'px;height:' + w + 'px;margin:' + (-w/2) + 'px';
+      dot.innerHTML = MARK[source];
+      anchor.appendChild(dot);
+      function at(x, y, scale) {
+        return 'translate(' + side*x*size + 'px,' + y*size + 'px) scale(' + scale + ')';
+      }
+      play(dot, [{opacity:0,transform:at(.3,-.25,.4)}, {opacity:1,transform:at(.6,-.72,1),offset:.26},
+        {opacity:.94,transform:at(.76,-1,1),offset:.57}, {opacity:0,transform:at(.78,-1.34,.68)}], 560, i*80);
     });
   }
-  /* A coffee was saved, on the person's own card: first it is scanned like on an X-ray table (a bright
-     line passes down and the band behind it shows the card as its own negative, the drink inside it),
-     then the drink pours in, fills the card, and sinks to the level its caffeine stands at (aura). */
-  function pour(card, source, mg) {
-    var fx = FX[source];
-    if (!fx || !card || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
+  function pour(card, source) {
+    if (!card) return;
     if (card.__stopPour) card.__stopPour();
-    var color = fx.line[1], H = card.clientHeight, rest = card.querySelector('.mk-cfx-aura');
-    var make = function (cls, css, html) {
-      var o = document.createElement('div');
-      o.className = cls; o.setAttribute('aria-hidden', 'true');
-      o.style.cssText = 'position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:7;' + css;
-      o.innerHTML = html || '';
-      card.appendChild(o);
-      return o;
-    };
-    // the negative: a direct child of the card, so it blends with the card's own picture
-    var neg = make('mk-cfx-scan', 'background:#fff;mix-blend-mode:difference;');
-    // Move one fixed band instead of recomputing a clip path on every frame.
-    neg.style.overflow='hidden';neg.style.background='none';
-    var band=document.createElement('i');
-    band.style.cssText='position:absolute;inset:0 0 62%;background:#fff';
-    neg.appendChild(band);
-    band.animate([{transform:'translateY(-100%)'},{transform:'translateY(265%)'}],
-      { duration: 640, fill: 'both' }).onfinish = function () { neg.remove(); };
-    var el = make('mk-cfx-pour', 'overflow:hidden;',
-      '<i style="position:absolute;left:0;right:0;top:-2px;height:3px;background:#eaffff;box-shadow:0 0 10px 3px rgba(160,240,255,.9)"></i>'
-      + '<i style="position:absolute;left:-10%;width:120%;top:0;height:112%;opacity:.62"><svg viewBox="0 0 200 12" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:200%;height:12px;display:block"><path d="M0 6Q12.5 0 25 6T50 6T75 6T100 6T125 6T150 6T175 6T200 6V12H0Z" fill="' + color + '"/></svg>'
-      + '<b style="position:absolute;left:0;right:0;top:11px;bottom:0;background:' + color + '"></b></i>'
-      + '<span style="position:absolute;left:50%;top:50%;width:54%;aspect-ratio:1;margin:-27% 0 0 -27%">' + (window.__minkaCoffeeIcon ? window.__minkaCoffeeIcon(source) : '') + '</span>');
-    var line = el.children[0], liquid = el.children[1], wave = liquid.firstChild, drink = el.children[2];
-    var pic = drink.querySelector('svg'); if (pic) { pic.setAttribute('width', '100%'); pic.setAttribute('height', '100%'); pic.style.display = 'block'; }
-    line.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(' + H + 'px)', opacity: 1, offset: .725 }, { transform: 'translateY(' + H + 'px)', opacity: 0 }], { duration: 640, fill: 'both' });
-    var to = ((100 - level(mg)) / 1.12);   // the resting level, in the liquid's own height
-    liquid.animate([
-      { transform: 'translateY(100%)' }, { transform: 'translateY(8%)', offset: .38 }, { transform: 'translateY(0)', offset: .5 }, { transform: 'translateY(0)', offset: .6 },
-      { transform: 'translateY(' + (to + 4).toFixed(1) + '%)', offset: .84 }, { transform: 'translateY(' + (to - 2).toFixed(1) + '%)', offset: .92 }, { transform: 'translateY(' + to.toFixed(1) + '%)' }
-    ], { duration: 1500, delay: 460, fill: 'both', easing: 'cubic-bezier(.35,.5,.4,1)' });
-    wave.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: 1960, fill: 'both', easing: 'ease-out' });
-    // the drink: seen in the scan as on an X-ray, then in its own colours afloat, then it sinks
-    drink.animate([
-      { opacity: 0, filter: 'grayscale(1) invert(1) brightness(1.4)', transform: 'scale(.8)' },
-      { opacity: 0, filter: 'grayscale(1) invert(1) brightness(1.4)', transform: 'scale(.8)', offset: .1 },
-      { opacity: 1, filter: 'grayscale(1) invert(1) brightness(1.4)', transform: 'scale(1)', offset: .18 },
-      { opacity: 1, filter: 'grayscale(1) invert(1) brightness(1.4)', transform: 'scale(1)', offset: .3 },
-      { opacity: 1, filter: 'grayscale(0) invert(0) brightness(1)', transform: 'translateY(-8px) rotate(-6deg) scale(1.05)', offset: .48 },
-      { opacity: 1, filter: 'grayscale(0) invert(0) brightness(1)', transform: 'translateY(4px) rotate(5deg) scale(1)', offset: .66 },
-      { opacity: 0, filter: 'grayscale(0) invert(0) brightness(1)', transform: 'translateY(40%) rotate(14deg) scale(.6)' }
-    ], { duration: 1960, fill: 'both', easing: 'ease-in-out' });
-    if (rest) rest.style.opacity = '0';   // the still level waits under the pour
-    var fade=el.animate([{opacity:1},{opacity:1,offset:.88},{opacity:0}],{duration:2240,fill:'both'});
-    var reveal = function () { if (rest) rest.style.opacity = ''; };
-    var revealTimer = setTimeout(reveal, 1900);
-    function stop() {
-      if (card.__stopPour !== stop) return;
-      delete card.__stopPour;
-      clearTimeout(revealTimer);
-      fade.onfinish=fade.oncancel=null;
-      [neg,el].forEach(function(layer){
-        layer.getAnimations({subtree:true}).forEach(function(a){a.cancel();});
-        layer.remove();
-      });
-      reveal();
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
+    var cup = card.querySelector('.mk-coffee-mid .mk-coffee-cup');
+    var rect = card.getBoundingClientRect(), r = cup && cup.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var scale = card.offsetWidth / rect.width;
+    var el = document.createElement('div');
+    el.className = 'mk-cfx-pour';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:7;';
+    card.appendChild(el);
+    var play = response(card, el);
+    if (r && r.width && r.height) {
+      var anchor = document.createElement('div');
+      var size = Math.max(20, Math.min(42, r.width * scale * 1.15));
+      anchor.style.cssText = 'position:absolute;left:' + ((r.left+r.width/2-rect.left)*100/rect.width) + '%;top:' + ((r.top+r.height/2-rect.top)*100/rect.height)
+        + '%;width:' + size + 'px;height:' + size + 'px;margin:' + (-size/2) + 'px';
+      el.appendChild(anchor);
+      bloom(play, anchor, source, size);
+      play(cup, [{scale:'.84'},{scale:'1.12',offset:.42},{scale:'1'}], 410);
     }
-    card.__stopPour=stop;
-    fade.oncancel=stop;
-    fade.onfinish=function(){stop();if(card.isConnected)thump(card);};
+    var rest = card.querySelector('.mk-cfx-aura svg');
+    // Only the active drink should animate the persistent level. Historical
+    // dates can acknowledge a save without claiming a live caffeine level.
+    if (rest && rest.parentNode.dataset.k.split(':')[0] === source) {
+      play(rest, [{transform:'translateY(100%)',opacity:0},{transform:'translateY(-8%)',opacity:1,offset:.6},
+        {transform:'translateY(0)',opacity:1}], 630);
+    }
+    var gleam = document.createElement('i');
+    gleam.style.cssText = 'position:absolute;inset:68% 0 0;background:radial-gradient(ellipse at bottom,' + tone(source) + '60,transparent 70%)';
+    el.appendChild(gleam);
+    play(gleam, [{opacity:0,transform:'translateX(-55%)'},{opacity:1,transform:'translateX(-12%)',offset:.43},
+      {opacity:0,transform:'translateX(42%)'}], 760, 0, true);
   }
-  // the saved drink turned out to be a golden can: the card flashes gold and pays out
+
+  // The product art stays visible in the picker. Keep fruit slicing, stains
+  // and particle showers in the game, where the burst API still uses them.
+  function pick(btn, source) {
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || !btn || !btn.animate || (reduce && reduce.matches)) return;
+    var icon = btn.querySelector('.mk-coffee-source-icon') || btn;
+    var r = icon.getBoundingClientRect(), size = Math.min(34, r.width);
+    var anchor = node(r.left + r.width/2, r.top + r.height/2, size, size);
+    var play = response(btn.parentNode || btn, anchor);
+    bloom(play, anchor, source, size);
+    play(icon, [{scale:'.91'}, {scale:'1'}], 280);
+    play(anchor, [{opacity:1},{opacity:1,offset:.7},{opacity:0}], 650, 0, true);
+  }
+  function land(x, y, source) {
+    if (!Object.prototype.hasOwnProperty.call(MARK, source) || (reduce && reduce.matches) || !document.body.animate) return;
+    var color = tone(source), label = FX[source].line[0];
+    var left = Math.max(86, Math.min(innerWidth - 86, x));
+    var el = node(left, y < 62 ? y + 34 : y - 34, 168, 32, '', 'display:flex;justify-content:center;align-items:center');
+    el.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:18px;background:#111720f2;color:#fff;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap">'
+      + '<i style="width:18px;height:18px;color:' + color + '">' + MARK[source] + '</i>' + label + '</span>';
+    response(land, el)(el, [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none',offset:.16},
+      {opacity:1,transform:'none',offset:.76},{opacity:0,transform:'translateY(-6px)'}], 1080, 0, true);
+  }
+  // The reward keeps its cup and rim. A local gleam replaces the full-card flash.
   function goldBurst(card, kind) {
-    if (!card || !card.isConnected || (reduce && reduce.matches)) return;
-    var r = card.getBoundingClientRect(), c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    var dia = kind === 'diamond';
-    flash(c, dia ? 'rgba(190,235,255,.95)' : 'rgba(255,210,74,.9)', Math.max(r.width, r.height) * 1.5);
-    toss(c, [dia ? STAR : COIN], dia ? 16 : 12, 1.7, { scale: 1.3 });
-    line({ x: c.x, y: r.top + 30 }, dia ? 'DIMANTA KRŪZĪTE!' : 'ZELTA KRŪZĪTE!', dia ? '#bfe9ff' : '#ffd24a');
+    if (!card || !card.isConnected || !card.animate || (reduce && reduce.matches)) return;
+    var dia = kind === 'diamond', color = dia ? '#bfe9ff' : '#ffd24a';
+    var r = card.getBoundingClientRect();
+    var badge = node(r.left + r.width/2, r.top < 42 ? r.bottom + 18 : r.top - 18, 152, 32, '',
+      'display:flex;align-items:center;justify-content:center;gap:6px;border-radius:20px;background:#15191ef5;font-size:13px;font-weight:650;color:' + color);
+    badge.innerHTML = '<i style="width:20px;height:20px;display:grid;place-items:center">' + tintCup(dia ? 'diamond' : 'gold') + '</i>'
+      + (dia ? 'Dimanta krūzīte!' : 'Zelta krūzīte!');
+    response(goldBurst, badge)(badge, [{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none',offset:.15},
+      {opacity:1,transform:'none',offset:.78},{opacity:0,transform:'translateY(-5px)'}], 1450, 0, true);
   }
   // the marks of drinks that have worn off are taken down (they beat only when a drink is poured in)
   setInterval(function () {
@@ -372,15 +441,8 @@
     aura: aura,
     pour: pour,
     gold: goldBurst,
-    // picked in the menu: its icon is sliced, then pops back whole
-    pick: function (btn, source) {
-      var fx = FX[source];
-      if (!fx || !btn || (reduce && reduce.matches)) return;
-      var icon = btn.querySelector('.mk-coffee-source-icon') || btn, r = icon.getBoundingClientRect();
-      slice(fx, { x: r.left + r.width / 2, y: r.top + r.height / 2 }, icon.innerHTML, Math.round(r.width), Math.round(r.height), false);
-      if (icon.animate) icon.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(.5)', offset: .45 }, { opacity: 1, transform: 'scale(1.12)', offset: .8 }, { opacity: 1, transform: 'scale(1)' }],
-        { duration: 760, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    },
+    pick: pick,
+    land: land,
     // a drink sliced at a point of the page, small (Konfektes: the pieces a match clears)
     // (not a drink: the caller's own picture and colour)
     burst: function (x, y, source, size, html, color, big, say) {
@@ -388,14 +450,6 @@
       if (!fx || (reduce && reduce.matches)) return;
       slice(fx, { x: x, y: y }, html || (window.__minkaCoffeeIcon ? window.__minkaCoffeeIcon(source) : ''), size, size, !!big);
       if (say && fx.line) line({ x: x, y: y }, fx.line[0], fx.line[1]);
-    },
-    // saved: the flying drink is sliced where it lands (calendar.js flyCoffeeToCurve), with its line
-    land: function (x, y, source, html) {
-      var fx = FX[source];
-      if (!fx || (reduce && reduce.matches)) return;
-      var c = { x: x, y: y };
-      slice(fx, c, html || '', 40, 40, true);
-      line(c, fx.line[0], fx.line[1]);
     }
   };
   if (window.__minkaCoffeeAuraRefresh) window.__minkaCoffeeAuraRefresh();   // cards drawn before this file loaded
