@@ -1271,6 +1271,9 @@
     });
     if (jobs.length) MkFrame.mutate(function () { jobs.forEach(function (job) {
       var g = job.g, span = job.span;
+      // Two layout notifications can queue the same glyph before the write phase.
+      // Keep the first canvas and skip stale work if the roster moved on.
+      if (!span.isConnected || span.__mxKey === g.key) return;
       var d = mxGlyphCache[g.key] || (mxGlyphCache[g.key] = mxGlyphDraw(g));
       if (!d) return;
       var cv = document.createElement('canvas');
