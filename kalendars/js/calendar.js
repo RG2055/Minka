@@ -2112,33 +2112,43 @@ function filterFullList(btn) {
     return `${hours.toString().padStart(2,'0')}:${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
   }
 
-  function getWorkersForDateWithDate(storeObj, dateStr) {
-    // A date can appear in two month buckets: its own sheet and the previous
-    // month's trailing continuation column. The owning sheet (the one whose
-    // month/year matches the date) is authoritative for WHO is on duty — a
-    // leftover name in the previous month's trailing column must never add a
-    // person to the new month. Only when no owning bucket carries the date do
-    // we fall back to merging whatever buckets do, so a shift that exists only
-    // in a continuation column is still shown rather than lost.
-    const dp = String(dateStr || '').split('.').map(Number);
-    const dMonth = dp.length === 3 ? dp[1] : 0;
-    const dYear = dp.length === 3 ? dp[2] : 0;
-
-    const owning = [];
-    const others = [];
-    for (const m of safeKeys(storeObj)) {
-      const arr = storeObj[m];
-      if (!Array.isArray(arr)) continue;
-      const day = arr.find(e => e && e.date === dateStr);
-      if (!day || !Array.isArray(day.workers)) continue;
-      const parsed = parseMonthYearKey(m);
-      const owns = !!(parsed && parsed.month === dMonth && parsed.year === dYear);
-      (owns ? owning : others).push({ workers: day.workers, isActive: m === activeMonth });
+  // The sync pipeline publishes new stores on changes. Cache only the
+  // source rows, never the active-month priority or the carry-over verdict.
+  const rosterDays = new WeakMap();
+  function dayBuckets(source, dateStr) {
+    if (!source || typeof source !== 'object') return [];
+    let byDate = rosterDays.get(source);
+    if (!byDate) {
+      byDate = new Map();
+      for (const [month, days] of Object.entries(source)) {
+        if (!Array.isArray(days)) continue;
+        const parsed = parseMonthYearKey(month);
+        const seen = new Set();
+        for (const day of days) {
+          if (!day || seen.has(day.date)) continue;
+          seen.add(day.date); // first row per sheet, as in Array.find
+          if (!Array.isArray(day.workers)) continue;
+          let matches = byDate.get(day.date);
+          if (!matches) byDate.set(day.date, matches = []);
+          matches.push({ month, parsed, workers: day.workers });
+        }
+      }
+      rosterDays.set(source, byDate);
     }
+    const matches = byDate.get(dateStr);
+    if (!matches) return [];
+    if (matches.length === 1) return matches;
+    // The owning sheet wins, even if it is empty. Only a missing owner
+    // permits merging previous sheets' trailing continuation columns.
+    const parts = String(dateStr || '').split('.').map(Number);
+    const owning = matches.filter(({parsed}) => parts.length === 3 &&
+      parsed && parsed.month === parts[1] && parsed.year === parts[2]);
+    const buckets = owning.length ? owning : matches;
+    return buckets.slice().sort((a, b) => (b.month === activeMonth) - (a.month === activeMonth));
+  }
 
-    let buckets = owning.length ? owning : others;
-    if (!buckets.length) return [];
-    buckets.sort((a, b) => (b.isActive ? 1 : 0) - (a.isActive ? 1 : 0));
+  function getWorkersForDateWithDate(storeObj, dateStr) {
+    const buckets = dayBuckets(storeObj, dateStr);
     // deduplicate by worker name (same worker cannot appear twice on same day)
     const seen = new Set();
     const out = [];
