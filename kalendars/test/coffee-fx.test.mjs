@@ -28,7 +28,7 @@ test('every drink has its own persistent mark, even without motion', () => {
     pour(card, name);
     assert.equal(cup.dataset.cfx, name);
     assert.equal(button['aria-description'], name);
-    assert.equal(card.layer.dataset.k, name + ':15');
+    assert.equal(card.layer.dataset.k, name);
     assert.ok(!cup.innerHTML.includes('<text'));
     assert.equal(card.__stopPour, undefined);
     drawings.add(cup.innerHTML);
@@ -39,7 +39,7 @@ test('every drink has its own persistent mark, even without motion', () => {
 test('tier priority, expiry and undo restore the original cup', () => {
   const { card, cup, button, aura } = fixture();
   aura(card, 'mycoffee', '', 900);
-  assert.equal(card.layer.dataset.k, 'mycoffee:50');
+  assert.equal(card.layer.dataset.k, 'mycoffee');
   aura(card, 'mycoffee', 'gold', 80);
   assert.equal(cup.dataset.cfx, 'goldcup');
   aura(card, '', 'diamond', 0);
@@ -53,21 +53,18 @@ test('tier priority, expiry and undo restore the original cup', () => {
   assert.ok(card.layer.removed);
 });
 
-test('the drink level belongs to the cup, clears on undo and never paints a liquid layer', () => {
-  const { card, button, aura } = fixture();
-  const values = new Map();
-  button.style = {
-    setProperty: (key, value) => values.set(key, value),
-    removeProperty: key => values.delete(key)
-  };
-  aura(card, 'mycoffee', '', 80);
-  const low = parseFloat(values.get('--sip-level'));
-  assert.ok(low > 0);
-  assert.ok(values.get('--sip-ink'));
-  aura(card, 'mycoffee', '', 250);
-  const high = parseFloat(values.get('--sip-level'));
-  assert.ok(high > low && high <= 360);
+test('the cup keeps its drink without a progress ring, including on refresh and undo', async () => {
+  const { card, cup, button, aura } = fixture();
+  const css = await readFile(new URL('../css/card-faces-x.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /--sip-(level|ink)/);
+  button.style = {};
+  aura(card, 'narvesen', '', 80);
+  const mark = cup.innerHTML, key = card.layer.dataset.k;
+  aura(card, 'narvesen', '', 250);
+  assert.equal(card.layer.dataset.k, key);
+  assert.equal(cup.dataset.cfx, 'narvesen');
+  assert.equal(cup.innerHTML, mark);
   assert.equal(card.layer.innerHTML, '');
   aura(card, '', '', 0);
-  assert.equal(values.size, 0);
+  assert.equal(cup.dataset.cfx, undefined);
 });

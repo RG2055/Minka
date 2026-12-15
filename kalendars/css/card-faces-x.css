@@ -790,8 +790,15 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
     padding:calc(var(--wf-preview-width) * .082)!important;
   }
   .card.rg-main.rg-standard .mk-mid-meta {box-sizing:border-box!important;max-width:100%!important}
+  /* Keep the tap target, but show only the drink and count over the photo. */
+  .card.rg-main.rg-standard .mk-mid-coffee:not([data-wf-plate]) {
+    & .mk-coffee-step, & .mk-coffee-mid {
+      background:none!important;border:0!important;box-shadow:none!important;
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    }
+    & .mk-coffee-num {text-shadow:0 1px 2px #09111de6,0 0 3px #09111dc9!important}
+  }
   .card.rg-main.rg-standard.mk-has-skin {
-    & .mk-coffee-step {background:rgba(16,23,32,.65)!important;box-shadow:inset 0 0 0 1px #ffffff30!important}
     & .mk-coffee-num {color:#fff!important;-webkit-text-fill-color:currentColor!important}
     /* The chosen transparency is already included in the numeral's RGBA. */
     &.mk-has-num .mk-mid-hours {
@@ -953,11 +960,6 @@ html body #grafiks-list.grid-view .card.mk-mid-card.mk-watch-face.mk-emoji-zs[da
         text-shadow:0 1px 2px #06141b!important;
       }
     }
-  }
-  .rg-main:not([data-coffee-mode=open]) .mk-coffee-mid:has(.mk-coffee-cup[data-cfx])::after {
-    content:'';position:absolute;inset:0;pointer-events:none;border-radius:50%;
-    background:conic-gradient(var(--sip-ink,transparent) var(--sip-level,0deg),transparent 0);
-    mask:radial-gradient(closest-side,transparent calc(100% - 1.5px),black calc(100% - 1px));
   }
   .wf-face-thumb:is(.wf-thumb-ticket,.wf-thumb-cover,.wf-thumb-stone,.wf-thumb-dither,.wf-thumb-gameboy,.wf-thumb-lines,.wf-thumb-emojiclock) {
     container-type:inline-size;

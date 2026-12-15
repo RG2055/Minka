@@ -234,31 +234,20 @@
     var c=TINT[kind], art=window.__minkaCupSvg && window.__minkaCupSvg('filled');
     return art ? art.replace('<path ', '<g style="--brew-hi:'+c[0]+';--brew-body:'+c[1]+'"><path ').replace('</svg>','</g></svg>') : BEAN[0];
   }
-  // The existing level becomes an arc on the cup. Never paint across the name or timer.
-  function level(mg) { return Math.max(6, Math.min(50, 6 + (Number(mg) || 0) / 400 * 44)); }
   function tone(source) {
     return source === 'mycoffee' ? '#ff8eac' : source === 'narvesen' ? '#ffad57' :
       source === 'cupcoffee' ? '#ffdfbe' : FX[source].line[1];
   }
   // Preserve the selected mark and earned tier at rest without a frame loop.
-  function aura(card, source, gold, mg) {
+  function aura(card, source, gold) {
     if (!card) return;
     var tier = gold === 'diamond' ? 'diamond' : gold ? 'gold' : '';
     var el = card.querySelector('.mk-cfx-aura'), fx = Object.prototype.hasOwnProperty.call(FX, source) && FX[source];
-    var h = fx ? Math.round(level(mg)) : 0, key = (fx ? source + ':' + h : '') + (tier ? '|' + tier : '');
+    var key = (fx ? source : '') + (tier ? '|' + tier : '');
     var cup = card.querySelector('.mk-coffee-mid .mk-coffee-cup'), want = tier ? tier + 'cup' : fx ? source : '';
     if (el && el.dataset.k === key && (!cup || cup.dataset.cfx === want)) return;
     if (!key && !el && !card.__stopPour && !(cup && cup.dataset.cfx)) return;
     var button = cup && cup.closest('.mk-coffee-mid');
-    if (button && button.style) {
-      if (fx) {
-        button.style.setProperty('--sip-level', Math.round(h * 6.6) + 'deg');
-        button.style.setProperty('--sip-ink', tier ? TINT[tier][1] : tone(source));
-      } else {
-        button.style.removeProperty('--sip-level');
-        button.style.removeProperty('--sip-ink');
-      }
-    }
     if (button) {
       var text = [fx && window.__minkaCoffeeLabel && window.__minkaCoffeeLabel(source),
         tier === 'diamond' ? 'Dimanta krūzīte' : tier ? 'Zelta krūzīte' : ''].filter(Boolean).join(', ');
@@ -268,7 +257,7 @@
       }
     }
     if (!key) { if (card.__stopPour) card.__stopPour(); if (el) el.remove(); cupMark(cup, ''); return; }
-    if (el && card.__stopPour && el.dataset.k.split(':')[0] !== source) card.__stopPour();
+    if (el && card.__stopPour && el.dataset.k.split('|')[0] !== source) card.__stopPour();
     if (!el) { el = document.createElement('div'); el.className = 'mk-cfx-aura'; el.setAttribute('aria-hidden', 'true'); card.appendChild(el); }
     el.dataset.k = key;
     el.style.cssText = 'position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:6;'

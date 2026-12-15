@@ -6995,9 +6995,8 @@ function filterFullList(btn) {
         </div>`;
     }
 
-    // The person's card shows a caffeine gauge (js/page/coffee-fx.js aura): the latest drink stands in it as high as there
-    // is caffeine in the body, until under 30 mg. A drink just logged is still on its way in, so for its
-    // first 45 minutes the level is what it will be then.
+    // Keep the latest drink icon while caffeine is active. Account for absorption
+    // during the first 45 minutes without drawing a gauge on the card.
     function coffeeDayLive() { const s = coffeeDayStart(), now = Date.now(); return !!s && now >= s && now < s + 24 * 3600000; }
     function coffeeAura(name) {
       if (!coffeeDayLive()) return null;
@@ -7005,12 +7004,11 @@ function filterFullList(btn) {
       if (!drinks.length) return null;
       const last = drinks.reduce((a, b) => b.at > a.at ? b : a);
       const mg = caffeineAt(drinks, Math.max(Date.now(), last.at + 45 * 60000));
-      return mg >= 30 ? { src: last.src, mg } : null;
+      return mg >= 30 ? last.src : null;
     }
     function updateCoffeeAura(card, name) {
       if (!card || !window.MkCoffeeFx || !window.MkCoffeeFx.aura) return;
-      const a = coffeeAura(name);
-      window.MkCoffeeFx.aura(card, a ? a.src : '', (window.MkCoffeeGold && window.MkCoffeeGold.today(name)) || '', a ? a.mg : 0);   // '', 'gold' or 'diamond'
+      window.MkCoffeeFx.aura(card, coffeeAura(name) || '', (window.MkCoffeeGold && window.MkCoffeeGold.today(name)) || '');   // '', 'gold' or 'diamond'
     }
     // The side cards say the same number in a small capsule with a cup: "142 mg", only where there is caffeine to speak of.
     window.__minkaSideCaf = () => {
