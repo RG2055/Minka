@@ -5648,15 +5648,15 @@ function filterFullList(btn) {
           refresh();
           if (panel && panel.querySelector('[data-minus]').disabled) panel.querySelector('[data-plus]').focus({preventScroll:true});
         };
-        // A single temporary control, anchored to the cup but clear of
-        // the shift number. Prefer the closest edge that fits the viewport.
+        // A single temporary control right beside the cup, on the side of
+        // the card the cup is nearer to, so it never travels across the card.
         function place() {
           const r=card.getBoundingClientRect(), a=button.getBoundingClientRect();
           if (!a.width || !button.isConnected) return close();
           const x=a.left+a.width/2, y=a.top+a.height/2;
           const width=Math.min(144,innerWidth-12,Math.max(124,r.width-16));
           const left=Math.max(6,Math.min(innerWidth-width-6,x-width/2));
-          const above=r.top-54, below=r.bottom+8;
+          const above=a.top-52, below=a.bottom+6;
           // Leave the calendar header alone on the first row.
           const up=below+51>innerHeight || (above>=104 && y<r.top+r.height/2);
           const top=Math.max(5,Math.min(innerHeight-51,up?above:below));
