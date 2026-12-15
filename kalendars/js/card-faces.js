@@ -675,7 +675,6 @@
      only, so diacritics are stripped). The card's own elements keep their
      saved layout inside the display window. */
   var WA_SHEET = new URL('assets/winamp/base.png?v=20260912wa3', document.baseURI).href;
-  var WA_FRAME = new URL('assets/winamp/frame.webp?v=20260912wa3', document.baseURI).href;
   var WA_NUMS = new URL('assets/winamp/numbers.png?v=20260913wa1', document.baseURI).href;
   /* Skin bitmaps only stay sharp at whole-number zoom, so the card picks the
      biggest step it can hold instead of stretching the sprite to fit. The time
@@ -729,7 +728,7 @@
       text = waAscii(((main ? main.textContent : '') + ' ' + (sub ? sub.textContent : '')).trim());
     }
     text = text.replace(/\s+/g, ' ');
-    var scroll = text.length > 8, run = scroll ? text + '  ***  ' : text;
+    var scroll = text.length > 10, run = scroll ? text + '  ***  ' : text;
     var el = waBitmap(box, scroll ? run + run : run);
     el.classList.toggle('is-scrolling', scroll);
     el.style.setProperty('--n', run.length);
@@ -816,7 +815,7 @@
     card.classList.remove('wf-winamp', 'is-playing');
     if (waSizes) waSizes.unobserve(card);
     delete card.dataset.waZoom;
-    ['--wa-sheet','--wa-frame','--wa-nums','--wa-px','--wa-px-lcd'].forEach(function (key) { card.style.removeProperty(key); });
+    ['--wa-sheet','--wa-nums','--wa-px','--wa-px-lcd'].forEach(function (key) { card.style.removeProperty(key); });
     card.querySelectorAll(':scope > .mk-wa').forEach(function (el) { el.remove(); });
     var fatigue = card.querySelector('[data-wf-part="fatigue"]'); if (fatigue) fatigue.style.removeProperty('--fat');
     card.style.removeProperty('--fat');
@@ -826,7 +825,6 @@
   function applyWinamp(card) {
     card.classList.add('wf-winamp');
     card.style.setProperty('--wa-sheet', 'url("' + WA_SHEET + '")');
-    card.style.setProperty('--wa-frame', 'url("' + WA_FRAME + '")');
     card.style.setProperty('--wa-nums', 'url("' + WA_NUMS + '")');
     waZoom(card);
     if (waSizes) waSizes.observe(card);
