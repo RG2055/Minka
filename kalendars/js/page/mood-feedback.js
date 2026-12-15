@@ -363,6 +363,13 @@
       }).join('') + '</div>';
   }
   var monthRadio = { key: '', at: 0, days: [], busy: false, localAt: null };
+  document.addEventListener('rg:change', function (e) {
+    var hit = /^radio:(\d{4}-\d{2})-\d{2}$/.exec(e.detail);
+    if (e.detail !== 'resume' && (!hit || (monthRadio.key && !monthRadio.key.startsWith(hit[1])))) return;
+    if (monthRadio.busy) { monthRadio.again = true; return; }
+    monthRadio.at = 0;
+    if (!document.hidden) paintMonth();
+  });
   function monthRadioFetch(range) {
     var base = String(window.MINKA_RADIO_API_BASE || window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
     // a station played on another computer shows here within 30 s, as the coffee (it waited up to 30 min before, the
@@ -372,11 +379,18 @@
     // this computer's switches as they stood when asking: the answer includes them (each is sent as it happens)
     var localAtAsk = {}, own = radioLocalPlays();
     Object.keys(own).forEach(function (dk) { localAtAsk[dk] = own[dk].n; });
-    fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store' })
+    fetch(base + '/api/radio?from=' + range.from + '&to=' + range.to, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d && d.ok) { monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); monthRadio.localAt = localAtAsk; paintMonth(true); } })
       .catch(function () { monthRadio.at = Date.now(); monthRadio.key = range.from; })
-      .then(function () { monthRadio.busy = false; });
+      .then(function () {
+        monthRadio.busy = false;
+        if (monthRadio.again) {
+          monthRadio.again = false;
+          monthRadio.at = 0;
+          if (!document.hidden) paintMonth();
+        }
+      });
   }
   // Every day of this month comes from the coffee API in one request, replacing
   // what this device cached earlier (a day cached mid-shift used to stay short

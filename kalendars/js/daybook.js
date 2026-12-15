@@ -218,7 +218,7 @@
     if (!statsLoading) {
       statsLoading = Promise.all([loadStatsCss(), new Promise(function (resolve, reject) {
         var s = document.createElement('script');
-        s.src = 'js/daybook-stats.js?v=20261215c10';
+        s.src = 'js/daybook-stats.js?v=20261215c11';
         s.onload = resolve;
         s.onerror = function () { s.remove(); statsLoading = null; reject(new Error('daybook-stats')); };
         document.head.append(s);

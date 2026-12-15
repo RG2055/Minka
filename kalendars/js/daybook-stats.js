@@ -121,7 +121,7 @@
   function ensureRadio(month) {
     var base = String(window.MINKA_RADIO_API_BASE || window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
     if (!base || radioJob) return;
-    var cached = remoteRadio[month];
+    var cached = remoteRadio[month], revision = radioRevision;
     if (cached && Date.now() - cached.at < 5 * 60000) return;
     var range = M.monthRange(month);
     var got = false;
@@ -133,9 +133,21 @@
         // A failed fetch is remembered too, so a missing endpoint never loops.
         if (!got) remoteRadio[month] = { at: Date.now(), days: (cached && cached.days) || [] };
         radioJob = null;
-        if (got && state.month === month && modalOpen()) render();
+        if (revision !== radioRevision) delete remoteRadio[month];
+        if (!document.hidden && modalOpen()) {
+          if (revision !== radioRevision || state.month !== month) ensureRadio(state.month);
+          else if (got) render();
+        }
       });
   }
+  var radioRevision = 0;
+  document.addEventListener('rg:change', function (e) {
+    var hit = /^radio:(\d{4}-\d{2})-\d{2}$/.exec(e.detail);
+    if (!hit && e.detail !== 'resume') return;
+    if (hit) delete remoteRadio[hit[1]]; else remoteRadio = {};
+    radioRevision++;
+    if (!document.hidden && modalOpen() && (!hit || hit[1] === state.month)) ensureRadio(state.month);
+  });
   function summaryFor(range, person, group) {
     return M.summary({
       shifts: shiftsAll(),

@@ -469,7 +469,7 @@ async function getRadioDays(request, env, url) {
 
 // POST /api/radio { date, station } — records that a station was switched on during that shift day: the first
 // time adds its row, each later switch counts one more play. The day may not be in the future.
-async function addRadioDay(request, env) {
+async function addRadioDay(request, env, ctx) {
   const body = await readLimitedJson(request);
   const date = cleanDay(body?.date);
   const station = cleanStation(body?.station);
@@ -481,6 +481,7 @@ async function addRadioDay(request, env) {
   await env.DB.prepare(
     "INSERT INTO radio_days (shift_day, station, first_at, plays) VALUES (?1, ?2, ?3, 1) ON CONFLICT(shift_day, station) DO UPDATE SET plays = plays + 1"
   ).bind(date, station, now).run();
+  changed(env, ctx, "radio:" + date);
   return json(request, { ok: true, date, station });
 }
 
@@ -508,7 +509,7 @@ export default {
       if (url.pathname === "/api/feedback/message" && request.method === "DELETE") return await deleteMessage(request, env);
       if (url.pathname === "/api/feedback/admin" && request.method === "DELETE") return await adminDeleteArt(request, env);
       if (url.pathname === "/api/radio" && request.method === "GET") return await getRadioDays(request, env, url);
-      if (url.pathname === "/api/radio" && request.method === "POST") return await addRadioDay(request, env);
+      if (url.pathname === "/api/radio" && request.method === "POST") return await addRadioDay(request, env, ctx);
       if (FEEDBACK_PATHS.has(url.pathname)) return json(request, { ok: false, error: "Method not allowed" }, 405);
       return json(request, { ok: false, error: "Not found" }, 404);
     } catch (error) {
