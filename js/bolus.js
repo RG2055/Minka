@@ -410,7 +410,9 @@
       var ticket = (await res.json()).ticket;
       if (!ticket || document.hidden || controller.signal.aborted) return;
       var socket = _live = new WebSocket(BOLUS_API.replace(/^https/, 'wss') + '/live', ticket);
-      socket.onclose = function() { if (socket === _live) _live = null; };
+      socket.onclose = function() {
+        if (socket === _live) { _live = null; notifyCalendar('disconnected'); }
+      };
       // Cover changes between the last GET and the completed handshake.
       function notifyCalendar(topic) {
         var frame = document.getElementById('calIframe');

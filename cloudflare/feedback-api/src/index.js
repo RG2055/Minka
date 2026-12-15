@@ -496,6 +496,7 @@ async function getRadioDays(request, env, url) {
     ok: true,
     from,
     to,
+    live: !!env.RG_LIVE,
     days: (result.results || []).map((row) => ({
       day: row.shift_day,
       station: row.station,

@@ -259,7 +259,7 @@
   async function fetchFeedback(path, options) {
     var url = feedbackUrl(path);
     if (!url) throw new Error('Feedback API nav konfigurēts');
-    var response = await fetch(url, Object.assign({ cache: 'no-store' }, options || {}));
+    var response = await fetch(url, Object.assign(options && options.method ? { cache: 'no-store' } : { cache: 'no-store', signal: AbortSignal.timeout(15000) }, options || {}));
     if (!response.ok) throw new Error('Feedback API ' + response.status);
     var data = await response.json();
     if (!data || data.ok !== true) throw new Error('Nederīga Feedback API atbilde');
@@ -365,6 +365,8 @@
   var monthRadio = { key: '', at: 0, days: [], busy: false, localAt: null };
   document.addEventListener('rg:change', function (e) {
     var hit = /^radio:(\d{4}-\d{2})-\d{2}$/.exec(e.detail);
+    if (e.detail === 'disconnected') { monthRadio.connected = false; return; }
+    if (e.detail === 'resume') monthRadio.connected = true;
     if (e.detail !== 'resume' && (!hit || (monthRadio.key && !monthRadio.key.startsWith(hit[1])))) return;
     if (monthRadio.busy) { monthRadio.again = true; return; }
     monthRadio.at = 0;
@@ -374,14 +376,14 @@
     var base = String(window.MINKA_RADIO_API_BASE || window.MINKA_FEEDBACK_API_BASE || '').replace(/\/$/, '');
     // a station played on another computer shows here within 30 s, as the coffee (it waited up to 30 min before, the
     // user saw 7 here and 8 there)
-    if (!base || monthRadio.busy || (monthRadio.key === range.from && Date.now() - monthRadio.at < 29000)) return;
+    if (!base || monthRadio.busy || (monthRadio.key === range.from && Date.now() - monthRadio.at < (monthRadio.connected && monthRadio.live ? 119000 : 29000))) return;
     monthRadio.busy = true;
     // this computer's switches as they stood when asking: the answer includes them (each is sent as it happens)
     var localAtAsk = {}, own = radioLocalPlays();
     Object.keys(own).forEach(function (dk) { localAtAsk[dk] = own[dk].n; });
     window.MinkaFeedbackReads.radio(base, range)
-      .then(function (d) { if (d && d.ok) { monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); monthRadio.localAt = localAtAsk; paintMonth(true); } })
-      .catch(function () { monthRadio.at = Date.now(); monthRadio.key = range.from; })
+      .then(function (d) { if (d && d.ok) { monthRadio.live = !!d.live; monthRadio.days = d.days || []; monthRadio.key = range.from; monthRadio.at = Date.now(); monthRadio.localAt = localAtAsk; paintMonth(true); } })
+      .catch(function () { monthRadio.live = false; monthRadio.at = Date.now(); monthRadio.key = range.from; })
       .then(function () {
         monthRadio.busy = false;
         if (monthRadio.again) {
@@ -516,10 +518,25 @@
     return out;
   }
   var monthFillAt = 0, monthMemo = null;
-  // The month's bars follow the other computers too, all three as the coffee: every 30 s while the page is seen, and
-  // on coming back to it (the radio's stations come from the server here; coffee and bolus refresh their own stores)
-  setInterval(function () { if (!document.hidden) paintMonth(); }, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintMonth(); });
+  // The same safety check covers a missed signal. No wakeups in a hidden tab.
+  var monthTimer;
+  function checkMonth() {
+    clearTimeout(monthTimer);
+    if (document.hidden) { monthRadio.connected = false; return; }
+    paintMonth();
+    if (!monthRadio.connected || !monthRadio.live || Date.now() - lastSafety >= 120000) {
+      lastSafety = Date.now();
+      loadRatings(shiftDayKey(), true, true);
+    }
+    monthTimer = setTimeout(checkMonth, 30000);
+  }
+  var lastSafety = Date.now();
+  if (!document.hidden) monthTimer = setTimeout(checkMonth, 30000);
+  document.addEventListener('visibilitychange', function () {
+    clearTimeout(monthTimer);
+    if (document.hidden) monthRadio.connected = false;
+    else { paintMonth(); lastSafety = Date.now(); monthTimer = setTimeout(checkMonth, 30000); }
+  });
   // Called on every mood repaint (day switches too). The month's numbers do not depend on the day shown: they are
   // worked out again only when what they are made of changed (the three stores, the server's radio answer, the
   // duty day), not per repaint (each pass dated every Bolus entry anew, the largest allocation of a day switch).
@@ -4364,6 +4381,7 @@
       moodOwnCache[day] = newest;
       shareOwnMood(day, newest);
       if (day === shiftDayKey()) paintCounts();
+      return data;
     } catch (_error) {}
   }
   async function postOwnMood(day, emoji, note) {
@@ -4442,28 +4460,33 @@
   document.addEventListener('rg:change', function (e) {
     var day = shiftDayKey();
     if (e.detail !== 'rating:' + day && e.detail !== 'resume') return;
-    if (!document.hidden) loadRatings(day, true, true);
+    if (!document.hidden) loadRatings(day, true, e.detail !== 'resume');
   });
   function loadRatings(day, force, onlyRatings) {
-    if (!onlyRatings) loadOwnMood(day, force);
     if (ratingReads[day]) {
+      if (!onlyRatings) ratingReads[day].withMood = true;
       if (force) ratingReads[day].again = true;
       return ratingReads[day];
     }
-    var read = ratingReads[day] = readRatings(day, force).finally(function () {
+    var read = ratingReads[day] = readRatings(day, force, onlyRatings).finally(function () {
       delete ratingReads[day];
-      if (read.again && !document.hidden && day === shiftDayKey()) loadRatings(day, true, true);
+      if (read.again && !document.hidden && day === shiftDayKey()) loadRatings(day, true, !read.withMood);
     });
     return read;
   }
-  async function readRatings(day, force) {
+  async function readRatings(day, force, onlyRatings) {
     var now = Date.now();
-    if (!force && ratingsLoadedAt[day] && now - ratingsLoadedAt[day] < 15000) return;
+    if (!force && ratingsLoadedAt[day] && now - ratingsLoadedAt[day] < 15000) {
+      if (!onlyRatings) loadOwnMood(day, false);
+      return;
+    }
     ratingsLoadedAt[day] = now;
     await flushRatings(day);
     while (ratingSyncs[day]) await ratingSyncs[day];
     try {
-      var data = await fetchFeedback('/api/feedback?date=' + encodeURIComponent(day) + '&messages=0');
+      // A comment page already includes the exact same ratings and entry counts.
+      var data = !onlyRatings && await loadOwnMood(day, force);
+      if (!data) data = await fetchFeedback('/api/feedback?date=' + encodeURIComponent(day) + '&messages=0');
       if (ratingSyncs[day] || ratingReads[day].again) { ratingReads[day].again = true; return; }
       var all = readJson(PULSE_KEY, {});
       var counts = all[day] || {};
@@ -5586,7 +5609,7 @@
     if (!match && e.detail !== 'resume') return;
     if (document.hidden) return;
     var kind = match ? match[1] : 'comment', day = match ? match[2] : shiftDayKey();
-    if (day === shiftDayKey() && kind === 'comment') loadOwnMood(day, true);
+    if (match && day === shiftDayKey() && kind === 'comment') loadOwnMood(day, true);
     var active = globalEntryCountLoads[kind];
     if (active) {
       if (!active.again) { active.again = true; active.then(function () { loadGlobalEntryCount(kind, true); }); }
@@ -5605,18 +5628,18 @@
       renderCommunity('Ielādē saraksti…');
     }
     try {
-      await flushAllCommunityPending();
+      if (!quiet) await flushAllCommunityPending();
       var groups = await Promise.all(['comment', 'suggestion'].map(function (kind) {
         return fetchFeedback('/api/feedback/days?kind=' + kind + '&limit=180').then(function (data) {
           return (data.days || []).map(function (day) { return { date: day.date, kind: kind }; });
-        }).catch(function () { return []; });
+        }).catch(function (error) { if (quiet) throw error; return []; });
       }));
       var pairs = [].concat.apply([], groups);
       ['comment', 'suggestion'].forEach(function (kind) {
         if (!pairs.some(function (pair) { return pair.date === shiftDayKey() && pair.kind === kind; })) pairs.push({ date: shiftDayKey(), kind: kind });
       });
       var pages = await Promise.all(pairs.map(function (pair) {
-        return loadCommunityPair(pair).catch(function () { return []; });
+        return loadCommunityPair(pair).catch(function (error) { if (quiet) throw error; return []; });
       }));
       if (requestId !== communityLoadId) return;
       var combined = [].concat.apply([], pages);
@@ -5637,6 +5660,7 @@
       renderCommunity('', !!quiet);
     } catch (_error) {
       if (requestId !== communityLoadId) return;
+      if (quiet) return;
       var localOnly = readJson(TEXT_KEY, []);
       communityMessages = (Array.isArray(localOnly) ? localOnly : []).map(communityDecode);
       commsStatus.textContent = 'Bezsaistes režīms';
