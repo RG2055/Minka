@@ -21,6 +21,7 @@ export async function createWorkshop(mount,board,reduced,audio){
     if(voice){voice.stop();voice=null;}
   }
   async function speak(kind,direct=false){
+    if(kind==='green_jelly')return; // Pufs still waves and feeds the aquarium silently.
     if(ended || document.hidden || !direct && performance.now()-lastVoice<5500)return;
     const bus=audio();
     if(!bus)return;

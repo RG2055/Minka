@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 136" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="berry" x2="0" y2="1"><stop stop-color="#ff8193"/><stop offset=".48" stop-color="#ed174f"/><stop offset="1" stop-color="#d60047"/></linearGradient>
+    <linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff6e7"/><stop offset=".85" stop-color="#ffdec0"/><stop offset="1" stop-color="#fca372"/></linearGradient>
+    <path id="icing" d="M3 32C3 20 13 9 27 9Q38 1 57 6Q70 0 83 5Q98 0 118 5Q134 1 148 7Q162 3 175 10C191 10 204 39 191 40C181 41 187 26 175 27C161 28 162 19 152 21Q139 31 126 22Q117 19 110 24Q97 31 84 22C73 18 72 27 61 24C47 17 47 27 36 27C17 21 24 41 10 41Q3 41 3 32Z"/>
+  </defs>
+  <rect x="7" y="15" width="186" height="118" rx="26" fill="#b10738"/>
+  <rect x="7" y="13" width="186" height="116" rx="26" fill="url(#berry)" stroke="#ff6582" stroke-width="3"/>
+  <path d="M12 43V95 Q12 123 34 123H164" stroke="#ff9aa8" stroke-opacity=".44" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <use href="#icing" y="4" fill="#af073b" opacity=".58"/>
+  <use href="#icing" fill="url(#cream)" stroke="#fff9ed" stroke-width="1.5"/>
+  <g stroke-width="3.6" stroke-linecap="round"><path stroke="#ff458a" d="M21 19l7 -4m73 -5 6 3"/><path stroke="#10c6c6" d="M44 11l9 3m98 -1 7 3"/><path stroke="#ffad14" d="M71 15l7 -4m101 6 5 5"/><path stroke="#a467da" d="M122 16l9 -4"/></g>
+</svg>

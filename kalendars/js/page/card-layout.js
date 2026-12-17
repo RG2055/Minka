@@ -679,6 +679,8 @@
         '<button type="button" class="mk-cl-tab" role="tab" data-tab="layout" aria-selected="false">' + geIcon('tab-layout') + '<span>Skats</span></button>' +
       '</div>' +
       '<div class="mk-cl-pane" data-pane="center">' +
+        '<div data-candy-settings hidden><div class="mk-cl-sec">Konfektes</div>' +
+          '<label class="mk-cl-switch"><input type="checkbox" role="switch" data-candy-hints><span>Gājienu mājieni</span></label></div>' +
         '<div class="mk-cl-sec">Gaisma</div>' +
         '<div class="mk-cl-centers">' + sceneCenters.map(sceneTile).join('') + '</div>' +
         '<div class="mk-cl-sec">Rīki</div>' +
@@ -730,7 +732,13 @@
       pn.hidden = pn.dataset.pane !== activeTab;
     });
   }
+  panel.querySelector('[data-candy-hints]').addEventListener('change',function(){
+    window.__mkCandyCmd?.hints?.(this.checked);
+  });
   function paint() {
+    var game=window.__mkCandyCmd;
+    panel.querySelector('[data-candy-settings]').hidden=!game?.hints;
+    if(game?.hints)panel.querySelector('[data-candy-hints]').checked=game.hints();
     paintTiles(panel);
     paintWho();
     setTab(activeTab);
@@ -1090,16 +1098,29 @@
     tb.dataset.gt = gameThemeMap(curGameTheme, cid);
     var liveSt = window.__mkCandyCmd && window.__mkCandyCmd.state ? window.__mkCandyCmd.state() : null;
     var st = liveSt ? Object.assign({}, liveSt, hud || {}) : hud;
-    if (st && st.hammer != null) {
-      ['hammer', 'row', 'hand'].forEach(function (k) {
+    var group=tb.querySelector('.is-boost'), tools=st && st.tools;
+    if (group && !!tools !== tb.hasAttribute('data-syrup')) {
+      tb.toggleAttribute('data-syrup',!!tools);
+      if(tools){
+        group._sweetButtons=group.innerHTML;
+        group.innerHTML=tools.map(function(t){
+          return '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:'+t.key+'" title="'+t.title+'" aria-label="'+t.title+'">'+
+            '<img alt="" class="mk-gt-ic" src="'+t.src+'"><em class="mk-gt-cnt" data-gt-b="'+t.key+'"></em></button>';
+        }).join('');
+      } else group.innerHTML=group._sweetButtons;
+    }
+    if (tools || (st && st.hammer != null)) {
+      var active=tools ? st.activeTool : st.armed;
+      (tools || ['hammer', 'row', 'hand']).forEach(function (item) {
+        var k=tools ? item.key : item;
         var el2 = tb.querySelector('[data-gt-b="' + k + '"]'), btn2 = el2 && el2.parentNode;
         if (!el2 || !btn2) return;
-        var v = +st[k] || 0;
+        var v = tools ? item.count : +st[k] || 0;
         el2.textContent = v;
         el2.hidden = v <= 0;
         btn2.disabled = v <= 0;
-        btn2.classList.toggle('is-armed', st.armed === k);
-        btn2.setAttribute('aria-pressed', String(st.armed === k));
+        btn2.classList.toggle('is-armed', active === k);
+        btn2.setAttribute('aria-pressed', String(active === k));
       });
     }
     if (st && st.sfxOff != null) {
@@ -1303,7 +1324,7 @@
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217wiz1', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217syr5r', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g3', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g3', napLoad = null;
@@ -1340,7 +1361,7 @@
   function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261217join1', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261217syr5r', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;

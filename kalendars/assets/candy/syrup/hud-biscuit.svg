@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" preserveAspectRatio="none">
+  <defs>
+    <path id="cookie" d="M32 13 Q48 -1 65 10 Q82 -2 100 10 Q118 -2 135 10 Q152 -1 168 13
+      C190 13 203 38 190 58 Q203 77 191 96 Q203 115 191 134 Q203 153 191 172 Q203 191 191 210
+      C205 236 191 258 168 258 Q152 272 135 261 Q118 273 100 261 Q82 273 65 261 Q48 272 32 258
+      C9 258 -5 236 9 210 Q-3 191 9 172 Q-3 153 9 134 Q-3 115 9 96 Q-3 77 10 58 C-3 38 10 13 32 13Z"/>
+    <linearGradient id="vanilla" x2="0" y2="1">
+      <stop stop-color="#fff5df"/><stop offset=".38" stop-color="#ffe4c7"/>
+      <stop offset=".85" stop-color="#ffdeb9"/><stop offset="1" stop-color="#ffc38f"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fffffb"/><stop offset=".45" stop-color="#ffedcd"/><stop offset="1" stop-color="#eda779"/>
+    </linearGradient>
+    <radialGradient id="light"><stop stop-color="#fff6e8" stop-opacity=".6"/><stop offset="1" stop-color="#fffae5" stop-opacity=".04"/></radialGradient>
+    <pattern id="crumb" patternUnits="userSpaceOnUse" width="31" height="27">
+      <g fill="#c8874a" opacity=".14"><circle cx="7" cy="3" r=".8"/><circle cx="24" cy="18" r=".6"/><circle cx="10" cy="25" r=".5"/></g>
+      <path d="M6 4h2m15 15h2" stroke="white" opacity=".45"/>
+    </pattern>
+  </defs>
+  <use href="#cookie" y="6" fill="#c57550"/>
+  <use href="#cookie" y="4" fill="#f3b07b"/>
+  <use href="#cookie" fill="url(#vanilla)" stroke="url(#rim)" stroke-width="3"/>
+  <use href="#cookie" fill="url(#light)"/><use href="#cookie" fill="url(#crumb)"/>
+</svg>

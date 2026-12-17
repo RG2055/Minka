@@ -796,11 +796,17 @@ function candyMerge(a, b) {
     const cw = { unlocked: 1, beans: 0, cups: 0, bestScore: 0, stars: {} };
     for (const s of [a?.cw, b?.cw]) {
       if (!s || typeof s !== "object") continue;
-      cw.unlocked = Math.max(cw.unlocked, n(s.unlocked, 100)); cw.beans = Math.max(cw.beans, n(s.beans, 1e7));
+      cw.unlocked = Math.max(cw.unlocked, n(s.unlocked, 1000)); cw.beans = Math.max(cw.beans, n(s.beans, 1e7));
       cw.cups = Math.max(cw.cups, n(s.cups, 1e5)); cw.bestScore = Math.max(cw.bestScore, n(s.bestScore, 1e8));
+      for (const [k, v] of Object.entries(s.scores && typeof s.scores === "object" ? s.scores : {})) {
+        const lv = Number(k), score = n(v, 1e8);
+        if (!Number.isInteger(lv) || lv < 1 || lv > 1000 || !score) continue;
+        cw.scores ||= {};
+        cw.scores[lv] = Math.max(cw.scores[lv] || 0, score);
+      }
       for (const [k, v] of Object.entries(s.stars && typeof s.stars === "object" ? s.stars : {})) {
         const lv = Math.floor(Number(k)), st = n(v, 3);
-        if (lv >= 1 && lv <= 100 && st >= 1) cw.stars[lv] = Math.max(cw.stars[lv] || 0, st);
+        if (lv >= 1 && lv <= 1000 && st >= 1) cw.stars[lv] = Math.max(cw.stars[lv] || 0, st);
       }
     }
     out.cw = cw;
@@ -808,12 +814,27 @@ function candyMerge(a, b) {
   return out;
 }
 
-// Konfektes week cup (pure): rows { name, day, score } with one best per name and day; each name's three best days.
+// A refreshed login can create a second voter for the same player.
+// Scores are cumulative. Take the best total per calendar day before ranking.
+function candyDailyBest(rows) {
+  const best = new Map();
+  for (const r of rows) {
+    const name = r.name.normalize("NFC").trim().replace(/\s+/g, " ");
+    const key = name.toLocaleLowerCase("lv");
+    let player = best.get(key);
+    if (!player) {
+      player = {name, days:new Map()};
+      best.set(key, player);
+    }
+    player.days.set(r.day, Math.max(player.days.get(r.day) || 0, Number(r.score) || 0));
+  }
+  return [...best.values()];
+}
+
 function candyWeekCup(rows) {
-  const by = new Map();
-  for (const r of rows) { const l = by.get(r.name) || []; l.push(Number(r.score) || 0); by.set(r.name, l); }
-  return [...by].map(([name, l]) => ({ name, points: l.sort((x, y) => y - x).slice(0, 3).reduce((s, x) => s + x, 0), days: l.length }))
-    .sort((x, y) => y.points - x.points || x.name.localeCompare(y.name, 'lv')).slice(0, 50);
+  return candyDailyBest(rows).map(({name, days}) => ({
+    name, points: [...days.values()].sort((x, y) => y - x).slice(0, 3).reduce((s, x) => s + x, 0), days: days.size
+  })).sort((x, y) => y.points - x.points || x.name.localeCompare(y.name, 'lv')).slice(0, 50);
 }
 
 async function sha256Hex(text) {
@@ -1487,11 +1508,14 @@ async function route(request, env, ctx) {
       const cleanName = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const voterOf = async (name) => (await sha256Hex("candy:" + (request.headers.get("authorization") || "") + "|" + name)).slice(0, 32);
       if (method === "GET") {
-        const voter = await voterOf(cleanName(url.searchParams.get("name")) || "Anonīms");
+        const mine = (cleanName(url.searchParams.get("name")) || "Anonīms").toLocaleLowerCase("lv");
         const day = String(url.searchParams.get("day") || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(request, { ok: false, error: "day required" }, 400);
-        const rows = await env.DB.prepare("SELECT name, score, voter FROM candy_scores WHERE day = ?1 ORDER BY score DESC, created_at ASC, name ASC, voter ASC LIMIT 10").bind(day).all();
-        return json(request, { ok: true, day, top: (rows.results || []).map((r) => ({ name: r.name, score: Number(r.score) || 0, me: r.voter === voter })) });
+        const rows = await env.DB.prepare("SELECT name, day, score FROM candy_scores WHERE day = ?1 ORDER BY score DESC, created_at ASC, name ASC, voter ASC").bind(day).all();
+        // Keep the first occurrence in tie order. Apply the limit after merging.
+        const top = candyDailyBest(rows.results || []).slice(0, 10).map(({name, days}) =>
+          ({name, score: days.get(day), me: name.toLocaleLowerCase("lv") === mine}));
+        return json(request, { ok: true, day, top });
       }
       const body = await readJson(request);
       const day = String(body?.day || ""), score = Math.floor(Number(body?.score));

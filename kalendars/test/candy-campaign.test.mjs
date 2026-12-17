@@ -10,7 +10,7 @@ function section(start, end) {
   assert.ok(a >= 0 && b > a, start);
   return source.slice(a, b);
 }
-const game = { SW: true, N: 7 };
+const game = { SW: true, N: 7, syrup: null };
 runInNewContext([
   section('var NX = SW ? 10', '\n'),
   section('function seedOf(', 'function api('),

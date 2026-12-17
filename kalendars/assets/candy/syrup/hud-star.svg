@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffbd37"/><stop offset=".6" stop-color="#ff9114"/><stop offset="1" stop-color="#cd5811"/></linearGradient>
+    <path id="star" d="M18 6Q22 -1 26 6L30 13L38 15Q45 17 40 23L34 29L35 36Q36 43 29 40L22 37L15 40Q8 43 9 36L10 29L4 23Q-1 17 6 15L14 13Z"/>
+  </defs>
+  <use href="#star" fill="#fff6e4" stroke="url(#gold)" stroke-width="3.5"/>
+  <path d="M6 20Q5 18 9 18L16 16L21 7" fill="none" stroke="#f1bf90" stroke-width="2" stroke-linecap="round"/>
+</svg>

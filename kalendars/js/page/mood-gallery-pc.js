@@ -823,21 +823,16 @@
       if (wins.candy) { front('candy'); return; }
       var today = rigaDay();
       try { candySounds(); } catch (_e) {}
-      // Lazy-load Coffee World CSS + SoundManager + JS on demand (zero startup cost!)
+      // Lazy-load syrup CSS + controller on demand (zero startup cost!)
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261215rl3'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261217syr5r'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
-          if (window.MinkaCoffeeSound) { ok(); return; }
-          var ss = document.createElement('script'); ss.src = 'js/page/coffee-sound.js?v=20261211cw67'; ss.onload = ok; ss.onerror = ok;
-          document.head.appendChild(ss);
-        }),
-        new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261215g1'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261217syr5r'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -889,7 +884,7 @@
         if (root.closest('.mk-cl-game') && gameW(r)<800) return swCellTop(r);
         FOOTHUD = true; return Math.min((gameW(r) - frameFor(r)) / NX, (r.height - footFor(r) - TOP_PAD) / NY);
       };
-      var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.classList.toggle('is-tight', TIGHT); sc.style.setProperty('--k', HUDK.toFixed(3)); };
+      var hudClass = function () { var sc = w.el.querySelector('.sw-candy'); sc.classList.toggle('is-foothud', FOOTHUD); sc.classList.toggle('is-sidehud', SIDEHUD); sc.classList.toggle('is-tight', TIGHT); sc.style.setProperty('--k', HUDK.toFixed(3)); if (syrup) syrup.placeKing(); };
       var cellFor = function (r) { return Math.max(24, Math.floor(VERT ? Math.min((r.width - 4) / NX, (r.height - 78) / NY) : swCell(r))); };
       CELL = SW ? cellFor(rr0)
         : embed ? Math.max(24, Math.floor(Math.min(rr0.width - 14, rr0.height - 52) / N))
@@ -900,7 +895,7 @@
       var ICON = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
       var w = SW ? win('candy', 'Konfektes', 'candy',
         '<div class="pc98-candy sw-candy"><aside class="sw-side">'
-        + '<div class="sw-lvpill" title="Līmenis"><i class="sw-lvava" aria-hidden="true"></i><i class="sw-lvwho"></i><small>Līmenis</small><b class="sw-lvn">1</b></div>'
+        + '<div class="sw-lvpill" title="Līmenis"><span class="sw-profile"><i class="sw-lvava" aria-hidden="true"></i><i class="sw-lvwho"></i></span><small>Līmenis</small><b class="sw-lvn">1</b></div>'
         + '<b class="pc98-lvl sw-title">Līmenis 1</b>'
         + '<div class="sw-path" aria-label="Līmeņi"></div>'
         + '<div class="sw-moves" title="Atlikušie gājieni"><svg class="sw-flower" viewBox="0 0 100 100" aria-hidden="true"><use href="#rg-flower"/></svg><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="sw-ring" cx="50" cy="50" r="44"/></svg>'
@@ -913,7 +908,7 @@
         + '<button type="button" class="sw-mapgo" title="Līmeņu karte"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><b>Karte</b></button>'   // (shown in the large view, under the level's card)
         + '<div class="sw-lstack">'
         + '<div class="sw-combo" data-state="low" title="Punkti, zvaigznes un Kombo (pilns Kombo dod ×2 un bumbu!)">'
-        + '<div class="sw-score-top"><b class="sw-side-score">0</b><span class="sw-kchip"><i class="sw-kchip-fill"></i><em>⚡ KOMBO</em></span></div>'
+        + '<div class="sw-score-top"><b class="sw-side-score">0</b><span class="sw-kchip"><i class="sw-kchip-fill"></i><em>⚡ Kombo</em></span></div>'
         + '<div class="sw-power-key" hidden></div>'
         + '<div class="sw-combo-body">'
         + '<div class="sw-combo-tube"><div class="sw-combo-track"><i class="sw-combo-fill"></i></div><div class="sw-combo-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>'
@@ -926,9 +921,9 @@
         + '<img class="sw-lb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true">'
         + '<div class="sw-lb-head">Rekordi<small>Līmeņu un salu punkti</small></div>'
         + '<ol class="sw-lb-list"></ol>'
+        + '<div class="sw-rchest-rib"><i class="sw-rchest-prog"></i><span>Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg></span></div>'
         + '</button>'
         + '<div class="sw-rchest-box">'
-        + '<div class="sw-rchest-rib"><i class="sw-rchest-prog"></i><span>Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg></span></div>'
         + '<div class="sw-rfloor">'
         + '<button type="button" class="sw-buddy" data-el="buddy" title="Palīgs uzlādējas ar katru gājienu" aria-label="Mošķītis-palīgs">'
         + '<span class="sw-buddy-stage"><img class="sw-buddy-img" src="assets/candy/ui/buddy-green.webp?v=2" alt=""><img class="sw-buddy-hat" alt="" hidden></span>'
@@ -1007,6 +1002,7 @@
       var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // reduced motion: no particles, no confetti, no shaking
       var Q = 1, qFix = false, QCAP = [24, 48, 96], QMUL = [0.35, 0.65, 1], qEma = 0, qBad = 0, qGood = 0, qOdd = false, qHalf = false, pool = [];
       var hoverScales = new Map();
+      var syrup = null;
       var G = {}, anim = [], fx = { parts: [], floats: [], beams: [], rings: [], bubbles: [], blooms: [], pix: [], chunks: [], cracks: [], fly: [], stamp: null, flash: 0, shake: 0, word: null, stopUntil: 0 }, raf = 0, busy = false, sel = null, drag = null, hov = null;
       // Soda Saga visual state & world themes (kept outside G so colleague saves & PRNG stay 100% deterministic)
       var sodaVis = 0, sodaWave = 0, sodaBubs = [], curTheme = 'classic';
@@ -1035,6 +1031,7 @@
       }
       var buddyJoyT = 0, buddyJoyOn = false, buddyPending = false;
       function syncBuddy(popFire) {
+        if (syrup) return;
         if (!SW || SIM) return;
         var box = w.el.querySelector('[data-el="buddy"]'); if (!box) return;
         var bp = getActivePet();
@@ -1121,6 +1118,7 @@
       // Count only accepted swaps. Cascades, free tools and the helper's own effects
       // never advance the meter. G is saved at rest, including the selected pet's progress.
       function chargeBuddy() {
+        if (syrup) return;
         if (!SW || SIM || G.over || G.rushing) return;
         var bp = getActivePet();
         G.buddyMoves = G.buddyId === bp.pet.id ? (G.buddyMoves || 0) + 1 : 1;
@@ -1187,6 +1185,7 @@
       }
       function setMascot(pose, holdMs, popText) {
         if (!SW || SIM) return;
+        if (syrup) popText = '';
         var elM = w.el.querySelector('.sw-mascot'); if (!elM) return;
         mascotPose = pose || 'sit';
         elM.dataset.pose = pose === 'poke' ? 'idle' : mascotPose;
@@ -1206,7 +1205,11 @@
         if (!SW || SIM) return;
         var box = w.el.querySelector('.sw-combo'); if (!box) return;
         var scEl = box.querySelector('.sw-side-score');
-        if (scEl) scEl.textContent = fmtScore(G.score || 0);
+        if (scEl) {
+          var value=fmtScore(G.score || 0);
+          scEl.textContent=value;
+          scEl.classList.toggle('is-long',value.length>5);
+        }
         var sAt = (G.def && G.starAt && G.starAt[2]) ? G.starAt : [1500, 3000, 5000];
         var maxS = Math.max(1, sAt[2]);
         var spct = Math.max(0, Math.min(100, ((G.score || 0) / maxS) * 100));
@@ -1225,7 +1228,7 @@
         if (box) {
           box.dataset.state = st;
           var kf = box.querySelector('.sw-kchip-fill'); if (kf) kf.style.width = pct.toFixed(1) + '%';
-          var ke = box.querySelector('.sw-kchip em'); if (ke) ke.textContent = comboX2 > 0 ? '⚡ KOMBO ×2 (' + comboX2 + ')' : '⚡ KOMBO';
+          var ke = box.querySelector('.sw-kchip em'); if (ke) ke.textContent = comboX2 > 0 ? '⚡ Kombo ×2 (' + comboX2 + ')' : '⚡ Kombo';
         }
         paintSideGauge();
         var mc = w.el.querySelector('.sw-mini-combo');
@@ -1274,23 +1277,24 @@
       function paintLiveLb() {
         if (!SW || SIM) return;
         var list = w.el.querySelector('.sw-lb-list'); if (!list) return;
-        var rows = (boardCache || []).slice(0,3);
+        var rows = (syrup ? window.MinkaCoffeeWorld.getLeaderboard() : boardCache || []).slice(0,3);
         var sig = JSON.stringify([player, rows]);
         if (sig === liveLbSig) return;
         liveLbSig = sig;
         list.innerHTML = rows.map(function (r, idx) {
           var parts = shortName(r.name).split(/\s+/), label = parts[0];
           if (parts[1] && rows.some(function (other) { return other !== r && shortName(other.name).split(/\s+/)[0] === parts[0]; })) label += " " + parts[1].charAt(0) + ".";
+          var points = fmtScore(r.points);
           return '<li class="sw-lb-row' + (r.name === player ? ' is-me' : '') + '">'
             + '<i class="sw-lb-med" data-r="' + idx + '" aria-hidden="true"></i>'
             + '<span class="sw-lb-name" title="' + esc(shortName(r.name)) + '">' + esc(label) + '</span>'
-            + '<b class="sw-lb-pts">' + fmtScore(r.points) + '</b></li>';
+            + '<b class="sw-lb-pts" style="--score-width:' + (.64 * points.length) + '">' + points + '</b></li>';
         }).join('') || '<li class="sw-lb-empty">Vēl nav rezultātu</li>';
       }
       function syncChest() {
         if (!SW || SIM) return;
         var met = G.def ? levelMet() : (G.score >= (G.lvNeed || 1500));
-        var ready = !G.chestClaimed && (met || (G.stars >= 3 && G.score > 0));
+        var ready = !syrup && !G.chestClaimed && (met || (G.stars >= 3 && G.score > 0));
         var st = G.chestClaimed ? 'open' : ready ? 'ready' : 'closed';
         var srcImg = st === 'open' ? 'assets/candy/ui/chest-open.webp?v=2' : 'assets/candy/ui/chest-closed.webp?v=2';
         var ttl = st === 'open' ? 'Balva saņemta (+50 monētas, +1 āmuriņš)!' : st === 'ready' ? 'Spied, lai atvērtu: +50 monētas un +1 āmuriņš!' : 'Izpildi līmeņa mērķi → +50 monētas un +1 āmuriņš!';
@@ -1304,23 +1308,39 @@
         var pBar = w.el.querySelector('.sw-rchest-prog');
         if (pBar) pBar.style.width = progPct + '%';
         var ribTxt = w.el.querySelector('.sw-rchest-rib span');
-        if (ribTxt) ribTxt.innerHTML = st === 'open' ? 'Saņemts ✓' : 'Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg>';
+        if (syrup) {
+          ttl = G.chestClaimed ? 'Balva saņemta' : syrupPrize();
+          if (ribTxt && ribTxt.dataset.reward !== ttl) {
+            ribTxt.dataset.reward = ttl;
+            ribTxt.innerHTML = G.chestClaimed ? 'Saņemts ✓' : 'Balva +' + (G.level % 5 ? 5 : 15) + '<img class="sw-rcoin" src="assets/candy/syrup/drop.webp" alt="pilieni">' + (G.level % 5 ? '' : ' +1<img class="sw-rcoin" src="assets/candy/syrup/cup.webp" alt="kauss">');
+          }
+        } else if (ribTxt) {
+          delete ribTxt.dataset.reward;
+          ribTxt.innerHTML = st === 'open' ? 'Saņemts ✓' : 'Balva: +50<img class="sw-rcoin" src="assets/candy/ui/ico-coin.webp?v=1" alt=""> +1<svg class="sw-rlolly" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg>';
+        }
         var btn = w.el.querySelector('.sw-rchest');
+        if (btn) btn.title = ttl;
         if (btn && btn.dataset.state !== st) {
           btn.dataset.state = st;
           var imgEl = btn.querySelector('.sw-rchest-img'), tag = btn.querySelector('.sw-rchest-tag');
           if (imgEl) imgEl.src = srcImg;
           if (tag) tag.hidden = st !== 'ready';
-          btn.title = ttl;
         }
         var mbtn = w.el.querySelector('.sw-mini-chest');
+        if (mbtn) mbtn.title = ttl;
         if (mbtn && mbtn.dataset.state !== st) {
           mbtn.dataset.state = st;
           var mi = mbtn.querySelector('img'); if (mi) mi.src = srcImg;
-          mbtn.title = ttl;
         }
       }
+      function syrupPrize() {
+        return G.level % 5 ? 'Uzvari un saņem 5 pilienus' : 'Uzvari un saņem 15 pilienus un kausu';
+      }
       function claimChest(auto) {
+        if (syrup) {
+          if (!auto && !G.over) sagaToast(w.el.querySelector('.sw-candy.sw-hud'), syrupPrize());
+          return false;
+        }
         if (!SW || SIM || G.chestClaimed) return false;
         var met = G.def ? levelMet() : (G.score >= (G.lvNeed || 1500));
         var ready = auto || met || (G.stars >= 3 && G.score > 0);
@@ -1377,7 +1397,7 @@
       var THEME_ROT = ['classic', 'frozen', 'soda', 'mint', 'berry'];
       function isBossLevel(n) { return n >= 20 && n % 10 === 0; }
       function isDevilLevel(n) { return isBossLevel(n) || (n <= LEVELS.length ? !!(LEVELS[n - 1] && LEVELS[n - 1].devil) : n % 5 === 3); }
-      function isDevil() { return !!(G.def && (G.def.devil || G.def.boss || G.def.theme === 'devil')); }
+      function isDevil() { return !syrup && !!(G.def && (G.def.devil || G.def.boss || G.def.theme === 'devil')); }
       function isFrozen() { return !!(G.def && (G.def.frozen || G.def.theme === 'frozen')); }
       function isMagma() { return !!(G.def && G.def.magma); }
       function isCinnamon() { return !!(G.def && G.def.cinnamon); }
@@ -1475,6 +1495,7 @@
       ];
       var gemBells = [[1567.98,.72,2.12],[1174.66,.68,2.32]];
       function bellFor(t) {
+        if (syrup) return syrup.bells[t-11];
         var friend=friendIndex(t);
         if(friend>=0)return friendBells[friend];
         if(!isleArt)return null;
@@ -1493,6 +1514,7 @@
         if(!wins.candy || !w.el.isConnected || (!isleArt && !friends))return;
         stillKey=sodaStillKey='';
         buildChips();
+        if(syrup)return;
         if(G.goal.t>=0)goalIcon();
         paintBar();
         w.el.querySelectorAll('.sw-introbox .sw-gbig').forEach(function(el,i){
@@ -1575,7 +1597,7 @@
           close:function(){closed=true;clearTimeout(timeout);clearTimeout(fade);clearTimeout(hold);if(scene)scene.close();if(deck)deck.remove();mount.remove();gate.remove();}
         };
         var timeout=setTimeout(function(){gate.remove();},6500);
-        var ready=(magic?import('./candy-magic.js?v=20261217wiz1'):import('./candy-workshop.js?v=20261214rl1')).then(function(mod){
+        var ready=(magic?import('./candy-magic.js?v=20261217wiz1'):import('./candy-workshop.js?v=20261217syr5r')).then(function(mod){
           if(closed)return;
           return mod.createWorkshop(mount,cv,RM,function(){
             if(!sfxOff && !document.hidden && candySounds())return {ctx:actx,output:candyBus.in};
@@ -1635,7 +1657,7 @@
       function bottlesOn() { var n = 0; if (!G.board) return 0; for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if (G.board[y][x] && G.board[y][x].bottle) n++; return n; }
       function magmaBotT() { return G.set && G.set.indexOf(22) >= 0 ? 22 : 21; }
       function seedBottles(defOpt) {
-        if (!SW || SIM || !G.board || !(G.soda > 0)) return;
+        if (syrup || !SW || SIM || !G.board || !(G.soda > 0)) return;
         var def = defOpt || G.def, mag = !!(def && def.magma), fz = !!(def && (def.frozen || def.theme === 'frozen'));
         var byT = {}, any = [], want = G.bottlesNeed ? Math.min(4, G.bottlesNeed) : 3;
         for (var y = 1; y < NY - 1; y++) for (var x = 0; x < NX; x++) {
@@ -1667,6 +1689,7 @@
           if (!cand.bottle) { cand.bottle = true; picked++; }
         }
       }
+      var hintsEnabled=store('minkaCandyHintsV1').on!==false;
       var hint = null, hintAt = 0, idleAt = performance.now(), swapOff = null, overEl = null;
       function sheetUp() { return !!(overEl && overEl.isConnected && !overEl.classList.contains('is-out')); }   // a card over the board: no hint is due under it
       var best = 0; try { var b0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); best = b0.day === today ? b0.score : 0; } catch (_e) {}
@@ -1705,6 +1728,7 @@
         if (SW) { paintPath(); var sn = streak(), se = w.el.querySelector('.sw-streak'); se.hidden = sn < 2; se.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><b>' + sn + '</b> dienas pēc kārtas'; }
       }
       function art(t) {
+        if (syrup) return syrup.art[t-11];
         if(friendIndex(t)>=0)return friends[friendIndex(t)];
         if(isleArt && isleArt[isleSlot(t)])return (altTiles && altTiles[isleSlot(t)]) || isleArt[isleSlot(t)];
         if (C3) {
@@ -1732,7 +1756,7 @@
           if (G.timerSpawn > 0 && G.rnd() < 0.05) { G.timerSpawn--; c.timer = G.def.timer || 12; }
         }
         if (!noMatch && !(G.def && G.def.magic) && G.rnd() < 0.022 * ((G.rule && G.rule.gold) || 1)) c.gold = true;   // now and then a golden cup (+2 moves)
-        if (SW && !SIM && !noMatch && !c.timer && G.soda > 0 && G.soda < NY) {
+        if (!syrup && SW && !SIM && !noMatch && !c.timer && G.soda > 0 && G.soda < NY) {
           var maxBot = G.bottlesNeed ? Math.min(3, Math.max(1, G.bottlesNeed - (G.bottlesGot || 0))) : 2;
           var botCh = G.bottlesNeed ? ((isMagma() || isFrozen()) ? 0.24 : 0.14) : 0.085;
           var botOk = isMagma() ? (t === magmaBotT()) : isFrozen() ? (t === 23 || (G.set.indexOf(23) < 0 && t === 18)) : ((t >= 18 && t <= 20) || t === 23 || G.set.indexOf(18) < 0);
@@ -1793,7 +1817,14 @@
         var chips = w.el.querySelectorAll('.sw-chip'), multi = chips.length > 1;
         chips.forEach(function (e) {
           var k = e.dataset.k, n = Math.max(0, leftOf(k)), fr = !multi && goalFrac(k);
-          if (k === 'boss') {
+          if(k==='brew' && G.brew.kind==='layers'){
+            var b=G.brew;
+            e.querySelectorAll('img').forEach(function(icon,i){
+              icon.classList.toggle('is-current',i===b.got);
+              icon.classList.toggle('is-filled',i<b.got);
+            });
+            e.querySelector('b').textContent=n?b.filled+'/'+b.portion:'✓';
+          }else if (k === 'boss') {
             var bm = G.bossMax || 110, pct = Math.max(0, Math.min(100, Math.round(n / bm * 100)));
             var bf = e.querySelector('.sw-bfill'); if (bf) bf.style.width = pct + '%';
             e.querySelector('b').textContent = n;
@@ -1852,6 +1883,7 @@
         // ice, glaze, soda bottles, King bubble, locks, jelly under, the goal's own kind
         if (v && G.def) rs.forEach(function (r) { r.cells.forEach(function (q) {
           var c = G.board[q[1]][q[0]];
+          if(G.brew)v+=syrup.barista.value(G.brew,q[0],q[1],c.t);
           if (c.timer) v += c.timer <= 3 ? 30 : 6;
           if (c.lock) v += 3;
           if (c.glaze) v += 4;
@@ -1965,6 +1997,25 @@
         if (G.def && liftBubbles(made)) return;
         var rs = runs();
         if (!rs.length) {
+          // Resolve the latte on a settled board so the row can trigger other specials.
+          if (syrup && G.latte>=3 && !G.rushing && !levelMet()) {
+            var row=G.latteRow, sweep=[];
+            for(var sx=0;sx<NX;sx++)if(!G.hole[row][sx])sweep.push([sx,row]);
+            var beams=[{beam:'row',i:row,from:0,latte:true}];
+            if(G.def.coffee && G.latteCol!=null){
+              var col=G.latteCol;
+              for(var sy=0;sy<NY;sy++)if(sy!==row && !G.hole[sy][col])sweep.push([col,sy]);
+              beams.push({beam:'col',i:col,from:row,latte:true});
+            }
+            G.latte-=3;
+            if(!SIM){
+              syrup.charge(Math.min(3,G.latte));
+              glassBell(syrup.bells[4],0);
+              sticker('LATTE!', 'rose',true,false,NX/2,row);
+            }
+            clearCells(sweep,null,beams,'large',function(){resolve(null);});
+            return;
+          }
           if (SW && (G.stream || G.lavaPath) && !G.streamDone && !G.rushing && !(G.def && levelMet())) {
             G.streamDone = true;
             if (shiftStream(function () { resolve(null); })) return;
@@ -1992,6 +2043,11 @@
           var p = r.cells.find(function (c) { return made && c[0] === made[0] && c[1] === made[1]; }) || r.cells[(r.cells.length / 2) | 0];
           spawn.push({ at: p, t: r.cells.length >= 5 ? -1 : r.t, s: r.cells.length >= 5 ? 'b' : r.dir });
         });
+        if (syrup && spawn.length && !G.rushing) {
+          G.latte=(G.latte||0)+spawn.length;
+          G.latteRow=spawn[0].at[1]; G.latteCol=spawn[0].at[0];
+          if(!SIM)syrup.charge(Math.min(3,G.latte));
+        }
         if (G.def && G.spNeed && spawn.length) {
           G.spGot += spawn.length;
           spawn.forEach(function (sp3) {
@@ -2048,7 +2104,7 @@
             if(lines[key])return;
             lines[key]=true;
             var row=f.beam==='row', start=f.from, n=row?NX:NY;
-            fx.beams.push({kind:f.beam,i:f.i,from:start,life:1,wait:charge,travel:travel});
+            fx.beams.push({kind:f.beam,i:f.i,from:start,life:1,wait:charge,travel:travel,latte:f.latte});
             if(moving)for(var j=0;j<n;j++)hit(row?j:f.i,row?f.i:j,charge+Math.abs(j-start)*travel);
           }
           if(f.zap){
@@ -2159,6 +2215,23 @@
           }
         }
         list.forEach(function (c) { add(c[0], c[1]); });
+        if(G.brew && !G.rushing){
+          var pour=syrup.barista.match(G.brew,cells,G.board);
+          if(pour){
+            var inlet=pour.at, outlet=pour.out;
+            if(outlet){
+              fxs.push({zap:[inlet[0],inlet[1],outlet[0],outlet[1]]});
+              fxs.push({beam:'row',i:outlet[1],from:outlet[0],latte:true});
+              for(var spout=0;spout<NX;spout++)add(spout,outlet[1]);
+              tier='large';
+            }
+            if(!SIM && !FF){
+              popAt(inlet[0],inlet[1],G.brew.kind==='foam'?'bubble 8befff float':'drop ffac3d swirl',!!outlet);
+              glassBell(syrup.bells[Math.min(5,G.brew.got)],0);
+              if(pour.layer)floatText(inlet[0],inlet[1],G.brew.got+'. kārta!', '#ffdc81',1.1);
+            }
+          }
+        }
         var chain = Math.max(1, G.chain), gain = 0;
         // ice/obsidian/cinnamon, chocolate, donut/flame glaze, Devil iron cages, flames & King/Devil bubble: adjacent matches hit blockers or lift the bubble
         var cageHit = {};
@@ -2215,19 +2288,27 @@
           if (!spawnAt[c[0] + ',' + c[1]] && p.t === G.goal.t) { G.goal.got++; if (fx.fly.length < 4) fx.fly.push({ t: p.t, x: c[0], y: c[1], age: -(impact[c[1]*NX+c[0]]||0)/1000 }); }
           gain += 10 * chain;
         });
-        // Boss Fight HP damage (Level 40, 80, 120...): every match strikes the Red Devil Boss!
+        // Shared boss damage. Matching the opponent's weakness doubles the tile damage.
         if (SW && G.bossMax > 0 && G.bossHp > 0 && cells.length) {
-          var fireHits = 0;
-          cells.forEach(function (c) { var bp = G.board[c[1]][c[0]]; if (bp && (bp.t === 21 || bp.t === 22)) fireHits++; });
-          var bDmg = cells.length * 2 + fireHits * 2 + (spawn || []).length * 10 + (tier === 'big' ? 10 : tier === 'medium' ? 4 : 0);
+          var weakHits = 0;
+          cells.forEach(function (c) { var bp = G.board[c[1]][c[0]]; if (bp && (bp.t === 21 || bp.t === 22 || (G.def.chief && bp.t===G.def.chief.weak))) weakHits++; });
+          var bDmg = cells.length * 2 + weakHits * 2 + (spawn || []).length * 10 + (tier === 'big' ? 10 : tier === 'medium' ? 4 : 0);
+          var beforeHit=G.bossHp;
           G.bossHp = Math.max(0, G.bossHp - bDmg);
+          if(G.def.tide && beforeHit>G.bossMax/2 && G.bossHp<=G.bossMax/2 && G.bossHp>0){
+            G.stream=G.def.tide;
+            if(!SIM){
+              glassBell(syrup.bells[1],0);
+              sticker('PAISUMS!', 'rose',true,false,NX/2,2);
+            }
+          }
           if (!SIM) {
             var bossOn = BOSS_HOLE(NX >> 1, 0) && G.hole[0][NX >> 1], bcx = (NX >> 1) * CELL, bcy = CELL;   // his slot's middle
             if (bossOn) { fx.bossHit = 1; floatText((NX >> 1) - 0.5, 1.3, '-' + bDmg, '#ffcf48', 1.35); cells.slice(0, 3).forEach(function (c) { var bp2 = G.board[c[1]][c[0]]; if (bp2 && bp2.t >= 0 && fx.fly.length < 6) fx.fly.push({ t: bp2.t, x: c[0], y: c[1], age: 0, tx: bcx, ty: bcy, boss: true }); }); }
             else floatText(cells[0][0], Math.max(0.4, cells[0][1] - 0.35), '-' + bDmg, '#ffcf48', 1.35);
             var bEl = w.el.querySelector('.sw-chip.sw-bossbar');
             if (bEl) { bEl.classList.remove('is-hit'); void bEl.offsetWidth; bEl.classList.add('is-hit'); }
-            if (G.bossHp === 0) { fx.word = { text: 'Dēmoniņš uzveikts!', life: 1.2 }; snd('goal', 1); }
+            if (G.bossHp === 0) { fx.word = { text: syrup ? G.def.chief.name+' uzveikts!' : 'Dēmoniņš uzveikts!', life: 1.2 }; snd('goal', 1); }
           }
         }
         if (SW && !SIM && (spawn || []).length) metaTrack('specials', spawn.length);
@@ -2278,6 +2359,7 @@
           var delay=impact[y*NX+x]||0;
           var slot=isleArt?isleSlot(t):-1;
           var style=t===-1?'star fff4ad orbit':classicPops[t];
+          if(syrup && t>=11 && t<=16)style=syrup.pops[t-11];
           if(slot>=0)style=altTiles && altTiles[slot]?expeditionPops[islandId][slot]:islePops[islandId][slot];
           if(friendIndex(t)>=0)style=friendPops[friendIndex(t)];
           duration=Math.max(duration,delay+popMs);
@@ -2335,6 +2417,7 @@
       }
       var oldPic = {};
       function drinkFx(x, y, t, say) {
+        if (syrup) return;
         if(friendIndex(t)>=0 || (isleArt && isleSlot(t)>=0))return;
         var F = window.MkCoffeeFx;
         if (C2 && !DRINKS[t]) return;   // 2.0: a sweet blooms on the board (swFx), no cut picture over the page
@@ -2400,6 +2483,7 @@
           var free = G.free; G.free = false;
           if (levelMet()) { if (SIM) { G.over = true; G.result = 'win'; return; } if (G.moves > 0) sugarRush(); else levelDone(); return; }
           if (free) return;
+          if(G.brew && G.brew.kind==='foam')G.brew.turn++;
           if (tickTimers()) { G.over = true; if (SIM) { G.result = 'bomb'; return; } swOver('bomb'); return; }
           spreadChoc();
           if (G.moves <= 0) { if (SIM) { G.over = true; G.result = 'lose'; return; } swOver(); }
@@ -2450,8 +2534,9 @@
         busy = true; G.rushing = true; G.rushed = G.moves;
         var n = Math.min(G.moves, 10), i = 0;
         fx.word = { text: 'Saldais fināls!', life: 1 };
+        var rushBoard=G;
         var step = rushStep = function () {
-          if (!wins.candy || !G.rushing) return;
+          if (G!==rushBoard || !wins.candy || !G.rushing) return;
           if (i >= n) {
             var left = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (special(c)) left.push([x, y]); }); });
             G.chain = 2; clearCells(left, null, [], 'large', function () { busy = true; resolve(null); });
@@ -2564,6 +2649,7 @@
       function metaSave(m) { keep(metaKey(), m); }
       var metaFlushT = 0, metaPending = null;
       function metaTrack(k, n) {
+        if (syrup) return;
         if (!SW || SIM) return;
         metaPending = metaPending || {};
         metaPending[k] = (metaPending[k] || 0) + (n || 1);
@@ -2681,7 +2767,7 @@
         try { st = JSON.parse(localStorage.getItem(STARS_KEY + '|' + name) || '{}') || {}; lv = (JSON.parse(localStorage.getItem(LV_KEY + '|' + name) || 'null') || {}).level || 1; } catch (_e) {}
         // The upload queue can run before the optional coffee script has finished loading.
         var cw = window.MinkaCoffeeWorld ? window.MinkaCoffeeWorld.getProg(name) : store('minkaCoffeeWorldV1')[name];
-        return cw ? { lv: lv, st: st, cw: { unlocked: cw.unlocked, stars: cw.stars, beans: cw.beans, cups: cw.cups, bestScore: cw.bestScore || 0 } } : { lv: lv, st: st };
+        return cw ? { lv: lv, st: st, cw: { unlocked: cw.unlocked, stars: cw.stars, beans: cw.beans, cups: cw.cups, bestScore: cw.bestScore || 0, scores: cw.scores || {} } } : { lv: lv, st: st };
       }
       function sendOut() {
         clearTimeout(outRetry);
@@ -2737,12 +2823,13 @@
           if (next > mine.lv) keep(LV_KEY + '|' + name, { level: next });
           if (d.data.cw && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.mergeRemoteProg(name, d.data.cw);
           var c = mine.cw, sc = d.data.cw || {};
-          var cwMore = c && (c.unlocked > (sc.unlocked || 1) || c.beans > (sc.beans || 0) || c.cups > (sc.cups || 0) || (c.bestScore || 0) > (sc.bestScore || 0));
+          var cwMore = c && (c.unlocked > (sc.unlocked || 1) || c.beans > (sc.beans || 0) || c.cups > (sc.cups || 0) || (c.bestScore || 0) > (sc.bestScore || 0) ||
+            Object.keys(c.scores || {}).some(function (lv) { return c.scores[lv] > ((sc.scores || {})[lv] || 0); }));
           if (Object.keys(st).length > Object.keys(d.data.st || {}).length || mine.lv > (d.data.lv || 1) || cwMore) outbox({ k: 'prog', name: name, at: Date.now() });
           return next;
         }).catch(function () {});
       }
-      // every colleague's Kafijas pasaule progress into this computer's store (highest wins), for the coffee records
+      // every colleague's Kafijas sīrups progress into this computer's store (highest wins), for the coffee records
       function cwPullAll() {
         var a = api(), CW = window.MinkaCoffeeWorld;
         if (!a || !CW) return Promise.resolve(false);
@@ -2797,9 +2884,11 @@
       }
       var sweetBooted = false;
       function enterSweet(opts, onReady) {
+        if(syrup)window.MinkaCoffeeWorld.closeAll(w.el.querySelector('.sw-candy.sw-hud'));
         var sc = w.el.querySelector('.sw-candy.sw-hud');
         var finish = function () {
           if (!wins.candy) return;
+          choosing=false;
           if (sc) sc.classList.remove('is-idle-gate');
           newLevel(opts); if (w.refit) w.refit(); kick(); draw();
           if (onReady) onReady();
@@ -2814,6 +2903,104 @@
           return;
         }
         finish();
+      }
+      // The portal borrows the same canvas, pointer handlers, match resolver and FX loop.
+      // No second animator or save slot in the main campaign.
+      function playSyrup(mode) {
+        finishNow();
+        var sc=w.el.querySelector('.sw-candy.sw-hud'), wasChoosing=choosing, prior=G, owner=runOwner, theme=curTheme;
+        var oldCombo=[comboVal,comboX2,comboLastAt], oldIsland=[islandId,isleArt,altTiles,friends];
+        if(workshop){workshop.close();workshop=null;}
+        islandId=-1; isleArt=altTiles=friends=null;
+        comboX2=mode.full?3:0; comboVal=0; comboLastAt=performance.now();
+        choosing=false; armed=null; busy=false; anim=[];
+        syrup=mode; curTheme=mode.def.theme;
+        sc.classList.remove('is-idle-gate');
+        // Keep one interactive mascot and its handlers through compact/wide resizes.
+        var king=sc.querySelector('.sw-mascot'), stack=king.parentNode;
+        var slot=el('div','ks-king-slot',''), oldTitle=king.title;
+        sc.appendChild(slot);
+        king.title='Sīrupa karalis';
+        king.setAttribute('aria-label',king.title);
+        mode.placeKing=function(){
+          var target=SIDEHUD ? stack : slot;
+          if(king.parentNode!==target)target.appendChild(king);
+        };
+        mode.placeKing();
+        setMascot('sit');
+        sc.dataset.scene=mode.def.scene;
+        sc.classList.add('is-syrup');
+        sc.dataset.theme=curTheme;
+        var lbTitle=sc.querySelector('.sw-lb-head small'), originalTitle=lbTitle.textContent;
+        lbTitle.textContent='Līmeņu punkti';
+        mode.pops=['heart ff475c fan','bubble 72eaff orbit','star aff942 pulse','ray ffd733 swirl','crystal c67cff frost','heart ff86bd float'];
+        mode.bells=[[523,.28,2.1],[659,.31,2.4],[784,.29,2.01],[587,.3,2.18],[880,.34,2.25],[1046,.25,2.1]];
+        var meters=['.sw-rfloor','.sw-mini-strip'].map(function(selector){
+          var meter=el('span','ks-latte','<img src="assets/candy/syrup/latte.webp" alt="Latte"><b></b>');
+          meter.title='Trīs īpašās konfektes piepilda latte un notīra rindu'+(mode.def.coffee?' un kolonnu':'');
+          var parent=sc.querySelector(selector);
+          parent.insertBefore(meter,parent.lastElementChild);
+          return meter;
+        });
+        mode.charge=function(n){
+          meters.forEach(function(meter){
+            meter.style.setProperty('--charge',n*100/3+'%');
+            meter.lastChild.textContent=n+'/3';
+          });
+        };
+        var losses=store(syrupFailKey(mode.lv)).count || 0;
+        newLevel({level:mode.lv,syrup:mode,assist:losses>=2});
+        w.refit();
+        kick();
+        mode.use=function(kind){
+            if (busy || G.over || sheetUp() || !mode.toolbar().some(function(t){return t.key===kind && t.count;})) return;
+            sel=drag=hint=null;
+            if(kind==='syrup'||kind==='moka'){
+              if(!mode.spend(kind))return;
+              mode.armed=null;
+              if(kind==='syrup')G.moves+=2; else comboX2+=3;
+              snd('goal',1);
+            } else mode.armed=mode.armed===kind?null:kind;
+            paintBar();paintCombo();emitHud();saveRun();kick();
+        };
+        return {
+          close:function(){
+            sc.classList.add('is-idle-gate');
+            finishNow();
+            saveRun();
+            meters.forEach(function(m){m.remove();});
+            setMascot('sit');
+            king.title=oldTitle;
+            king.setAttribute('aria-label',oldTitle);
+            stack.appendChild(king);
+            slot.remove();
+            delete sc.dataset.scene;
+            sc.classList.remove('is-syrup');
+            lbTitle.textContent=originalTitle;
+            sc.dataset.theme=theme;
+            cancelAnimationFrame(raf);raf=0;clearTimeout(idleT);
+            anim=[];sel=drag=hov=hint=rushStep=null;busy=false;
+            syrup=null; G=prior; runOwner=owner; curTheme=theme;
+            comboVal=oldCombo[0];comboX2=oldCombo[1];comboLastAt=oldCombo[2];
+            islandId=oldIsland[0];isleArt=oldIsland[1];altTiles=oldIsland[2];friends=oldIsland[3];
+            choosing=wasChoosing;still=sodaStill=null;
+            paintLiveLb();emitHud();
+            if(G.board){syncChest();w.refit();}
+          }
+        };
+      }
+      function syrupBoost(pos){
+        var x=pos[0],y=pos[1],tile=G.board[y]&&G.board[y][x],kind=syrup.armed;
+        if(!tile||tile.t===HOLE||(kind==='grinder'&&tile.t<0)||!syrup.spend(kind))return;
+        var cells=[],fxs=[];
+        G.board.forEach(function(row,j){row.forEach(function(c,i){
+          if(!c||c.t===HOLE)return;
+          if(kind==='grinder'?c.t===tile.t:kind==='frother'?i===x||j===y:Math.abs(i-x)<=1&&Math.abs(j-y)<=1)cells.push([i,j]);
+        });});
+        if(kind==='frother')fxs.push({beam:'row',i:y,from:x},{beam:'col',i:x,from:y});
+        syrup.armed=null;emitHud();G.free=true;G.streamDone=true;G.chain=0;busy=true;
+        paintBar();
+        clearCells(cells,null,fxs,'large',function(){ resolve(null); });
       }
       function openWorldSelector() {
         var sc = w.el.querySelector('.sw-candy.sw-hud');
@@ -2830,6 +3017,7 @@
           var evDotHub = mmHub.spinDay !== today || QUESTS_DEF.some(function (q) { return !mmHub.qClaim[q.id] && (mmHub.qProg[q.key] || 0) >= q.need; });
           var coffeePlayer = player;
           window.MinkaCoffeeWorld.openSelector({
+            playSyrup: playSyrup,
             host: sc,
             player: player,
             shortName: shortName(player),
@@ -2888,6 +3076,7 @@
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
       // is someone else), the anonymous play and the whole list (search)
       function whoSheet() {
+        if (syrup) window.MinkaCoffeeWorld.closeAll(w.el.querySelector('.sw-candy.sw-hud'));
         choosing = true; armBoost(null);
         var sc0 = w.el.querySelector('.sw-candy.sw-hud');
         var day = window.MinkaMyAnimal ? window.MinkaMyAnimal() : '';
@@ -3075,6 +3264,20 @@
           };
         }
       }
+      // A day total can be reported by multiple devices or older app sessions.
+      function dailyLeaders(rows) {
+        var seen=new Map();
+        (rows || []).forEach(function(row){
+          var key=row.name.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('lv');
+          var prior=seen.get(key);
+          if(!prior)seen.set(key,Object.assign({},row));
+          else {
+            prior.me=prior.me || row.me;
+            prior.score=Math.max(prior.score,row.score);
+          }
+        });
+        return Array.from(seen.values()).sort(function(a,b){return b.score-a.score;}).slice(0,10);
+      }
       function periodBoard(o, mode) {
         var a = api(), ol = o.querySelector('.sw-board'), rev = 0, daily = mode === 'today';
         function message(text) { ol.innerHTML = '<li class="sw-bnone">' + text + '</li>'; }
@@ -3086,7 +3289,7 @@
             var response = await a.apiFetch(path), d = await response.json();
             if (!response.ok || !d.ok) throw Error();
             if (current !== rev || !ol.isConnected || day !== rigaDay()) return;
-            var rows = daily ? d.top : d.cup;
+            var rows = daily ? dailyLeaders(d.top) : d.cup;
             if (!rows.length) message(daily ? 'Šodien vēl nav rezultātu.' : 'Šonedēļ vēl nav rezultātu.');
             else ol.innerHTML = rows.map(function (p,i) {
               var detail = daily ? (p.score === rows[0].score ? 'Līderis' : '−' + fmtScore(rows[0].score - p.score)) : p.days + (p.days === 1 ? ' diena' : ' dienas');
@@ -3112,26 +3315,28 @@
         if (guestRec) {
           return '<div class="sw-saga-top">'
             + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-            + '<b class="sw-saga-gtitle">Rekordi: izvēlies savu vārdu, lai spēlētu</b>'
+            + '<b class="sw-saga-gtitle">Spēlētāju rekordi</b>'
             + '</div>';
         }
-        var earned = totalStarsEarned(), cap = Math.min((MAX_LV + islandCount) * 3, Math.max(120, Math.ceil(now / 40) * 120, Math.ceil(earned / 120) * 120)), pct = Math.min(100, Math.round(earned / cap * 100));
+        var earned = syrup ? Object.values(syrup.progress().stars).reduce(function(a,v){return a+Number(v);},0) : totalStarsEarned(), cap = Math.min((MAX_LV + islandCount) * 3, Math.max(120, Math.ceil(now / 40) * 120, Math.ceil(earned / 120) * 120));
+        if(syrup) cap=syrup.max*3;
         var pName = player ? (/^Anonīm/i.test(player) ? player : player.split(' ')[0]) : '';
         return '<div class="sw-saga-top">'
           + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
           + (pName ? '<button type="button" class="sw-sstat is-who" data-x="who" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + faceHtml(player) + '</i><b>' + esc(pName) + '</b></button>' : '')
-          + '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai veikalam)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>'
-          + '<span class="sw-sstat is-star" title="Līmeņu un salu zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><span class="sw-sbar"><i style="width:' + pct + '%"></i><b>' + earned + ' / ' + cap + '</b></span></span>'
+          + (syrup ? '<span class="sw-sstat is-coin" title="Sīrupa pilieni"><img src="assets/candy/syrup/drop.webp" alt=""><b>'+syrup.progress().beans+'</b></span>'
+            : '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai veikalam)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>')
+          + '<span class="sw-sstat is-star" title="Līmeņu un salu zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><b>' + earned + '<span class="sw-star-cap"> / ' + cap + '</span></b></span>'
           + '</div>';
       }
       function sagaNavHtml(tab, m) {
         var hasQuest = m.spinDay !== today || QUESTS_DEF.some(function (q) { return !m.qClaim[q.id] && (m.qProg[q.key] || 0) >= q.need; });
         var hasVil = m.villageDay !== today;
         var tabs = [
-          ['map', 'Karte', 'assets/candy/ui/ico-map.webp?v=4', false],
-          ['village', 'Ciemats', 'assets/candy/ui/ico-house.webp?v=4', hasVil],
-          ['events', 'Izaicinājumi', 'assets/candy/ui/ico-star.webp?v=4', hasQuest],
-          ['records', 'Rekordi', 'assets/candy/ui/btn-records.webp?v=1', false]
+          ['map', 'Karte', 'assets/candy/syrup/nav-map.webp', false],
+          ['village', 'Ciemats', 'assets/candy/syrup/nav-village.webp', hasVil],
+          ['events', 'Izaicinājumi', 'assets/candy/syrup/nav-events.webp', hasQuest],
+          ['records', 'Rekordi', 'assets/candy/syrup/nav-records.webp', false]
         ];
         return '<nav class="sw-saga-nav" aria-label="Spēles sadaļas">' + tabs.map(function (t) {
           return '<button type="button" class="sw-stab' + (tab === t[0] ? ' is-on' : '') + '" data-x="tab:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">'
@@ -3212,18 +3417,26 @@
         });
       }
       function mapSheet(activeTab, recWeek, fromHub) {
+        if (syrup && busy) return;
         armBoost(null);
         var guestRec = !!(choosing || !player);
         var tab = guestRec ? 'records' : (activeTab || 'map'), week = !!recWeek;
         var host = SW && w.el.querySelector('.sw-candy.sw-hud') || w.el.querySelector('.pc98-well');
         var old = host.querySelector('.sw-over'); if (old) old.remove();
-        var now = Math.min(MAX_LV, Math.max(1, levelsBest().level || 1)), st = starsOf(), m0 = metaLoad();
+        var campaign=syrup, progress=campaign && campaign.progress();
+        var now = progress ? progress.unlocked : Math.min(MAX_LV, Math.max(1, levelsBest().level || 1));
+        var st = progress ? progress.stars : starsOf(), m0 = metaLoad();
         var o = el('div', 'sw-over sw-saga-over' + (old ? ' is-swap' : ''), '<div class="sw-card sw-mapcard sw-saga">' + sagaTopHtml(m0, now, guestRec) + '<div class="sw-saga-body"></div>' + (guestRec ? '' : sagaNavHtml(tab, m0)) + '</div>');
         host.appendChild(o);
         var ribbon=o.querySelector('.sw-wb-ribbon');
         if(ribbon)curveRibbon(ribbon);
         overEl = o; hint = null;
-        var card = o.querySelector('.sw-card'), body = o.querySelector('.sw-saga-body'), io = null, pals = {};
+        var card = o.querySelector('.sw-card'), body = o.querySelector('.sw-saga-body'), io = null, resizeMap = null, pals = {};
+        function stopMap() {
+          if (io) io.disconnect();
+          if (resizeMap) resizeMap.disconnect();
+          io = resizeMap = null;
+        }
 
         var refreshChrome = function () {
           if (!o.isConnected) return;
@@ -3235,61 +3448,88 @@
           if (spDot) spDot.hidden = mm.spinDay === today;
         };
         var leave = function (fn) {
-          if (io) io.disconnect();
+          stopMap();
           o.classList.add('is-out');
           setTimeout(function () { o.remove(); }, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
           if (fn) fn();
         };
 
         var renderMap = function () {
-          if (io) io.disconnect();
-          var mm = metaLoad(), STEP = Math.max(60,Math.min(94,Math.floor((body.clientHeight-156)/4))), PER = 10, SECS = Math.ceil(MAX_LV / PER);
-          var xOf = function (n) { return 50 + Math.sin(n * 0.61) * 24; };
+          stopMap();
+          var limit=campaign?campaign.max:MAX_LV, regionFor=campaign?campaign.region:biomeFor;
+          var bossAt=campaign?function(n){return n%5===0;}:isBossLevel;
+          // The first five stops sit between the floating title and the dock.
+          var mapH, mapW, bottom, top, STEP, firstStep, firstGap;
+          var mm = metaLoad(), PER = 10, SECS = Math.ceil(limit / PER);
+          function measureRoad() {
+            mapH = body.clientHeight;
+            mapW = body.clientWidth;
+            var wide = mapW >= 900;
+            bottom = Math.max(114, Math.min(290, Math.round(mapH * (wide ? .317 : .216))));
+            top = Math.max(wide ? 106 : 144, Math.round(mapH * (wide ? .20 : .27)));
+            // The first bend has more horizontal space than later stops. Fit it
+            // under the title without shrinking the rest of the scrollable road.
+            var room = mapH - bottom - top;
+            STEP = Math.max(53, Math.min(128, Math.floor((room - (campaign ? 78 : 40)) / 4)));
+            firstGap = Math.max(16, Math.min(39, Math.floor((room - 140) / 4)));
+            firstStep = Math.max(34, Math.min(STEP, Math.floor((room - (campaign ? 2 : 1) * firstGap) / 4)));
+          }
+          measureRoad();
+          var xOf = function (n) {
+            var bend = Math.sin((n - 1) * Math.PI / 4);
+            return 48 + bend * (mapW < 540 ? 23 : 17);
+          };
           // Adjacent SVGs meet at the same half-level, under the shared cloud sign.
           // Reserve room for the boss caption and the player's pin in the road itself.
           var yOf = function (last, n) {
-            var boss = isBossLevel(last);
+            var boss = bossAt(last);
             var y = (boss ? 74 : 56) + (last - n) * STEP;
             if (boss && n < last) y += 30;
-            if (now <= last && n <= now) y += 40;
-            if (last === MAX_LV) y += 42; // space for the final sign
+            var firstBend = last === PER && n <= 5 && now <= 4;
+            if (firstBend) y += (5 - n) * (firstStep - STEP);
+            if (n <= last-5 && (campaign || last === PER)) y += top + (campaign && n < last-5 ? (firstBend ? firstGap : 38) : 0);
+            if (now <= last && n <= now) y += firstBend ? firstGap : 40;
+            if (last === limit) y += top + 36; // clear the fixed header and final sign
             return y;
           };
-          var secHeight = function (first, last) { return yOf(last, first) + 56; };
+          var secHeight = function (first, last) { return yOf(last, first) + (first === 1 ? bottom : 72); };
           var piece = function (i) {
-            var n0 = i * PER + 1, n1 = Math.min(MAX_LV, n0 + PER - 1), pts = [], nodes = '';
-            var bm = biomeFor(n0), height = secHeight(n0, n1);
+            var n0 = i * PER + 1, n1 = Math.min(limit, n0 + PER - 1), pts = [], nodes = '';
+            var bm = regionFor(n0), height = secHeight(n0, n1);
             var point = function (n, y) { pts.push(xOf(n).toFixed(2) + ' ' + y); };
-            if (n1 < MAX_LV) point(n1 + 0.5, 0);
+            if (n1 < limit) point(n1 + 0.5, 0);
             for (var level = n1; level > n0; level--) {
               var y = yOf(n1, level), dy = yOf(n1, level - 1) - y;
-              for (var q = 0; q < 4; q++) point(level - q / 4, y + q * dy / 4);
+              for (var q = 0; q < 12; q++) point(level - q / 12, y + q * dy / 12);
             }
             point(n0, yOf(n1, n0));
             if (n0 > 1) point(n0 - 0.5, height);
             // Cute biome mascot standing beside the path!
             var mLv = n0 + 1, mX = xOf(mLv) > 50 ? 18 : 82, mY = yOf(n1, mLv);
-            nodes += '<img class="sw-biome-mascot" src="' + bm.mascot + '" alt="" style="left:' + mX + '%;top:' + mY + 'px" loading="lazy">';
+            if (!campaign) nodes += '<img class="sw-biome-mascot" src="' + bm.mascot + '" alt="" style="left:' + mX + '%;top:' + mY + 'px" loading="lazy">';
             for (var n = n1; n >= n0; n--) {
-              var boss = isBossLevel(n), dev = isDevilLevel(n), s2 = st[mainId(n)] || 0, who = pals[n];
-              var k = (n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock') + (boss ? ' is-boss' : dev ? ' is-devil' : magicLevel(n) ? ' is-magic' : portalLevel(n) ? ' is-workshop' : excursion(n)>=0 ? ' is-excursion' : '') + ' ' + bm.cls;
+              var boss = bossAt(n), dev = !campaign && isDevilLevel(n), s2 = st[mainId(n)] || 0, who = pals[n];
+              var k = (n < now ? 'is-done' : n === now ? 'is-now' : 'is-lock') + (boss ? ' is-boss' : campaign ? '' : dev ? ' is-devil' : magicLevel(n) ? ' is-magic' : portalLevel(n) ? ' is-workshop' : excursion(n)>=0 ? ' is-excursion' : '') + ' ' + bm.cls;
               var py = yOf(n1, n), px = xOf(n).toFixed(2);
               if (boss) {
-                nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="Līmenis ' + n + ': Lielais Dēmoniņš">'
-                  + '<img class="sw-bossimg" src="assets/candy/s/boss.webp?v=2" alt="">'
-                  + '<span class="sw-bosslbl"><b>' + n + '</b> Lielais Dēmoniņš</span>'
-                  + (n < now || n===MAX_LV && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                var chief=campaign && campaign.bossFor(n);
+                var bossName=chief?chief.name:'Lielais Dēmoniņš';
+                var bossPic=chief?'assets/candy/syrup/'+chief.icon+'.webp':'assets/candy/s/boss.webp?v=2';
+                nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="Līmenis ' + n + ': ' + bossName + '">'
+                  + '<img class="sw-bossimg" src="' + bossPic + '" alt="">'
+                  + '<span class="sw-bosslbl"><b>' + n + '.</b> ' + bossName + '</span>'
+                  + (n < now || n===limit && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
                   + (n === now ? '<i class="sw-pin">' + faceHtml(player) + '</i>' : '')
                   + '</button>';
               } else {
-                nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="' + (dev ? 'Dēmona līmenis ' : magicLevel(n) ? islands[magicId][0]+', līmenis ' : portalLevel(n) ? 'Darbnīcas portāls, līmenis ' : excursion(n)>=0 ? islands[routeIsland(n)][0]+', līmenis ' : 'Līmenis ') + n + '"><b>' + n + '</b>'
-                  + (n === 1 && now === 1 ? '<span class="sw-starttag">SĀKT</span>' : '')   // (once the first level has its stars, they are in that place)
-                  + (n < now || n===MAX_LV && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
+                nodes += '<button type="button" class="sw-node ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="' + (campaign ? 'Līmenis ' : dev ? 'Dēmona līmenis ' : magicLevel(n) ? islands[magicId][0]+', līmenis ' : portalLevel(n) ? 'Darbnīcas portāls, līmenis ' : excursion(n)>=0 ? islands[routeIsland(n)][0]+', līmenis ' : 'Līmenis ') + n + '"><b>' + n + '</b>'
+                  + (n === now && !s2 ? '<span class="sw-starttag">SĀKT</span>' : '')
+                  + (n < now || n===limit && s2 ? '<s>' + [0, 1, 2].map(function (d) { return '<u' + (d < (s2 || 1) ? ' class="on"' : '') + '></u>'; }).join('') + '</s>' : '')
                   + (n === now ? '<i class="sw-pin">' + faceHtml(player) + '</i>' : '')
                   + (who ? '<span class="sw-pals' + (xOf(n) > 50 ? ' is-left' : '') + (n - 1 === now ? ' is-up' : '') + '" title="' + esc(who.join(', ')) + '">' + who.slice(0, 2).map(function (nm) { return '<i class="sw-ava">' + faceHtml(nm) + '</i>'; }).join('') + (who.length > 2 ? '<em>+' + (who.length - 2) + '</em>' : '') + '</span>' : '')
                   + '</button>';
               }
-              if (chestAt(n)) {
+              if (!campaign && chestAt(n)) {
                 var cUnlocked = now > n, cClaimed = !!(mm.chests && mm.chests[n]);
                 var cx = xOf(n) > 50 ? Math.max(15, xOf(n) - 26) : Math.min(85, xOf(n) + 26);
                 nodes += '<button type="button" class="sw-chest' + (cClaimed ? ' is-open' : cUnlocked ? ' is-ready' : ' is-lock') + '" data-x="chest:' + n + '" style="left:' + cx.toFixed(1) + '%;top:' + py + 'px" title="' + (cClaimed ? 'Lāde atvērta' : cUnlocked ? 'Atvērt dārgumu lādi!' : 'Atslēdzas pēc ' + n + '. līmeņa') + '"><img src="assets/candy/ui/ico-chest.webp?v=4" alt="">' + (cUnlocked && !cClaimed ? '<em>Atvērt!</em>' : '') + '</button>';
@@ -3300,23 +3540,23 @@
           };
           var html = '';
           for (var i2 = SECS - 1; i2 >= 0; i2--) {
-            var lvStart = i2 * PER + 1, lvEnd = Math.min(MAX_LV, lvStart + PER - 1), bm2 = biomeFor(lvStart);
+            var lvStart = i2 * PER + 1, lvEnd = Math.min(limit, lvStart + PER - 1), bm2 = regionFor(lvStart);
             html += '<div class="sw-world ' + bm2.cls + '" data-w="' + bm2.w + '"><div class="sw-wbg" aria-hidden="true"></div>'
               + '<div class="sw-wname" style="--seam:' + xOf(lvEnd + 0.5).toFixed(2) + '%"><span style="--rb:' + bm2.ribbon + '"><b>' + esc(bm2.name.toUpperCase()) + '</b><small>' + lvStart + '–' + lvEnd + '</small></span></div>'
               + '<div class="sw-sec" data-s="' + i2 + '" style="height:' + secHeight(lvStart, lvEnd) + 'px"></div></div>';
           }
           var epIdx = Math.floor((now - 1) / PER);
-          var epStart = epIdx * PER + 1, epEnd = Math.min(MAX_LV, epStart + PER - 1);
-          var epDone = Math.max(0, Math.min(PER, now - epStart + (now === MAX_LV && st[mainId(now)] ? 1 : 0)));
+          var epStart = epIdx * PER + 1, epEnd = Math.min(limit, epStart + PER - 1);
+          var epDone = Math.max(0, Math.min(epEnd - epStart + 1, now - epStart + (now === limit && st[mainId(now)] ? 1 : 0)));
           // Check if any completed 10-level episode has an unclaimed Episode Race chest!
           var claimableEp = -1;
-          for (var eci = 0; eci < epIdx + (epDone === PER ? 1 : 0); eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
-          var epPct = Math.round(epDone / PER * 100);
+          for (var eci = 0; !campaign && eci < epIdx + (epDone === PER ? 1 : 0); eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
+          var epPct = Math.round(epDone / (epEnd - epStart + 1) * 100);
           var epBarHtml = '<div class="sw-ep-bar">'
-            + '<img class="sw-ep-ico" src="assets/candy/ui/ico-race.webp?v=1" alt="">'
-            + '<button type="button" class="sw-ep-mid" aria-label="Rādīt manu līmeni kartē"><b>' + esc(biomeFor(now).name) + ' <span>' + epStart + '–' + epEnd + '</span></b>'
-            + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + epDone + ' / 10</em></span></button>'
-            + (mm.winStreak > 0 ? '<span class="sw-ep-streak" title="Uzvaru sērija — Super-Starts!"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + mm.winStreak + '</b></span>' : '')
+            + '<img class="sw-ep-ico" src="' + (campaign?'assets/candy/syrup/nav-latte.webp':'assets/candy/ui/ico-race.webp?v=1') + '" alt="">'
+            + '<button type="button" class="sw-ep-mid" title="Rādīt manu līmeni kartē" aria-label="Rādīt ' + now + '. līmeni. ' + esc(regionFor(now).name) + '. Pabeigti ' + epDone + ' no ' + (epEnd - epStart + 1) + '"><b>' + esc(regionFor(now).name) + '</b>'
+            + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + epDone + ' / ' + (epEnd - epStart + 1) + '</em></span></button>'
+            + (!campaign && mm.winStreak > 0 ? '<span class="sw-ep-streak" title="Uzvaru sērija — Super-Starts!"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><b>×' + mm.winStreak + '</b></span>' : '')
             + (claimableEp >= 0 ? '<button type="button" class="sw-vbtn sw-ep-claim" data-x="epclaim:' + claimableEp + '" title="Saņemt ' + (claimableEp+1) + '. epizodes balvu">Lāde</button>' : '')
             + '</div>';
           body.innerHTML = '<div class="sw-map-shell">'
@@ -3324,7 +3564,7 @@
             + '<div class="sw-float-acts">'
             + '<button type="button" class="sw-float-btn" data-x="spin" title="Laimes rats" aria-label="Laimes rats"><img src="assets/candy/ui/ico-wheel.webp?v=3" alt=""><b>Laimes rats</b><i class="sw-dot"' + (mm.spinDay === today ? ' hidden' : '') + '></i></button>'
             + '</div>'
-            + '<div class="sw-map">' + html + '</div></div>';
+            + '<div class="sw-map" tabindex="0" aria-label="Līmeņu karte">' + html + '</div></div>';
           var map = body.querySelector('.sw-map'), fill = function (sec) { if (!sec.firstChild) sec.innerHTML = piece(+sec.dataset.s); };
           var curIdx = Math.floor((now - 1) / PER);
           var mine = map.querySelector('.sw-sec[data-s="' + curIdx + '"]');
@@ -3337,8 +3577,34 @@
             var cur=mine.querySelector('.sw-node.is-now');
             if(cur)map.scrollTop=mine.parentNode.offsetTop+mine.offsetTop+cur.offsetTop+cur.offsetHeight/2-map.clientHeight*.53;
           }
-          locatePlayer();
-          body.querySelector('.sw-ep-mid').onclick=locatePlayer;
+          // When the map opens at the start, the lane ends at the fifth level.
+          // Scroll up to reveal the road to the next five levels.
+          function markStart() {
+            map.classList.toggle('at-start', map.scrollHeight - map.scrollTop - map.clientHeight < 6);
+          }
+          function alignMap() {
+            locatePlayer();
+            map.style.setProperty('--first-stop',yOf(PER,5)+'px');
+            markStart();
+          }
+          alignMap();
+          map.addEventListener('scroll',markStart,{passive:true});
+          body.querySelector('.sw-ep-mid').onclick=alignMap;
+          if (window.ResizeObserver) {
+            resizeMap = new ResizeObserver(function () {
+              if (!map.isConnected) { if (!o.isConnected) stopMap(); return; }
+              if (!body.clientHeight) return;
+              if (mapH === body.clientHeight && mapW === body.clientWidth) return;
+              measureRoad();
+              map.querySelectorAll('.sw-sec').forEach(function (sec) {
+                var idx = +sec.dataset.s, first = idx * PER + 1;
+                sec.style.height = secHeight(first, Math.min(limit, first+PER-1)) + 'px';
+                if (sec.firstChild) sec.innerHTML = piece(idx);
+              });
+              alignMap();
+            });
+            resizeMap.observe(body);
+          }
           // Keep the fixed-height route but retire distant buttons and SVG paths.
           io = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
@@ -3348,10 +3614,12 @@
             });
           }, {root:map,rootMargin:'800px 0px'});
           map.querySelectorAll('.sw-sec').forEach(function(sec){io.observe(sec);});
-          loadBoard().then(function (list) {
+          var players=campaign ? cwPullAll().then(function(){return window.MinkaCoffeeWorld.getLeaderboard();}) : loadBoard();
+          players.then(function (list) {
             if (!map.isConnected) return;
+            if(campaign)paintLiveLb();
             pals = {};
-            list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(MAX_LV, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
+            list.forEach(function (p) { if (p.name !== player) { var lv = Math.min(limit, p.level); (pals[lv] = pals[lv] || []).push(p.name); } });
             var changed = new Set(Object.keys(pals).map(function(lv){return Math.floor((+lv-1)/PER);}));
             changed.forEach(function (idx) { var sec = map.querySelector('.sw-sec[data-s="' + idx + '"]'); if (sec && sec.firstChild) { var keepS = map.scrollTop; sec.innerHTML = piece(+sec.dataset.s); map.scrollTop = keepS; } });
           });
@@ -3426,7 +3694,7 @@
           try { var hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.now()).split(':'), mins = 1440 - (+hm[0] * 60 + +hm[1]);
             left = 'Atjaunojas pēc ' + Math.floor(mins / 60) + ' h ' + String(mins % 60).padStart(2, '0') + ' min'; } catch (_e) {}
           body.innerHTML = '<div class="sw-subpane sw-events">'
-            + '<div class="sw-vhero is-ev"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Izvēlies izaicinājumu</b><small>Balvā medaļa un līdz 250 monētām</small></div>'
+            + '<div class="sw-vhero is-ev"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Izaicinājumi</b><small>Medaļa un līdz 250 monētām</small></div>'
             + '<button type="button" class="sw-go sw-vgift" data-x="daily">Dienas mīkla</button></div>'
             + islandMenu()
             + '<div class="sw-evspin"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><div><b>Meistara kaste</b><small>' + boxDone() + ' / ' + BOX_COUNT + ' — Divas īpašās konfektes</small></div><button type="button" class="sw-vbtn" data-x="box">Spēlēt</button></div>'
@@ -3436,7 +3704,7 @@
             + (left ? '<p class="sw-qnext">' + left + '</p>' : '') + '</div>';
         };
 
-        var recMode = week ? 'week' : 'all';
+        var recMode = campaign ? 'coffee' : week ? 'week' : 'all';
         function challengeBoard(){
           var ol=body.querySelector('.sw-board'), people=new Map(), online=false;
           body.querySelector('.sw-rank-info').insertAdjacentHTML('afterbegin','<div class="sw-challenge-filter"><select aria-label="Izvēlies salu"><option value="-1">Visas salas</option>'+
@@ -3497,15 +3765,15 @@
             all: ['Pamatlīmenis', 'Punkti', 'Saskaita labāko rezultātu katrā pamatlīmenī un salu mīklā.'],
             today: ['Līdz 1. vietai', 'Punkti', 'Šodienas labākie rezultāti līdz pusnaktij pēc Rīgas laika.'],
             week: ['Spēļu dienas', 'Punkti', 'Saskaita trīs labāko dienu punktus no pirmdienas līdz svētdienai.'],
-            coffee: ['Līmenis', 'Kausi un pupiņas', 'Vispirms salīdzina zelta kausus, pēc tam pupiņas un līmeni.'],
+            coffee: ['Līmenis', 'Punkti', 'Saskaita katra uzvarētā līmeņa labāko rezultātu.'],
             challenges: ['Progress', 'Līmeņi', '']
           }[recMode];
           body.innerHTML = '<div class="sw-subpane sw-recs" data-mode="' + recMode + '">'
             + '<div class="sw-doortools" role="group" aria-label="Rekordi">'
-            + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Rekordi</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'all' ? ' is-on' : '') + '" data-x="rec:all" aria-pressed="' + (recMode === 'all') + '">Kopā</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'today' ? ' is-on' : '') + '" data-x="rec:today" aria-pressed="' + (recMode === 'today') + '">Šodien</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'week' ? ' is-on' : '') + '" data-x="rec:week" aria-pressed="' + (recMode === 'week') + '">Šonedēļ</button>'
-            + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="">Kafijas pasaule</button>'
+            + '<button type="button" class="sw-chipb' + (recMode === 'coffee' ? ' is-on' : '') + '" data-x="rec:coffee" aria-pressed="' + (recMode === 'coffee') + '"><img class="sw-chip-ico" src="assets/candy/syrup/drop.webp" alt="">Kafijas sīrups</button>'
             + '<button type="button" class="sw-chipb' + (recMode === 'challenges' ? ' is-on' : '') + '" data-x="rec:challenges" aria-pressed="' + (recMode === 'challenges') + '">Izaicinājumi</button></div>'
             + '<div class="sw-rank-info">' + (view[2] ? '<p class="sw-rank-rule">' + view[2] + '</p>' : '')
             + '<button type="button" class="sw-rank-jump" hidden></button></div>'
@@ -3518,17 +3786,14 @@
             var paintC = function () {
               var cwRows = window.MinkaCoffeeWorld && window.MinkaCoffeeWorld.getLeaderboard ? window.MinkaCoffeeWorld.getLeaderboard() : [];
               olC.innerHTML = cwRows.length ? cwRows.slice(0, 50).map(function (r, i) {
-                var badge = '<div class="sw-cw-stats">'
-                  + '<span class="sw-cw-stat" title="Zelta kausi"><img src="assets/candy/coffee/ico-goldcup.webp?v=1" alt="Kausi"><b>' + fmtScore(r.cups) + '</b></span>'
-                  + '<span class="sw-cw-stat" title="Zelta pupiņas"><img src="assets/candy/coffee/ico-goldbean.webp?v=1" alt="Pupiņas"><b>' + fmtScore(r.beans) + '</b></span></div>';
-                return recordRow(i, r.name, r.level, badge, false, 'Līmenis');
-              }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis Kafijas pasauli.</li>';
+                return recordRow(i, r.name, r.level, fmtScore(r.points), false, 'Līmenis');
+              }).join('') : '<li class="sw-bnone">Vēl neviens nav sācis spēli “Kafijas sīrups”.</li>';
               if (cwRows.length && olC.parentNode.querySelector('.cw-sync')?.hidden) window.MinkaRecords?.mark(olC,'coffee',cwRows);
               updateRankLink(olC);
             };
             cwReady.then(function () {
               if (!olC.isConnected) return;
-              if (!window.MinkaCoffeeWorld) { olC.innerHTML = '<li class="sw-bnone">Kafijas pasaule nav ielādēta. Pārlādē lapu.</li>'; return; }
+              if (!window.MinkaCoffeeWorld) { olC.innerHTML = '<li class="sw-bnone">Spēle “Kafijas sīrups” nav ielādēta. Pārlādē lapu.</li>'; return; }
               window.MinkaCoffeeWorld.refreshRecords(olC, cwPullAll, paintC);
             });
             return;
@@ -3552,6 +3817,8 @@
         };
 
         var renderTab = function () {
+          stopMap();
+          card.classList.toggle('is-route', tab === 'map');
           refreshChrome();
           if (tab === 'map') renderMap();
           else if (tab === 'village') renderVillage();
@@ -3563,7 +3830,10 @@
           var b = e.target.closest('button'); if (!b || o.classList.contains('is-out')) return;
           var x = b.dataset.x || '';
           if (!x) return;
-          if (x === 'close') { leave(function () { if (choosing || !player) whoSheet(); else if (fromHub) openWorldSelector(); }); return; }
+          if (x === 'close') { leave(function () { if (campaign && G.over) campaign.home();
+            else if (campaign && campaign.intro) swIntro();
+            else if (choosing || !player) whoSheet();
+            else if (fromHub) openWorldSelector(); }); return; }
           if (x === 'who') { leave(function () { whoSheet(); }); return; }
           var recordsTab = /^rec:(all|today|week|coffee|challenges)$/.test(x);
           if (guestRec && !recordsTab) { leave(function () { whoSheet(); }); return; }
@@ -3577,7 +3847,7 @@
           if (x === 'spin') { openSpinModal(card, refreshChrome); return; }
           if (x.indexOf('tab:') === 0) { var oldT2 = card.querySelector('.sw-stoast'); if (oldT2) oldT2.remove(); tab = x.slice(4); renderTab(); return; }
           if (recordsTab) { recMode = x.slice(4); week = recMode === 'week'; renderRecords(); return; }
-          if (x === 'go:coffee') { leave(function () { if (!player || isAnonPlayer(player)) whoSheet(); else openWorldSelector(); }); return; }
+          if (x === 'go:coffee') { leave(function () { if (!player || isAnonPlayer(player)) whoSheet(); else if (campaign) campaign.home(); else openWorldSelector(); }); return; }
           if (x.indexOf('chest:') === 0) {
             var clv = +x.slice(6), mm = metaLoad();
             if (now <= clv) { sagaToast(card, 'Atslēdzas pēc ' + clv + '. līmeņa!'); snd('no'); return; }
@@ -3658,7 +3928,8 @@
           }
           if (x.indexOf('lv:') === 0) {
             var lvNum2 = +x.slice(3);
-            leave(function () { choosing = false; enterSweet({ level: lvNum2 }); });
+            if (campaign) leave(function(){campaign.start(lvNum2);});
+            else leave(function () { choosing = false; enterSweet({ level: lvNum2 }); });
           }
         });
         renderTab();
@@ -3749,6 +4020,7 @@
       // SW: out of moves. Close to the goal: say how close, and offer five more moves once per level
       // (the moment to keep going is right then); otherwise the same level again.
       function swOver(why) {
+        if (syrup) return syrupResult(false);
         if (G.bonus) return boxEnd(false);
         var tries = G.def ? fails(true) : 0, helpBtn = tries >= 2 && !G.daily ? '<button type="button" class="sw-ghost" data-x="help">Ar palīgu: +3 gājieni un viena speciālā</button>' : '';
         if (SW) setMascot('sleep', 0);
@@ -3829,6 +4101,9 @@
         { moves: 28, goals: ['boss'], bossHp: 420, shape: 'full', devil: true, chili: true, magma: true, boss: true, theme: 'devil' }
       ];
       var SHAPES = {   // true: a hole
+        heart: function(x,y) { var edge=Math.min(x,NX-1-x); return y===0 ? edge===0 || edge===4 : edge<y-3; },
+        bow: function(x,y) { return Math.min(y,NY-1-y)+Math.abs(x-(NX-1)/2)<2; },
+        cup: function(x,y) { return (y===0 && (x===0 || x===NX-1)) || (y>=NY-2 && (x<y-NY+3 || x>=NX-(y-NY+3))); },
         full: function () { return false; },
         corners: function (x, y) { return Math.min(x, NX - 1 - x) + Math.min(y, NY - 1 - y) < 1; },
         diamond: function (x, y) { return Math.min(x, NX - 1 - x) + Math.min(y, NY - 1 - y) < 2; },
@@ -4199,13 +4474,16 @@
       // written whenever the board stands still (a move resolved, a level laid) and on close, so the game opens where
       // it was left. Older valid widths are upgraded without resetting the attempt.
       var RUN_KEY = 'minkaCandyRunV1', RUN_V = 1;
-      function runKey(box) { return (box>1000 ? 'minkaCandyIslandRunV1:'+island(box) : box ? 'minkaCandyBoxRunV1' : RUN_KEY) + '|' + (player || '?'); }
+      function syrupFailKey(lv){return 'minkaSyrupFailsV1|'+player+'|'+lv;}
+      function runKey(box) {
+        if(syrup)return 'minkaSyrupRunV1|'+player+'|'+syrup.lv;
+        return (box>1000 ? 'minkaCandyIslandRunV1:'+island(box) : box ? 'minkaCandyBoxRunV1' : RUN_KEY) + '|' + (player || '?'); }
       var runOwner = null;   // who the board on screen belongs to: after "Kas spēlē?" it is still the last player's until a level starts
       function saveRun() {
         if (!SW || SIM || choosing || !G.board || !G.board.length || runOwner !== player) return;
         if (G.over) { try { localStorage.removeItem(runKey(G.bonus)); } catch (_e) {} return; }
         if (busy) return;   // half a move: the last still board stays saved
-        keep(runKey(G.bonus), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G });
+        keep(runKey(G.bonus), { v: RUN_V, nx: NX, ny: NY, day: today, rs: G.rnd.get(), at: Date.now(), g: G, doubleMoves:syrup?comboX2:undefined });
       }
       // what is moving ends now, in order (a cascade, a sugar rush), as the logic would have it: then there is a still board to keep
       function finishNow() {
@@ -4289,6 +4567,15 @@
         if (g.daily ? (r.day !== today || (o.level && !o.daily)) : (o.daily || (o.level && o.level !== g.level))) return false;
         // A default launch follows the latest unlock. A deliberate map replay can still resume.
         if (!g.daily && !g.bonus && !o.level && Math.max(g.level, g.replayThrough || 0) < levelsBest().level) return false;
+        if(o.syrup) {
+          if(!g.def || !Array.isArray(g.set) || !Array.isArray(g.hole) || g.level!==o.level ||
+             (g.brew && g.brew.cols!==NX) || g.def.scene!==o.syrup.def.scene || g.set.join()!==o.syrup.def.set.join() || g.def.goals.join()!==o.syrup.def.goals.join())return false;
+          G=g; G.rnd=rng(1); G.rnd.set(r.rs); G.free=G.rushing=false;
+          comboX2=r.doubleMoves||0;
+          if(r.nx<NX)widenRun(r.nx);
+          laid();
+          return true;
+        }
         var curDef = magicLevel(g.level) && g.def && !g.def.magic ? g.def : g.bonus ? boxDef(g.bonus) : g.daily ? dailyDef() : levelDef(g.level);
         if (g.def) { g.def.soda = curDef.soda || 0; g.def.stream = curDef.stream || null; g.def.lavaPath = !!curDef.lavaPath; g.def.cinnamon = !!curDef.cinnamon; g.def.chili = !!curDef.chili; g.def.theme = curDef.theme || g.def.theme; g.def.devil = !!curDef.devil; g.def.magma = !!curDef.magma; g.def.boss = !!curDef.boss; g.def.frozen = !!curDef.frozen; }
         // Keep the deal and every special already made when resuming an older target.
@@ -4334,10 +4621,10 @@
         o = o || {};
         runOwner = player;
         buddyPending = false;
-        if (SW && !SIM && o.seed == null && !o.assist && resumeRun(o)) return;
-        var daily = !!o.daily, lv = daily || o.bonus ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = o.bonus ? boxDef(o.bonus) : daily ? dailyDef() : levelDef(lv);
+        if (SW && !SIM && o.seed == null && (!o.assist || o.syrup) && resumeRun(o)) return;
+        var daily = !!o.daily, lv = daily || o.bonus ? 0 : Math.min(MAX_LV, o.level || Math.max(1, levelsBest().level)), d = o.bonus ? boxDef(o.bonus) : daily ? dailyDef() : o.syrup ? o.syrup.def : levelDef(lv);
         var seed = o.seed != null ? o.seed >>> 0 : o.bonus && d.magic ? d.deal : o.bonus ? seedOf('atelier:'+o.bonus) : daily ? seedOf('candy-daily-board:' + today) : (Math.random() * 4294967296) >>> 0;
-        var r = rng(seed), ss = sweetSet(r, o.bonus ? (o.bonus<41?7:13) : daily ? 13 : lv, d);
+        var r = rng(seed), ss = o.syrup ? {set:d.set,extra:-1} : sweetSet(r, o.bonus ? (o.bonus<41?7:13) : daily ? 13 : lv, d);
         G = { rnd: r, board: [], score: 0, moves: d.moves, over: false, chain: 0, stars: 0, set: ss.set, extra: ss.extra, level: lv, lvFrom: 0, def: null, daily: daily, seed: seed, spNeed: 0, spGot: 0,
           goal: { t: -99, need: 0, got: 0, done: true }, starAt: [d.moves * 80, d.moves * 130, d.moves * 190], hole: [], jelly: [], jCrack: [], flames: null, jellyLeft: 0, jellyTotal: 0, iceLeft: 0, iceTotal: 0,
           glazeLeft: 0, glazeTotal: 0, bubbleNeed: 0, bubbleGot: 0, bottlesNeed: 0, bottlesGot: 0, stream: d.stream || null, lavaPath: d.lavaPath ? buildLavaPath(NX, NY) : null, streamDone: true, soda: sodaStart(d) };
@@ -4451,7 +4738,7 @@
           });
         }
         // Royal Match Win-Streak Super-Start (1 win: +1 striped | 2 wins: +striped+wrapped | 3+ Gold Streak: +Color Bomb + Striped!)
-        if (SW && !SIM && !daily && !o.bonus) {
+        if (SW && !SIM && !daily && !o.bonus && !o.syrup) {
           var ws0 = metaLoad().winStreak || 0;
           if (ws0 >= 1) {
             var spList = plain().filter(function (q) { var c = G.board[q[1]][q[0]]; return c && c.t >= 0 && !c.s && !c.glaze && !c.bottle; });
@@ -4461,7 +4748,7 @@
             else if (ws0 >= 3) { var p3 = takeSp(); if (p3) { G.board[p3[1]][p3[0]].t = -1; G.board[p3[1]][p3[0]].s = 'b'; } }
           }
         }
-        if(routeIsland(lv)>=0 && !d.boss && !d.devil && SW){
+        if(!o.syrup && routeIsland(lv)>=0 && !d.boss && !d.devil && SW){
           var candidates=[];
           G.board.forEach(function(row){row.forEach(function(tile){
             if(tile && tile.t>=0 && !tile.lock && !tile.timer && !tile.s && !tile.glaze && !tile.bottle)candidates.push(tile);
@@ -4469,17 +4756,28 @@
           if(candidates.length)candidates[seed%candidates.length].gift='gem';
           if(d.magic && candidates.length>1)candidates[(seed+Math.floor(candidates.length/2))%candidates.length].gift='gem';
         }
-        if (o.level) {
+        if (o.level && !o.syrup) {
           var unlocked = levelsBest().level;
           if (o.level < unlocked) G.replayThrough = unlocked;
         }
+        if(d.brew)G.brew=syrup.barista.start(d.brew,NX,NY);
         G.def = d; laid(); saveRun();
       }
       function laid() {
-        applyTheme();
+        if (!syrup) applyTheme();
         buildChips();
         fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.cracks = []; fx.fly = []; fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
         sodaReset();
+        if (syrup) {
+          busy=false; still=sodaStill=null;
+          paintBar(); paintCombo(); paintLiveLb(); emitHud();
+          if (!SIM) {
+            syrup.charge(G.latte||0);
+            syrup.intro=true;
+            swIntro();kick();
+          }
+          return;
+        }
         var old = !choosing && w.el.querySelector('.sw-over'); if (old) old.remove();   // "Kas spēlē?" stays over a board laid under it
         if (G.goal.t >= 0) goalIcon();
         busy = false; if (SW) { resetSidebar(); syncBuddy(false); } paintBar(); draw();
@@ -4500,7 +4798,7 @@
       }
       // what is left of a goal (0: done)
       function leftOf(k) {
-        return k === 'jelly' ? G.jellyLeft : k === 'ice' ? G.iceLeft : k === 'collect' ? G.goal.need - G.goal.got : k === 'beans' ? G.beanNeed - G.beanGot
+        return k === 'brew' ? G.brew.need-G.brew.got : k === 'jelly' ? G.jellyLeft : k === 'ice' ? G.iceLeft : k === 'collect' ? G.goal.need - G.goal.got : k === 'beans' ? G.beanNeed - G.beanGot
           : k === 'choc' ? G.chocLeft : k === 'locks' ? G.lockLeft : k === 'specials' ? G.spNeed - G.spGot
           : k === 'soda' ? Math.max(0, (G.bottlesNeed || 0) - (G.bottlesGot || 0))
           : k === 'glaze' ? (G.glazeLeft || 0)
@@ -4509,7 +4807,7 @@
           : G.starAt[0] - G.score;
       }
       function goalFrac(k) {
-        var tot = k === 'jelly' ? Math.max(G.jellyTotal || 0, G.jellyLeft)
+        var tot = k === 'brew' ? G.brew.need : k === 'jelly' ? Math.max(G.jellyTotal || 0, G.jellyLeft)
           : k === 'ice' ? Math.max(G.iceTotal || 0, G.iceLeft)
           : k === 'collect' ? G.goal.need
           : k === 'beans' ? G.beanNeed
@@ -4562,7 +4860,7 @@
         }
         if (exit.length) {
           busy = true; G.bubbleGot = (G.bubbleGot || 0) + exit.length; G.score += 400 * exit.length;
-          exit.forEach(function (q) { popAt(q[0],q[1],isDevil()?'fire ff6236 orbit':'bubble 37eeda float'); floatText(q[0], q[1], isDevil() ? 'Dēmoniņš brīvs! +400' : 'Karalis brīvs! +400', isDevil() ? '#ffd066' : '#9cf4ff', 1.25); sodaSplash(q[0], q[1], isDevil() ? '#ff7a28' : '#7ef0e6', 12); });
+          exit.forEach(function (q) { popAt(q[0],q[1],isDevil()?'fire ff6236 orbit':'bubble 37eeda float'); floatText(q[0], q[1], syrup ? 'Sīrups +400' : isDevil() ? 'Dēmoniņš brīvs! +400' : 'Karalis brīvs! +400', isDevil() ? '#ffd066' : '#9cf4ff', 1.25); sodaSplash(q[0], q[1], isDevil() ? '#ff7a28' : '#7ef0e6', 12); });
           snd('goal', 2); paintBar();
           tween(175, function (k) { exit.forEach(function (q) { var c = G.board[q[1]][q[0]]; if (c) { c.dy = -k * 0.9; c.a = 1 - k; } }); }, function () {
             exit.forEach(function (q) { G.board[q[1]][q[0]] = null; });
@@ -4676,6 +4974,7 @@
       function goalWords(left) {
         return G.def.goals.map(function (k) {
           var n;
+          if(k==='brew')return syrup.barista.drinks[G.brew.kind][1];
           if (k === 'jelly') {
             n = G.jellyLeft;
             if (isDevil()) return left ? n + ' ' + lvNum(n, 'magmas klucis', 'magmas kluči') : 'Izglāb visus dēmoniņus (' + n + ')';
@@ -4697,8 +4996,8 @@
           }
           if (k === 'soda') { n = leftOf('soda'); return left ? n + ' ' + lvNum(n, isMagma() ? 'magmas pudele' : 'sodas pudele', isMagma() ? 'magmas pudeles' : 'sodas pudeles') : (isMagma() ? 'Pacel magmu (' : 'Pacel sodu (') + G.bottlesNeed + ' ' + lvNum(G.bottlesNeed, 'pudele', 'pudeles') + ')'; }
           if (k === 'glaze') { n = G.glazeLeft; return left ? n + ' ' + lvNum(n, isDevil() ? 'liesmu lauciņš' : 'glazūras lauciņš', isDevil() ? 'liesmu lauciņi' : 'glazūras lauciņi') : (isDevil() ? 'Notīri lavas garozu' : 'Notīri visu glazūru'); }
-          if (k === 'bubbles') { n = leftOf('bubbles'); return left ? (isDevil() ? n + ' ' + lvNum(n, 'dēmoniņš', 'dēmoniņi') : n + ' ' + lvNum(n, 'Karalis burbulī', 'Karaļi burbuļos')) : (G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu līdz augšai' : 'Pacel Karali līdz augšai'); }
-          if (k === 'boss') { n = leftOf('boss'); return left ? 'Lielajam Dēmoniņam vēl ' + n : 'Uzveic Lielo Dēmoniņu'; }
+          if (k === 'bubbles') { n = leftOf('bubbles'); if(syrup)return left?n+' '+lvNum(n,'piliens','pilieni'):'Pacel sīrupu'; return left ? (isDevil() ? n + ' ' + lvNum(n, 'dēmoniņš', 'dēmoniņi') : n + ' ' + lvNum(n, 'Karalis burbulī', 'Karaļi burbuļos')) : (G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu līdz augšai' : 'Pacel Karali līdz augšai'); }
+          if (k === 'boss') { n = leftOf('boss'); if(syrup)return left?G.def.chief.name+' – '+n:'Uzveic '+G.def.chief.target; return left ? 'Lielajam Dēmoniņam vēl ' + n : 'Uzveic Lielo Dēmoniņu'; }
           if (k === 'specials') { n = G.spNeed - G.spGot; return left ? n + ' ' + lvNum(n, 'speciālā konfekte', 'speciālās konfektes') : 'Izveido ' + G.spNeed + ' ' + lvNum(G.spNeed, 'speciālo konfekti', 'speciālās konfektes'); }
           n = G.starAt[0] - G.score;
           return left ? n + ' ' + lvNum(n, 'punkts', 'punkti') : 'Savāc ' + G.starAt[0] + ' punktus';
@@ -4775,7 +5074,7 @@
         return '<img alt="" src="' + c.toDataURL() + '">';
       }
       function swIntro() {
-        var icon = G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
+        var icon = syrup ? '' : G.goal.t >= 0 ? '<img alt="" src="' + art(G.goal.t).toDataURL() + '">' : '';
         var SHORT = {
           jelly: isDevil() ? 'Izglāb dēmoniņus' : 'Atbrīvo mošķīšus',
           ice: isCinnamon() ? 'Salauz rullīšus' : isDevil() ? 'Salauz obsidiānu' : 'Salauz ledu',
@@ -4802,6 +5101,24 @@
           score: G.starAt[0]
         };
         var goals = G.def.goals.map(function (k, i) {
+          if(syrup){
+            var count = Math.max(0, leftOf(k));
+            var amount = '<strong>' + count + '</strong> ';
+            var task;
+            if (!count) task = 'Izpildīts ✓';
+            else if(k==='brew')task=syrup.barista.drinks[G.brew.kind][1];
+            else if (k === 'collect') {
+              var names = [['zemeni','zemenes'],['želejas konfekti','želejas konfektes'],['zvaigzni','zvaigznes'],
+                ['karameli','karameles'],['makarūnu','makarūnus'],['sirsniņu','sirsniņas']];
+              var forms = names[G.def.collectT - 11];
+              task = 'Savāc ' + amount + lvNum(count, forms[0], forms[1]);
+            } else if (k === 'specials') task = 'Izveido ' + amount + lvNum(count,'īpašo konfekti','īpašās konfektes');
+            else if (k === 'bubbles') task = 'Pacel ' + amount + lvNum(count,'sīrupa pilienu','sīrupa pilienus');
+            else if (k === 'boss') task = 'Uzveic '+G.def.chief.target+' <small>Spēks ' + amount + '</small>';
+            else if (k === 'ice') task = 'Salauz ' + amount + lvNum(count,'ledus kluci','ledus klučus');
+            else task = 'Notīri ' + amount + lvNum(count,'rūtiņu','rūtiņas') + (k === 'glaze' ? ' ar glazūru' : ' ar želeju');
+            return '<div class="sw-gbig" style="--i:'+i+'"><span class="sw-gart">'+kindIcon(k)+'</span><b>'+task+'</b></div>';
+          }
           var word = k === 'collect' ? (G.goal.t === 21 ? 'Atbrīvo ' : 'Savāc ') + isleName(G.goal.t) : SHORT[k] || '';
           if (k === 'specials') {
             var need = Math.max(0, G.spNeed - G.spGot);
@@ -4835,12 +5152,25 @@
         else if(G.bonus>1000) mechNote=islands[island(G.bonus)][1];
         else if(G.bonus) mechNote='Savieno +2, lai iegūtu divus gājienus. ✕ notīra abas diagonāles.';
         if (G.spNeed) mechNote = 'Saliec 4 vai 5 vienādas konfektes rindā vai veido T vai L formu. Der jebkura krāsa!';
+        if(syrup){
+          hardIn=false; wsIn=0;
+          mechNote=G.brew?syrup.barista.drinks[G.brew.kind][2]:
+            G.def.tide?'Kad karalim atliks puse spēka, straume sāks bīdīt rindas.':
+            G.def.boss?G.def.chief.hint:
+            G.lavaPath?'Pēc katra gājiena lava virza figūras pa taku uz augšu.':
+            G.bubbleNeed?'Savieno konfektes blakus pilienam, lai tas uzpeldētu līdz augšai.':
+            G.stream?'Pēc katra gājiena straume pabīda divas rindas '+(G.stream.dir<0?'pa kreisi.':'pa labi.'):
+            G.def.coffee?'Izveido 3 īpašās konfektes. Latte notīrīs rindu un kolonnu!':
+            G.soda?'Zem '+(G.def.magma?'lavas':'ūdens')+' virsmas konfektes peld augšup.':
+            G.spNeed?'Savieno vismaz četras vienādas konfektes.':G.glazeLeft?'Veido kombinācijas blakus glazūrai.':
+            '<img src="assets/candy/syrup/latte.webp" alt=""><span>Izveido 3 īpašās konfektes, lai latte notīrītu rindu.</span>';
+        }
         var bpIn = getActivePet();
         var streakPill = wsIn > 0
           ? '<div class="sw-ib-perk is-streak"><img src="assets/candy/ui/ico-streak.webp?v=1" alt=""><span>' + (wsIn >= 3 ? ('Zelta sērija ×' + wsIn + ': Krāsu bumba + Svītrainā!') : wsIn === 2 ? 'Sērija ×2: Svītrainā + 3×3 Bumba!' : 'Sērija ×1: +1 Svītrainā!') + '</span></div>'
           : '';
         var hardPill = hardIn ? '<div class="sw-ib-perk is-hard"><img src="assets/candy/ui/ico-hard.webp?v=1" alt=""><span>GRŪTS LĪMENIS: 2× balvas!</span></div>' : '';
-        var buddySide = SW
+        var buddySide = SW && !syrup
           ? '<button type="button" class="sw-intro-pal" data-x="buddy" title="Uzspied, lai mainītu palīgu!">'
             + '<span class="sw-intro-pal-stage"><img class="sw-intro-pal-img" src="' + (bpIn.pet.joy || bpIn.pet.img) + '" alt="">'
             + (bpIn.hat ? '<img class="sw-intro-pal-hat" data-h="' + bpIn.hat.id + '" src="' + bpIn.hat.img + '" alt="">' : '')
@@ -4853,14 +5183,16 @@
           + '<div class="sw-winbox sw-introbox" data-goals="' + G.def.goals.length + '">'
           + buddySide
           + '<div class="sw-wb-ribbon is-title"><img class="sw-wb-crown" src="assets/candy/ui/crown-gold.webp?v=3" alt="" aria-hidden="true"><b>' + (G.bonus>1000 ? islandTitle(G.bonus) : G.bonus ? 'KASTE '+G.bonus+' / '+BOX_COUNT : G.daily ? 'DIENAS MĪKLA' : 'LĪMENIS ' + G.level) + '</b></div>'
+          + (syrup?'<div class="ks-flavour">'+G.def.flavour+(G.assisted?' (+3 gājieni)':'')+'</div>':'')
           + hardPill + streakPill
           + '<div class="sw-ib-wrap"><div class="sw-goalset sw-ib-goals" data-n="' + G.def.goals.length + '">' + goals + '</div>'
           + '<span class="sw-ib-moves"><b>' + G.moves + '</b> ' + lvNum(G.moves, 'gājiens', 'gājieni') + '</span></div>'
           + (G.def.timers ? '<p class="sw-bombs"><i class="sw-k-timer">' + (G.def.timer || 12) + '</i>Notīri bumbas, pirms laiks beidzas!</p>' : '')
           + (mechNote ? '<p class="sw-sodanote sw-ib-note">' + mechNote + '</p>' : '')
-          + '<button type="button" class="sw-go sw-wb-next sw-ib-go" data-x="go">Sākt</button>'
+          + '<button type="button" class="sw-go sw-wb-next sw-ib-go" data-x="go">'+(syrup && G.score>0?'Turpināt':'Sākt')+'</button>'
           + '</div>';
         var oIn = sheet(introHtml, function (x) {
+            if(syrup && x==='go'){syrup.intro=false; idleAt=performance.now();}
             if (x === 'who') { whoSheet(); return; }
             if (x === 'village') { mapSheet('village'); return; }
             if (x === 'map') { mapSheet(); return; }
@@ -4868,11 +5200,41 @@
             if (x === 'sfx') { toggleCandyMute(); if(sfxOff && workshop)workshop.mute(); var hb = w.el.querySelector('[data-c="snd"]'); if (hb) { hb.setAttribute('aria-pressed', String(!sfxOff)); hb.innerHTML = sndIco(); } swIntro(); return; }
             if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); }
             kick(); });
+        if(syrup)oIn.querySelectorAll('[data-x=village],[data-x=daily],[data-x=sfx]').forEach(function(b){b.remove();});
         if (oIn) { var cIn = oIn.querySelector('.sw-card'); if (cIn) cIn.classList.add('is-win', 'is-intro'); }
       }
       // made: stars by points, the next level opened, today's points to the day's table
+      function syrupResult(won) {
+        G.over=true; hint=null; busy=false;
+        var n=syrup.finish(won,G), last=G.level===syrup.max;
+        if (won) { G.chestClaimed=true; syncChest(); paintLiveLb(); }
+        saveRun();
+        var key=syrupFailKey(G.level), losses=won?0:(store(key).count||0)+1;
+        keep(key,{count:losses});
+        snd(won?'win':'lose');
+        if (won) confetti();
+        var html='<div class="sw-winbox'+(won?'':' sw-losebox')+'">'
+          + '<div class="sw-wb-ribbon'+(won?'':' is-lose')+'"><span>LĪMENIS '+G.level+'</span><b>'
+          + (won?(G.bossMax?'UZVARA!':'IZDEVĀS!'):'GĀJIENI BEIGUŠIES')+'</b></div>'
+          + (losses>=2?'<p class="sw-sodanote sw-ib-note">Nākamreiz saņemsi 3 papildu gājienus un svītraino konfekti.</p>':'')
+          + (won?'<div class="sw-wb-stage"><i class="sw-wb-mascot"></i>'+winStars(n)+'</div>':'')
+          + '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b><small>Punkti</small></div>'
+          + (won?'<div class="sw-wb-loot"><span class="sw-wb-chip"><img src="assets/candy/syrup/drop.webp" alt=""><b>+'+(G.bossMax?15:5)+'</b><small>pilieni</small></span>'
+          + (G.bossMax?'<span class="sw-wb-chip"><img src="assets/candy/syrup/cup.webp" alt=""><b>+1</b><small>kauss</small></span>':'')+'</div>':'')
+            + '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="map"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><span>Karte</span></button>'
+            + '<button type="button" class="sw-wb-map sw-wb-retry" data-x="retry"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 5V2L7 6.5 12 11V8c2.8 0 5 2.2 5 5a5 5 0 0 1-8.8 3.2l-2.1 2.1A8 8 0 1 0 12 5z"/></svg><span>Atkārtot</span></button>'
+            + '<button type="button" class="sw-go sw-wb-next" data-x="next">' + (!won ? 'Mēģināt vēlreiz' : last ? 'Līmeņu karte' : G.daily ? 'Uz līmeņiem' : 'Tālāk') + '</button></div>'
+            + '</div>';
+        var over=sheet(html,function(x){
+          if(x==='map'||(x==='next'&&last&&won))mapSheet();
+          else syrup.start(G.level+(x==='next'&&won?1:0));
+        });
+        if(!won)over.querySelector('.sw-wb-retry').remove();
+        over.querySelector('.sw-card').classList.add('is-win');
+      }
       function levelDone() {
         if (G.over) return;
+        if (syrup) return syrupResult(true);
         syncDay();
         if (G.bonus) return boxEnd(true);
         G.over = true; hint = null;
@@ -4975,7 +5337,7 @@
           var day = rigaDay(), who = (SW && player) || me.name || 'Anonīms';
           a.apiFetch('/api/candy?day=' + day + '&name=' + encodeURIComponent(who)).then(function (r) { return r.json(); }).then(function (d) {
             if (d && d.ok && day === rigaDay() && who === ((SW && player) || me.name || 'Anonīms')) {
-              social.top = d.top || []; social.paint();
+              social.top = dailyLeaders(d.top); social.paint();
             }
           }).catch(function () {});
         },
@@ -5019,6 +5381,7 @@
           return a.apiFetch('/api/candy?day=' + day + '&name=' + encodeURIComponent((SW && player) || me.name || 'Anonīms')).then(function (r) { return r.json(); }).then(function (d) {
             if (!d || !d.ok) throw new Error();
             if (request !== revision || day !== rigaDay() || !list.isConnected) return;
+            d.top = dailyLeaders(d.top);
             list.innerHTML = d.top.length ? d.top.map(function (e) { return '<li' + (e.me ? ' class="is-me"' : '') + '><span>' + esc(e.name) + '</span><b>' + e.score + '</b></li>'; }).join('') : '<li>Šodien vēl neviens nav spēlējis. Esi pirmais!</li>';
             window.MinkaRecords?.mark(list,'daily',d.top,day);
           }).catch(function () { if (request === revision && list.isConnected) list.innerHTML = '<li>Tavs rekords šodien: ' + best + '</li>'; });
@@ -5149,22 +5512,11 @@
       // star set into the line at the top's middle. Drawn again only when the percent or the board's size changes; the
       // sheet's own transition carries the length (no loop of ours).
       var ring = null, frame = null;
-      /* Sleek glossy frame flush against the board edge (zero 1px background gap, zero blur filters). */
       function paintFrame() {
         if (!SW || SIM) return;
-        var well = w.el.querySelector('.pc98-well'), pad = islandId >= 0 ? 9 : 7;
-        var W = size + pad * 2, H = sizeH + pad * 2, key = curTheme + ':' + size + 'x' + sizeH;
+        var well = w.el.querySelector('.pc98-well');
         if (!frame) { frame = el('div', 'sw-frame'); frame.setAttribute('aria-hidden', 'true'); }
         if (frame.parentNode !== well) well.appendChild(frame);
-        if (frame.dataset.k === key) return;
-        frame.dataset.k = key;
-        var pal = THEME_PAL[curTheme] || THEME_PAL.classic, f1 = function (v) { return Math.round(v * 10) / 10; }, r0 = 12.5;
-        frame.innerHTML = '<svg viewBox="0 0 ' + f1(W) + ' ' + f1(H) + '" preserveAspectRatio="none"><defs>'
-          + '<linearGradient id="sw-fr-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.f0 + '"/><stop offset=".45" stop-color="' + pal.f1 + '"/><stop offset="1" stop-color="' + pal.f2 + '"/></linearGradient>'
-          + '<linearGradient id="sw-fr-hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset=".35" stop-color="' + pal.f0 + '" stop-opacity=".35"/><stop offset="1" stop-color="' + pal.f1 + '" stop-opacity=".18"/></linearGradient></defs>'
-          + '<rect x="5" y="5" width="' + f1(W - 10) + '" height="' + f1(H - 10) + '" rx="10" fill="none" stroke="' + pal.bg1 + '" stroke-width="3.5"/>'
-          + '<rect x="3" y="3" width="' + f1(W - 6) + '" height="' + f1(H - 6) + '" rx="' + r0 + '" fill="none" stroke="url(#sw-fr-b)" stroke-width="6.2"/>'
-          + '<rect x="3.5" y="3.5" width="' + f1(W - 7) + '" height="' + f1(H - 7) + '" rx="' + (r0 - 0.8) + '" fill="none" stroke="url(#sw-fr-hi)" stroke-width="1.5"/></svg>';
       }
       function paintRing() {
         paintFrame();
@@ -5267,11 +5619,16 @@
         g.lineTo(sodaPts[n - 2], sodaPts[n - 1] + o);
       }
       function sodaGrad(kind, mode, topY) {
+        if(syrup && !isMagma())mode=G.def.coffee?'latte':'f';
         var qy = Math.round(topY / 8) * 8, key = kind + mode + '_' + qy + '_' + sizeH;
         if (sodaGradC[key]) return sodaGradC[key];
         if (Object.keys(sodaGradC).length > 32) sodaGradC = {};
         var gr = g.createLinearGradient(0, qy, 0, sizeH);
-        if (kind === 'b') {
+        if(mode==='latte'){
+          gr.addColorStop(0,kind==='b'?'#ffcd83bb':'#ffe6c34d');
+          gr.addColorStop(.24,kind==='b'?'#c9632abb':'#ffb14d29');
+          gr.addColorStop(1,kind==='b'?'#82310fb3':'#b955261c');
+        }else if (kind === 'b') {
           if (mode === 'm') { gr.addColorStop(0, 'rgba(255, 174, 48, 0.56)'); gr.addColorStop(0.35, 'rgba(232, 74, 18, 0.64)'); gr.addColorStop(1, 'rgba(128, 16, 12, 0.76)'); }
           else if (mode === 'f') { gr.addColorStop(0, 'rgba(142, 236, 255, 0.50)'); gr.addColorStop(0.38, 'rgba(54, 182, 242, 0.58)'); gr.addColorStop(1, 'rgba(18, 108, 198, 0.72)'); }
           else { gr.addColorStop(0, 'rgba(244, 118, 240, 0.46)'); gr.addColorStop(0.35, 'rgba(198, 52, 220, 0.55)'); gr.addColorStop(1, 'rgba(110, 22, 184, 0.68)'); }
@@ -5291,7 +5648,7 @@
       }
       function drawSodaFront(now) {
         if (!SW || sodaVis <= 0.02) return;
-        var mag = isMagma(), fz = isFrozen(), mode = mag ? 'm' : fz ? 'f' : 's', topY = Math.max(0, sizeH - sodaVis * CELL - 16), bubSpr = swBubbleSprite(mag), sc = CELL / 56;
+        var mag = isMagma(), fz = isFrozen() || (syrup && !G.def.coffee), mode = mag ? 'm' : fz ? 'f' : 's', topY = Math.max(0, sizeH - sodaVis * CELL - 16), bubSpr = swBubbleSprite(mag), sc = CELL / 56;
         buildSodaPts(now);
         traceSodaPts(0);
         g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
@@ -5299,7 +5656,7 @@
         if (sodaVis < NY - 0.05) {
           g.lineCap = 'round';
           traceSodaPts(1.5);
-          g.strokeStyle = mag ? 'rgba(255, 170, 56, 0.78)' : fz ? 'rgba(154, 238, 255, 0.84)' : 'rgba(255, 178, 248, 0.72)'; g.lineWidth = Math.max(4.5, CELL * 0.11); g.stroke();
+          g.strokeStyle = mag ? 'rgba(255, 170, 56, 0.78)' : fz ? 'rgba(154, 238, 255, 0.84)' : syrup ? '#ffca87' : 'rgba(255, 178, 248, 0.72)'; g.lineWidth = Math.max(4.5, CELL * 0.11); g.stroke();
           traceSodaPts(-0.6);
           g.strokeStyle = mag ? 'rgba(255, 250, 214, 0.95)' : fz ? 'rgba(244, 253, 255, 0.96)' : 'rgba(255, 252, 255, 0.95)'; g.lineWidth = Math.max(1.8, CELL * 0.044); g.stroke();
           var nFoam = Q === 0 ? 6 : 11;
@@ -5436,11 +5793,16 @@
       // flinches when hit (fx.bossHit, run down by the effects' own frames: nothing moves while the board is still)
       function drawBoss() {
         var bx = (NX >> 1) - 1;
-        if (!G.bossMax || !C3 || !C3.devil || !G.hole || !G.hole[0][bx] || !G.hole[1][bx + 1]) return;
+        if (!G.bossMax || (!syrup && (!C3 || !C3.devil)) || !G.hole || !G.hole[0][bx] || !G.hole[1][bx + 1]) return;
         var hit = RM ? 0 : (fx.bossHit || 0), z = 1 - 0.1 * Math.sin(hit * Math.PI), left = Math.max(0, G.bossHp / G.bossMax);
         var s = CELL * 1.78 * z, cx = (bx + 1) * CELL, cy = CELL * 0.92 + hit * CELL * 0.05;
         g.save(); if (!left) g.globalAlpha = 0.35;
-        g.drawImage(c3Fit(C3.boss ? 'boss' : 'devil', 1.78), cx - s / 2, cy - s / 2, s, s);   // (the user's picture of him, crowned)
+        if (syrup) {
+          var chief=G.def.chief, sheet=syrup.art[chief.sheet];
+          var frame=chief.sheet===6 ? sheet.naturalWidth/2 : sheet.naturalWidth;
+          var reaction = hit > 0 ? frame : 0;
+          g.drawImage(sheet, chief.sheet===6?reaction:0, reaction, frame, frame, cx - s / 2, cy - s / 2, s, s);
+        } else g.drawImage(c3Fit(C3.boss ? 'boss' : 'devil', 1.78), cx - s / 2, cy - s / 2, s, s);
         g.restore();
         var bw = CELL * 1.5, bh = Math.max(5, CELL * 0.17), x0 = cx - bw / 2, y0 = CELL * 2 - bh - CELL * 0.07;
         g.fillStyle = 'rgba(30, 4, 8, 0.82)'; g.beginPath(); g.roundRect(x0, y0, bw, bh, bh / 2); g.fill();
@@ -5489,7 +5851,7 @@
           || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word);
       }
       function stillSig() {   // everything the still board shows: any change draws it whole again
-        var s = curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
+        var s = (G.brew?G.brew.turn+':'+G.brew.got+':':'') + curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gift || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
         return s;
       }
@@ -5545,11 +5907,12 @@
           }
           drawStream(now);
           drawLavaPath(now);
+          if(G.brew)syrup.barista.draw(g,G.brew,CELL);
           drawFlames(now);
           drawBoss();
           // subtle frosted ice or glowing magma backplate behind pieces
           for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
-            if (C3 && (isDevil() ? C3.magma_tile : C3.ice_tile)) {
+            if (!syrup && C3 && (isDevil() ? C3.magma_tile : C3.ice_tile)) {
               g.fillStyle = isDevil() ? (G.jelly[y][x] > 1 ? 'rgba(255, 118, 32, 0.36)' : 'rgba(218, 64, 24, 0.24)') : (G.jelly[y][x] > 1 ? 'rgba(255, 194, 236, 0.34)' : 'rgba(186, 238, 255, 0.24)');
               g.beginPath(); g.roundRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4, CELL * 0.18); g.fill();
             } else {
@@ -5633,7 +5996,7 @@
         }
         if (SW) {
           // 3D hollow frosted crystal ice cube (or glowing obsidian-magma tile on Devil levels) framing pieces
-          for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
+          if (!syrup) for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {
             if (C3 && (isDevil() ? C3.magma_tile : C3.ice_tile)) {
               g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
             } else {
@@ -5752,7 +6115,7 @@
       }
       function paintJet(b,dev){
         var row=b.kind==='row', n=row?NX:NY;
-        var col=dev?'#ff6025':row?'#ffc42d':'#28deff';
+        var col=b.latte?'#ff3691':dev?'#ff6025':row?'#ffc42d':'#28deff';
         var pos=b.from==null?n/2:b.from+.5, age=1-b.life;
         var distance=RM?n:age*(b.soft?230:390)/(b.travel||20);
         var spark=sparkSprite(col), jet=beamSprite(col);
@@ -5766,6 +6129,18 @@
           g.save();g.scale(s,1);g.globalAlpha=Math.min(1,alpha)*(b.soft ? .45 : 1);
           var width=(b.soft ? .45 : 1.04)*(.4+.6*b.life);
           g.drawImage(jet,x-Math.min(4,x+.1),-width/2,Math.min(4,x+.1),width);
+          if(b.latte && !RM && s>0){
+            var end=Math.min(x,n-pos-.1), start=Math.max(-pos,x-5);
+            g.lineCap='round';
+            g.lineWidth=.36*b.life;g.strokeStyle='#ff3485';
+            g.beginPath();g.moveTo(start,0);g.lineTo(end,0);g.stroke();
+            g.lineWidth=.07*b.life;g.strokeStyle='#ffe4b2';
+            g.beginPath();g.moveTo(start,-.08);g.lineTo(end,-.08);g.stroke();
+            for(var j0=Math.ceil(start);j0<end;j0++){
+              g.lineWidth=.16*b.life;g.strokeStyle='#ff75ad';
+              g.beginPath();g.moveTo(j0,.06);g.lineTo(j0,.12+.25*Math.abs(Math.sin(j0*4+age*7)));g.stroke();
+            }
+          }
           if(!RM){
             var head=width*1.65;
             g.drawImage(spark,x-head/2,-head/2,head,head);
@@ -6021,7 +6396,7 @@
             if(f.age<0)continue;
             if (f.tx == null) {
               if (!crFly) { crFly = cv.getBoundingClientRect(); scFly = crFly.width ? size / crFly.width : 1; }
-              var gc = w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] b' : '.pc98-gico');
+              var gc = syrup ? w.el.querySelector('.sw-chip[data-k='+ (f.target||'collect') +']') : w.el.querySelector(f.target === 'specials' ? '.sw-chip[data-k="specials"] b' : '.pc98-gico');
               if (gc) { var gr = gc.getBoundingClientRect(); f.tx = (gr.left + gr.width / 2 - crFly.left) * scFly; f.ty = (gr.top + gr.height / 2 - crFly.top) * scFly; }
               else { f.tx = size * 0.35; f.ty = -CELL * 0.6; }
             }
@@ -6054,8 +6429,9 @@
       }
       var striped = {};
       function stripedOf(t, dir) {
-        var local=friendIndex(t)>=0 || !!(isleArt && isleArt[isleSlot(t)]);
+        var local=!!syrup || friendIndex(t)>=0 || !!(isleArt && isleArt[isleSlot(t)]);
         var key = (local?(altTiles?'trip':'isle')+islandId+'_':'')+t+dir;
+        if(syrup)key='syrup'+t+dir;
         if(friendIndex(t)>=0)key='friend'+friendIndex(t)+dir;
         if (!local && C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
         var P0 = art(t), S = SW ? Math.min(128, P0.width) : P0.width, c = canvas(S, S), q = c.getContext('2d');
@@ -6127,11 +6503,11 @@
         trayBoard = G.hole; traySize = sizeH; trayWidth = size; trayTheme = curTheme;
         trayCols = NX; trayRows = NY; trayScale = K;
         var holes = G.hole ? G.hole.map(function (r) { return r.map(function (v) { return v ? 1 : 0; }).join(''); }).join('') : '';
-        var pal = THEME_PAL[curTheme] || THEME_PAL.classic;
+        var pal = {bg0:'#4f222a',bg1:'#461b25',bg2:'#401821',a0:'#662e38',a1:'#602b35'};
         return cachedTray = swCanvas('b_' + NX + 'x' + NY + '_' + curTheme + '_' + size + 'x' + sizeH + 'x' + K + holes, size * K, sizeH * K, function (q, W) {
           // One deep opaque panel in the world's ink, a rounded tile per cell a hair lighter (the user's picture): the pieces stand out, the scene stays round the board
-          var u = W / NX, gp = 0.8 * K, H2 = q.canvas.height, v = H2 / NY;
-          var radius = Math.min(u * .17, v * .17, 8.5 * K);
+          var u = W / NX, gp = 0.42 * K, H2 = q.canvas.height, v = H2 / NY;
+          var radius = Math.min(u * .16, v * .16, 15 * K);
           var bg = q.createLinearGradient(0, 0, 0, H2);
           bg.addColorStop(0, pal.bg0);
           bg.addColorStop(0.55, pal.bg1);
@@ -6142,10 +6518,10 @@
             var alt = (x + y) & 1, cx = x * u + gp, cy = y * v + gp, cw = u - gp * 2, ch = v - gp * 2;
             q.fillStyle = alt ? pal.a1 : pal.a0;
             var bevel = q.createLinearGradient(0, cy, 0, cy + ch);
-            bevel.addColorStop(0, 'rgba(255,215,223,.22)');
-            bevel.addColorStop(.10, 'rgba(255,255,255,.045)');
-            bevel.addColorStop(.70, 'rgba(62,15,62,.02)');
-            bevel.addColorStop(1, 'rgba(27,4,36,.28)');
+            bevel.addColorStop(0, 'rgba(255,211,213,.145)');
+            bevel.addColorStop(.10, 'rgba(255,238,238,.035)');
+            bevel.addColorStop(.70, 'rgba(69,12,25,.03)');
+            bevel.addColorStop(1, 'rgba(36,5,17,.16)');
             q.beginPath(); q.roundRect(cx, cy, cw, ch, radius); q.fill();
             q.fillStyle = bevel; q.fill();
           }
@@ -6173,7 +6549,7 @@
       // thick sticky dripping pink & honey donut glaze (or glowing molten lava/flame crust on Devil levels!)
       function swGlaze(n) {
         if (isDevil() && C3 && C3.flame_glaze) return c3Fit('flame_glaze', 1.14);
-        if (C3 && (n > 1 ? C3.glaze2 : C3.glaze1)) return c3Fit(n > 1 ? 'glaze2' : 'glaze1', 1.14);
+        if (!syrup && C3 && (n > 1 ? C3.glaze2 : C3.glaze1)) return c3Fit(n > 1 ? 'glaze2' : 'glaze1', 1.14);
         return swCanvas('glz_' + (n > 1 ? 2 : 1), 128, 128, function (q) {
           var topC = n > 1 ? '#ffe89a' : '#ffd2ea', midC = n > 1 ? '#ff9d3b' : '#ff68b4', rimC = n > 1 ? '#c65610' : '#c62474';
           var blob = function () {
@@ -6219,6 +6595,12 @@
       }
       // King Monster (or BIG glossy red Devil Boss on Devil levels!) inside an iridescent floating soap bubble
       function swKingBubble() {
+        if(syrup)return swCanvas('syrupDrop',128,128,function(q){
+          q.fillStyle='rgba(117,229,255,.35)';q.strokeStyle='#e2ffff';q.lineWidth=4;
+          q.beginPath();q.arc(64,64,52,0,Math.PI*2);q.fill();q.stroke();
+          q.drawImage(syrup.art[12],25,22,78,78);
+          q.beginPath();q.arc(64,64,45,3.54,4.35);q.stroke();
+        });
         if (isDevil() && C3 && C3.devil_bubble) return c3Fit('devil_bubble', 1.22);
         if (C3 && C3.king) return c3Fit('king', 1.22);
         return swCanvas('kingbub', 128, 128, function (q) {
@@ -6253,6 +6635,12 @@
         });
       }
       function swJelly(n, cracked) {
+        if (syrup) return swCanvas('syrupJelly',128,128,function(q){
+          var sheen=q.createLinearGradient(0,0,0,128);
+          sheen.addColorStop(0,'#fff6fb');sheen.addColorStop(.12,'#ffb0dd');sheen.addColorStop(.7,'#ed4eaf');sheen.addColorStop(1,'#ff9dda');
+          q.fillStyle=sheen;q.strokeStyle='#ffefef';q.lineWidth=5;
+          q.beginPath();q.roundRect(5,5,118,118,22);q.fill();q.stroke();
+        });
         var dev = isDevil(), tileIm = C3 && (dev ? C3.magma_tile : C3.ice_tile);
         var key = 'j3d' + (dev ? 'd' : '') + (tileIm ? 's' : '') + (n > 1 ? 2 : 1) + (cracked ? 'c' : '') + '_' + CELL + 'x' + K;
         return swCanvas(key, CELL * K, CELL * K, function (q, W) {
@@ -6311,11 +6699,12 @@
       // soft elliptical contact drop shadow rendered under all pieces so they pop against the lighter glass board
       function swShadow() {
         return swCanvas('shd' + CELL + 'x' + K, Math.max(16, CELL * K), Math.max(16, Math.round(CELL * K * 0.45)), function (q, W, H) {
-          var a = q.createRadialGradient(W / 2, H / 2, W * 0.08, W / 2, H / 2, W * 0.46);
-          a.addColorStop(0, 'rgba(8, 28, 68, 0.42)');
-          a.addColorStop(0.55, 'rgba(8, 28, 68, 0.22)');
-          a.addColorStop(1, 'rgba(8, 28, 68, 0)');
-          q.save(); q.scale(1, H / W); q.fillStyle = a; q.beginPath(); q.arc(W / 2, W / 2, W * 0.46, 0, 7); q.fill(); q.restore();
+          q.save(); q.scale(1, H / W);
+          var a = q.createRadialGradient(W / 2, W / 2, W * 0.08, W / 2, W / 2, W * 0.46);
+          a.addColorStop(0, 'rgba(31, 4, 10, 0.47)');
+          a.addColorStop(0.55, 'rgba(31, 4, 10, 0.19)');
+          a.addColorStop(1, 'rgba(31, 4, 10, 0)');
+          q.fillStyle = a; q.beginPath(); q.arc(W / 2, W / 2, W * 0.46, 0, 7); q.fill(); q.restore();
         });
       }
       // subtle warm white glow behind striped, wrapped, and 5-match color bombs (Candy Crush Soda Saga style — no arrows!)
@@ -6455,6 +6844,7 @@
       }
       // MR bumba: a glossy dark ball, the sweets' colours round it, "MR" on it
       function swBomb() {
+        if (syrup) return syrup.art[8];
         if (C2) return c2Fit('bomb');
         return swCanvas('mr', 128, 128, function (q) {
           q.save(); q.shadowColor = 'rgba(0,0,0,.4)'; q.shadowBlur = 8; q.shadowOffsetY = 5;
@@ -6469,13 +6859,14 @@
       function swGold() {
         return swCanvas('g',128,128,function(q){
           var rim=q.createLinearGradient(0,0,0,128);
-          rim.addColorStop(0,'#fff78b');rim.addColorStop(.52,'#ffc333');rim.addColorStop(1,'#ff912a');
+          rim.addColorStop(0,'#c26a25');rim.addColorStop(.52,'#efaa43');rim.addColorStop(1,'#ffdb83');
           q.beginPath();q.roundRect(6,6,116,116,23);
-          q.fillStyle='#ffcb4038';q.fill();q.strokeStyle=rim;q.lineWidth=7;q.stroke();
+          q.fillStyle='#ffa53238';q.fill();q.strokeStyle=rim;q.lineWidth=4;q.stroke();
         });
       }
       // an ice block — OR 3D Volcanic Obsidian Rock on Devil levels — OR 3D Cinnamon Swirl Wafer Roll on Spicy Chili levels!
       function swIce(n) {
+        if (syrup) return syrup.art[7];
         if (isCinnamon() && C3 && (n <= 1 && C3.cinnamon_crack ? C3.cinnamon_crack : C3.cinnamon_roll)) {
           return c3Fit(n <= 1 && C3.cinnamon_crack ? 'cinnamon_crack' : 'cinnamon_roll', 1.04);
         }
@@ -6548,7 +6939,7 @@
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
         if (alpha !== 1) g.globalAlpha = alpha;
         // soft contact drop shadow under visible pieces (skip fading-out exploded pieces for extra explosion FPS)
-        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') g.drawImage(swShadow(), X + sw * 0.04, Y + shh * 0.68, sw * 0.92, shh * 0.42);
+        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') g.drawImage(swShadow(), X + sw * 0.035, Y + shh * 0.72, sw * 0.93, shh * 0.32);
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
         else if (c.t === CHOC) g.drawImage(swChoc(), X, Y, sw, shh);
         else if (c.t === BEAN) g.drawImage(swBean(), X, Y, sw, shh);
@@ -6643,6 +7034,12 @@
       // the goals' pictures (chips, the start card)
       var kindPic = {};
       function kindIcon(k) {
+        if(syrup && k==='brew' && G.brew.kind==='layers'){
+          return '<span class="ks-recipe">'+G.brew.types.map(function(t){
+            return '<img src="'+syrup.art[t-11].src+'" alt="">';
+          }).join('')+'</span>';
+        }
+        if (syrup) return syrup.icon(k);
         if (k === 'collect') return '<i class="pc98-gico" style="background-image:url(' + art(G.goal.t).toDataURL() + ')"></i>';
         if (k === 'jelly' && SW && HQ) {
           if (isDevil() && C3 && C3.devil_magma) {
@@ -6678,6 +7075,11 @@
       function buildChips() {
         var host = w.el.querySelector('.sw-goals');
         host.innerHTML = G.def.goals.filter(function (k) { return k !== 'score'; }).map(function (k) {
+          if(k==='brew' && G.brew.kind==='layers'){
+            return '<div class="sw-chip ks-layers" data-k="brew">'+G.brew.types.map(function(t){
+              return '<img src="'+syrup.art[t-11].src+'" alt="">';
+            }).join('')+'<b></b></div>';
+          }
           if (k === 'boss') return '<div class="sw-chip sw-bossbar" data-k="boss">' + kindIcon('boss') + '<span class="sw-btrack"><i class="sw-bfill" style="width:100%"></i></span><b>' + (G.bossHp || G.bossMax || 110) + '</b></div>';
           if (k === 'specials') return '<div class="sw-chip" data-k="specials" title="Saliec 4 vai 5 vienādas konfektes rindā vai veido T vai L formu">' + kindIcon(k) + '<span class="sw-make-label">Īpašās<span> konfektes</span></span><b>0</b></div>';
           return '<div class="sw-chip" data-k="' + k + '">' + kindIcon(k) + '<b>0</b></div>';
@@ -6758,7 +7160,7 @@
           }
         }
         if (fx.fly.length) {
-          fx.fly.forEach(function (f) { f.age += dt; if (f.age >= 0.22 && !f.done) { f.done = true; var gc = w.el.querySelector(f.boss ? '.sw-chip.sw-bossbar' : f.target === 'specials' ? '.sw-chip[data-k="specials"]' : '.sw-chip[data-k="collect"], .pc98-goal'); if (gc) { gc.classList.add('is-hit'); setTimeout(function () { gc.classList.remove('is-hit'); }, 70); } } });
+          fx.fly.forEach(function (f) { f.age += dt; if (f.age >= 0.22 && !f.done) { f.done = true; var gc = syrup ? w.el.querySelector('.sw-chip[data-k='+ (f.boss?'boss':f.target||'collect') +']') : w.el.querySelector(f.boss ? '.sw-chip.sw-bossbar' : f.target === 'specials' ? '.sw-chip[data-k="specials"]' : '.sw-chip[data-k="collect"], .pc98-goal'); if (gc) { gc.classList.add('is-hit'); setTimeout(function () { gc.classList.remove('is-hit'); }, 70); } } });
           fx.fly = fx.fly.filter(function (f) { return f.age < 0.22; });
         }
         if (fx.stamp) { fx.stamp.life -= dt * 1.25; if (fx.stamp.life <= 0) fx.stamp = null; }
@@ -6769,8 +7171,8 @@
           comboVal = Math.max(0, comboVal - dt * 0.22);
           paintCombo();
         }
-        // the hint: after 7 s with nothing pressed, the mascot pokes the board and the best move wobbles
-        if (!busy && !G.over && !choosing && G.board && G.board.length && !hint && !sel && now - idleAt > 7000 && !sheetUp()) { hint = bestMove(); hintAt = now; if (SW && hint) setMascot('poke', 2600, '💡'); }
+        // Give the player time to study the board before suggesting a move.
+        if (!busy && !G.over && !choosing && G.board && G.board.length && !hint && !sel && hintsEnabled && now - idleAt > 12000 && !sheetUp()) { hint = bestMove(); hintAt = now; if (SW && hint) setMascot('poke', 2600, '💡'); }
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
         fin.forEach(function (a) { if (a.done) a.done(); });
@@ -6796,10 +7198,11 @@
           return;
         }
         if (sel) return; // the highlight stays until the next input
-        var due = idleAt + 7000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
+        if(!hintsEnabled)return;
+        var due = idleAt + 12000 - performance.now(), free = !busy && !hint && !sel && !sheetUp();
         clearTimeout(idleT); idleT = setTimeout(function () {   // one waiting at a time; asleep till the hint is due, not woken every second (a sheet or a choice open: looked at again in 1 s)
           if (!wins.candy || raf) return;
-          if (!busy && !G.over && !hint && !sel && performance.now() - idleAt > 7000 && !sheetUp()) { last = 0; raf = requestAnimationFrame(tick); } else idle();
+          if (hintsEnabled && !busy && !G.over && !hint && !sel && performance.now() - idleAt > 12000 && !sheetUp()) { last = 0; raf = requestAnimationFrame(tick); } else idle();
         }, free && due > 0 ? due + 20 : 1000);
       }
 
@@ -6830,6 +7233,7 @@
         idleAt = performance.now(); hint = null;
         if (busy || G.over) return;
         var c = cellAt(ev); try { cv.setPointerCapture(ev.pointerId); } catch (_e) {}
+        if (syrup && syrup.armed) return syrupBoost(c);
         if (SW && armed) { useBoost(c); return; }
         if (sel && sel[0] === c[0] && sel[1] === c[1]) { sel = null; drag = null; kick(); return; }
         if (sel && Math.abs(sel[0] - c[0]) + Math.abs(sel[1] - c[1]) === 1) { var s0 = sel; sel = null; trySwap(s0[0], s0[1], c[0], c[1]); return; }
@@ -6862,7 +7266,17 @@
           emitHud();
         });
         window.__mkCandyCmd = {
+          hints:function(on){
+            if(typeof on==='boolean'){
+              hintsEnabled=on;
+              keep('minkaCandyHintsV1',{on:on});
+              hint=null;idleAt=performance.now();
+              if(G.board && !choosing)kick();
+            }
+            return hintsEnabled;
+          },
           boost: function (k) {
+            if (syrup) return syrup.use(k);
             if (busy || choosing) return;
             var b = boosts();
             if (!(b[k] > 0)) { snd('no'); return; }
@@ -6874,7 +7288,9 @@
             if (sb) sb.click();
           },
           map: function () { if (!busy) mapSheet(); },
-          state: function () { var b = boosts(); return { theme: curTheme, level: G.level || 1, hammer: b.hammer || 0, row: b.row || 0, hand: b.hand || 0, armed: armed || '', sfxOff: !!sfxOff }; }
+          state: function () {
+            if(syrup)return {tools:syrup.toolbar(),activeTool:syrup.armed,sfxOff:!!sfxOff,theme:curTheme};
+            var b = boosts(); return { theme: curTheme, level: G.level || 1, hammer: b.hammer || 0, row: b.row || 0, hand: b.hand || 0, armed: armed || '', sfxOff: !!sfxOff }; }
         };
         w.el.querySelector('[data-c="boost"]').addEventListener('click', function () { openTray(!w.el.querySelector('.sw-side').classList.contains('is-boost')); });
         w.el.querySelector('.sw-boost').addEventListener('click', function (e) {
@@ -6886,10 +7302,10 @@
         lvp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mapSheet(); } });
         w.el.querySelector('.sw-mapgo').addEventListener('click', function () { if (!busy) mapSheet(); });
         var mBtn = w.el.querySelector('.sw-mascot');
-        if (mBtn) mBtn.addEventListener('click', function () { if (!G.over) { sfxSide('chuckle'); setMascot('happy', 950, '♥'); } });
+        if (mBtn) mBtn.addEventListener('click', function () { if (syrup) { setMascot('happy', 750); snd('goal',1); return; } if (!G.over) { sfxSide('chuckle'); setMascot('happy', 950, '♥'); } });
         var bBtn = w.el.querySelector('[data-el="buddy"]');
         if (bBtn) bBtn.addEventListener('click', function () {
-          if (!G.over && !busy) { sfxSide('chuckle'); buddySheet(false); }
+          if (!syrup && !G.over && !busy) { sfxSide('chuckle'); buddySheet(false); }
         });
         var lbBtn = w.el.querySelector('.sw-live-lb');
         if (lbBtn) lbBtn.addEventListener('click', function () { if (!busy) boardSheet(); });
@@ -6938,6 +7354,7 @@
       cv.addEventListener('contextlost', lostBoard);
       cv.addEventListener('contextrestored', restoreBoard);
       w.onClose = function () {
+        if (window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(w.el.querySelector('.sw-candy.sw-hud'));
         if (repaintCandy === repair) repaintCandy = null;
         cv.removeEventListener('contextlost', lostBoard);
         cv.removeEventListener('contextrestored', restoreBoard);

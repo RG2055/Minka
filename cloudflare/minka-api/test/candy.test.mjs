@@ -41,7 +41,7 @@ const DB = {
       : st.sql.includes("FROM candy_level_best") ? ({ results: [...bests].filter(([key]) => key.startsWith(st.v[0] + "|")).map(([key,b]) => ({ level: Number(key.split("|").pop()), ...b })) })
       : st.sql.includes("GROUP BY name, day") ? ({ results: [...rows.values()].filter((r) => r.day >= st.v[0] && r.day <= st.v[1]) })
       : st.sql.includes("FROM candy_progress") ? ({ results: [...progress].filter(([, d]) => d.includes('"cw"')).map(([name, data]) => ({ name, data })) })
-      : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => (st.sql.includes("ORDER BY points") ? b.points - a.points || b.level - a.level : b.level - a.level || b.points - a.points)) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, 10) });
+      : st.sql.includes("FROM candy_players") ? ({ results: [...players.values()].sort((a, b) => (st.sql.includes("ORDER BY points") ? b.points - a.points || b.level - a.level : b.level - a.level || b.points - a.points)) }) : ({ results: [...rows.values()].filter((r) => r.day === st.v[0]).sort((a, b) => b.score - a.score).slice(0, st.sql.includes("LIMIT 10") ? 10 : undefined) });
     st.first = async () => st.sql.includes("FROM candy_level_best") ? (bests.get(st.v[0] + "|" + st.v[1]) || null)
       : st.sql.includes("FROM candy_progress") ? (progress.has(st.v[0]) ? { data: progress.get(st.v[0]) } : null) : null;
     return st;
@@ -111,9 +111,9 @@ test("progress merges: stars keep the highest, collection only grows, junk dropp
   assert.equal((await call("GET", "/api/candy/progress")).status, 400);
 });
 test("Kafijas pasaule progress is kept at its highest and listed for the records", async () => {
-  await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 9, beans: 40, cups: 2, stars: { 1: 3, 500: 3 } } } });
-  const r = await (await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 4, beans: 55, cups: 1, bestScore: 900 } } })).json();
-  assert.deepEqual(r.data.cw, { unlocked: 9, beans: 55, cups: 2, bestScore: 900, stars: { 1: 3 } });
+  await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 1001, scores: { 1: 720, 1000: 210, 1001: 600, 0: 999 }, beans: 40, cups: 2, stars: { 1: 3, 500: 3, 1000: 2, 1001: 3 } } } });
+  const r = await (await call("POST", "/api/candy/progress", { name: "Delta Tests", data: { lv: 1, st: {}, cw: { unlocked: 4, scores: { 1: 250, 2: 900 }, beans: 55, cups: 1, bestScore: 900 } } })).json();
+  assert.deepEqual(r.data.cw, { unlocked: 1000, scores: { 1: 720, 2: 900, 1000: 210 }, beans: 55, cups: 2, bestScore: 900, stars: { 1: 3, 500: 3, 1000: 2 } });
   const d = await (await call("GET", "/api/candy/progress?coffee=1")).json();
   assert.deepEqual(d.players.map((p) => [p.name, p.cw.beans]), [["Delta Tests", 55]]);
 });
@@ -209,4 +209,21 @@ test('the previous Riga calendar date stays open on both DST changes', async t =
   Date.now.mock.mockImplementation(()=>Date.parse('2026-10-25T21:15:00Z')); // 23:15 on Sunday
   assert.equal((await post('2026-10-24')).status,200);
   assert.equal((await post('2026-10-23')).status,400);
+});
+
+test("today counts each player once across sessions before taking the top ten", async () => {
+  const day = '2025-11-18';
+  for (let n=0;n<12;n++) rows.set(day+n,{day,name:n===0?'Testa Vārds':'testa Vārds',score:n===0?18510:7810});
+  for (let n=0;n<10;n++) rows.set(day+'other'+n,{day,name:'Test '+n,score:400-n});
+  const d=await (await call('GET','/api/candy?day='+day+'&name='+encodeURIComponent('Testa Vārds'))).json();
+  assert.equal(d.top.length,10);
+  assert.deepEqual(d.top[0],{name:'Testa Vārds',score:18510,me:true});
+  assert.equal(d.top[1].score,400);
+  assert.equal(d.top[9].score,392);
+});
+
+test("week cup uses the best total for each of the three best distinct days", () => {
+  const cup = Function(source.slice(source.indexOf('function candyDailyBest('), source.indexOf('async function sha256Hex'))+';return candyWeekCup;')();
+  const data = [18510,7810,300,200,100].map((score,i)=>({name:i?'Test':'TEST',day:Math.max(1,i),score}));
+  assert.deepEqual(cup(data),[{name:'TEST',points:19010,days:4}]);
 });
