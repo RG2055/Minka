@@ -8,6 +8,8 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 os.makedirs(OUT, exist_ok=True)
 total = 0
 for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
+    if os.path.basename(f) in {'p17.png', 'p17h.png', 'p17v.png'}:
+        continue  # These sprites are now baked directly by tools/candy-gold.mjs.
     side = 96 if os.path.basename(f).startswith('fx_') else 256   # particles are drawn a few px wide
     im = Image.open(f).convert('RGBA').resize((side, side), Image.LANCZOS)
     if os.path.basename(f)[:-4] not in FULL:   # a sweet's shadow fades out before the sprite's edge: no square shows on the board

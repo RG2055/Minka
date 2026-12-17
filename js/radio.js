@@ -183,6 +183,7 @@ let rrMapPromise = null;
 let rrCatalogPending = null;
 let rrCompact = false;
 let npTimer = null;
+let npBlankTimer = 0;   // the wait before a newly chosen station's own picture is shown (startNowPlaying)
 let npLastKey = "";
 let npGeneration = 0;
 let npInFlight = null;
@@ -247,6 +248,7 @@ function deriveRRPrefix(st){
 }
 
 function setNowUI(artist = "", title = "", coverUrl = ""){
+    clearTimeout(npBlankTimer);
     const a = npEl("npArtist");
     const t = npEl("npTitle");
     const cover = npEl("npCover");
@@ -456,6 +458,7 @@ function syncMetadataPolling(){
     }, delay);
 }
 
+// true: the new station's song is on its way, and what is shown changes when it lands
 function startNowPlaying(st){
     clearInterval(npTimer);
     npTimer = null;
@@ -465,15 +468,22 @@ function startNowPlaying(st){
     npMetadataController = new AbortController();
     npStationLogo = stationLogoUrl(st);
     npLastKey = "";
-    setNowUI("", "", "");
-    if (st.gta) return;   // one long recording: there is no song list to ask
+    const blank = () => { setNowUI("", "", ""); return false; };
+    if (st.gta) return blank();   // one long recording: there is no song list to ask
 
     // One session owns metadata, even while the large player is closed.
     const p = deriveRRPrefix(st);
-    if (!p && !window.rgRadioMetadata) return;
+    if (!p && !window.rgRadioMetadata) return blank();
 
     npStation = st;
     syncMetadataPolling();
+    if (!radioMetadataVisible()) return blank();   // no player is shown: nothing will be asked
+    // The station's own picture with "RG Radio" used to flash for a moment before its song came (the user,
+    // 2026-12-17). The last song stays until the new one is known (it is asked once the station plays), or
+    // 900 ms have passed without it.
+    clearTimeout(npBlankTimer);
+    npBlankTimer = setTimeout(blank, 900);
+    return true;
 }
 
 function toggleMenu(forceOpen) {
@@ -2466,8 +2476,8 @@ function selectStation(index) {
     }
     rememberRecent(s);
     updateStationPickerSelection();
-    window.rgRadioMotion?.swap();
-    startNowPlaying(s);
+    // one arrival: with the song on its way the players move when it lands, not now and again then
+    if (!startNowPlaying(s)) window.rgRadioMotion?.swap();
     if(window.__mkUnifiedMedia?.getSession())window.__mkUnifiedMedia.change({type:'station',id:radioStationKey(s)});
 
     // Re-apply EQ button highlight — audio nodes persist, just sync the UI
@@ -2607,11 +2617,65 @@ function openRadioStream(url, name, session, force = false) {
     // browser ask the server for that part only) and runs round.
     const live = radioStreamLive;
     audio.loop = !!live;
+    let stopFast = null;
     const direct = () => {
         if (!active() || retiring || session?.paused) return;
+        stopFast?.();
         directTries++;
         session?.watch(failedPlayback);
         audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url;
+        requestRadioPlayback();
+    };
+    // Chrome waits 3 to 5 s before it plays some Icecast MP3 streams given as a plain src (Radio 7, Vanja, SWH;
+    // measured 2026-12-17), though the bytes arrive at once. The same bytes fed through MediaSource start in
+    // about 0.3 s. Only known MP3 streams take this path, and any trouble on it goes back to direct().
+    const fast = () => {
+        if (!active() || retiring || session.paused) return;
+        directTries++;
+        session.watch(failedPlayback);
+        const source = new MediaSource(), abort = new AbortController(), blob = URL.createObjectURL(source);
+        let stopped = false, parked = false;
+        const stop = () => { stopped = true; abort.abort(); };
+        stopFast = stop;
+        cleanup.push(() => { stop(); URL.revokeObjectURL(blob); });
+        const fallback = () => { if (!stopped && active() && !retiring) direct(); };
+        // A paused radio reads nothing, and comes back on air, not where it was left (as the HLS stations do).
+        const park = () => {
+            parked = true; stop();
+            try { const b = audio.buffered; if (b.length) audio.currentTime = b.end(b.length - 1); } catch (_) {}
+        };
+        const onPause = () => { if (audio.paused && active() && !stopped) park(); };
+        const onPlay = () => { if (parked && active()) openRadioStream(url, name, session, true); };
+        audio.addEventListener('pause', onPause);
+        audio.addEventListener('play', onPlay);
+        cleanup.push(() => { audio.removeEventListener('pause', onPause); audio.removeEventListener('play', onPlay); });
+        const settled = buffer => buffer.updating && new Promise(done => buffer.addEventListener('updateend', done, {once:true}));
+        source.addEventListener('sourceopen', async () => {
+            try {
+                const response = await fetch(url, {signal:abort.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+                if (!response.ok || !response.body || !/audio\/(mpeg|mp3)/i.test(response.headers.get('content-type') || '')) { fallback(); return; }
+                const buffer = source.addSourceBuffer('audio/mpeg'), reader = response.body.getReader();
+                buffer.mode = 'sequence';
+                const ahead = () => buffer.buffered.length ? buffer.buffered.end(buffer.buffered.length - 1) - audio.currentTime : 0;
+                for (;;) {
+                    // SLOW plays under real time: read no faster than it plays, as the browser does with a plain src.
+                    while (!stopped && ahead() > 15) {
+                        if (audio.paused) { park(); return; }
+                        await new Promise(done => setTimeout(done, 500));
+                    }
+                    const {value, done} = await reader.read();
+                    if (stopped) return;
+                    if (done) break;
+                    await settled(buffer);
+                    buffer.appendBuffer(value);
+                    await settled(buffer);
+                    const from = buffer.buffered.length ? buffer.buffered.start(0) : 0;
+                    if (audio.currentTime - from > 40) { buffer.remove(from, audio.currentTime - 10); await settled(buffer); }
+                }
+                if (source.readyState === 'open') source.endOfStream();   // the station closed the stream: "ended" reconnects
+            } catch (_) { fallback(); }
+        }, {once:true});
+        audio.src = blob;
         requestRadioPlayback();
     };
     const isHLS = session ? window.RGStationEngine.isHls(url) || session.station.stream_hls === url : /\.m3u8(?:[?#]|$)/i.test(url);
@@ -2635,7 +2699,12 @@ function openRadioStream(url, name, session, force = false) {
     // Safari keeps native HLS; non-HLS stations need no extra library.
     const chromiumHls = typeof navigator !== 'undefined' && /(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent || '');
     const needsHlsParser = chromiumHls || url.startsWith('https://sb.err.ee/');
-    if (!isHLS || (!needsHlsParser && audio.canPlayType('application/vnd.apple.mpegurl'))) { direct(); return; }
+    if (!isHLS || (!needsHlsParser && audio.canPlayType('application/vnd.apple.mpegurl'))) {
+        const quick = !isHLS && chromiumHls && session && !live && window.MediaSource?.isTypeSupported?.('audio/mpeg')
+            && describeStationStream(url, session.station).codec === 'MP3';
+        if (quick) fast(); else direct();
+        return;
+    }
     const connectHls = () => {
         if (!active() || retiring || session?.paused) return;
         if (!window.Hls || !Hls.isSupported()) { direct(); return; }

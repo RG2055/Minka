@@ -18,19 +18,25 @@ const deferred = () => {
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('radio ignores old-station metadata and coalesces same-station polls', async () => {
-  const source = read('js/radio.js'), requests = [], painted = [];
+  const source = read('js/radio.js'), requests = [], painted = [], waits = [];
   const c = vm.createContext({
     radioVisualsInactive: () => false, audio: { paused: false }, MK_LOW_SPEC: false,
     npTimer: null, npLastKey: '', npGeneration: 0, npInFlight: null, npMetadataController:null, npStationLogo:'', AbortController, window:{}, stationLogoUrl:()=> 'station-logo',
     deriveRRPrefix: s => s.prefix,
     setNowUI: (...args) => painted.push(args), setInterval: () => 1, clearInterval() {},
+    npBlankTimer: 0, setTimeout: (fn, ms) => waits.push([fn, ms]), clearTimeout() {},
     fetchNowForStation: st => { const d = deferred(); requests.push({ st, ...d }); return d.promise; }
   });
   vm.runInContext(section(source, 'async function updateNowPlaying(', '\nfunction toggleMenu('), c);
   c.startNowPlaying({ prefix: 'old' });
   await c.updateNowPlaying({ prefix: 'old' });
   assert.equal(requests.length, 1);
-  c.startNowPlaying({ prefix: 'new' });
+  const shown = painted.length;
+  assert.equal(c.startNowPlaying({ prefix: 'new' }), true);
+  assert.equal(painted.length, shown, 'the last song stays while the new station is asked for its own');
+  assert.equal(waits.at(-1)[1], 900);
+  waits.at(-1)[0]();
+  assert.deepEqual(painted.at(-1), ['', '', ''], 'with no answer in time the station stands alone');
   requests[1].resolve({ artist: 'New', title: 'Track' });
   await tick();
   requests[0].resolve({ artist: 'Old', title: 'Track' });
@@ -284,7 +290,7 @@ test('radio metadata timer stops when covered or paused, restarts once and exclu
   const timers = new Map(), c = vm.createContext({
     radioVisualsInactive: () => hidden, audio: {paused:false}, MK_LOW_SPEC:false,
     npTimer:null, npLastKey:'', npGeneration:0, npInFlight:null, npMetadataController:null, npStationLogo:'',
-    AbortController, window:{}, stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){},
+    AbortController, window:{}, stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){}, npBlankTimer:0, setTimeout:()=>0, clearTimeout(){},
     setInterval(fn,ms){timers.set(fn,ms);return fn;}, clearInterval(fn){timers.delete(fn);},fetchNowForStation:async()=>null
   });
   vm.runInContext(section(read('js/radio.js'), 'async function updateNowPlaying(', '\nfunction toggleMenu('), c);

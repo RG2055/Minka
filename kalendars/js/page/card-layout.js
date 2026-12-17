@@ -1330,7 +1330,7 @@
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217face1c', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217gold1c', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g3', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g3', napLoad = null;
@@ -1893,6 +1893,7 @@
   window.addEventListener('daySelected', function () { setTimeout(paintOnThisDay, 30); });
 
   var DIAL_OPTS = [['terrible', '😠', 'Ļoti slikti'], ['bad', '😞', 'Slikti'], ['ok', '😐', 'Normāli'], ['good', '🙂', 'Labi'], ['excellent', '😍', 'Lieliski']];
+  window.__mkDialOpts = DIAL_OPTS;   // the coffee window's "Kā iet maiņa?" shows the same five (calendar.js askMood)
   var dialDownX = 0, dialDownY = 0, dialDownEl = null;
   function closeDialPop() { var p = list.querySelector('.rg-feedback-card .mk-dial-pop'); if (p) p.hidden = true; }
   function toggleDialPop(dial) {

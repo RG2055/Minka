@@ -6625,6 +6625,7 @@ function filterFullList(btn) {
          The coffee's flight waits until the window has closed (it flew out from behind it); the rating follows. */
       const moodTaps = [...document.querySelectorAll('.rg-feedback-card [data-rg-pulse]')].filter(b => b.getAttribute('aria-disabled') !== 'true');
       // Noskaņa M3: its rating dial instead of the faces (page/mood-feedback.js MinkaMoodDial)
+      // shown as the rating's own five emoji (page/card-layout.js DIAL_OPTS), the dial only where those are not loaded
       const moodDial = document.querySelector('.rg-feedback-card .rg-pulse-dial:not([aria-disabled="true"])') && window.MinkaMoodDial;
       const moodAskDue = () => {
         const day = String(window.__g_todayStr || '');
@@ -6650,7 +6651,7 @@ function filterFullList(btn) {
         picker.innerHTML = `<div class="mk-coffee-ask" style="--ea:${ea};--eb:${eb}">
           <p class="mk-coffee-ask-done" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.4 4.4L19 7.4"/></svg>Kafija pierakstīta</p>
           <h3 class="mk-coffee-ask-q" id="mkCoffeeAskQ" tabindex="-1">Kā iet maiņa?</h3>
-          ${moodDial ? `<div class="mk-coffee-ask-dial">${moodDial.markup()}</div>` : `<div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>`}
+          ${moodDial ? (window.__mkDialOpts ? `<div class="mk-coffee-ask-dial mk-coffee-ask-emoji" role="group" aria-labelledby="mkCoffeeAskQ">${window.__mkDialOpts.map(o => `<button type="button" class="mk-dial-opt" data-mood="${o[0]}" title="${o[2]}" aria-label="${o[2]}">${o[1]}</button>`).join('')}</div>` : `<div class="mk-coffee-ask-dial">${moodDial.markup()}</div>`) : `<div class="mk-coffee-mood-row mk-coffee-ask-row" role="group" aria-labelledby="mkCoffeeAskQ">${moodTaps.map(b => `<button type="button" data-mood="${escapeHtml(b.dataset.rgPulse)}"><span aria-hidden="true">${escapeHtml(b.dataset.emoji || '')}</span><small>${escapeHtml(b.getAttribute('aria-label') || '')}</small></button>`).join('')}</div>`}
           <button type="button" class="mk-coffee-ask-skip">Nevērtēt</button></div>`;
         // with the dial the window is as small as its question: it stays where the coffee window's middle was (it shrank into that window's corner)
         if (moodDial) { const nb = picker.getBoundingClientRect(); picker.style.left = Math.max(8, Math.round(box.left + (box.width - nb.width) / 2)) + 'px'; picker.style.top = Math.max(8, Math.round(box.top + (box.height - nb.height) / 2)) + 'px'; }

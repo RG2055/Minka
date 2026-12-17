@@ -786,6 +786,16 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   }
   .mk-dial-opt:hover { background: rgba(255, 255, 255, .65) !important; transform: translateY(-2px) scale(1.14) !important; }
   .mk-dial-opt.is-cur { background: rgba(255, 255, 255, .86) !important; box-shadow: 0 0 0 2px rgba(0, 0, 0, .22) !important; }
+  /* "Kā iet maiņa?" after a coffee: the same five emoji as the rating's pop-up, larger, in the window's own pair */
+  .mk-coffee-ask-emoji {
+    align-items: center !important; justify-content: space-between !important;
+    padding: 6px 8px !important; border-radius: 999px !important; box-sizing: border-box !important;
+    background: linear-gradient(90deg in oklch, var(--ea, #4fae86), var(--eb, #9fe6d8)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+  }
+  .mk-coffee-ask-emoji .mk-dial-opt { width: 52px !important; height: 52px !important; min-width: 52px !important; min-height: 52px !important; font-size: 33px !important; }
+  .mk-coffee-ask-emoji .mk-dial-opt:focus-visible { outline: 2px solid rgba(0, 0, 0, .6) !important; outline-offset: 2px !important; }
+  .mk-coffee-ask-emoji .mk-dial-opt.is-picked { background: rgba(255, 255, 255, .86) !important; box-shadow: 0 0 0 2px rgba(0, 0, 0, .22) !important; }
   @keyframes mk-dial-pop-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
   /* macOS Dock red notification badges (#FF3B30): tucked cleanly into each squircle's top-right corner
      so they stay inside the toolbar pill and never collide with neighbouring icons */

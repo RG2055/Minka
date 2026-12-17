@@ -174,11 +174,12 @@
   var C2 = null, C2_ON = (function () { try { return !/[?&]candy2=0/.test(location.search) && localStorage.getItem('minkaCandy2') !== '0'; } catch (_e) { return true; } })();   // 2.0 for everyone; ?candy2=0 (or minkaCandy2 '0') the old look
   var C2_NAMES = 'jelly1 jelly2 p17 p17h p17v p15 p15h p15v p14 p14h p14v bomb choc ice2 ice1 lock bean fx_shard fx_ice fx_choc fx_gel'.split(' ');
   var C3 = null, C3_NAMES = 'king bot18 bot19 bot20 bot_magma bot_frozen snowflake mini_ice ice_tile glaze1 glaze2 flame_glaze berry devil boss chili magma_tile devil_magma devil_bubble devil_cage obsidian_rock obsidian_crack cinnamon_roll cinnamon_crack'.split(' ');
+  function candySpriteUrl(file) { return file + (file.indexOf('d/p17') === 0 ? '?v=2' : '?v=1'); }
   function loadC2() {
     if (!C2_ON) return Promise.resolve();
     return Promise.all(C2_NAMES.map(function (n) {
       return new Promise(function (ok) { var im = new Image(); im.onload = function () { im.onload = im.onerror = null; ok([n, sprite(im.width, im.height, im, 0, 0)]); }; im.onerror = function () { ok(null); };
-        im.src = new URL('../../assets/candy/d/' + n + '.webp?v=1', SELF || location.href).href; });
+        im.src = new URL('../../assets/candy/' + candySpriteUrl('d/' + n + '.webp'), SELF || location.href).href; });
     })).then(function (list) {
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
       if (Object.keys(got).length < C2_NAMES.length) return;   // all or nothing: never half one style, half the other
@@ -3181,7 +3182,7 @@
           'right:10%;bottom:38%;--sz:14px;--dur:3.2s;--del:-1.2s;'
         ];
         stage.innerHTML =
-          fDefs.map(function (f) { return '<img class="sw-df' + (f.wide ? ' is-wide' : '') + '" src="' + cArt + f.img + '?v=1" alt="" draggable="false" style="' + f.s + '">'; }).join('')
+          fDefs.map(function (f) { return '<img class="sw-df' + (f.wide ? ' is-wide' : '') + '" src="' + cArt + candySpriteUrl(f.img) + '" alt="" draggable="false" style="' + f.s + '">'; }).join('')
           + sDefs.map(function (st0) { return '<i class="sw-ds" style="' + st0 + '"></i>'; }).join('')
           + cDefs.map(function (c, i) {
               return '<button type="button" class="sw-dc' + (c.wide ? ' is-wide' : '') + (c.flip ? ' is-flip' : '') + (c.mode === 'peek' ? ' is-hide' : '') + '" data-ci="' + i + '" data-kind="' + c.k + '" data-st="' + (c.mode === 'peek' ? 'peek' : 'idle') + '" style="' + c.s + '" aria-label="Pūkainītis"><i class="sw-dc-spr"></i><i class="sw-dc-dust"></i></button>';
@@ -3706,7 +3707,7 @@
         // the day's tasks (the user's picture, 2026-12-10): each with its own picture, a bar that turns green with a tick when the
         // task is made, the prize beside it and a green "Saņemt" while it waits to be taken; under the list, when the day's
         // tasks start over (the Riga day's end; worked out when the list is drawn, no timer)
-        var QUEST_ICO = { levels: 'assets/candy/ui/ico-map.webp?v=4', donuts: 'assets/candy/d/p15.webp?v=1', specials: 'assets/candy/d/p17h.webp?v=1', devils: 'assets/candy/s/devil.webp?v=3' };
+        var QUEST_ICO = { levels: 'assets/candy/ui/ico-map.webp?v=4', donuts: 'assets/candy/d/p15.webp?v=1', specials: 'assets/candy/' + candySpriteUrl('d/p17h.webp'), devils: 'assets/candy/s/devil.webp?v=3' };
         var renderEvents = function () {
           if (io) io.disconnect();
           var mm = metaLoad();
@@ -6482,8 +6483,9 @@
         return (bombFrames[i] = c);
       }
       var striped = {};
+      function hasLocalArt(t) { return !!syrup || friendIndex(t)>=0 || !!(isleArt && isleArt[isleSlot(t)]); }
       function stripedOf(t, dir) {
-        var local=!!syrup || friendIndex(t)>=0 || !!(isleArt && isleArt[isleSlot(t)]);
+        var local = hasLocalArt(t);
         var key = (local?(altTiles?'trip':'isle')+islandId+'_':'')+t+dir;
         if(syrup)key='syrup'+t+dir;
         if(friendIndex(t)>=0)key='friend'+friendIndex(t)+dir;
@@ -7000,7 +7002,11 @@
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
         if (alpha !== 1) g.globalAlpha = alpha;
         // soft contact drop shadow under visible pieces (skip fading-out exploded pieces for extra explosion FPS)
-        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') g.drawImage(swShadow(), X + sw * 0.035, Y + shh * 0.72, sw * 0.93, shh * 0.32);
+        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') {
+          // The gold sweet ends at 74% of its sprite height. Keep the shadow against its base.
+          var goldSweet = c.t === 17 && !c.bottle && c.s !== 'w' && !hasLocalArt(c.t);
+          g.drawImage(swShadow(), X + sw * 0.035, Y + shh * (goldSweet ? 0.60 : 0.72), sw * 0.93, shh * 0.32);
+        }
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
         else if (c.t === CHOC) g.drawImage(swChoc(), X, Y, sw, shh);
         else if (c.t === BEAN) g.drawImage(swBean(), X, Y, sw, shh);
