@@ -65,7 +65,7 @@
   },
   {
     "title": "EHR Festivālu Hiti",
-    "url": "https://stream.ehrhiti.lv:8000/Stream_73.mp3",
+    "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_SEZONAS_STRIMS_01.mp3",
     "cover": "",
     "tooltip": "Latvijas radio",
     "source": "rrradio / Radio Browser",
@@ -89,7 +89,7 @@
   },
   {
     "title": "EHR iDeal Music",
-    "url": "https://stream.ehrhiti.lv:8000/Stream_78.mp3",
+    "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_IDEAL_MUSIC.mp3",
     "cover": "",
     "tooltip": "Latvijas radio",
     "source": "rrradio / Radio Browser",

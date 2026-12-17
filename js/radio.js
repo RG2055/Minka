@@ -20,7 +20,8 @@ const isTermViz = mode => mode >= 40 && mode <= 46;
 const termVizFor = layout => MK_TERM_BY_LAYOUT[layout] || [];
 const MK_DEFAULT_VIZ = 7;
 let __mkLastSpectrum = MK_DEFAULT_VIZ;
-let aCtx, analyser, src, lowNode, highNode, hls, masterGain, dryGain, wetGain, delayNode, feedbackNode, convolverNode, compressorNode, vinylNoiseSrc, vinylLPF, vinylGain, depthSplitter, depthMerger, depthDelayR, depthDryGain, depthWetGain, depthSumGain;
+let aCtx, analyser, src, hls, masterGain, radioBus, radioPath, spacePath, radioImpulse, radioNoise;
+let radioBalance = 0, radioEqConnected = false;
 // The dock's mini player draws the music's spectrum from the same analyser (index.html __mkMiniDock.spectrum).
 window.__mkRadioAnalyser = () => analyser || null;
 let stationsList = [];
@@ -117,17 +118,21 @@ window.__mkRadioConsoleCovered = radioConsoleCovered;
 audio.addEventListener('play', () => {
     if (window.__mkRadioSupersededByLacitis) audio.pause();
 });
-// Idle the entire audio graph (EQ, reverb, compressor, vinyl noise, analyser)
+// Idle the entire audio graph (EQ, reverb, vinyl noise, analyser)
 // while paused; resume it on play. Frees CPU and stops the looping vinyl source.
 audio.addEventListener('pause', () => {
-    try { if (aCtx && aCtx.state === 'running') aCtx.suspend().then(()=>{if(!audio.paused&&!window.__mkRadioSupersededByLacitis)return aCtx.resume();}).catch(()=>{}); } catch(e) {}
+    if (!audio.paused || aCtx?.state !== 'running') return;
+    aCtx.suspend().then(() => {
+        if (!audio.paused && !window.__mkRadioSupersededByLacitis && aCtx.state === 'suspended') return aCtx.resume();
+    }).catch(() => {});
 });
 audio.addEventListener('play', () => {
     if (window.__mkRadioSupersededByLacitis) return;
-    try { if (aCtx) aCtx.resume().catch(()=>{}); } catch(e) {}
+    if (aCtx?.state === 'suspended' || aCtx?.state === 'interrupted') aCtx.resume().catch(() => {});
 });
 window.__mkPauseRadioForLacitis = function() {
     window.__mkRadioSupersededByLacitis = true;
+    radioSession?.pause();
     window.rgListening?.release();
     const wasPlaying = !audio.paused;
     try { audio.pause(); } catch(e) {}
@@ -146,35 +151,10 @@ function syncRadioVisualLoops() {
 }
 window.__mkSyncRadioVisuals = syncRadioVisualLoops;
 
-// Pre-warm AudioContext on first user gesture anywhere — eliminates the
-// "click twice" bug caused by suspended AudioContext on iOS/Chrome
-(function() {
-    function warm() {
-        try {
-            if (!aCtx) setupAudio();
-            if (aCtx && aCtx.state === 'suspended') aCtx.resume().catch(()=>{});
-        } catch(e){}
-    }
-    function preWarm() {
-        document.removeEventListener('pointerdown', preWarm, true);
-        document.removeEventListener('keydown', preWarm, true);
-        // Constructing the AudioContext opens the audio device: ~25 ms here,
-        // ~100 ms on the work PCs, inside the very pointerdown that opens the
-        // radio. Chromium lets the click paint its first frame first: the
-        // gesture's sticky activation still starts the context running (and
-        // play() calls setupAudio() itself if it comes sooner). Safari/iOS
-        // need it inside the gesture.
-        if (typeof navigator !== 'undefined' && /(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent || '')) {
-            let done = false;
-            const run = () => { if (!done) { done = true; warm(); } };
-            requestAnimationFrame(() => setTimeout(run, 0));
-            setTimeout(run, 250);
-        } else warm();
-    }
-    document.addEventListener('pointerdown', preWarm, { capture: true, once: true, passive: true });
-    document.addEventListener('keydown',     preWarm, { capture: true, once: true, passive: true });
-})();
 document.addEventListener('visibilitychange', syncRadioVisualLoops, { passive: true });
+
+window.addEventListener('online', resumeDiscovery);
+document.addEventListener('visibilitychange', resumeDiscovery);
 
 const segContainer = document.getElementById('osd-segments');
 for(let i=0; i<50; i++) {
@@ -191,31 +171,30 @@ function getIcon(title) {
 }
 
 // ------------------------------------------------------------
-//  NOW PLAYING (Radio Record) via CF Worker proxy
-//  Keeps playback untouched, only updates UI.
+//  One now-playing lifecycle for every source. Record supplies a directory
+//  and a track endpoint; other adapters use the current mount or station ID.
 // ------------------------------------------------------------
 const RR_PROXY_BASE = "https://radio.rgapp.page/api";
-const RR_STATIONS_URL = `${RR_PROXY_BASE}/stations/`;
+const RR_STATIONS_URL = RR_PROXY_BASE + '/stations/?rg=compact';
 const RR_NOW_URL = `${RR_PROXY_BASE}/stations/now/`;
 
 let rrPrefixToId = null;      // { prefix: id }
 let rrMapPromise = null;
+let rrCatalogPending = null;
+let rrCompact = false;
 let npTimer = null;
 let npLastKey = "";
 let npGeneration = 0;
 let npInFlight = null;
 let npFitTimer = null;
 let npStationLogo = "";
+const npMini = document.getElementById('radioMini');
+if (npMini) new MutationObserver(syncMetadataPolling).observe(npMini, {attributes:true, attributeFilter:['hidden']});
 let npMetadataController = null;
-audio.addEventListener('pause', () => { npMetadataController?.abort(); syncMetadataPolling(); });
+audio.addEventListener('pause', () => { if (audio.paused) syncMetadataPolling(); });
 audio.addEventListener('playing', () => {
     if (radioStreamURL) radioHealth.mark(radioStreamURL, true);
-    const station = stationsList[currentIndex];
-    if (station) void updateNowPlaying(station);
     syncMetadataPolling();
-});
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) npMetadataController?.abort();
 });
 
 function npEl(id){ return document.getElementById(id); }
@@ -256,6 +235,7 @@ function fitNowPlaying(){
 }
 
 function deriveRRPrefix(st){
+    if (st?.group && st.group !== 'radiorecord' && st.group !== 'record') return '';
     // Prefer explicit prefix if present
     if (st && st.prefix) return st.prefix;
 
@@ -315,25 +295,47 @@ window.addEventListener("resize", () => {
     npFitTimer = setTimeout(fitNowPlaying, 120);
 });
 
-async function fetchRadioJson(url){
+// The catalogue and an early play can request the same directory.
+// Share the in-flight response; retain only the small alias index afterwards.
+function recordDirectory() {
+    if (!rrCatalogPending) {
+        rrCatalogPending = fetchRadioJson(RR_STATIONS_URL)
+            .then(json => {
+                const root = json?.result || json?.data || json;
+                if (!(Array.isArray(root) ? root : root?.stations)?.length) throw new Error('Empty catalogue');
+                return json;
+            })
+            .catch(error => {
+                if (error.name === 'AbortError' || navigator.onLine === false) throw error;
+                return fetchRadioJson(RR_PROXY_BASE + '/stations/');
+            })
+            .finally(() => { rrCatalogPending = null; });
+    }
+    return rrCatalogPending;
+}
+
+async function fetchRadioJson(url, signal){
+    if (signal?.aborted) throw signal.reason;
+    const cancel = () => controller.abort();
     const controller = new AbortController();
     let timer;
+    signal?.addEventListener('abort', cancel, {once:true});
     const deadline = new Promise((_resolve, reject) => {
         timer = setTimeout(() => { controller.abort(); reject(new Error('Radio metadata timed out')); }, 20000);
     });
     const request = Promise.resolve().then(() => fetch(url, { cache: 'no-store', signal: controller.signal }))
         .then(r => { if (!r.ok) throw new Error('Radio metadata unavailable'); return r.json(); });
     try { return await Promise.race([request, deadline]); }
-    finally { clearTimeout(timer); }
+    finally { clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
 
-async function ensureRRPrefixMap(){
+async function ensureRRPrefixMap(directory){
     if (rrPrefixToId) return rrPrefixToId;
     if (rrMapPromise) return rrMapPromise;
 
     rrMapPromise = (async () => {
         try {
-            const json = await fetchRadioJson(RR_STATIONS_URL);
+            const json = directory || await (typeof recordDirectory === 'function' ? recordDirectory() : fetchRadioJson(RR_STATIONS_URL));
             const root = json?.result || json?.data || json;
             const list = Array.isArray(root) ? root : (Array.isArray(root?.stations) ? root.stations : null);
             if (!list || !list.length) throw new Error("Invalid radio station list");
@@ -372,15 +374,17 @@ function pickCover(tr){
     return tr?.image600 || tr?.image200 || tr?.image100 || tr?.cover || "";
 }
 
-async function fetchNowForStation(st){
+async function fetchNowForStation(st, signal){
     const prefix = deriveRRPrefix(st);
-    if (!prefix) return window.rgRadioMetadata?.fetch(st, npMetadataController?.signal) || null;
+    if (!prefix) return window.rgRadioMetadata?.fetch(st, signal, radioStreamURL) || null;
 
-    const map = await ensureRRPrefixMap();
-    const id = map?.[prefix];
-    if (!id) return null;
+    const map = st.id ? null : await ensureRRPrefixMap();
+    const id = st.id || map?.[prefix];
+    if (!id || signal?.aborted) return null;
 
-    const json = await fetchRadioJson(RR_NOW_URL);
+    // Filter only if the Worker advertised support in its catalogue.
+    const compact = typeof rrCompact !== 'undefined' && rrCompact;
+    const json = await fetchRadioJson(compact ? RR_NOW_URL + '?rg_station=' + encodeURIComponent(id) : RR_NOW_URL, signal);
     const list = parseNowList(json);
     const item = list.find(x => String(x?.id ?? x?.station_id ?? "") === String(id));
     const tr = item?.track || null;
@@ -395,13 +399,14 @@ async function fetchNowForStation(st){
 }
 
 async function updateNowPlaying(st){
-    if (radioVisualsInactive() || audio.paused || npInFlight === npGeneration) return;
+    if (!radioMetadataVisible() || audio.paused || npInFlight === npGeneration) return;
     const generation = npGeneration;
     if (!npMetadataController || npMetadataController.signal.aborted) npMetadataController = new AbortController();
     npInFlight = generation;
     try {
-        const hit = await fetchNowForStation(st);
-        if (generation !== npGeneration || radioVisualsInactive() || audio.paused) return;
+        const signal = npMetadataController.signal;
+        const hit = await fetchNowForStation(st, signal);
+        if (generation !== npGeneration || signal.aborted || !radioMetadataVisible() || audio.paused) return;
         const key = hit ? JSON.stringify([hit.artist, hit.title, hit.cover || '']) : 'none';
         if (key === npLastKey) return;
         npLastKey = key;
@@ -417,9 +422,21 @@ async function updateNowPlaying(st){
     }
 }
 
+function radioMetadataVisible() {
+    if (typeof window !== 'undefined' && window.__mkRadioSupersededByLacitis) return false;
+    if (!radioVisualsInactive()) return true;
+    if (typeof document === 'undefined' || document.hidden) return false;
+    return document.getElementById('radioMini')?.hidden === false;
+}
+
 let npStation = null;
 function syncMetadataPolling(){
-    if (!npStation || radioVisualsInactive() || audio.paused) {
+    if (!npStation || !radioMetadataVisible() || audio.paused) {
+        if (npInFlight !== null) {
+            npGeneration++;
+            npInFlight = null;
+            npMetadataController?.abort();
+        }
         clearInterval(npTimer);
         npTimer = null;
         return;
@@ -428,7 +445,15 @@ function syncMetadataPolling(){
     const st = npStation;
     const delay = deriveRRPrefix(st) ? (MK_LOW_SPEC ? 20000 : 8000) : 30000;
     updateNowPlaying(st);
-    npTimer = setInterval(() => updateNowPlaying(st), delay);
+    let last = Date.now();
+    npTimer = setInterval(() => {
+        // An older proxy returns tracks for every station. Limit this cost
+        // while only the small dock is visible, until the proxy is upgraded.
+        if (typeof rrCompact !== 'undefined' && !rrCompact && deriveRRPrefix(st)
+            && radioVisualsInactive() && Date.now() - last < 30000) return;
+        last = Date.now();
+        updateNowPlaying(st);
+    }, delay);
 }
 
 function startNowPlaying(st){
@@ -443,8 +468,7 @@ function startNowPlaying(st){
     setNowUI("", "", "");
     if (st.gta) return;   // one long recording: there is no song list to ask
 
-    // Record keeps its existing metadata path and cadence. Other providers
-    // are queried only for the selected station, while visible and playing.
+    // One session owns metadata, even while the large player is closed.
     const p = deriveRRPrefix(st);
     if (!p && !window.rgRadioMetadata) return;
 
@@ -815,7 +839,7 @@ const LATVIAN_STATIONS = [
   {title:"LATVIJAS RADIO 2",group:"latvija",stream_128:"https://lr2mp1.latvijasradio.lv:8002/;stream.mp3",stream_320:"https://lr2mp1.latvijasradio.lv:8002/;stream.mp3",stream_hls:"",stream_64:"https://lr2mp1.latvijasradio.lv:8002/;stream.mp3",prefix:"",id:""},
   {title:"LATVIJAS RADIO 3 (KLASIKA)",group:"latvija",stream_128:"https://lr3mp0.latvijasradio.lv:8004/;stream.mp3",stream_320:"https://lr3mp0.latvijasradio.lv:8004/;stream.mp3",stream_hls:"",stream_64:"https://lr3mp0.latvijasradio.lv:8004/;stream.mp3",prefix:"",id:""},
   {title:"LATVIJAS RADIO 4 (DOMA LAUKUMS)",group:"latvija",stream_128:"https://lr4mp1.latvijasradio.lv:8020/;stream.mp3",stream_320:"https://lr4mp1.latvijasradio.lv:8020/;stream.mp3",stream_hls:"",stream_64:"https://lr4mp1.latvijasradio.lv:8020/;stream.mp3",prefix:"",id:""},
-  {title:"LOUNGE FM",group:"latvija",stream_128:"https://streams.radioskonto.lv:8443/lounge",stream_320:"https://streams.radioskonto.lv:8443/lounge",stream_hls:"",stream_64:"https://streams.radioskonto.lv:8443/lounge",prefix:"",id:""},
+  {title:"LOUNGE FM",group:"latvija",stream_128:"https://stream.loungefm.lv:8443/lounge",stream_320:"https://stream.loungefm.lv:8443/lounge",stream_hls:"",stream_64:"https://stream.loungefm.lv:8443/lounge",prefix:"",id:""},
   {title:"LOVE RADIO",group:"latvija",stream_128:"https://radioshahab.stream.laut.fm/radioshahab",stream_320:"https://radioshahab.stream.laut.fm/radioshahab",stream_hls:"",stream_64:"https://radioshahab.stream.laut.fm/radioshahab",prefix:"",id:""},
   {title:"LUSTĪGS RADIO",group:"latvija",stream_128:"https://stream.lustigsradio.lv/live",stream_320:"https://stream.lustigsradio.lv/live",stream_hls:"",stream_64:"https://stream.lustigsradio.lv/live",prefix:"",id:""},
   {title:"MARIJA",group:"latvija",stream_128:"https://195.122.25.178:8000/;stream.mp3",stream_320:"https://195.122.25.178:8000/;stream.mp3",stream_hls:"",stream_64:"https://195.122.25.178:8000/;stream.mp3",prefix:"",id:""},
@@ -960,7 +984,7 @@ async function initStations() {
     // Load local JSON asynchronously first (non-blocking startup for page)
     await Promise.all([loadLocalStationsJSON(), (async () => {
         try {
-            const response = await fetch('data/latvia-extra.json?v=20261018ehr1');
+            const response = await fetch('data/latvia-extra.json?v=20261217lv1c');
             if (!response.ok) return;
             const rows = await response.json();
             extraLatvianStations = rows.filter(s => s.title && /^https:\/\//.test(s.url)).map(s => ({
@@ -1009,7 +1033,7 @@ async function initStations() {
     refreshCombinedStations();
     renderStationOverlay();
 
-    // 2) Upgrade record list from CF Worker (stations + proper stream qualities)
+    // 2) Upgrade the Record directory. Stream field names are not bitrates.
     loadStationsFromWorker().catch(() => {});
 }
 
@@ -1102,7 +1126,11 @@ const radioHealth = (() => {
         if (!e || Date.now() - e[1] > (e[0] ? OK_TTL : FAIL_TTL)) return '';
         return e[0] ? 'ok' : 'fail';
     };
-    const mark = (url, ok) => { if (url) { store[url] = [ok ? 1 : 0, Date.now()]; save(); } };
+    const mark = (url, ok) => {
+        if (!url || (store[url]?.[0] === Number(ok) && Date.now() - store[url][1] < 60000)) return;
+        store[url] = [ok ? 1 : 0, Date.now()];
+        save();
+    };
     // Pārbauda tieši tā, kā atskaņotājs: audio elements ar crossOrigin="anonymous"
     // (bez skaņas). fetch() derēja arī stacijām, kuras Chrome audio tik un tā
     // noraida ("Format error", piem. SomaFM). HLS paliek pie fetch (hls.js ceļš).
@@ -1141,7 +1169,10 @@ const radioHealth = (() => {
         while (running < 2 && queue.length) {
             const [url, resolve] = queue.shift();
             running++;
-            probe(url).then(ok => { mark(url, ok); pending.delete(url); running--; resolve(ok); pump(); });
+            probe(url).then(ok => {
+                if (ok || navigator.onLine !== false) mark(url, ok);
+                pending.delete(url); running--; resolve(ok); pump();
+            });
         }
     }
     function check(url) {
@@ -1343,32 +1374,46 @@ function refreshDiscoveryRail() {
 }
 // Checks candidates in order until enough work; stops when the picker closes.
 async function checkDiscoveryStations() {
-    if (discoveryChecking) return;
+    if (discoveryChecking || document.hidden || navigator.onLine === false) return;
     discoveryChecking = true;
     try {
         const featured = stationsList.filter(s => s && featuredKeys.has(radioStationKey(s)));
         // Redzamās (izceltās + pārbaudītās), tad populārās, lai aizpildītu izkritušās.
-        const queue = [...featured, ...discoveryVerified.slice(0, DISCOVERY_SHOWN), ...discoveryStations].slice(0, DISCOVERY_SHOWN * 2 + 6);
-        // Two checks at a time (the health queue's own limit), in popularity order.
+        const visible = new Set([...featured, ...discoveryVerified.slice(0, DISCOVERY_SHOWN)].map(stationStreamUrl));
+        const queue = [...new Set([...visible, ...discoveryStations.map(stationStreamUrl)])];
+        // Recheck visible logos. Only open additional streams to fill holes.
         const worker = async () => {
             while (queue.length) {
                 const overlay = document.getElementById('stationOverlay');
                 if (!overlay || overlay.style.display !== 'grid' || stationPickerSource !== 'featured') return;
-                const url = stationStreamUrl(queue.shift());
+                if (document.hidden || navigator.onLine === false) return;
+                const url = queue.shift();
                 if (!url || radioHealth.status(url)) continue;
+                if (!visible.has(url) && discoveryLogoStations().length >= DISCOVERY_SHOWN) return;
+                if (url === radioStreamURL && !audio.paused) continue;
                 await radioHealth.check(url);
                 refreshDiscoveryRail();
             }
         };
-        await Promise.all([worker(), worker()]);
+        if (audio.paused) await Promise.all([worker(), worker()]);
+        else await worker();
     } finally {
         discoveryChecking = false; refreshDiscoveryRail();
-        // Candidates that arrived while this pass ran (the catalogue answers later
-        // than the hand-picked list) get their own pass.
+        // A pending playback or a hidden/offline document is not a failed
+        // station. Resume on the next real catalogue or visibility change.
         const overlay = document.getElementById('stationOverlay');
-        if (overlay && overlay.style.display === 'grid' && stationPickerSource === 'featured'
+        if (overlay?.style.display === 'grid' && stationPickerSource === 'featured'
+            && !document.hidden && navigator.onLine !== false
             && discoveryLogoStations().length < DISCOVERY_SHOWN
-            && discoveryStations.some(s => stationStreamUrl(s) && !radioHealth.status(stationStreamUrl(s)))) setTimeout(checkDiscoveryStations, 0);
+            && discoveryStations.some(s => {
+                const url = stationStreamUrl(s);
+                return url && url !== radioStreamURL && !radioHealth.status(url);
+            })) setTimeout(checkDiscoveryStations, 0);
+    }
+}
+function resumeDiscovery() {
+    if (stationPickerSource === 'featured' && document.getElementById('stationOverlay')?.style.display === 'grid') {
+        void checkDiscoveryStations();
     }
 }
 function enableDiscoveryDrag(list) {
@@ -2044,10 +2089,9 @@ function renderStationOverlay() {
 // Keeps everything else intact (HLS/MP3 logic, UI, effects, etc.)
 async function loadStationsFromWorker() {
     // If fetch is blocked/offline, we silently keep the local list.
-    const r = await fetch(RR_STATIONS_URL, { cache: "no-store" });
-    if (!r.ok) throw new Error("stations fetch failed");
-
-    const json = await r.json();
+    const json = await recordDirectory();
+    rrCompact = json?.rg === 1;
+    await ensureRRPrefixMap(json);
     const root = json?.result || json?.data || json;
     const list = Array.isArray(root) ? root : (Array.isArray(root?.stations) ? root.stations : []);
     if (!Array.isArray(list) || !list.length) throw new Error("no stations");
@@ -2159,19 +2203,20 @@ function applySlowFxCustom(){
     // each write can make a streaming decoder refill/reconfigure its buffer.
     try{
       for(const property of ['preservesPitch','mozPreservesPitch','webkitPreservesPitch'])if(audio[property]!==keepPitch)audio[property]=keepPitch;
+      // load() resets the rate to its default on station changes.
+      if(audio.defaultPlaybackRate!==rate)audio.defaultPlaybackRate=rate;
       if(Math.abs(audio.playbackRate-rate)>.000001)audio.playbackRate=rate;
     }catch(_){}
     const rv=Math.max(0,Math.min(100,finite(__slowFx.reverb,40)))/100;
-    const smooth=(param,target)=>{
-      if(!param)return;
-      const now=aCtx?.currentTime||0;
-      if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(now);
-      else{const current=param.value;param.cancelScheduledValues(now);param.setValueAtTime(current,now);}
-      param.linearRampToValueAtTime(target,now+.08);
-    };
-    smooth(masterGain?.gain,slow?Math.max(.5,Math.min(1.6,finite(__slowFx.volume,100)/100)):1);
-    smooth(wetGain?.gain,slow?.75*rv:mode==='chill'?.55:0);
-    smooth(feedbackNode?.gain,slow?.30*rv:mode==='chill'?.22:0);
+    if (!masterGain) return;
+    routeRadioEffects(mode, rv);
+    const now = aCtx.currentTime;
+    radioRamp(masterGain.gain, slow ? Math.max(.5,Math.min(1.6,finite(__slowFx.volume,100)/100)) : 1, now);
+    const wet = radioPath.reverb;
+    if (wet) {
+        radioRamp(wet.wet.gain, slow ? .75*rv : .55, now);
+        radioRamp(wet.feedback.gain, slow ? .30*rv : .22, now);
+    }
 }
 
 function initSlowFxPanel(){
@@ -2217,136 +2262,208 @@ function initSlowFxPanel(){
 
 function setupAudio() {
     if (aCtx) return;
-    aCtx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'playback'});
+    // Match the game's output buffer on macOS Chromium. Opening a second
+    // context with a shorter block can interrupt the running output device.
+    const macChrome = /Macintosh/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);
+    aCtx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: macChrome ? 'interactive' : 'playback'});
     analyser = aCtx.createAnalyser();
     analyser.fftSize = MK_LOW_SPEC ? 128 : 256;
     if(isModernViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?512:1024;analyser.minDecibels=-85;analyser.maxDecibels=-5;analyser.smoothingTimeConstant=.12;}
     if(isTermViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?1024:2048;analyser.smoothingTimeConstant=0;}
-    lowNode = aCtx.createBiquadFilter();
-    highNode = aCtx.createBiquadFilter();
-
     masterGain = aCtx.createGain();
-    dryGain = aCtx.createGain();
-    wetGain = aCtx.createGain();
-    delayNode = aCtx.createDelay(2.0);
-    feedbackNode = aCtx.createGain();
-    convolverNode = aCtx.createConvolver();
-
-    compressorNode = aCtx.createDynamicsCompressor();
-
-    vinylLPF = aCtx.createBiquadFilter();
-    vinylLPF.type = "lowpass";
-    vinylLPF.frequency.value = 4200;
-    vinylGain = aCtx.createGain();
-    vinylGain.gain.value = 0.0;
-
-    depthSplitter = aCtx.createChannelSplitter(2);
-    depthMerger = aCtx.createChannelMerger(2);
-    depthDelayR = aCtx.createDelay(0.05);
-    depthDelayR.delayTime.value = 0.0;
-    depthDryGain = aCtx.createGain();
-    depthWetGain = aCtx.createGain();
-    depthSumGain = aCtx.createGain();
-    depthDryGain.gain.value = 1.0;
-    depthWetGain.gain.value = 0.0;
-
-    const buildImpulse = (seconds = 1.6, decay = 3.2) => {
-        const rate = aCtx.sampleRate;
-        const length = Math.floor(rate * seconds);
-        const impulse = aCtx.createBuffer(2, length, rate);
-        for (let ch = 0; ch < 2; ch++) {
-            const data = impulse.getChannelData(ch);
-            for (let i = 0; i < length; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
-            }
-        }
-        return impulse;
-    };
-    convolverNode.buffer = buildImpulse();
-    delayNode.delayTime.value = 0.12;
-    feedbackNode.gain.value = 0.0;
-    dryGain.gain.value = 1.0;
-    wetGain.gain.value = 0.0;
-
-    compressorNode.threshold.value = 0;
-    compressorNode.knee.value = 0;
-    compressorNode.ratio.value = 1;
-    compressorNode.attack.value = 0.003;
-    compressorNode.release.value = 0.25;
-
+    radioBus = aCtx.createGain();
+    src = aCtx.createMediaElementSource(audio);
+    masterGain.connect(radioBus);
+    radioBus.connect(analyser);
+    analyser.connect(aCtx.destination);
+    connectRadioEq();
+    setRadioBalance(radioBalance);
     setEQ(window.__eqMode || 'none');
-
-    try {
-        src = aCtx.createMediaElementSource(audio);
-
-        src.connect(lowNode);
-        lowNode.connect(highNode);
-
-        highNode.connect(dryGain);
-        dryGain.connect(masterGain);
-
-        highNode.connect(delayNode);
-        delayNode.connect(convolverNode);
-        convolverNode.connect(wetGain);
-        wetGain.connect(masterGain);
-
-        delayNode.connect(feedbackNode);
-        feedbackNode.connect(delayNode);
-
-        try {
-            const rate = aCtx.sampleRate;
-            const len = Math.floor(rate * 2.0);
-            const buf = aCtx.createBuffer(1, len, rate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) {
-                const r = (Math.random() * 2 - 1);
-                data[i] = r * (Math.random() < 0.002 ? 0.9 : 0.08);
-            }
-            vinylNoiseSrc = aCtx.createBufferSource();
-            vinylNoiseSrc.buffer = buf;
-            vinylNoiseSrc.loop = true;
-            vinylNoiseSrc.connect(vinylLPF);
-            vinylLPF.connect(vinylGain);
-            vinylGain.connect(masterGain);
-            vinylNoiseSrc.start(0);
-        } catch(e) {}
-
-        masterGain.connect(depthDryGain);
-        depthDryGain.connect(depthSumGain);
-
-        masterGain.connect(depthSplitter);
-        depthSplitter.connect(depthMerger, 0, 0);
-        depthSplitter.connect(depthDelayR, 1);
-        depthDelayR.connect(depthMerger, 0, 1);
-        depthMerger.connect(depthWetGain);
-        depthWetGain.connect(depthSumGain);
-
-        depthSumGain.connect(compressorNode);
-        compressorNode.connect(analyser);
-        analyser.connect(aCtx.destination);
-    } catch(e) {}
 }
+
+// Effects feed the saved curve. Space is mixed after it, before the analyser.
+// The EQ script can finish loading either before or after a station starts.
+function connectRadioEq() {
+    if (!masterGain || !window.rgEqualizer || radioEqConnected) return;
+    window.rgEqualizer.connect(aCtx, masterGain, [radioBus]);
+    masterGain.disconnect(radioBus);
+    radioEqConnected = true;
+}
+
+function setRadioBalance(value) {
+    radioBalance = Math.max(-1, Math.min(1, value));
+    if (!analyser || (!radioBalance && !window._rgPanner)) return;
+    if (!window._rgPanner) {
+        window._rgPanner = aCtx.createStereoPanner();
+        window._rgPanner.connect(aCtx.destination);
+        analyser.connect(window._rgPanner);
+        analyser.disconnect(aCtx.destination);
+    }
+    window._rgPanner.pan.setTargetAtTime(radioBalance, aCtx.currentTime, .035);
+}
+
+function radioRamp(param, target, now) {
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+    else {
+        const value = param.value;
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(value, now);
+    }
+    param.linearRampToValueAtTime(target, now + .08);
+}
+
+// Retire only edges belonging to this path, after the audio clock has
+// completed the fade. A suspended device may never reach the deadline.
+function retireRadioPath(now, dispose) {
+    function check() {
+        if (aCtx.state === 'running' && aCtx.currentTime < now + .08) setTimeout(check, 30);
+        else dispose();
+    }
+    if (aCtx.state === 'running') setTimeout(check, 110);
+    else dispose();
+}
+
+function radioReverb(path, enabled) {
+    if (!enabled) {
+        if (path.reverb) {
+            const old = path.reverb;
+            path.reverb = null;
+            radioRamp(old.wet.gain, 0, aCtx.currentTime);
+            retireRadioPath(aCtx.currentTime, old.dispose);
+        }
+        return;
+    }
+    if (path.reverb) return;
+    if (!radioImpulse) {
+        const rate = aCtx.sampleRate, length = Math.floor(rate * 1.6);
+        radioImpulse = aCtx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+            const data = radioImpulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) data[i] = (Math.random()*2-1) * Math.pow(1-i/length, 3.2);
+        }
+    }
+    const delay = aCtx.createDelay(2), convolver = aCtx.createConvolver();
+    const feedback = aCtx.createGain(), wet = aCtx.createGain();
+    feedback.gain.value = wet.gain.value = 0;
+    delay.delayTime.value = path.mode === 'chilldeep' ? .16 : .12;
+    convolver.buffer = radioImpulse;
+    path.tone.connect(delay);
+    delay.connect(feedback).connect(delay);
+    delay.connect(convolver).connect(wet).connect(path.fade);
+    path.reverb = {wet, feedback, dispose() {
+        path.tone.disconnect(delay);
+        delay.disconnect(); feedback.disconnect(); convolver.disconnect(); wet.disconnect();
+    }};
+}
+
+function radioVinyl(path) {
+    if (!radioNoise) {
+        radioNoise = aCtx.createBuffer(1, aCtx.sampleRate * 2, aCtx.sampleRate);
+        const data = radioNoise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * (Math.random() < .002 ? .9 : .08);
+    }
+    const source = aCtx.createBufferSource(), filter = aCtx.createBiquadFilter(), level = aCtx.createGain();
+    source.buffer = radioNoise;
+    source.loop = true;
+    filter.type = 'lowpass';
+    filter.frequency.value = path.mode === 'vinyl' ? 4800 : 5200;
+    level.gain.value = path.mode === 'vinyl' ? .006 : .004;
+    source.connect(filter).connect(level).connect(path.fade);
+    source.start();
+    path.stopNoise = () => { source.stop(); source.disconnect(); filter.disconnect(); level.disconnect(); };
+}
+
+function radioSpace(enabled, now) {
+    if (enabled && !spacePath) {
+        const split = aCtx.createChannelSplitter(2), merge = aCtx.createChannelMerger(2);
+        const delay = aCtx.createDelay(.05), level = aCtx.createGain();
+        delay.delayTime.value = .012;
+        level.gain.value = 0;
+        radioBus.connect(split);
+        split.connect(merge, 0, 0);
+        split.connect(delay, 1);
+        delay.connect(merge, 0, 1);
+        merge.connect(level).connect(analyser);
+        radioRamp(level.gain, .35, now);
+        spacePath = {level, dispose() {
+            radioBus.disconnect(split);
+            split.disconnect(); delay.disconnect(); merge.disconnect(); level.disconnect();
+        }};
+    } else if (!enabled && spacePath) {
+        const old = spacePath;
+        spacePath = null;
+        radioRamp(old.level.gain, 0, now);
+        retireRadioPath(now, old.dispose);
+    }
+}
+
+const radioTones = {
+    radio:     ['highpass', 500, 0, 'lowpass', 2500, 0],
+    chill:     ['lowshelf', 120, 3.5, 'highshelf', 3500, -4],
+    chilldeep: ['lowshelf', 120, 4.5, 'highshelf', 3300, -5.5],
+    vinyl:     ['lowshelf', 120, 2, 'highshelf', 5200, -6],
+    lofi:      ['lowshelf', 200, 3.5, 'lowpass', 6000, 0]
+};
+
+function routeRadioEffects(mode, reverb) {
+    if (!src) return;
+    const old = radioPath;
+    // Space shares the unfiltered dry signal with Original.
+    const tone = radioTones[mode], key = tone ? mode : 'none';
+    if (old?.mode !== key) {
+        const fade = aCtx.createGain();
+        fade.gain.value = old ? 0 : 1;
+        const path = {mode:key, fade, tone:src, first:fade};
+        if (tone) {
+            const low = aCtx.createBiquadFilter(), high = aCtx.createBiquadFilter();
+            [low.type, low.frequency.value, low.gain.value, high.type, high.frequency.value, high.gain.value] = tone;
+            low.connect(high).connect(fade);
+            path.first = low;
+            path.tone = high;
+        }
+        if (key === 'vinyl' || key === 'lofi') radioVinyl(path);
+        src.connect(path.first);
+        fade.connect(masterGain);
+        radioPath = path;
+    }
+    radioReverb(radioPath, mode === 'chill' || (mode === 'chilldeep' && reverb > 0));
+    const now = aCtx.currentTime;
+    radioSpace(mode === 'depth', now);
+    if (old && old !== radioPath) {
+        radioRamp(radioPath.fade.gain, 1, now);
+        radioRamp(old.fade.gain, 0, now);
+        retireRadioPath(now, () => {
+            src.disconnect(old.first);
+            old.stopNoise?.();
+            old.reverb?.dispose();
+            old.fade.disconnect();
+        });
+    }
+}
+
 
 function selectStation(index) {
     if (!stationsList[index] || stationsList[index].group === 'separator') return;
     ++stationKeyPlayRequest;
-    currentIndex = index;
-    isFirstPlay = false; 
     const s = stationsList[index];
-    const url = s.stream_320 || s.stream_128 || s.stream_hls || s.stream_64;
+    const session = window.RGStationEngine?.session(s, radioHealth.status);
+    const url = session?.url || stationStreamUrl(s);
     if (!url) return;
+    currentIndex = index;
+    isFirstPlay = false;
     // A GTA station: its game stands above the name in the players (in place of "RG Radio"), its logo is shown whole.
     document.body.classList.toggle('radio-gta', !!s.gta);
     radioStreamLive = s.gta ? s : null;
     document.getElementById('curStation').dataset.sub = s.gta ? s.tooltip : '';
-    const streamMeta = describeStationStream(url);
-    
     document.getElementById('curStation').style.opacity = 1;
     document.getElementById('metaWrap').style.visibility = 'visible';
-    document.getElementById('ui-codec').textContent = streamMeta.codec;
-    document.getElementById('ui-kbps').textContent = streamMeta.quality;
-    
-    play(url, s.title);
+    if (session) startStationSession(session);
+    else {
+        // A missing optional script on a partial PWA update must not mute radio.
+        document.getElementById('ui-codec').textContent = 'AUDIO';
+        document.getElementById('ui-kbps').textContent = 'LIVE';
+        play(url, s.title);
+    }
     rememberRecent(s);
     updateStationPickerSelection();
     window.rgRadioMotion?.swap();
@@ -2367,6 +2484,7 @@ function selectStation(index) {
 
 let radioPlayAttempt = 0;
 function requestRadioPlayback() {
+    radioSession?.resume();
     const attempt = ++radioPlayAttempt;
     const button = document.getElementById('playBtn');
     const paint = (playing, blocked = false) => {
@@ -2387,16 +2505,35 @@ function requestRadioPlayback() {
         const blocked = aCtx && aCtx.state === 'suspended';
         paint(!audio.paused && !blocked, blocked);
     }).catch(error => {
+        if (attempt === radioPlayAttempt && error?.name === 'NotAllowedError') radioSession?.pause();
         paint(false, error?.name === 'NotAllowedError');
     });
 }
 
 let radioStreamGeneration = 0, radioStreamURL = '', radioStreamCleanup = null, radioStreamLive = null;   // radioStreamLive: the GTA station on air, set by selectStation
+let radioSession = null;
+function startStationSession(session) {
+    if (radioSession && radioSession.url === radioStreamURL && session.url === radioStreamURL && !audio.error && !radioSession.failed) {
+        document.getElementById('curStation').textContent = session.station.title;
+        if (audio.paused && (audio.src || hls)) requestRadioPlayback();
+        return;
+    }
+    radioSession?.close();
+    radioSession = session;
+    openRadioStream(session.url, session.station.title, session, true);
+}
+
 function play(url, name) {
+    radioSession?.close();
+    radioSession = null;
+    openRadioStream(url, name, null);
+}
+
+function openRadioStream(url, name, session, force = false) {
     setupAudio();
     document.getElementById('curStation').textContent = name;
     // Re-selecting the playing station must not reopen its network stream.
-    if (url === radioStreamURL && !audio.error) {
+    if (!force && url === radioStreamURL && !audio.error) {
         if (audio.paused && (audio.src || hls)) requestRadioPlayback();
         return;
     }
@@ -2406,7 +2543,15 @@ function play(url, name) {
     radioStreamURL = url;
     const cleanup = [];
     const active = () => generation === radioStreamGeneration && !window.__mkRadioSupersededByLacitis;
-    radioStreamCleanup = () => { for (const dispose of cleanup) dispose(); };
+    let retiring = false;
+    const describe = level => {
+        if (!session || !active() || retiring) return;
+        const meta = describeStationStream(url, session.station, level);
+        document.getElementById('ui-codec').textContent = meta.codec;
+        document.getElementById('ui-kbps').textContent = meta.quality;
+    };
+    describe();
+    radioStreamCleanup = () => { for (const dispose of cleanup.splice(0)) dispose(); };
     try { audio.pause(); } catch (_) {}
     // An empty src URL emits a spurious error while the lazy HLS script loads.
     if (typeof audio.removeAttribute === 'function') audio.removeAttribute('src');
@@ -2418,9 +2563,38 @@ function play(url, name) {
     let directTries = 0, retryTimer = 0;
     cleanup.push(() => clearTimeout(retryTimer));
     const failedPlayback = () => {
-        if (!active()) return;
-        if (directTries === 1 && !hls) { retryTimer = setTimeout(direct, 700); return; }
-        radioHealth.mark(url, false);
+        if (!active() || retiring || session?.paused || retryTimer) return;
+        if (session && typeof navigator !== 'undefined' && navigator.onLine === false) {
+            retiring = true;
+            session.failed = true;
+            radioStreamCleanup();
+            session.clear();
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+            const reconnect = () => {
+                if (active() && !session.paused) openRadioStream(url, name, session, true);
+            };
+            window.addEventListener('online', reconnect, {once:true});
+            cleanup.push(() => window.removeEventListener('online', reconnect));
+            return;
+        }
+        if (directTries === 1 && !hls) {
+            retryTimer = setTimeout(() => { retryTimer = 0; direct(); }, 700);
+            return;
+        }
+        retiring = true;
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) radioHealth.mark(url, false);
+        if (session) {
+            radioStreamCleanup();
+            session.failed = true;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+            if (session.recover(() => {
+                if (active()) openRadioStream(session.url, name, session, true);
+            })) return;
+        }
         console.warn('[radio] Media playback failed '+JSON.stringify({code:audio.error?.code,message:audio.error?.message,rate:audio.playbackRate,readyState:audio.readyState,format:url.includes('.m3u8')?'hls':'direct',engine:hls?'hls.js':'native'}));
         const title = document.getElementById('npTitle');
         if (title) { title.textContent = 'Stacija pašlaik nav sasniedzama. Mēģini citu staciju.'; title.setAttribute?.('role', 'status'); }
@@ -2433,8 +2607,28 @@ function play(url, name) {
     // browser ask the server for that part only) and runs round.
     const live = radioStreamLive;
     audio.loop = !!live;
-    const direct = () => { if (!active()) return; directTries++; audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url; requestRadioPlayback(); };
-    const isHLS = url.includes('.m3u8');
+    const direct = () => {
+        if (!active() || retiring || session?.paused) return;
+        directTries++;
+        session?.watch(failedPlayback);
+        audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url;
+        requestRadioPlayback();
+    };
+    const isHLS = session ? window.RGStationEngine.isHls(url) || session.station.stream_hls === url : /\.m3u8(?:[?#]|$)/i.test(url);
+    if (session) {
+        session.failed = false;
+        // A fallback may use a different Icecast mount. Invalidate the old
+        // request even when its response was already queued before pause.
+        if (npStation === session.station) syncMetadataPolling();
+        const monitor = () => { if (active() && !retiring && !audio.paused) session.watch(failedPlayback); };
+        const playing = () => { if (active() && !retiring) session.playing(); };
+        const ended = () => { if (!live) failedPlayback(); };
+        for (const [type, fn] of Object.entries({waiting:monitor, play:monitor, playing, ended})) {
+            audio.addEventListener(type, fn);
+            cleanup.push(() => audio.removeEventListener(type, fn));
+        }
+        session.watch(failedPlayback);
+    }
     // Chrome advertises native HLS, but changing a live stream to .88 speed
     // can fail with DEMUXER_ERROR_COULD_NOT_PARSE (observed on Record Remix).
     // Use MSE/hls.js there from the start so SLOW never switches decoders.
@@ -2443,28 +2637,34 @@ function play(url, name) {
     const needsHlsParser = chromiumHls || url.startsWith('https://sb.err.ee/');
     if (!isHLS || (!needsHlsParser && audio.canPlayType('application/vnd.apple.mpegurl'))) { direct(); return; }
     const connectHls = () => {
-        if (!active()) return;
+        if (!active() || retiring || session?.paused) return;
         if (!window.Hls || !Hls.isSupported()) { direct(); return; }
         const player = new Hls({enableWorker:true, lowLatencyMode:true, backBufferLength:0});
         hls = player;
         let loadingPaused = false;
-        const pauseLoading = () => { if (generation !== radioStreamGeneration) return; loadingPaused = true; player.stopLoad(); };
+        const pauseLoading = () => { if (generation !== radioStreamGeneration || !audio.paused) return; loadingPaused = true; player.stopLoad(); };
         const resumeLoading = () => { if (active() && loadingPaused) { loadingPaused = false; player.startLoad(-1); } };
         audio.addEventListener('pause', pauseLoading);
         audio.addEventListener('play', resumeLoading);
         cleanup.push(() => { audio.removeEventListener('pause', pauseLoading); audio.removeEventListener('play', resumeLoading); });
         cleanup.push(() => { player.destroy(); if (hls === player) hls = null; });
         let started = false;
-        const start = () => { if (!active() || started) return; started = true; requestRadioPlayback(); };
+        const start = () => { if (!active() || started || retiring || session?.paused) return; started = true; requestRadioPlayback(); };
         player.on(Hls.Events.MANIFEST_PARSED, start);
         player.on(Hls.Events.FRAG_LOADED, start);
         const timer = setTimeout(start, 1500);
         cleanup.push(() => clearTimeout(timer));
+        if (Hls.Events.LEVEL_SWITCHED) player.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+            if (active() && player === hls) describe(player.levels?.[data.level]);
+        });
+        let networkRetry = false, mediaRetry = false;
         player.on(Hls.Events.ERROR, (_event, data) => {
-            if (!active() || !data.fatal) return;
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) player.startLoad();
-            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) player.recoverMediaError();
-            else { player.destroy(); if (hls === player) hls = null; radioStreamURL = ''; }
+            if (!active() || retiring || session?.paused || !data.fatal) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !networkRetry && player.levels?.length) {
+                networkRetry = true; player.startLoad();
+            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRetry) {
+                mediaRetry = true; player.recoverMediaError();
+            } else failedPlayback();
         });
         player.loadSource(url);
         player.attachMedia(audio);
@@ -2480,20 +2680,18 @@ function play(url, name) {
         loader.crossOrigin = 'anonymous';
         document.head.appendChild(loader);
     }
-    const failed = () => { loader.remove(); direct(); };
+    const failed = () => {
+        loader.remove();
+        if (session && !audio.canPlayType('application/vnd.apple.mpegurl')) failedPlayback();
+        else direct();
+    };
     loader.addEventListener('load', connectHls, {once:true});
     loader.addEventListener('error', failed, {once:true});
     cleanup.push(() => { loader.removeEventListener('load', connectHls); loader.removeEventListener('error', failed); });
 }
 
-function describeStationStream(url) {
-    const value = String(url || '').toLowerCase();
-    if (value.includes('.m3u8')) return { codec: 'AAC', quality: 'HLS' };
-    const rate = value.match(/(?:^|[_-])(\d{2,3})(?=\.(?:aacp?|mp3)|(?:\?|$))/)?.[1];
-    if (value.includes('.m4a')) return { codec: 'AAC', quality: '128 KBPS' };
-    if (value.includes('.aac')) return { codec: 'AAC', quality: rate ? `${rate} KBPS` : 'LIVE' };
-    if (value.includes('.mp3') || value.includes('stream.mp3')) return { codec: 'MP3', quality: rate ? `${rate} KBPS` : 'LIVE' };
-    return { codec: 'AUDIO', quality: 'LIVE' };
+function describeStationStream(url, station, level) {
+    return window.RGStationEngine.describe(url, station, level);
 }
 
 function stepStation(direction) {
@@ -2509,13 +2707,6 @@ function stepStation(direction) {
 
 function playNext() { stepStation(1); }
 function playPrev() { stepStation(-1); }
-
-function setChill(preset){
-    if(!aCtx||!delayNode)return;
-    // Speed and wet/feedback gains are committed once by applySlowFxCustom.
-    const delay=preset==='chilldeep'?.16:preset==='chill'?.12:0;
-    if(delayNode.delayTime.value!==delay)delayNode.delayTime.setValueAtTime(delay,aCtx.currentTime);
-}
 
 function toggleMorePresets(){
     const panel = document.getElementById('morePanel');
@@ -2549,107 +2740,14 @@ function setEQ(mode) {
     }
     // Set the requested mode before initialization or custom rate/gain reads it.
     window.__eqMode = mode;
-    if(!lowNode){
-        try{ setupAudio(); }catch(e){}
-        if(!lowNode){
-            if (mode === 'chilldeep') { try{ initSlowFxPanel(); toggleSlowPanel(true); }catch(e){} }
-            return;
-        }
-    }
-    if(!audio.paused&&aCtx?.state==='suspended')void aCtx.resume().catch(()=>{});
     const moreModes = new Set(['bassplus','studio','depth','chilldeep','lofi']);
-
-    lowNode.type = "lowshelf"; lowNode.frequency.value = 120; lowNode.gain.value = 0;
-    highNode.type = "highshelf"; highNode.frequency.value = 4000; highNode.gain.value = 0;
-
-    setChill(mode==='chilldeep'?'chilldeep':mode==='chill'?'chill':'off');
-
-    try{
-        if (vinylGain) vinylGain.gain.value = 0.0;
-        if (vinylLPF) vinylLPF.frequency.value = 4200;
-    }catch(e){}
-
-    try{
-        if (depthWetGain) depthWetGain.gain.value = 0.0;
-        if (depthDelayR) depthDelayR.delayTime.value = 0.0;
-    }catch(e){}
-
-    // Stop slowed-reverb wave effect (re-enabled below if mode === 'chilldeep')
     document.body.classList.remove('slowed-active');
-    try{
-        if (compressorNode){
-            compressorNode.threshold.value = 0;
-            compressorNode.knee.value = 0;
-            compressorNode.ratio.value = 1;
-            compressorNode.attack.value = 0.003;
-            compressorNode.release.value = 0.25;
-        }
-    }catch(e){}
-
-    if (mode === 'bass') {
-        lowNode.gain.value = 8;
-    } else if (mode === 'clear') {
-        lowNode.gain.value = -5;
-        highNode.gain.value = 7;
-    } else if (mode === 'radio') {
-        lowNode.type = "highpass";
-        lowNode.frequency.value = 500;
-        highNode.type = "lowpass";
-        highNode.frequency.value = 2500;
-    } else if (mode === 'chill') {
-        lowNode.gain.value = 3.5;
-        highNode.gain.value = -4;
-        highNode.frequency.value = 3500;
-    } else if (mode === 'bassplus') {
-        lowNode.frequency.value = 95;
-        lowNode.gain.value = 12;
-    } else if (mode === 'studio') {
-        lowNode.gain.value = -2.5;
-        highNode.frequency.value = 6500;
-        highNode.gain.value = 6;
-        try{
-            compressorNode.threshold.value = -24;
-            compressorNode.knee.value = 20;
-            compressorNode.ratio.value = 2.4;
-            compressorNode.attack.value = 0.004;
-            compressorNode.release.value = 0.18;
-        }catch(e){}
-    } else if (mode === 'vinyl') {
-        lowNode.gain.value = 2;
-        highNode.frequency.value = 5200;
-        highNode.gain.value = -6;
-        try{
-            vinylLPF.frequency.value = 4800;
-            vinylGain.gain.value = 0.006;
-        }catch(e){}
-    } else if (mode === 'depth') {
-        try{
-            depthDelayR.delayTime.value = 0.012;
-            depthWetGain.gain.value = 0.35;
-        }catch(e){}
-    } else if (mode === 'lofi') {
-        // Lo-Fi: warm low-pass, slight bass boost, vinyl crackle
-        lowNode.type = 'lowshelf';
-        lowNode.frequency.value = 200;
-        lowNode.gain.value = 3.5;
-        highNode.type = 'lowpass';
-        highNode.frequency.value = 6000;
-        highNode.gain.value = 0;
-        try{
-            vinylLPF.frequency.value = 5200;
-            vinylGain.gain.value = 0.004;
-        }catch(e){}
-    } else if (mode === 'chilldeep') {
-        lowNode.gain.value = 4.5;
-        highNode.gain.value = -5.5;
-        highNode.frequency.value = 3300;
-        document.body.classList.add('slowed-active');
-    }
+    if (mode === 'chilldeep') document.body.classList.add('slowed-active');
 
     if (!window.__manualSlowPanelControl) {
         if (mode === 'chilldeep') { try{ initSlowFxPanel(); toggleSlowPanel(true); }catch(e){} } else { try{ toggleSlowPanel(false); }catch(e){} }
     }
-    try{ applySlowFxCustom(); }catch(e){}
+    applySlowFxCustom();
 
     // Keep the selected visualizer informed of the active speed effect.
     window.__vizSlowed = (mode === 'chilldeep');
@@ -2688,7 +2786,6 @@ function setEQ(mode) {
 }
 
 document.getElementById('playBtn').onclick = () => {
-    setupAudio();
     if (isFirstPlay) {
         // Find first valid (non-separator) station
         const favoriteIndex=window.__mkUnifiedMedia?.getSession()?favoriteStationIndex(window.__mkUnifiedMedia.getRadio()?.favorites):-1;
@@ -2701,18 +2798,15 @@ document.getElementById('playBtn').onclick = () => {
                 break;
             }
         }
-        // First play: select once, then retry after 800ms if still not playing
         selectStation(startIdx);
-        setTimeout(function() {
-            if (!window.__mkRadioSupersededByLacitis && audio.paused && currentIndex === startIdx) selectStation(startIdx);
-        }, 800);
     } else {
-        if (audio.error && radioStreamURL) {
-            play(radioStreamURL, document.getElementById('curStation').textContent);
+        if ((audio.error || radioSession?.failed) && radioStreamURL) {
+            selectStation(currentIndex);
         } else if (audio.paused) {
             requestRadioPlayback();
         } else { 
-            audio.pause(); 
+            radioSession?.pause();
+            audio.pause();
             const button=document.getElementById('playBtn');
             button.innerHTML = '<i class="fas fa-play"></i>';
             button.title='Atskaņot';button.setAttribute('aria-label','Atskaņot');
@@ -3865,7 +3959,7 @@ function focusRadio(){
     for(const key of ['darkness','tint','glass','glow'])appearance[key]=clamp(Number(appearance[key])||0,0,100);
     localStorage.setItem(LOOK_KEY,JSON.stringify(appearance));
     setSaved({name:data.theme||ALBUM_TONE,accent:safeColor(data.accent,'#1ed760'),accentMode:data.accentMode||'album',enabled:true});
-    if(/^(none|bass|bassplus|clear|studio|radio|chill|depth|lofi)$/.test(data.eq||'')){window.__eqMode=data.eq;if(lowNode)setEQ(data.eq);}
+    if(/^(none|bass|bassplus|clear|studio|radio|chill|depth|lofi)$/.test(data.eq||'')){window.__eqMode=data.eq;if(typeof aCtx!=="undefined" && aCtx)setEQ(data.eq);}
     if(/^\d+$/.test(data.viz||''))setVizStyle(Number(data.viz));
     else if(appearance.layout==='pixel')setVizStyle(31);
     applyTheme(getSaved().name);applyingProfile=false;paintAppearance();
@@ -4267,6 +4361,14 @@ try{ window.handleSlowButton = handleSlowButton; }catch(e){}
   let __mkCleaned = false;
   function mkReleaseResources(){
     if (__mkCleaned) return; __mkCleaned = true;
+    radioSession?.close();
+    radioStreamGeneration++;
+    radioStreamCleanup?.();
+    npMetadataController?.abort();
+    clearInterval(npTimer);
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
     // Close the whole audio graph (EQ, reverb, vinyl, analyser, …)
     try { if (typeof aCtx !== 'undefined' && aCtx && aCtx.state !== 'closed') aCtx.close(); } catch(e){}
   }
@@ -4287,7 +4389,7 @@ window.MinkaShiftRadio?.attach(audio);
     audios:[audio], current:()=>audio, enabled:()=>!window.__mkRadioSupersededByLacitis,
     volumeKey:'minka:radio-volume:v1',
     play:()=>document.getElementById('playBtn').click(),
-    pause:()=>{ ++radioPlayAttempt; audio.pause(); }, next:playNext, previous:playPrev,
+    pause:()=>{ ++radioPlayAttempt; radioSession?.pause(); audio.pause(); }, next:playNext, previous:playPrev,
     metadata:()=>({title:npEl('npTitle')?.textContent || npEl('curStation')?.textContent || 'Radio', artist:npEl('npArtist')?.textContent || '', album:npEl('curStation')?.textContent || 'RG Radio', artwork:npEl('npCover')?.src ? [{src:npEl('npCover').src}] : []}),
     render(value){
       shell.dataset.playback=value.state;

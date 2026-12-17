@@ -52,26 +52,23 @@
   state.auto=state.auto===true;
   state.gains=state.gains.map(v=>Number.isFinite(v)?Math.max(-12,Math.min(12,v)):0);
   state.preamp=Number.isFinite(state.preamp)?Math.max(-12,Math.min(12,state.preamp)):0;
-  let ctx,pre,filters,installed=false,bypassed=false;
+  let update, bypassed=false;
   function apply(){
-   if(!ctx)return;
-   const on=state.enabled!==false&&!bypassed,t=ctx.currentTime;
-   pre.gain.setTargetAtTime(on?Math.pow(10,state.preamp/20):1,t,.035);
-   filters.forEach((f,i)=>f.gain.setTargetAtTime(on?state.gains[i]:0,t,.035));
+   if(!update)return;
+   const on=state.enabled!==false&&!bypassed;
+   update(state.gains,on,on?Math.pow(10,state.preamp/20):1);
   }
   function save(){try{localStorage.setItem(EQKEY,JSON.stringify(state));}catch(_){}apply();}
   return {
    snapshot:()=>({enabled:state.enabled!==false,preamp:state.preamp,auto:state.auto,gains:[...state.gains]}),
    setAuto(v){state.auto=!!v;save();},
    install(){
-    if(installed)return true;
-    if(typeof aCtx==='undefined'||!aCtx||typeof analyser==='undefined'||!analyser)return false;
-    ctx=aCtx;pre=ctx.createGain();
-    filters=BANDS.map((hz,i)=>{const f=ctx.createBiquadFilter();f.type=i===0?'lowshelf':i===BANDS.length-1?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1.1;return f;});
-    if(!window._rgPanner){window._rgPanner=ctx.createStereoPanner();window._rgPanner.connect(ctx.destination);}
-    analyser.disconnect();analyser.connect(pre);pre.connect(filters[0]);
-    filters.slice(0,-1).forEach((f,i)=>f.connect(filters[i+1]));filters.at(-1).connect(window._rgPanner);
-    installed=true;apply();return true;
+    if(update)return true;
+    if(typeof aCtx==='undefined'||!aCtx||!analyser||!window.MinkaEqualizer)return false;
+    if(!window._rgPanner){window._rgPanner=aCtx.createStereoPanner();window._rgPanner.connect(aCtx.destination);}
+    analyser.disconnect();
+    update=window.MinkaEqualizer.bandChain(aCtx,analyser,[window._rgPanner],BANDS,1.1);
+    apply();return true;
    },
    setBand(i,v){if(!Number.isInteger(i)||i<0||i>=BANDS.length||!Number.isFinite(v))return;state.gains[i]=Math.max(-12,Math.min(12,v));save();},
    setPreamp(v){if(!Number.isFinite(v))return;state.preamp=Math.max(-12,Math.min(12,v));save();},
@@ -237,17 +234,11 @@
   document.addEventListener('rg-now-playing-art',()=>{if(active)syncState();});
  }
  function ensureEq(){
-  // The graph exists only after setupAudio(); until then gains are stored and
-  // applied on install. Installing before the first play is harmless.
-  try{if(typeof setupAudio==='function')setupAudio();ampEq.install();}catch(_){}
+  ampEq.install();
  }
+ window.addEventListener('rg-eq-ready',()=>{if(active)ensureEq();});
  function setBalance(value){
-  try{
-   ensureEq();
-   if(typeof aCtx==='undefined'||!aCtx||typeof analyser==='undefined'||!analyser)return;
-   if(!window._rgPanner){window._rgPanner=aCtx.createStereoPanner();analyser.disconnect();analyser.connect(window._rgPanner);window._rgPanner.connect(aCtx.destination);}
-   window._rgPanner.pan.setTargetAtTime(Math.max(-1,Math.min(1,value)),aCtx.currentTime,.035);
-  }catch(_){}
+  if(typeof setRadioBalance==='function')setRadioBalance(value);
  }
  function bindTime(){
   if(timeBound)return;
@@ -360,7 +351,7 @@
  // "classic" — chunky green→yellow→orange ladder like the original Winamp.
  let visStyle='webamp';
  const VIS_FPS=30;   // every computer alike, as the other spectra
- let visRaf=0,visLast=0,visBars=0,visLevels=null,visPeaks=null,visHold=null,visBins=null,visData=null,visWave=null,visIdle=0,visGrad=null,visGradKey='';
+ let visBinCount=0,visDpr=1,visRaf=0,visLast=0,visBars=0,visLevels=null,visPeaks=null,visHold=null,visBins=null,visData=null,visWave=null,visIdle=0,visGrad=null,visGradKey='';
  function visSetup(an){
   visBars=visStyle==='classic'?16:26;
   visLevels=new Float32Array(visBars);visPeaks=new Float32Array(visBars);visHold=new Uint8Array(visBars);visGradKey='';
@@ -370,7 +361,7 @@
    const f0=lo*Math.pow(hi/lo,b/visBars),f1=lo*Math.pow(hi/lo,(b+1)/visBars);
    let i0=Math.max(1,Math.floor(f0/hz(1))),i1=Math.max(i0+1,Math.ceil(f1/hz(1)));visBins.push([i0,Math.min(n-1,i1)]);
   }
-  visData=new Uint8Array(n);
+  visBinCount=n;
  }
  // Nothing to draw while the radio is minimized or idle (see the dither layout).
  function ampShown(){const b=document.body.classList;return !b.contains('radio-hidden')&&!b.contains('radio-idle');}
@@ -389,7 +380,7 @@
    if(an){
     if(!visWave||visWave.length!==an.fftSize)visWave=new Uint8Array(an.fftSize);
     an.getByteTimeDomainData(visWave);
-    const dpr=w/(cv.clientWidth||w),padX=0,top=2*dpr,bottom=h-2*dpr,mid=(top+bottom)/2,amp=(bottom-top)/2;
+    const dpr=visDpr,padX=0,top=2*dpr,bottom=h-2*dpr,mid=(top+bottom)/2,amp=(bottom-top)/2;
     const accent=document.getElementById('radioWindow').style.getPropertyValue('--radio-accent-rgb').trim()||'164,229,214';
     ctx.lineWidth=2*dpr;ctx.lineJoin='round';ctx.strokeStyle='rgb('+accent+')';ctx.beginPath();
     const n=visWave.length,step=Math.max(1,Math.floor(n/160));
@@ -398,11 +389,11 @@
    }
    visRaf=requestAnimationFrame(visFrame);return;
   }
-  if(an&&(!visBins||visData.length!==an.frequencyBinCount||visBars!==(visStyle==='classic'?16:26)))visSetup(an);
-  if(!visLevels){ctx.clearRect(0,0,w,h);visRaf=requestAnimationFrame(visFrame);return;}
+  if(an&&(!visBins||visBinCount!==an.frequencyBinCount||visBars!==(visStyle==='classic'?16:26)))visSetup(an);
+  if(!visLevels){ctx.clearRect(0,0,w,h);return;}
   if(!playing){visIdle++;for(let b=0;b<visBars;b++){visLevels[b]*=.88;visPeaks[b]=Math.max(0,visPeaks[b]-.03);}if(visIdle>90){ctx.clearRect(0,0,w,h);return;}}
   else{
-   visIdle=0;an.getByteFrequencyData(visData);
+   visIdle=0;visData=window.__mkSpectrumBins(an,ts);
    for(let b=0;b<visBars;b++){
     const [i0,i1]=visBins[b];let sum=0;for(let i=i0;i<=i1;i++)sum+=visData[i];
     // fast attack, quick fall: the shared analyser already smooths, so no extra lag here
@@ -413,7 +404,7 @@
    }
   }
   ctx.clearRect(0,0,w,h);
-  const dpr=w/(cv.clientWidth||w);
+  const dpr=visDpr;
   const padX=0,padTop=2*dpr,padBot=0,gap=(visStyle==='classic'?4:3)*dpr,bw=(w-padX*2-gap*(visBars-1))/visBars,floor=h-padBot,span=floor-padTop;
   const accent=visStyle==='classic'?'':(document.getElementById('radioWindow').style.getPropertyValue('--radio-accent-rgb').trim()||'164,229,214');
   const key=visStyle+w+'x'+h+accent;
@@ -454,6 +445,7 @@
   const box=els.vis.parentElement,dpr=Math.min(window.devicePixelRatio||1,2);
   const rw=box.clientWidth||300,rh=box.clientHeight||124;
   if(els.vis.width!==Math.round(rw*dpr)||els.vis.height!==Math.round(rh*dpr)){els.vis.width=Math.round(rw*dpr);els.vis.height=Math.round(rh*dpr);}
+  visDpr=els.vis.width/(els.vis.clientWidth||els.vis.width);
   if(!visRaf)visRaf=requestAnimationFrame(visFrame);
  }
  function stopVis(){if(visRaf)cancelAnimationFrame(visRaf);visRaf=0;}

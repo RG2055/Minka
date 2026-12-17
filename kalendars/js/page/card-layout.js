@@ -400,6 +400,11 @@
   var quick = bar.querySelector('.mk-cl-quick'), btn = bar.querySelector('.mk-cl-more'), quickKey = '';
   // the game in the mood's place, and back to the mood again
   var candyBtn = bar.querySelector('.mk-cl-candy');
+  // Only a deliberate press starts the downloads. Keyboard and alternate
+  // entries also begin before the next layout frame. loadPC shares both jobs.
+  candyBtn.addEventListener('pointerdown', function (e) {
+    if (e.button === 0 && !pcLoad) loadPC().catch(function () {});
+  }, {passive:true});
   candyBtn.addEventListener('click', function () { setCenter(centerNow() === 'candy' ? 'mood' : 'candy'); });
   var runBtn = bar.querySelector('.mk-cl-run');
   runBtn.addEventListener('click', function () { setCenter(centerNow() === 'runner' ? 'mood' : 'runner'); });
@@ -918,6 +923,7 @@
     return null;
   }
   function setCenter(id) {
+    if (id === 'candy' && !pcLoad) loadPC().catch(function () {});
     var wasGame = gameOn();
     // the mood too is a choice of its own (removing the key let the account's saved centre come back at once)
     try { localStorage.setItem(CENTER, JSON.stringify({ id: id, until: nextHandover(Date.now()) })); } catch (_e) {}
@@ -1324,7 +1330,7 @@
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217syr5r', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217face1c', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g3', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g3', napLoad = null;
@@ -1358,10 +1364,10 @@
       game = window.MinkaGalleryPC.open({ app: app, mount: box, endless: true, me: { name: window.MinkaMyAnimal ? window.MinkaMyAnimal() : '' } });
     }, function () {});
   }
-  function unmountGame() { if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
+  function unmountGame() { clearTimeout(settleTimer); if (settleUntil) settled(); if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261217syr5r', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261217face1c', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;

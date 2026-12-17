@@ -8,12 +8,12 @@ function setup(saved){
  if(fs.existsSync(source))vm.runInNewContext(fs.readFileSync(source,'utf8'),{window,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}});
  assert.ok(window.MinkaEqualizer,'shared equalizer engine exists');
  const nodes=[];const param=()=>({value:0,setTargetAtTime(v){this.value=v;}});
- const context={currentTime:0,createGain(){const n={gain:param(),to:[],connect(t){this.to.push(t);},disconnect(){this.to=[];}};nodes.push(n);return n;},createBiquadFilter(){const n={gain:param(),frequency:param(),Q:param(),connect(){}};nodes.push(n);return n;}};
+ const context={currentTime:0,createGain(){const n={gain:param(),to:[],connect(t){this.to.push(t);},disconnect(){this.to=[];}};nodes.push(n);return n;},createBiquadFilter(){const n={gain:param(),frequency:param(),Q:param(),to:[],connect(t){this.to.push(t);},disconnect(){this.to=[];}};nodes.push(n);return n;}};
  return {engine:window.MinkaEqualizer.create(),context,nodes,store};
 }
 test('boosts reserve headroom and bypass restores unity without losing the curve',()=>{
  const h=setup(),eq=h.engine;eq.setBand(0,9);eq.connect(h.context,{connect(){}},[{connect(){}}]);
- assert.equal(h.nodes.filter(n=>n.frequency).length,10);
+ assert.equal(h.nodes.filter(n=>n.frequency).length,1);
  assert.equal(h.nodes.find(n=>n.frequency?.value===31).gain.value,9);
  assert.ok(h.nodes[0].gain.value<0.36);
  eq.setEnabled(false);assert.equal(h.nodes[0].gain.value,1);
@@ -23,7 +23,7 @@ test('boosts reserve headroom and bypass restores unity without losing the curve
 test('saved curves apply on the first connection, including paused setup',()=>{
  const h=setup({enabled:true,gains:[3,2,1,0,-1,-2,-3,0,1,2]});
  h.engine.connect(h.context,{connect(){}},[{connect(){}}]);
- assert.deepEqual(h.nodes.filter(n=>n.frequency).map(n=>n.gain.value),[3,2,1,0,-1,-2,-3,0,1,2]);
+ assert.deepEqual(h.nodes.filter(n=>n.frequency).map(n=>n.gain.value),[3,2,1,-1,-2,-3,1,2]);
 });
 test('invalid storage and invalid gains cannot reach audio parameters',()=>{
  const h=setup({enabled:true,gains:[99,'bad',null]});
@@ -36,9 +36,9 @@ test('invalid storage and invalid gains cannot reach audio parameters',()=>{
 });
 test('a flat or switched-off curve takes the ten filters out of the path, a real curve puts them back',()=>{
  const h=setup(),eq=h.engine,out={connect(){}};eq.connect(h.context,{connect(){}},[out]);
- const preamp=h.nodes[0],first=h.nodes.find(n=>n.frequency?.value===31);
+ const preamp=h.nodes[0];assert.equal(h.nodes.length,1);
  assert.deepEqual(preamp.to,[out]);
- eq.setBand(0,4);assert.deepEqual(preamp.to,[first]);
+ eq.setBand(0,4);const first=h.nodes.find(n=>n.frequency?.value===31);assert.deepEqual(preamp.to,[first]);
  eq.setEnabled(false);assert.deepEqual(preamp.to,[out]);
  eq.setEnabled(true);assert.deepEqual(preamp.to,[first]);
  eq.preset('flat');assert.deepEqual(preamp.to,[out]);

@@ -25,7 +25,7 @@
 #stationOverlay#stationOverlay .station-favorite:hover { background: color-mix(in srgb, var(--pk-on) 8%, transparent); color: var(--pk-on); }
 #stationOverlay#stationOverlay .station-favorite[aria-pressed="true"] { color: var(--mk-sys-tertiary, #f5b73f); }
 #stationOverlay#stationOverlay .station-tile.is-offline :is(.station-logo-wrap, strong) { opacity: .55; }
-#stationOverlay#stationOverlay .station-offline-note { font-weight: 700; color: var(--mk-sys-error, #ff5c5c); }
+#stationOverlay#stationOverlay .station-offline-note { display: block; font-weight: 700; color: var(--mk-sys-error, #ff5c5c); }
 #stationOverlay#stationOverlay .station-picker-empty { border: 1px dashed var(--pk-outline); border-radius: var(--mk-shape-lg, 16px); color: var(--pk-on-var); font: var(--mk-type-body-m, 500 13px/1.45 Inter, sans-serif); }
 #stationOverlay#stationOverlay .world-station-controls { padding: 0 18px 12px; color: var(--pk-on-var); font: var(--mk-type-body-m, 500 13px/1.45 Inter, sans-serif); }
 #stationOverlay#stationOverlay :is(.world-station-controls select, .world-station-pages button, .world-country-picker summary) { min-height: 40px; border: 1px solid var(--mk-sys-outline, #6f7a88); border-radius: var(--mk-shape-sm, 8px); background: var(--pk-tile); color: var(--pk-on); }

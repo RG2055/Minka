@@ -174,3 +174,64 @@ test('Candy sync waits for the selected player and reconciles confirmed main win
   await tick();
   assert.deepEqual(opened.at(-1),['A',54]);
 });
+
+function playFinale(moves, endless = false) {
+  const timers = [];
+  const env = {
+    G: { moves, score: 100, board: [[]], rnd: () => 0.5, def: !endless }, wins: { candy: true }, fx: {},
+    setTimeout(fn) { timers.push(fn); }, FF: false, stripes: 0, cascades: 0,
+    snd() { env.stripes++; }, paintBar() {}, clearCells() { env.cascades++; }
+  };
+  runInNewContext(section('function fmtScore(', '\n') +
+    section('var MOVE_POINTS =', '// A shared PC can have an older board'), env);
+  env.sugarRush();
+  env.sugarRush();
+  return { env, timers };
+}
+
+test('All unused moves earn points, even beyond ten animated stripes', () => {
+  for (const moves of [1, 7, 10, 11, 12, 19, 40, 43]) {
+    const { env, timers } = playFinale(moves);
+    while (timers.length) timers.shift()();
+    assert.equal(env.G.score, 100 + moves * 250);
+    assert.equal(env.G.moves, 0);
+    assert.equal(env.G.rushed, moves);
+    assert.equal(env.stripes, Math.min(10, moves));
+    assert.equal(env.cascades, 1);
+    assert.ok(env.moveBonusLine().replaceAll('\u00a0', '').includes(moves + ' × 250 = +' + moves * 250));
+  }
+});
+
+test('Finishing on close cannot pay the same moves or fire the last cascade twice', () => {
+  const { env, timers } = playFinale(27);
+  timers.shift()();
+  env.FF = true;
+  env.rushStep();
+  assert.equal(env.rushStep, null);
+  while (timers.length) timers.shift()();
+  assert.equal(env.G.score, 6850);
+  assert.equal(env.cascades, 1);
+  env.G = { moves: 0 };
+  assert.equal(env.moveBonusLine(), '');
+});
+
+test('Endless still leaves carry-over moves and the existing payout for levelUp', () => {
+  const { env, timers } = playFinale(17, true);
+  while (timers.length) timers.shift()();
+  assert.equal(env.G.score, 700);
+  assert.equal(env.G.moves, 7);
+});
+
+test('Gold or clock moves won during automatic explosions pay once without changing the saved move count', () => {
+  const { env, timers } = playFinale(11);
+  env.SIM = true;
+  while (timers.length) timers.shift()();
+  env.grantBoardMoves(2);
+  assert.equal(env.G.moves, 0);
+  assert.equal(env.G.rushed, 11);
+  assert.equal(env.G.score, 100 + 13 * 250);
+  env.G.rushing = false;
+  env.grantBoardMoves(2);
+  assert.equal(env.G.moves, 2);
+  assert.equal(env.G.score, 100 + 13 * 250);
+});

@@ -28,6 +28,39 @@ function cacheKey(target, kind) {
   return new Request("https://radio-proxy.cache/" + kind + "/" + encodeURIComponent(target));
 }
 
+// Only opt-in clients receive a projection. Cache the original response once
+// for every station and legacy client, even during an upstream outage.
+function projection(url) {
+  if (url.pathname === "/api/stations/" && url.search === "?rg=compact") return "catalogue";
+  if (url.pathname === "/api/stations/now/") return url.search.match(/^\?rg_station=(\d{1,12})$/)?.[1];
+}
+
+async function present(mode, body, status, contentType, extra) {
+  if (!mode || status !== 200) return toClient(body, status, contentType, extra);
+  try {
+    const json = await new Response(body).json();
+    const root = json?.result ?? json?.data ?? json;
+    const rows = Array.isArray(root) ? root : root?.stations;
+    if (!Array.isArray(rows)) throw new Error("Missing stations");
+    let result;
+    if (mode === "catalogue") {
+      const stations = rows.map(s => ({
+        id: s.id ?? s.station_id, title: s.title || s.name, prefix: s.prefix || s.code,
+        tooltip: s.tooltip || s.description, cover: s.bg_image_mobile || s.bg_image || s.cover,
+        stream_320: s.stream_320 || s.stream_256 || s.stream_192,
+        stream_128: s.stream_128 || s.stream_96, stream_64: s.stream_64,
+        stream_hls: s.hls || s.stream_hls, stream: s.stream, url: s.url,
+      }));
+      result = { stations };
+    } else {
+      result = rows.filter(s => String(s.id ?? s.station_id) === mode);
+    }
+    return toClient(JSON.stringify({ rg: 1, result }), 200, "application/json", extra);
+  } catch {
+    return toClient("Invalid radio metadata", 502, "text/plain", extra);
+  }
+}
+
 export default {
   // The radio tops are rebuilt here in the background (src/tops.js); most runs find them fresh and do nothing.
   async scheduled(event, env, ctx) {
@@ -49,13 +82,14 @@ export default {
       return new Response(null, { headers: corsHeaders() });
     }
 
-    const target = "https://www.radiorecord.ru" + url.pathname + url.search;
+    const mode = request.method === "GET" && projection(url);
+    const target = "https://www.radiorecord.ru" + url.pathname + (mode ? "" : url.search);
     const cache = caches.default;
     const isGet = request.method === "GET";
 
     if (isGet) {
       const hit = await cache.match(cacheKey(target, "fresh"));
-      if (hit) return toClient(hit.body, hit.status, hit.headers.get("content-type"), { "x-proxy-cache": "hit" });
+      if (hit) return present(mode, hit.body, hit.status, hit.headers.get("content-type"), { "x-proxy-cache": "hit" });
     }
 
     let upstream = null;
@@ -74,7 +108,7 @@ export default {
 
     if (isGet && (!upstream || upstream.status === 429 || upstream.status >= 500)) {
       const stale = await cache.match(cacheKey(target, "stale"));
-      if (stale) return toClient(stale.body, 200, stale.headers.get("content-type"), { "x-proxy-cache": "stale" });
+      if (stale) return present(mode, stale.body, 200, stale.headers.get("content-type"), { "x-proxy-cache": "stale" });
     }
     if (!upstream) return toClient("Upstream unavailable", 502, "text/plain");
 
@@ -86,6 +120,6 @@ export default {
       }));
       ctx.waitUntil(Promise.all([store("fresh", FRESH_SECONDS(url.pathname)), store("stale", STALE_SECONDS)]));
     }
-    return toClient(body, upstream.status, contentType);
+    return present(mode, body, upstream.status, contentType);
   }
 };

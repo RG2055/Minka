@@ -3286,9 +3286,27 @@
     font:900 clamp(12px,1.53cqw,26px)/1 var(--round);font-variant-numeric:tabular-nums;
     height:clamp(25px,2.9cqw,46px);text-shadow:0 1px 0 white
   }
-  .sw-saga-top .sw-sstat.is-who {flex:0 1 auto;max-width:10em;min-width:2.5em}
+  /* The counter widths vary with progress. Size the profile from the space left. */
+  .sw-player-slot {
+    --diameter:clamp(28px,2.07em,46px);
+    container:player-slot / inline-size;
+    font-size:clamp(12px,1.4cqw,24px);
+    width:7.4em;flex:0 1 auto;min-width:var(--diameter);display:flex;justify-content:center;
+  }
+  .sw-saga-top .sw-sstat.is-who {
+    height:var(--diameter);font-size:inherit;max-width:100%;padding:0 .58em 0 2px;
+    gap:.32em;justify-content:center;line-height:1.2;
+  }
   .sw-sstat.is-who b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sw-sstat.is-who .sw-ava {flex:none;width:1.75em;height:1.75em;font-size:1em}
+  .sw-sstat.is-who .sw-ava {
+    display:grid;place-items:center;grid-template:100% / 100%;flex:none;width:auto;height:calc(100% - 4px);aspect-ratio:1;
+    padding:0;overflow:hidden;font-size:1.14em;line-height:1;
+  }
+  .sw-sstat.is-who .sw-ava img {width:94%;height:94%;margin:0;object-fit:contain}
+  @container player-slot (width < 5.3em) {
+    .sw-saga-top .sw-sstat.is-who {width:var(--diameter);border-radius:50%;gap:0;padding:0}
+    .sw-sstat.is-who b {display:none}
+  }
   .sw-sstat.is-coin > img, .sw-sstat.is-star > img {width:1.55em;height:1.55em;display:block;margin:0}
   .sw-saga-nav {
     width:min(94%,max(510px,55cqw));margin:15px auto 10px;padding:0 1.6% 4px;
@@ -3327,7 +3345,8 @@
 .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga.is-route {
   display:block;position:relative;
   .sw-saga-top,.sw-saga-nav,.sw-map-shell .sw-ep-bar,.sw-map-shell .sw-float-acts {position:absolute;z-index:6;margin:0}
-  .sw-saga-top {inset:0 auto auto 0;padding:clamp(7px,1.6cqh,17px) 0 0 clamp(7px,1.55cqw,26px);background:none;min-height:0;max-width:34%}
+  .sw-saga-top {inset:0 auto auto 0;padding:clamp(7px,1.6cqh,17px) 0 0 clamp(7px,1.55cqw,26px);background:none;min-height:0;max-width:33.5%;gap:.65cqw}
+  .sw-saga-top .sw-sstat:not(.is-who) {font-size:clamp(12px,1.38cqw,24px);gap:.28em;padding-inline:.22em .55em}
   .sw-saga-nav {bottom:clamp(12px,3.8cqh,40px);left:50%;translate:-50% 0}
   .sw-saga-body,.sw-map-shell {display:block;width:100%;height:100%;background:none}
   .sw-map-shell .sw-ep-bar {
@@ -3423,8 +3442,8 @@
   .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga {
     .sw-saga-top {gap:4px;padding-right:0}
     .sw-saga-top .sw-sstat {padding:0 6px 0 4px;gap:2px;font-size:11px}
-    .sw-saga-top .sw-sstat.is-who {width:26px;flex:none;padding:0;gap:0;justify-content:center}
-    .sw-sstat.is-who b {display:none}
+    .sw-player-slot {width:var(--diameter);flex:none}
+    &.is-route .sw-saga-top .sw-sstat:not(.is-who) {font-size:11px}
     &.is-route .sw-map-shell .sw-ep-bar {left:8px;translate:none;max-width:calc(100% - 68px);width:100%;gap:1px}
     .sw-saga-nav {gap:2px;padding:0 4px 3px;grid-template-columns:1fr 1fr 1.26fr 1fr}
     .sw-saga-nav .sw-stab b {font-size:clamp(10px,3.35cqw,12px);width:100%}

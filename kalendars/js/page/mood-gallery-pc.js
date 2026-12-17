@@ -665,7 +665,7 @@
     makePieces();
     var today = rigaDay(), me = opts.me || {};
     var root = el('div', 'pc98-root');
-    root.innerHTML = '<div class="pc98-desk"></div><div class="pc98-wins"></div>'
+    root.innerHTML = embed ? '<div class="pc98-wins"></div>' : '<div class="pc98-desk"></div><div class="pc98-wins"></div>'
       + '<div class="pc98-taskbar"><button type="button" class="pc98-start"><span class="pc98-flag"></span><b>Sākt</b></button><span class="pc98-sep"></span><div class="pc98-tasks"></div><span class="pc98-tray"><span class="pc98-clock"></span></span></div>'
       + '<div class="pc98-startmenu" hidden><span class="pc98-band"><b>Windows</b>98</span><div class="pc98-items">'
       + '<button type="button" data-open="candy">' + img('candy', 24) + '<span>Konfektes 98</span></button>'
@@ -691,7 +691,7 @@
 
     // the desktop's icons
     var desk = $('.pc98-desk');
-    [['candy', 'candy', 'Konfektes 98'], ['mines', 'mine', 'Mīnas 98'], ['pinball', 'pinball', 'Pinbols 98'], ['music', 'music', 'Mūzika 98'], ['chronicle', 'note', 'Hronika.txt'], ['mypc', 'pc', 'Mans dators'], ['settings', 'gear', 'Iestatījumi'], ['bin', 'bin', 'Atkritumi']].forEach(function (d) {
+    if (!embed) [['candy', 'candy', 'Konfektes 98'], ['mines', 'mine', 'Mīnas 98'], ['pinball', 'pinball', 'Pinbols 98'], ['music', 'music', 'Mūzika 98'], ['chronicle', 'note', 'Hronika.txt'], ['mypc', 'pc', 'Mans dators'], ['settings', 'gear', 'Iestatījumi'], ['bin', 'bin', 'Atkritumi']].forEach(function (d) {
       var b = el('button', 'pc98-icon', img(d[1], 32) + '<span>' + d[2] + '</span>'); b.type = 'button'; b.dataset.open = d[0]; desk.appendChild(b);
     });
 
@@ -709,10 +709,11 @@
       e.style.width = Math.min(w, r.width - 16) + 'px';
       e.style.left = Math.max(6, Math.min(r.width - Math.min(w, r.width - 16) - 6, x)) + 'px'; e.style.top = Math.max(6, y) + 'px';
       $('.pc98-wins').appendChild(e);
-      var t = el('button', 'pc98-task', img(icon, 16) + '<span>' + esc(title) + '</span>'); t.type = 'button'; $('.pc98-tasks').appendChild(t);
+      var t = el('button', 'pc98-task', embed ? '' : img(icon, 16) + '<span>' + esc(title) + '</span>');
+      if (!embed) { t.type = 'button'; $('.pc98-tasks').appendChild(t); }
       var o = wins[id] = { el: e, task: t };
       t.addEventListener('click', function () { front(id); });
-      e.addEventListener('pointerdown', function () { front(id); }, true);
+      if (!embed) e.addEventListener('pointerdown', function () { front(id); }, true);
       e.querySelector('.pc98-x').addEventListener('click', function () { closeWin(id); });
       var tb = e.querySelector('.pc98-tb'), at = null;
       tb.addEventListener('pointerdown', function (ev) { if (ev.target.closest('button')) return; tb.setPointerCapture(ev.pointerId); at = [ev.clientX - e.offsetLeft, ev.clientY - e.offsetTop]; });
@@ -847,7 +848,19 @@
       // Level masks carve out holes. Legacy saves are widened on load.
       var NX = SW ? 10 : N, NY = N;
       // the game is as wide as the rating pill under it (the visible pill, not its row: the user), never wider than the box
-      var gameW = function (r) { var g = root.closest('.mk-cl-game'), t = g && !g.classList.contains('is-big') && g.querySelector('.mk-cl-moodrow > *'), pw = t ? t.getBoundingClientRect().width : 0; return Math.floor(pw > 100 && pw < r.width ? pw : r.width); };   // (enlarged over the whole middle, is-big: the box's own width; card-layout.js)
+      // All sizing helpers in a fit receive the same freshly measured DOMRect.
+      // Read the mood pill just once, before writing the HUD's CSS variables.
+      var measuredRect, measuredWidth;
+      function gameW(r) {
+        if (measuredRect !== r) {
+          var host = root.closest('.mk-cl-game');
+          var pill = host && !host.classList.contains('is-big') && host.querySelector('.mk-cl-moodrow > *');
+          var pw = pill ? pill.getBoundingClientRect().width : 0;
+          measuredRect = r;
+          measuredWidth = Math.floor(pw > 100 && pw < r.width ? pw : r.width);
+        }
+        return measuredWidth;
+      }
       // FRAME, FOOT: the room either side of the board and under it for its glossy frame + integrated 5-theme bottom toolbar
       var fwFor = function (r) { return Math.max(12, Math.min(20, Math.round(gameW(r) * 0.042))); }, frameFor = function (r) { return Math.round(fwFor(r) * 0.72 + 10); }, footFor = function (r) { return Math.round(fwFor(r) * 0.92 + (root.closest('.mk-cl-game') ? 44 : 8)); };
       // Large, over the whole middle (the user: no empty room at the board's sides): the HUD hangs under the picture, at both
@@ -960,7 +973,8 @@
       // (the cells are counted in CELL, so nothing else moves)
       if (SW) w.refit = function () {
         var rr = root.getBoundingClientRect(); if (!rr.height) return;
-        SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fwFor(rr) + 'px');
+        var fw = fwFor(rr);
+        SIDE = sideFor(rr.height); w.el.style.setProperty('--sw-side', (SIDE - 10) + 'px'); w.el.style.setProperty('--sw-fw', fw + 'px');
         var c2 = cellFor(rr);
         var room = islandId >= workshopId && !SIM;
         var wideRoom = room && rr.width >= 670 && rr.width >= rr.height * 1.35;
@@ -2190,8 +2204,7 @@
               }
               tier='large';
             } else if (gift==='clock'||effect===5) {
-              G.moves+=2;
-              if(!SIM) floatText(x,y,'+2','#ffe185',1.25);
+              grantBoardMoves(2, x, y, '#ffe185', 1.25);
             } else {
               fxs.push({ring:[x,y,2]});
               for(var diag=-NX;diag<=NX;diag++) if(diag) {
@@ -2343,7 +2356,7 @@
         G.score += gain;
         if (!G.goal.done && G.goal.got >= G.goal.need) { G.goal.done = true; G.score += 1000; floatText(NX / 2 - 0.5, NY / 2, '+1000', '#1db954', 1.8); snd('goal'); }
         if (!G.jellyDone && G.jellyLeft === 0) { G.jellyDone = true; G.score += 2000; floatText(NX / 2 - 0.5, NY / 2 + 1, '+2000', '#ff5fb0', 1.8); fx.word = { text: 'Visa želeja!', life: 1 }; snd('goal', 1); }
-        if (goldGot) { G.moves += goldGot * 2; floatText(cells[0][0], cells[0][1], '+' + (goldGot * 2), '#ffcf3a', 1.5); snd('gold'); }
+        if (goldGot) { grantBoardMoves(goldGot * 2, cells[0][0], cells[0][1], '#ffcf3a', 1.5); snd('gold'); }
         paintBar();
         // the feedback, by tier
         var cx = 0, cy = 0; cells.forEach(function (c) { cx += c[0]; cy += c[1]; }); cx /= cells.length; cy /= cells.length;
@@ -2526,9 +2539,21 @@
         if (!hasMove()) { shuffle(); kick(); }
         if (SW) { social.post(G.score); paintPath(); }
       }
-      /* Saldais fināls (SW): the level is made with moves to spare; each move left turns a sweet into a
-         striped one, one by one with a rising note, then all of them go off together, and only then the
-         next level. The moves are the reward made visible. */
+      // Cap the animation at ten stripes. All moves left at victory still earn points,
+      // including when closing the window fast-forwards the animation.
+      var MOVE_POINTS = 250;
+      function grantBoardMoves(count, x, y, color, size) {
+        // Moves won by automatic explosions after victory cannot be played.
+        // Score them as cascade points, keeping G.rushed for the player's own finish.
+        var cashOut = G.def && G.rushing;
+        if (cashOut) G.score += count * MOVE_POINTS;
+        else G.moves += count;
+        if (!SIM) floatText(x, y, cashOut ? '+' + fmtScore(count * MOVE_POINTS) + ' p.' : '+' + count, color, size);
+      }
+      function moveBonusLine() {
+        return G.rushed ? '<small>Atlikušie gājieni ' + G.rushed + ' × ' + MOVE_POINTS
+          + ' = +' + fmtScore(G.rushed * MOVE_POINTS) + '</small>' : '';
+      }
       function sugarRush() {
         if (G.rushing) return;                                        // once per level
         busy = true; G.rushing = true; G.rushed = G.moves;
@@ -2536,8 +2561,9 @@
         fx.word = { text: 'Saldais fināls!', life: 1 };
         var rushBoard=G;
         var step = rushStep = function () {
-          if (G!==rushBoard || !wins.candy || !G.rushing) return;
+          if (G!==rushBoard || !wins.candy || !G.rushing || rushStep !== step) return;
           if (i >= n) {
+            rushStep = null; // finishNow can also run while the final cascade is resolving
             var left = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (special(c)) left.push([x, y]); }); });
             G.chain = 2; clearCells(left, null, [], 'large', function () { busy = true; resolve(null); });
             return;
@@ -2545,7 +2571,11 @@
           var plain = []; G.board.forEach(function (r, y) { r.forEach(function (c, x) { if (c && c.t >= 0 && !c.s && !c.lock) plain.push([x, y]); }); });
           var q = plain[(G.rnd() * plain.length) | 0];
           if (q) { var c = G.board[q[1]][q[0]]; c.s = G.rnd() < 0.5 ? 'h' : 'v'; c.k = 1.5; tween(220, function (k) { c.k = 1 + 0.5 * (1 - backOut(k)); }, null); burst(q[0], q[1], PCOL[c.t], 6); }
-          G.moves = Math.max(0, G.moves - 1); G.score += 60; paintBar(); snd('rush', i);
+          // Endless mode carries its remaining moves into levelUp, as before.
+          var count = G.def ? Math.ceil(G.moves / (n - i)) : 1;
+          G.moves -= count;
+          G.score += count * (G.def ? MOVE_POINTS : 60);
+          paintBar(); snd('rush', i);
           i++; if (!G.moves) i = n; if (FF) step(); else setTimeout(step, 70);
         };
         setTimeout(step, 240);
@@ -3323,7 +3353,7 @@
         var pName = player ? (/^Anonīm/i.test(player) ? player : player.split(' ')[0]) : '';
         return '<div class="sw-saga-top">'
           + '<button type="button" class="sw-ib sw-sback" data-x="close" title="Atpakaļ" aria-label="Atpakaļ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-          + (pName ? '<button type="button" class="sw-sstat is-who" data-x="who" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + faceHtml(player) + '</i><b>' + esc(pName) + '</b></button>' : '')
+          + (pName ? '<span class="sw-player-slot"><button type="button" class="sw-sstat is-who" data-x="who" aria-label="Mainīt spēlētāju, ' + esc(player) + '" title="' + esc(player + ' — mainīt spēlētāju') + '"><i class="sw-ava">' + faceHtml(player) + '</i><b>' + esc(pName) + '</b></button></span>' : '')
           + (syrup ? '<span class="sw-sstat is-coin" title="Sīrupa pilieni"><img src="assets/candy/syrup/drop.webp" alt=""><b>'+syrup.progress().beans+'</b></span>'
             : '<span class="sw-sstat is-coin" title="Monētas (izmanto +5 gājieniem vai veikalam)"><img src="assets/candy/ui/ico-coin.webp?v=1" alt=""><b>' + (m.coins || 0) + '</b></span>')
           + '<span class="sw-sstat is-star" title="Līmeņu un salu zvaigznes"><img src="assets/candy/ui/ico-star.webp?v=4" alt=""><b>' + earned + '<span class="sw-star-cap"> / ' + cap + '</span></b></span>'
@@ -4419,7 +4449,7 @@
       }
       function scoreSummary(was) {
         var gain = Math.max(0,G.score-was);
-        return '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b><small>'+(gain?(was?'Jauns līmeņa rekords':'Tavs līmeņa rekords'):'Tavs līmeņa rekords '+fmtScore(was))+'</small>'
+        return '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b>'+moveBonusLine()+'<small>'+(gain?(was?'Jauns līmeņa rekords':'Tavs līmeņa rekords'):'Tavs līmeņa rekords '+fmtScore(was))+'</small>'
           + (G.daily ? '' : '<small>'+(gain?'Kopvērtējumā +'+fmtScore(gain):'Kopvērtējums nemainās')+'</small>')+'</div>';
       }
       function boxEnd(win) {
@@ -4460,7 +4490,7 @@
         if (win) keep(boxKey(),{done:Math.max(n,boxDone())});
         snd(win?'goal':'lose');
         sheet('<h3>Meistara kaste '+n+' / '+BOX_COUNT+'</h3><p>'+
-          (win ? (n===BOX_COUNT?'Visas kastes atvērtas!':'Kaste atvērta!') : 'Gājieni beigušies')+'<br>'+G.score+' p.</p>'+
+          (win ? (n===BOX_COUNT?'Visas kastes atvērtas!':'Kaste atvērta!') : 'Gājieni beigušies')+'<br>'+G.score+' p.'+(win && G.rushed ? '<br>'+moveBonusLine() : '')+'</p>'+
           '<button type="button" class="sw-go" data-x="box">'+(win && n<BOX_COUNT?'Nākamā kaste':'Spēlēt vēlreiz')+'</button>'+
           '<button type="button" class="sw-ghost" data-x="back">Atpakaļ pie līmeņiem</button>',function(x){
             enterSweet(x==='box' ? {bonus:win?Math.min(n+1,BOX_COUNT):n} : {});
@@ -5200,6 +5230,9 @@
             if (x === 'sfx') { toggleCandyMute(); if(sfxOff && workshop)workshop.mute(); var hb = w.el.querySelector('[data-c="snd"]'); if (hb) { hb.setAttribute('aria-pressed', String(!sfxOff)); hb.innerHTML = sndIco(); } swIntro(); return; }
             if (x === 'daily') { newLevel({ daily: true }); if (w.refit) w.refit(); }
             kick(); });
+        // The world selector and loading screen aren't .sw-over sheets.
+        // Cover the board on the first frame, even when sheet() found no previous card.
+        if (SW) oIn.classList.add('is-swap');
         if(syrup)oIn.querySelectorAll('[data-x=village],[data-x=daily],[data-x=sfx]').forEach(function(b){b.remove();});
         if (oIn) { var cIn = oIn.querySelector('.sw-card'); if (cIn) cIn.classList.add('is-win', 'is-intro'); }
       }
@@ -5218,7 +5251,7 @@
           + (won?(G.bossMax?'UZVARA!':'IZDEVĀS!'):'GĀJIENI BEIGUŠIES')+'</b></div>'
           + (losses>=2?'<p class="sw-sodanote sw-ib-note">Nākamreiz saņemsi 3 papildu gājienus un svītraino konfekti.</p>':'')
           + (won?'<div class="sw-wb-stage"><i class="sw-wb-mascot"></i>'+winStars(n)+'</div>':'')
-          + '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b><small>Punkti</small></div>'
+          + '<div class="sw-wb-score"><b>'+fmtScore(G.score)+'</b>'+(won && G.rushed ? moveBonusLine() : '<small>Punkti</small>')+'</div>'
           + (won?'<div class="sw-wb-loot"><span class="sw-wb-chip"><img src="assets/candy/syrup/drop.webp" alt=""><b>+'+(G.bossMax?15:5)+'</b><small>pilieni</small></span>'
           + (G.bossMax?'<span class="sw-wb-chip"><img src="assets/candy/syrup/cup.webp" alt=""><b>+1</b><small>kauss</small></span>':'')+'</div>':'')
             + '<div class="sw-row2 sw-wb-acts"><button type="button" class="sw-wb-map" data-x="map"><img src="assets/candy/ui/ico-map.webp?v=4" alt=""><span>Karte</span></button>'
@@ -5579,7 +5612,7 @@
       }
       function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
       function kick() {
-        if (SIM) return;
+        if (SIM || wins.candy !== w) return;
         // A pointer event can arrive between the last paint and the idle check.
         if (idlePending) { cancelAnimationFrame(raf); idlePending = false; raf = 0; }
         clearTimeout(idleT);
@@ -5850,10 +5883,31 @@
         return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
           || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || fx.flash > 0 || fx.shake > 0.01 || fx.word);
       }
-      function stillSig() {   // everything the still board shows: any change draws it whole again
-        var s = (G.brew?G.brew.turn+':'+G.brew.got+':':'') + curTheme + ':' + size + 'x' + sizeH + 'x' + K + 'q' + Q + 'L' + G.level + 'h' + hint + 'v' + hov + 's' + sel + armed + busy + '|';
-        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; s += (G.jelly[y][x] || 0) + (c ? c.t + (c.s || '') + (c.gift || '') + (c.gold ? 'g' : '') + (c.lock ? 'l' : '') + (c.glaze || '') + (c.ice || '') + (c.timer || '') + '/' + (c.k || 1) + '/' + (c.dx || 0) + '/' + (c.dy || 0) + '/' + (c.a == null ? 1 : c.a) + '/' + (c.sq || 0) : '_') + ','; }
-        return s;
+      // Track exact cell values in reused storage. Stringifying every
+      // cell on each frame of an idle wave or hint created a lot of garbage.
+      var stillValues = [], stillIndex, stillVersion = 0;
+      function remember(value) {
+        if (stillValues[stillIndex] !== value) {
+          stillValues[stillIndex] = value;
+          stillVersion++;
+        }
+        stillIndex++;
+      }
+      function stillSig() {
+        stillIndex = 0;
+        remember(G.brew && G.brew.turn); remember(G.brew && G.brew.got);
+        remember(curTheme); remember(size); remember(sizeH); remember(K); remember(Q); remember(G.level);
+        remember(String(hint)); remember(String(hov)); remember(String(sel)); remember(armed); remember(busy);
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+          var c = G.board[y][x];
+          remember(G.jelly[y][x]); remember(!!c);
+          if (!c) continue;
+          remember(c.t); remember(c.s); remember(c.gift); remember(c.gold);
+          remember(c.lock); remember(c.glaze); remember(c.ice); remember(c.timer);
+          remember(c.k); remember(c.dx); remember(c.dy); remember(c.a); remember(c.sq);
+        }
+        if (stillValues.length !== stillIndex) { stillValues.length = stillIndex; stillVersion++; }
+        return stillVersion;
       }
       // Candy Crush style dummy-proof hint motion: crisp rhythmic scale-pulse + lunge toward each other (no blurry glow, no box!)
       function hintMotion(now) {
@@ -6479,12 +6533,19 @@
         return (striped[key] = c);
       }
       /* SW: the board as glass sweets lie on, drawn once per size and kept */
-      var swCache = {};
+      var swCache = {}, lastTrackKey;
       function swCanvas(key, w2, h2, paint) {
-        if (swCache[key]) return swCache[key];
+        // swBoard already holds the current tray. Keeping one full-resolution
+        // canvas per previous level in the sprite cache can cost hundreds of MB.
+        var tray = key.indexOf('b_') === 0;
+        if (!tray && swCache[key]) return swCache[key];
+        if (key.indexOf('lvtrk_') === 0) {
+          if (lastTrackKey) delete swCache[lastTrackKey];
+          lastTrackKey = key;
+        }
         if (Object.keys(swCache).length > 120) swCache = {};   // keyed by size/theme: never thrashes across sprites
         var c2 = canvas(Math.round(w2), Math.round(h2)), q = c2.getContext('2d'); paint(q, c2.width, c2.height);
-        return (swCache[key] = c2);
+        return tray ? c2 : (swCache[key] = c2);
       }
       // the mood's colour (card-layout.js --ink), as r,g,b: the board's cells are tinted with it
       var inkRGB = null;
@@ -7117,6 +7178,7 @@
       var last = 0;
       function tick(now) {
         raf = 0;
+        if (wins.candy !== w) return;
         // Low quality: while only effects move (no tween), every other frame is skipped: 30 fps for the sparks
         if ((Q === 0 || (sel && !busy && !fxActive())) && !anim.length && (qOdd = !qOdd)) { qHalf = true; raf = requestAnimationFrame(tick); return; }
         if (last && SW) {   // the frames the computer makes while something moves: slow for 1.5 s steps down, quick for 6 s steps up
@@ -7128,9 +7190,13 @@
         qHalf = false;
         var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
         if (now < fx.stopUntil) { raf = requestAnimationFrame(tick); return; }   // the hit-stop: a few frames held
-        var keep = [], fin = [];
-        anim.forEach(function (a) { var k = Math.min(1, (now - a.t0) / a.ms); a.each(k); if (k < 1) keep.push(a); else fin.push(a); });
-        anim = keep;
+        var fin = null;
+        if (anim.length) {
+          var keep = [];
+          fin = [];
+          anim.forEach(function (a) { var k = Math.min(1, (now - a.t0) / a.ms); a.each(k); if (k < 1) keep.push(a); else fin.push(a); });
+          anim = keep;
+        }
         for (var pi = 0, pn = 0, P = fx.parts; pi < P.length; pi++) {   // in place: the spent ones back to the pool
           var p = P[pi];
           if (p.kind === 'bubble') { p.x += (p.vx + Math.sin(now * 0.008 + p.ph) * 0.45) * dt * 60; p.y += p.vy * dt * 60; p.vy -= 0.03 * dt * 60; }
@@ -7175,7 +7241,7 @@
         if (!busy && !G.over && !choosing && G.board && G.board.length && !hint && !sel && hintsEnabled && now - idleAt > 12000 && !sheetUp()) { hint = bestMove(); hintAt = now; if (SW && hint) setMascot('poke', 2600, '💡'); }
         if (SW && hint && now - hintAt > 3600) { hint = null; idleAt = now + 15000; }   // then quiet: no drawing every frame while nobody plays
         draw(now);
-        fin.forEach(function (a) { if (a.done) a.done(); });
+        if (fin) fin.forEach(function (a) { if (a.done) a.done(); });
         var liquidAlive = SW && !RM && !SIM && !G.over && !sheetUp() && !document.hidden && (sodaVis > 0.02 || !!G.stream || !!G.lavaPath || !!G.flames);
         if (anim.length || fxActive() || !G.over) {
           if (!raf) {
@@ -7359,7 +7425,7 @@
         cv.removeEventListener('contextlost', lostBoard);
         cv.removeEventListener('contextrestored', restoreBoard);
         cancelAnimationFrame(repairFrame);
-        clearTimeout(outRetry); window.removeEventListener('minkaScoreSaved',onScoreSaved); if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+        clearTimeout(outRetry); window.removeEventListener('minkaScoreSaved',onScoreSaved); if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); clearTimeout(idleT); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
         if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
@@ -8168,22 +8234,25 @@
     }
 
     var OPEN = { candy: candy, chronicle: chronicle, mypc: mypc, bin: bin, mines: mines, pinball: pinball, music: music, settings: settings };
-    desk.addEventListener('dblclick', function (e) { var b = e.target.closest('[data-open]'); if (b) OPEN[b.dataset.open](); });
-    desk.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-open]');
-      desk.querySelectorAll('.pc98-icon').forEach(function (x) { x.classList.toggle('is-sel', x === b); });
-      if (b && !matchMedia('(pointer: fine)').matches) OPEN[b.dataset.open]();   // a touch: one tap opens
-    });
-    var sm = $('.pc98-startmenu');
-    $('.pc98-start').addEventListener('click', function (e) { e.stopPropagation(); sm.hidden = !sm.hidden; $('.pc98-start').classList.toggle('is-on', !sm.hidden); });
-    sm.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      sm.hidden = true; $('.pc98-start').classList.remove('is-on');
-      if (b.dataset.act === 'off') close(); else OPEN[b.dataset.open]();
-    });
-    root.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pc98-startmenu, .pc98-start')) { sm.hidden = true; $('.pc98-start').classList.remove('is-on'); } }, true);
-    function tickClock() { var d = new Date(); $('.pc98-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-    tickClock(); var clock = embed ? 0 : setInterval(tickClock, 15000);
+    // The calendar shows only the game. Skip the hidden desktop and its listeners.
+    if (!embed) {
+      desk.addEventListener('dblclick', function (e) { var b = e.target.closest('[data-open]'); if (b) OPEN[b.dataset.open](); });
+      desk.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-open]');
+        desk.querySelectorAll('.pc98-icon').forEach(function (x) { x.classList.toggle('is-sel', x === b); });
+        if (b && !matchMedia('(pointer: fine)').matches) OPEN[b.dataset.open]();   // a touch: one tap opens
+      });
+      var sm = $('.pc98-startmenu');
+      $('.pc98-start').addEventListener('click', function (e) { e.stopPropagation(); sm.hidden = !sm.hidden; $('.pc98-start').classList.toggle('is-on', !sm.hidden); });
+      sm.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        sm.hidden = true; $('.pc98-start').classList.remove('is-on');
+        if (b.dataset.act === 'off') close(); else OPEN[b.dataset.open]();
+      });
+      root.addEventListener('pointerdown', function (e) { if (!e.target.closest('.pc98-startmenu, .pc98-start')) { sm.hidden = true; $('.pc98-start').classList.remove('is-on'); } }, true);
+      function tickClock() { var d = new Date(); $('.pc98-clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      tickClock(); var clock = setInterval(tickClock, 15000);
+    }
     // the keys stay here; Esc closes the window in front, then the computer
     function onKey(e) {
       e.stopPropagation();
@@ -8194,8 +8263,10 @@
     }
     function swallow(e) { e.stopPropagation(); }
     if (!embed) { window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', swallow, true); }
+    var closing = false;
     function close() {
-      if (!openNow) return;
+      if (!openNow || closing) return;
+      closing = true;
       if (fitObs) { fitObs.disconnect(); fitObs = null; }
       Object.keys(wins).forEach(closeWin);
       clearInterval(clock);
@@ -8208,7 +8279,7 @@
     }
     // the boot screen, then the day's error and (the first time today) the new chapter
     if (opts.solo) {                                                // the arcade: straight into the game, the gallery's dither round it
-      $('.pc98-boot').remove();
+      if (!embed) $('.pc98-boot').remove();
       (OPEN[opts.app] || candy)();
       var game = wins[opts.app] || wins.candy;
       if (!embed && window.MinkaDitherBackdrop && game) window.MinkaDitherBackdrop.attach(root, { box: game.el });

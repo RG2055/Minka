@@ -1683,17 +1683,18 @@ async function loadRadioScripts() {
   // fetch them together and still executes them in insertion order. A click
   // racing the idle warm-up waits for the very same set of scripts.
   _radioScriptsLoading = Promise.all([
-    loadAny(['js/radio-metadata.js?v=20261018ehr1']),
+    loadAny(['js/radio-engine.js?v=20261217sources1c']),
+    loadAny(['js/radio-metadata.js?v=20261217sources1c']),
     loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
-    loadAny(['js/radio-amp-layout.js?v=20261116pn1']),
+    loadAny(['js/radio-amp-layout.js?v=20261217audio1c']),
     loadAny(['js/radio-listening.js?v=20260919pixel2']),
-    loadAny(['js/radio-equalizer.js?v=20261127sd2']),
+    loadAny(['js/radio-equalizer.js?v=20261217audio1c']),
     loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
     loadAny(['js/radio-pixel.js?v=20260919pixel5']),
     loadAny(['js/radio-wheel.js?v=20261129pk1']),
-    loadAny(['js/radio.js?v=20261215b6']),
+    loadAny(['js/radio.js?v=20261217sources1c']),
     loadAny(['js/radio-max.js?v=20261203tn4']),
-    loadAny(['js/radio_extras_v4.js?v=20261206rd2']),
+    loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
     loadAny(['js/radio-motion.js?v=20261130nd1']),
   ]).then(() => {
     _radioScriptsLoaded = true;
@@ -4783,6 +4784,23 @@ function mkSheetClose(sheet, panel, key, btn, done) {
    (about 50 on the big radio), from an 8 px walk of additions. o: { long, short } wavelengths in CSS px at the bass and treble ends.
    Calm on purpose (the user: per-band spikes looked chaotic): bands blurred along the line, slow release, narrow
    wavelengths, a speed near M3's own. */
+// A rAF timestamp is shared by every consumer in that frame. Keep the
+// buffers separate for different players and replace them on an FFT resize.
+window.__mkSpectrumBins = (function () {
+  var frames = new WeakMap();
+  return function (analyser, timestamp) {
+    var frame = frames.get(analyser);
+    if (!frame || frame.bins.length !== analyser.frequencyBinCount) {
+      frame = { bins: new Uint8Array(analyser.frequencyBinCount), at: -1 };
+      frames.set(analyser, frame);
+    }
+    if (frame.at !== timestamp || timestamp == null) {
+      analyser.getByteFrequencyData(frame.bins);
+      frame.at = timestamp;
+    }
+    return frame.bins;
+  };
+})();
 window.__mkWavy = function (o) {
   var N = 24, amp = new Float32Array(N), len = new Float32Array(N), raw = new Float32Array(N), tmp = new Float32Array(N), t2 = new Float32Array(N), LO = new Int32Array(N), HI = new Int32Array(N), edgesFor = 0, data = null, top = .12;
   var STILL = [.22, .38, .52, .46, .68, .9, .76, .58, .64, .86, 1, .82, .6, .52, .66, .78, .58, .44, .5, .38, .3, .25, .18, .1];
@@ -4801,8 +4819,7 @@ window.__mkWavy = function (o) {
     var dt = lastT ? Math.min(.25, (t - lastT) / 1000) : .033, i;
     lastT = t;
     if (!a) { for (i = 0; i < N; i++) { amp[i] = STILL[i] * .7; len[i] = STILL[(i + 3) % N] * .85; } gain = aim = 1; return; }
-    if (!data || data.length !== a.frequencyBinCount) data = new Uint8Array(a.frequencyBinCount);
-    a.getByteFrequencyData(data);
+    data = window.__mkSpectrumBins(a, t);
     // Bands spaced as we hear (50 Hz to 14 kHz, log), each its loudest bin; about 3 dB an octave added (music is
     // quieter up high), then each measured from the quietest band up to a slowly falling running maximum.
     var ny = (a.context.sampleRate || 48000) / 2, L = data.length, m = 0, f = 1, loud = 0, bass = 0;
@@ -4963,7 +4980,12 @@ window.__mkMiniDock = (function () {
     if (!cv) return function () {};
     var ctx = cv.getContext('2d'), wave = window.__mkWavy({ long: 32, short: 19 });
     var raf = 0, wake = 0, last = 0, ink = '#fff', W = 0, H = 0, d = 1;
-    function running() { return !el.hidden && el.classList.contains('rgm-playing'); }
+    function running() { return !document.hidden && !el.hidden && el.classList.contains('rgm-playing'); }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        clearTimeout(wake); cancelAnimationFrame(raf); wake = raf = 0;
+      } else if (running() && source() && !raf && !wake) raf = requestAnimationFrame(frame);
+    });
     // The canvas's size is measured on a resize or a render, never in a frame.
     function size() {
       d = Math.min(2, window.devicePixelRatio || 1); W = Math.round(cv.clientWidth * d); H = Math.round(17 * d);
@@ -4980,8 +5002,9 @@ window.__mkMiniDock = (function () {
     }
     function frame(ts) {
       raf = 0;
-      if (!running() || !source()) return;
-      if (ts - last >= 32) { last = ts; wave.read(source(), ts); draw(); }
+      var an = running() && source();
+      if (!an) return;
+      if (ts - last >= 32) { last = ts; wave.read(an, ts); draw(); }
       // asks for the vsync only 12 ms before the next frame is due
       var wait = Math.max(0, last + 32 - ts - 12);
       if (!wait) raf = requestAnimationFrame(frame);
@@ -5895,7 +5918,7 @@ window.addEventListener('message', function(e) {
 </script>
 
 <script src="js/app-update.js?v=20261206up2"></script>
-<script defer src="js/radio-dancers.js?v=20261126rs1"></script>
+<script defer src="js/radio-dancers.js?v=20261217audio1c"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
   const MINKA_APP_VERSION = '2026.09.14-winamp-lcd';

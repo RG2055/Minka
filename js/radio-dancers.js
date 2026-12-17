@@ -67,8 +67,7 @@
   function hear(now) {
     if (!an || now - lastRead < 50) return;
     lastRead = now;
-    if (!bins || bins.length !== an.frequencyBinCount) bins = new Uint8Array(an.frequencyBinCount);   // its size follows the radio's spectrum style
-    an.getByteFrequencyData(bins);
+    bins = window.__mkSpectrumBins(an, now);
     // the bass: the bins under 160 Hz, at least the first (a 256-point analysis has 187 Hz bins, so none is under it)
     var hz = an.context.sampleRate / an.fftSize, b = 0, n = 0;
     for (var i = 1; i === 1 || i * hz < 160; i++) { b += bins[i] * bins[i]; n++; }
@@ -320,11 +319,15 @@
   var waitT = 0;
   function refresh() {
     sync = 0;
-    var music = playing(), lens = music && bubble();
+    var music = !document.hidden && !REDUCE && playing(), lens = music && bubble();
     // the music may start before the calendar has drawn the mood card (a reload with the radio on, a minimised
     // player): look again in a moment, until the bubble is there or the music stops (one query each time)
     clearTimeout(waitT);
-    if (music && !lens) waitT = setTimeout(soon, 1500);
+    if (music && !lens) {
+      var doc = calDoc();
+      if (doc) hook(doc);
+      if (!doc || !doc.documentElement.classList.contains('mk-cl-center-on')) waitT = setTimeout(soon, 1500);
+    }
     var on = !!lens && !REDUCE;   // (reduced motion: the mood stays as it is)
     if (on && !row) make();
     if (!row) return;
@@ -352,6 +355,11 @@
   function soon() { if (!sync) sync = requestAnimationFrame(refresh); }
 
   minis().forEach(function (m) { new MutationObserver(soon).observe(m, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] }); });
+  document.addEventListener('visibilitychange', function () {
+    if (sync) cancelAnimationFrame(sync);
+    sync = 0;
+    if (document.hidden) refresh(); else soon();
+  });
   addEventListener('resize', soon);
   var calf = document.getElementById('calIframe');
   if (calf) calf.addEventListener('load', function () { hooked = null; soon(); });   // a new calendar page: hook it again

@@ -1,6 +1,6 @@
 /* Small on-demand metadata adapters. Playback remains owned by radio.js. */
 (function () {
-    const unavailableUntil = new Map();
+    const unavailableUntil = new Map(), icyUntil = new Map();
     const streamURL = station => station?.stream_320 || station?.stream_128 || station?.stream_hls || station?.stream_64 || '';
     function track(artist, title, cover = '') {
         artist = String(artist || '').trim().slice(0, 300);
@@ -61,21 +61,25 @@
         const r = await fetch(url, {headers:{'Icy-MetaData':'1'},signal,credentials:'omit',cache:'no-store'});
         if (!r.ok || !r.body) { await r.body?.cancel(); return null; }
         const reader = r.body.getReader(), limit = 128 * 1024;
-        const buffer = new Uint8Array(limit); let length = 0;
+        const decoder = new TextDecoder(); let length = 0, raw = '';
         try {
             while (length < limit && !signal.aborted) {
                 const chunk = await reader.read(); if (chunk.done) break;
-                const bytes = chunk.value.subarray(0,limit-length); buffer.set(bytes,length); length+=bytes.length;
+                const bytes = chunk.value.subarray(0,limit-length); length += bytes.length;
                 // Some hosts send ICY but do not expose icy-metaint through CORS.
-                const raw = new TextDecoder().decode(buffer.subarray(0,length));
+                raw += decoder.decode(bytes, {stream:true});
+                // Keep a split marker or an incomplete ICY block, not the audio.
+                const marker = raw.indexOf("StreamTitle='");
+                if (marker < 0) { raw = raw.slice(-12); continue; }
+                raw = raw.slice(marker);
                 const found = raw.match(/StreamTitle='([\s\S]*?)';/);
                 if (found) return splitTitle(found[1].replace(/\0/g,''));
             }
             return null;
         } finally { await reader.cancel().catch(() => {}); }
     }
-    async function fetchMetadata(station, outerSignal) {
-        const url = streamURL(station); if (!url.startsWith('https://')) return null;
+    async function fetchMetadata(station, outerSignal, url = streamURL(station)) {
+        if (!url.startsWith('https://')) return null;
         if ((unavailableUntil.get(url)||0) > Date.now()) return null;
         const controller = new AbortController();
         const abort = () => controller.abort(); outerSignal?.addEventListener('abort',abort,{once:true});
@@ -103,9 +107,12 @@
             } else if (!/\.m3u8(?:$|\?)/i.test(url)) {
                 // Icecast status is a small JSON request. Match the exact mount,
                 // never take a different station from the same server.
-                try { hit = parseIcecast(await json(new URL('/status-json.xsl',url).href,signal),url); } catch (_) {}
-                if (!hit && !signal.aborted) hit = await icy(url,signal);
-                if (!hit) unavailableUntil.set(url,Date.now()+300000);
+                if (!(icyUntil.get(url) > Date.now())) try { hit = parseIcecast(await json(new URL('/status-json.xsl',url).href,signal),url); } catch (_) {}
+                if (!hit && !signal.aborted) {
+                    hit = await icy(url,signal);
+                    if (hit) icyUntil.set(url, Date.now()+1800000);
+                }
+                if (!hit && !outerSignal?.aborted) unavailableUntil.set(url,Date.now()+300000);
             }
             return hit || null;
         } catch (error) {
@@ -113,6 +120,7 @@
             return null;
         } finally {
             clearTimeout(timer); controller.abort(); outerSignal?.removeEventListener('abort',abort);
+            while (icyUntil.size > 100) icyUntil.delete(icyUntil.keys().next().value);
             while(unavailableUntil.size>100) unavailableUntil.delete(unavailableUntil.keys().next().value);
         }
     }
