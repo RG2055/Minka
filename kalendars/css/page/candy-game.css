@@ -3134,13 +3134,10 @@
 /* Burves automāts shares the workshop's reserved HUD and board geometry. */
 .pc98-embed .sw-candy.sw-hud[data-theme="realm7"] {
   isolation:isolate;
-  /* The printed ring ends at the edge of the artwork. Complete the arc
-     above it and reserve a clear margin for the star between the counters. */
   background:
-    radial-gradient(ellipse 3.08% 5.85% at 50% 7.6%,transparent 86%,#682835 87%,#ffb445 91%,#fff5b4 94%,#b75722 97%,#3a0c29 99%,transparent 100%),
-    radial-gradient(ellipse 3% 5.6% at 50% 7.7%,transparent 78%,#60216b 88%,#3f1051 99%,transparent 100%),
-    linear-gradient(#17052f 0%,#240838 2.9%,transparent 5%),
-    #140f3c url("../../assets/candy/magic/stage.webp") center bottom / 100% 97% no-repeat
+    radial-gradient(ellipse 52% 21% at 63% 98%,#775caa70,transparent),
+    radial-gradient(ellipse 53% 58% at 67% 73%,#64459a5e,transparent),
+    linear-gradient(#171737,#322859 75%,#211c41)
 }
 .sw-magic,.sw-spell {position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .sw-magic {z-index:-1}
@@ -3180,9 +3177,6 @@
 }
 .sw-night i {position:absolute;aspect-ratio:1;background:#ffe8b0;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 38%)}
 .sw-night i:nth-of-type(even) {background:#9df6ff}
-.sw-familiar {position:absolute;object-fit:contain;filter:drop-shadow(0 0 6px #b277ffc9)}
-.sw-familiar.is-green {left:2%;top:60%;width:20%;rotate:-10deg}
-.sw-familiar.is-red {left:72%;top:52%;width:19%;rotate:9deg}
 .sw-bat {
  position:absolute;aspect-ratio:160/72;pointer-events:none;
  filter:drop-shadow(0 0 1px #b4caffb3) drop-shadow(0 0 4px #8397ff75)
@@ -3196,54 +3190,21 @@
 .sw-bat::after {scale:-1 1}
 .sw-bat>b {position:absolute;inset:0 37.5%;z-index:1;background:center/contain no-repeat url("../../assets/candy/magic/bat.svg?v=black1")}
 .sw-flying {z-index:4}
-.sw-night-bat {width:32%;left:13%;top:20%;rotate:-12deg}
-.sw-night-bat.bat-1 {width:23%;left:34%;top:47%;rotate:8deg}
-.sw-night-bat.bat-2 {width:18%;left:69%;top:14%}
-:not(.has-room-side)>.sw-magic .sw-night-bat:not(.bat-0) {display:none}
-:not(.has-room-side)>.sw-magic .sw-night-bat.bat-0 {width:min(43%,140cqh);top:12%;left:13%;animation-name:sw-drift}
 @container (min-aspect-ratio: 2/1) {
  .has-room-side .sw-night {width:19%;height:23%}
- .has-room-side .sw-familiar.is-red {width:15%;left:72%;top:25%}
- .has-room-side .sw-familiar.is-green {width:18%}
- .has-room-side .sw-night-bat.bat-2 {display:none}
 }
 :not(.has-room-side)>.sw-magic .sw-night {left:3%;bottom:41px;top:auto;width:20%;height:clamp(15px,var(--stage-gap) - 56px,12%)}
-:not(.has-room-side)>.sw-magic .sw-familiar.is-red {display:none}
-:not(.has-room-side)>.sw-magic .sw-familiar.is-green {width:min(38%,70cqh);top:20%;left:59%}
 :not(.has-room-side)>.sw-magic .sw-night-moon {left:32%;width:min(46%,70cqh)}
 @media (prefers-reduced-motion:no-preference) {
- .sw-night i {animation:sw-glint 3.6s ease-in-out infinite}
- .sw-familiar {animation:sw-drift 6s ease-in-out infinite alternate}
- .sw-familiar.is-red {animation-duration:4.7s;animation-delay:-3s;animation-direction:alternate-reverse}
- .sw-night-bat {animation:sw-swoop 9s ease-in-out infinite}
- .sw-night-bat.bat-1 {animation:sw-moon-pass 7s ease-in-out -3s infinite}
- .sw-night-bat.bat-2 {animation:sw-drift 4s ease-in-out -2s infinite alternate-reverse}
  .sw-bat::before,.sw-bat::after {animation:sw-flap var(--beat,.18s) ease-in-out infinite alternate}
- .sw-night-bat.bat-1 {--beat:.15s}
- .sw-night-bat.bat-2 {--beat:.21s}
  .sw-flying {--beat:.11s}
-}
-@keyframes sw-glint {0%,100%{opacity:.24;transform:scale(.4)}46%{opacity:1;transform:scale(1.1) rotate(45deg)}}
-@keyframes sw-drift {
- from {transform:translate(0,12%) rotate(-7deg)}
- to {transform:translate(19%,-23%) rotate(9deg)}
-}
-@keyframes sw-swoop {
- 0%,100% {transform:translate(-50%,35%) rotate(-5deg) scale(.8)}
- 31% {transform:translate(33%,-52%) rotate(18deg)}
- 54% {transform:translate(55%,12%) rotate(22deg) scale(1.05)}
- 78% {transform:translate(12%,50%) rotate(-16deg)}
-}
-@keyframes sw-moon-pass {
- 0%,100% {transform:translate(-22%,-24%) rotate(-12deg) scale(.85)}
- 34% {transform:translate(44%,34%) rotate(9deg)}
- 67% {transform:translate(18%,73%) rotate(-20deg) scale(.92)}
 }
 @keyframes sw-flap {
  0% {transform:rotate(19deg) scale(.91,1.08)}
  45% {transform:rotate(-4deg) scale(1,.96)}
  100% {transform:rotate(-40deg) scale(.88,.7)}
 }
+.sw-magic:not(.is-ready) :is(.sw-cast,.sw-ground,.sw-wand){visibility:hidden}
 .sw-magic canvas,.sw-spell {width:100%;height:100%}
 .sw-spell {z-index:3}
 .sw-islands :is([data-x="isle:6"],[data-x="isle:7"]) {overflow:hidden;isolation:isolate}

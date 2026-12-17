@@ -1,4 +1,6 @@
 // The workshop cat casts spells inside a playable gingerbread arcade.
+import { QualityController } from '../gallery/engine/quality.js';
+import { mergeGeometries } from '../vendor/three/BufferGeometryUtils.js';
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 
@@ -13,7 +15,7 @@ function put(parent,geometry,material,x=0,y=0,z=0){
   const o=new T.Mesh(geometry,material);o.position.set(x,y,z);parent.add(o);return o;
 }
 function bead(parent,material,x,y,z,r){
-  return put(parent,new T.SphereGeometry(r,20,14),material,x,y,z);
+  return put(parent,new T.SphereGeometry(r,12,8),material,x,y,z);
 }
 function rod(parent,material,a,b,r){
   const obj=put(parent,new T.CylinderGeometry(r,r,a.distanceTo(b),16),material);
@@ -23,7 +25,7 @@ function rod(parent,material,a,b,r){
 }
 function trim(parent,path,mat,radius){
   const curve=new T.CatmullRomCurve3(path);
-  return put(parent,new T.TubeGeometry(curve,48,radius,10),mat);
+  return put(parent,new T.TubeGeometry(curve,32,radius,8),mat);
 }
 function plaque(parent,mat,w,h,d,r,x,y,z){
   const s=new T.Shape(),a=w/2-r,b=h/2-r;
@@ -31,7 +33,7 @@ function plaque(parent,mat,w,h,d,r,x,y,z){
   s.lineTo(w/2,b);s.quadraticCurveTo(w/2,h/2,a,h/2);s.lineTo(-a,h/2);
   s.quadraticCurveTo(-w/2,h/2,-w/2,b);s.lineTo(-w/2,-b);s.quadraticCurveTo(-w/2,-h/2,-a,-h/2);
   const bevel=Math.min(.005,d*.24);
-  return put(parent,new T.ExtrudeGeometry(s,{depth:d,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3}),mat,x,y,z-d/2);
+  return put(parent,new T.ExtrudeGeometry(s,{depth:d,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:4}),mat,x,y,z-d/2);
 }
 function dressWizard(cat){
   // The workshop GLB has no skeleton. Blend rotations in bind space at the
@@ -77,10 +79,6 @@ function dressWizard(cat){
         if(localPos.z>.203 && localPos.y<.386 && localPos.y>.18 && localPos.x>-.14)discard;
         if(localPos.x<-.203 && localPos.y>.368 && localPos.y<.525 && localPos.z>.128)discard;
         #include <map_fragment>
-        vec2 stepUV=1.35/vec2(textureSize(map,0));
-        vec3 avg=(texture2D(map,vMapUv+vec2(stepUV.x,0.)).rgb + texture2D(map,vMapUv-vec2(stepUV.x,0.)).rgb
-          + texture2D(map,vMapUv+vec2(0.,stepUV.y)).rgb + texture2D(map,vMapUv-vec2(0.,stepUV.y)).rgb)*.25;
-        diffuseColor.rgb=max(vec3(.002),diffuseColor.rgb*1.52-avg*.52);
         diffuseColor.rgb=pow(diffuseColor.rgb,vec3(1.11));
       `);
     };
@@ -107,7 +105,7 @@ function dressWizard(cat){
 
 // Rebuild the icing, rails, monitor and rounded cabinet from the workshop
 // silhouette. Only the screen texture updates when the board settles.
-function cabinet(){
+function cabinet(onRestore){
   const cab=new T.Group();
   const biscuit=enamel(0xba5221,23),choc=enamel(0x45182b),red=enamel(0xe50b39,35);
   const cream=enamel(0xfff0ce),gold=enamel(0xffb534,48,0x341003),ink=enamel(0x211638);
@@ -151,7 +149,8 @@ function cabinet(){
   plaque(panel,gold,.468,.332,.022,.03,0,0,.03);
   plaque(panel,ink,.452,.319,.024,.027,0,0,.042);
   const screen=document.createElement('canvas');screen.width=320;screen.height=256;
-  const tex=new T.CanvasTexture(screen);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const tex=new T.CanvasTexture(screen);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
+  screen.addEventListener('contextrestored',onRestore);
   put(panel,new T.PlaneGeometry(.414,.289),new T.MeshBasicMaterial({map:tex}),0,0,.06);
   const lens=screen.getContext('2d');
   cab.userData.reflect=board=>{
@@ -162,9 +161,13 @@ function cabinet(){
   const path=[[.06,.233],[.31,.233],[.356,.291],[.43,.291],[.471,.165],[.785,.108],[.823,.18],[.956,.18],[.985,.121]];
   const icing=enamel(0xfff5dc,35);
   const stripe=document.createElement('canvas');stripe.width=stripe.height=128;
-  const c=stripe.getContext('2d');c.fillStyle='#fff9de';c.fillRect(0,0,128,128);
-  c.fillStyle='#ee1332';
-  for(let j=-1;j<2;j++){c.beginPath();c.moveTo(j*128,0);c.lineTo(j*128+60,0);c.lineTo(j*128+188,128);c.lineTo(j*128+128,128);c.fill();}
+  function paintStripe(){
+    const c=stripe.getContext('2d');c.fillStyle='#fff9de';c.fillRect(0,0,128,128);
+    c.fillStyle='#ee1332';
+    for(let j=-1;j<2;j++){c.beginPath();c.moveTo(j*128,0);c.lineTo(j*128+60,0);c.lineTo(j*128+188,128);c.lineTo(j*128+128,128);c.fill();}
+  }
+  paintStripe();
+  stripe.addEventListener('contextrestored',()=>{paintStripe();silk.needsUpdate=true;onRestore();});
   const silk=new T.CanvasTexture(stripe);silk.colorSpace=T.SRGBColorSpace;
   silk.wrapS=silk.wrapT=T.RepeatWrapping;silk.repeat.set(16,1);
   icing.map=silk;
@@ -194,10 +197,25 @@ function cabinet(){
       sprinkle.scale.y=1.9;sprinkle.rotation.z=(i%2?.64:-.76);
     }
   }
+  // The trim never moves independently. Bake its transforms once and
+  // submit one batch per material and index layout. Keep the screen separate.
+  for(const mat of new Set([cream,icing,gold,choc,ink,...candy])){
+    for(const indexed of [true,false]){
+      const parts=cab.children.filter(o=>o.material===mat && !!o.geometry.index===indexed);
+      if(parts.length<2)continue;
+      const merged=mergeGeometries(parts.map(o=>{
+        o.updateMatrix();
+        return o.geometry.clone().applyMatrix4(o.matrix);
+      }));
+      if(!merged)continue;
+      for(const o of parts){cab.remove(o);o.geometry.dispose();}
+      put(cab,merged,mat);
+    }
+  }
   return cab;
 }
 
-async function actors(mount) {
+async function actors(mount,quality,onRestore) {
   const loader=new GLTFLoader();
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,0,.01,12);
   camera.position.z=5;
@@ -212,19 +230,37 @@ async function actors(mount) {
   scene.add(faceLight);
   const fill=new T.DirectionalLight(0xff9f61,.83);
   fill.position.set(4,1,1);scene.add(fill);
-  const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-  renderer.domElement.className='sw-cast';
+  let renderer,lost=false,closed=false;
+  function lostGL(event){
+    event.preventDefault();
+    lost=true;
+    mount.classList.remove('is-ready');
+  }
+  function restoredGL(){
+    lost=false;
+    mount.classList.add('is-ready');
+    onRestore();
+  }
   function close(){
-    renderer.domElement.remove();
+    if(closed)return;
+    closed=true;
+    const materials=new Set(),textures=new Set();
     scene.traverse(o=>{
       if(!o.isMesh)return;
       o.geometry.dispose();
-      for(const mat of [].concat(o.material)){
-        for(const v of Object.values(mat))if(v?.isTexture)v.dispose();
-        mat.dispose();
-      }
+      for(const mat of [].concat(o.material))materials.add(mat);
     });
+    for(const mat of materials){
+      for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);
+      mat.dispose();
+    }
+    for(const tex of textures)tex.dispose();
+    if(!renderer)return;
+    renderer.domElement.removeEventListener('webglcontextlost',lostGL);
+    renderer.domElement.removeEventListener('webglcontextrestored',restoredGL);
+    renderer.domElement.remove();
     renderer.dispose();
+    if(!lost)renderer.forceContextLoss();
   }
   async function load(name){
     const src=new URL('../../assets/club/models/'+name+'.glb',import.meta.url);
@@ -237,17 +273,23 @@ async function actors(mount) {
   let cat,cab,wand,orb,book,motion;
   try {
     cat=await load('witch_cat_art');
+    if(!mount.isConnected){close();return null;}
+    renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+    renderer.domElement.className='sw-cast';
+    renderer.domElement.addEventListener('webglcontextlost',lostGL);
+    renderer.domElement.addEventListener('webglcontextrestored',restoredGL);
     ({wand,orb,book,motion}=dressWizard(cat));
-    cab=cabinet();scene.add(cab);
+    cab=cabinet(onRestore);scene.add(cab);
   } catch(e) {close();throw e;}
   mount.append(renderer.domElement);
   const halo=document.createElement('div');halo.className='sw-wand';mount.append(halo);
   const ground=document.createElement('canvas');
+  ground.addEventListener('contextrestored',onRestore);
   ground.className='sw-ground';mount.prepend(ground);
   // Project the corners of the plinth onto the stage. The shadow touches
   // both visible faces, and the polished floor reflects just their feet.
   function groundActors(w,h,left,top){
-    const scale=Math.min(2,devicePixelRatio);
+    const scale=Math.min(quality.spec.maxDpr,devicePixelRatio);
     const y0=.68*h;
     ground.width=w*scale;ground.height=(h-y0)*scale;
     const c=ground.getContext('2d');c.scale(scale,scale);c.translate(0,-y0);
@@ -281,11 +323,21 @@ async function actors(mount) {
     shade.addColorStop(0,'#090221f5');shade.addColorStop(.4,'#0c0325cc');shade.addColorStop(1,'#0c032500');
     c.fillStyle=shade;c.fillRect(-.44,-.44,.88,.88);c.restore();
   }
-  let pixels,origin,compactBounds;
+  let pixels,origin,compactBounds,areaW,areaH;
+  function resolution(){
+    if(lost||!areaW)return;
+    const size=quality.computeSize(areaW,areaH);
+    const scale=Math.min(devicePixelRatio,quality.spec.maxDpr,size.w/areaW,size.h/areaH,
+      Math.sqrt(1050000/(areaW*areaH))) * (quality.tier===0?.8:1);
+    const x=Math.ceil(areaW*scale),y=Math.ceil(areaH*scale);
+    if(renderer.domElement.width!==x||renderer.domElement.height!==y)renderer.setSize(x,y,false);
+  }
   function reflect(board){
+    if(lost||!pixels)return;
     cab.userData.reflect(board);renderer.render(scene,camera);
   }
   function pose(t,idle=0){
+    if(lost||!pixels)return;
     // A short preparation, a forward sweep, then a slower return. The wand
     // shares the shoulder pivot with the sleeve, with extra wrist rotation.
     const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b);
@@ -316,8 +368,7 @@ async function actors(mount) {
     renderer.domElement.style.cssText='position:absolute;left:'+left+'px;top:'+top+'px;width:'+(w-left)+'px;height:'+(h-top)+'px';
     camera.top=(h-top)/h;
     camera.left=left/h;camera.right=ratio;camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(2.5,Math.max(1.65,devicePixelRatio),2380/w));
-    renderer.setSize(w-left,h-top,false);
+    areaW=w-left;areaH=h-top;resolution();
     const scale=wide?Math.min(.58,ratio*.272):Math.min(.27,ratio*.31,bottom/h);
     const base=wide?.083:6/h;cat.rotation.y=-.18;
     const ch=Math.min(scale*.955,Math.max(.18,.809-head/h));
@@ -349,7 +400,7 @@ async function actors(mount) {
     groundActors(w,h,left,top);
     return origin;
   }
-  return {fit,pose,close,reflect};
+  return {fit,pose,close,reflect,resolution};
 }
 
 // This layer stays behind the actors and never intercepts board gestures.
@@ -365,24 +416,34 @@ function nightSky(mount){
   const sky=document.createElement('div');
   sky.className='sw-night';sky.setAttribute('aria-hidden','true');
   sky.innerHTML='<div class="sw-night-moon"></div>';
-  for(const [x,y,size,delay] of [[6,30,8,1],[9,73,4,0],[23,11,5,2],[34,77,8,3],
-      [40,27,5,1],[50,87,4,2],[61,12,8,3],[64,65,6,0],[74,80,5,1],[87,34,8,2],
-      [95,60,5,0],[15,92,7,3],[41,54,10,2],[81,13,4,1]]){
+  for(const [x,y,size] of [[6,30,6],[23,11,4],[50,87,4],[61,12,7],[87,34,6],[95,60,4]]){
     const spark=document.createElement('i');
-    spark.style.cssText=`left:${x}%;top:${y}%;width:${size}px;animation-delay:-${delay*.87+x*.01}s`;
+    spark.style.cssText='left:'+x+'%;top:'+y+'%;width:'+size+'px';
     sky.append(spark);
   }
-  for(const color of ['green','red']){
-    const pet=new Image();
-    pet.alt='';pet.src=new URL('../../assets/candy/magic/storm-'+color+'.webp',import.meta.url);
-    pet.className='sw-familiar is-'+color;sky.append(pet);
-  }
-  for(let i=0;i<3;i++)sky.append(makeBat('sw-night-bat bat-'+i));
   mount.append(sky);
 }
 
 export async function createWorkshop(mount,board,reduced,audio){
   nightSky(mount);
+  // Same controller as the factory. Sample active rAF intervals only,
+  // never idle pauses or the intentionally capped character frame rate.
+  const quality=new QualityController();
+  let elapsed=0,work=0,samples=0,previous=0;
+  function sample(now,cost){
+    const dt=now-previous;
+    if(previous && dt>0){
+      elapsed+=dt;work+=cost;samples++;
+      if(elapsed>=1000){
+        if(quality.adapt(work/samples,60,elapsed/samples)){
+          view?.resolution();
+          view?.pose(Math.min(1,(now-cast)/840));
+        }
+        elapsed=work=samples=0;
+      }
+    }
+    previous=now;
+  }
   const host=mount.parentElement, fx=document.createElement('canvas');
   fx.className='sw-spell';fx.setAttribute('aria-hidden','true');host.append(fx);
   const ctx=fx.getContext('2d');
@@ -411,7 +472,7 @@ export async function createWorkshop(mount,board,reduced,audio){
   // An occasional glance down at the book. No continuous idle render loop.
   function rest(){
     stopIdle();
-    if(ended||reduced||!view)return;
+    if(ended||reduced||!view||document.hidden||!quality.tier)return;
     idleTimer=setTimeout(()=>{
       if(document.hidden||host.querySelector('.sw-over:not(:has(.is-intro))')||!mount.offsetWidth){rest();return;}
       const start=performance.now();
@@ -426,20 +487,19 @@ export async function createWorkshop(mount,board,reduced,audio){
   }
   function reflect(){
     clearTimeout(mirror);
-    mirror=setTimeout(()=>view?.reflect(board),90);
+    if(!ended&&!document.hidden)mirror=setTimeout(()=>view?.reflect(board),150);
   }
   const flights=new Set();
   function clearFlights(){
-    for(const a of flights)a.cancel();
+    for(const a of flights){a.effect?.target?.remove();a.cancel();}
     flights.clear();
   }
   function releaseBat(x,y,cell,delay){
-    if(flights.size>=10)return;
+    if(flights.size>=2)return;
     const bat=makeBat('sw-flying');
     const size=Math.min(cell*1.35,84), dir=x<w*.5?1:-1;
     bat.style.cssText=`left:${x}px;top:${y}px;width:${size}px`;
     host.append(bat);
-    // Fan out neighbouring beans, then bank towards the edge of the stage.
     const bend=dir*(.8+.28*(flights.size%3))*size;
     const pose=(offset,dx,dy,angle,scale,opacity=1)=>({
       offset,opacity,transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(${angle*dir}deg) scale(${scale})`
@@ -454,12 +514,15 @@ export async function createWorkshop(mount,board,reduced,audio){
     a.oncancel=a.onfinish=()=>{bat.remove();flights.delete(a);};
   }
   function reset(){
+    if(ended)return;
+    previous=0;
     clearFlights();
+    clearTimeout(mirror);
     quiet();stopIdle();trails=[];last=cast=-Infinity;
     cancelAnimationFrame(frame);frame=0;
     w=mount.clientWidth;h=mount.clientHeight;
-    if(!w||!h)return;
-    const k=Math.min(devicePixelRatio,1.5);
+    if(!w||!h||document.hidden)return;
+    const k=Math.min(devicePixelRatio,1.25,Math.sqrt(1500000/(w*h)));
     fx.width=w*k;fx.height=h*k;ctx.scale(k,k);
     const wide=host.classList.contains('has-room-side');
     const head=(host.querySelector('.sw-mapgo')?.getBoundingClientRect().bottom||0)-mount.getBoundingClientRect().top+8;
@@ -471,9 +534,10 @@ export async function createWorkshop(mount,board,reduced,audio){
     rest();
   }
   function draw(now){
+    const start=performance.now();
     frame=0;ctx.clearRect(0,0,w,h);
     const t=Math.max(0,(now-cast)/840);
-    if(view && t>=0 && t<1.1 && now-lastPose>=30){lastPose=now;view.pose(Math.min(t,1));}
+    if(view && t>=0 && t<1.1 && now-lastPose>=([49,40,32][quality.tier])){lastPose=now;view.pose(Math.min(t,1));}
     if(document.hidden){trails=[];view?.pose(0);rest();return;}
     trails=trails.filter(s=>now-s.time<780);
     for(const s of trails){
@@ -491,20 +555,19 @@ export async function createWorkshop(mount,board,reduced,audio){
             tip[1]+u*(s.y-tip[1])-Math.sin(Math.PI*u)*s.arc+Math.cos(phase)*jitter);
         }
         ctx.lineJoin='round';ctx.lineCap='round';
-        for(const [ink,width,a] of [['#844dff',15,.23],['#37bbff',7,.55],['#8cf8ff',3,.94],['#fff',1.45,1]]){
+        for(const [ink,width,a] of [['#806aff',9,.26],['#8ce8ff',3,.9],['#fff',1.45,1]]){
           ctx.globalAlpha=power*a;ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke();
         }
         ctx.beginPath();ctx.arc(s.x,s.y,4+24*(1-power),0,Math.PI*2);ctx.stroke();
         ctx.restore();
       }
-      for(let j=0;j<14;j++){
+      for(let j=0;j<6;j++){
         const u=p-j*.021;if(u<=0||u>=1)continue;
         const x=s.x+(tip[0]-s.x)*u,y=s.y+(tip[1]-s.y)*u-4*s.arc*u*(1-u);
         const size=(j===0?8:3)*(1-j/16);
         ctx.save();ctx.translate(x,y+Math.sin(j*5+u*9)*j*.5);ctx.rotate(u*3+j);
         ctx.globalAlpha=Math.min(1,(1-u)*7);
         ctx.fillStyle=j%2?'#ffcd68':'#fffeed';
-        if(!j){ctx.shadowBlur=12;ctx.shadowColor='#ffbf41';}
         ctx.beginPath();ctx.moveTo(size,0);
         for(let i=0;i<4;i++){ctx.quadraticCurveTo(0,0,0,size);ctx.rotate(Math.PI/2);}
         ctx.fill();ctx.restore();
@@ -512,7 +575,7 @@ export async function createWorkshop(mount,board,reduced,audio){
     }
     if(t>0 && t<1.6){
       ctx.save();ctx.translate(...tip);
-      for(let j=0;j<20;j++){
+      for(let j=0;j<9;j++){
         const a=j*2.4+t*1.7,u=(t-.017*j)/1.23;
         if(u<=0||u>=1)continue;
         const rad=Math.min(h,w)*(.038+.012*(j%5))*Math.sqrt(u);
@@ -526,11 +589,14 @@ export async function createWorkshop(mount,board,reduced,audio){
       }
       ctx.restore();
     }
+    sample(now,performance.now()-start);
     if(trails.length||t<1.6)frame=requestAnimationFrame(draw);
-    else {view?.pose(0);rest();}
+    else {previous=0;view?.pose(0);rest();}
   }
   const resize=new ResizeObserver(reset);resize.observe(mount);resize.observe(board);reset();
-  actors(mount).then(scene=>{if(ended)scene.close();else {view=scene;mount.classList.add('is-ready');reset();}})
+  document.addEventListener('visibilitychange',reset);
+  fx.addEventListener('contextrestored',reset);
+  actors(mount,quality,reset).then(scene=>{if(!scene)return;if(ended)scene.close();else {view=scene;mount.classList.add('is-ready');reset();}})
     .catch(e=>console.warn('Burves 3D aina',e));
   return {reset,quiet,reflect,send(hits,chain,art,nx,ny){
     if(!tip||document.hidden)return;
@@ -543,10 +609,9 @@ export async function createWorkshop(mount,board,reduced,audio){
     }
     if(reduced)return;
     const b=board.getBoundingClientRect(),r=mount.getBoundingClientRect();
-    for(const hit of hits){
-      if(hit.t===14&&!hit.born)releaseBat(b.left-r.left+(hit.x+.5)*b.width/nx,
-        b.top-r.top+(hit.y+.5)*b.height/ny,b.width/nx,hit.delay||0);
-    }
+    const bat=chain>=3 && quality.tier && hits.find(hit=>!hit.born);
+    if(bat)releaseBat(b.left-r.left+(bat.x+.5)*b.width/nx,
+      b.top-r.top+(bat.y+.5)*b.height/ny,b.width/nx,bat.delay||0);
     stopIdle();
     // A cascade can add more targets in mid-sweep without resetting the arm.
     if(now-cast>=740)cast=now;
@@ -555,7 +620,9 @@ export async function createWorkshop(mount,board,reduced,audio){
       trails.push({x:b.left-r.left+(x+.5)*b.width/nx,y:b.top-r.top+(y+.5)*b.height/ny,
         time:Math.max(now,cast+165)+36*i,arc:(.08+i*.035)*h});
     });
-    trails=trails.slice(-10);
+    trails=trails.slice(quality.tier?-3:-1);
     if(!frame)frame=requestAnimationFrame(draw);
-  },close(){ended=true;clearFlights();stopIdle();clearTimeout(mirror);resize.disconnect();cancelAnimationFrame(frame);quiet();view?.close();fx.remove();}};
+  },close(){
+    document.removeEventListener('visibilitychange',reset);
+    ended=true;clearFlights();stopIdle();clearTimeout(mirror);resize.disconnect();cancelAnimationFrame(frame);quiet();view?.close();fx.remove();}};
 }

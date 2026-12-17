@@ -9,13 +9,14 @@ function world(motion) {
   const drawn = { arcs: [], images: 0 };
   const ctx2d = new Proxy({}, { get: (t, k) => k === 'arc' ? (x, y, r) => drawn.arcs.push([x, y, r]) : k === 'drawImage' ? () => { drawn.images++; } : k in t ? t[k]
     : (/^create/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
-  const canvas = () => ({ width: 0, height: 0, isConnected: true, getContext: () => ctx2d });
+  const frames = [];
+  const canvas = () => Object.assign(new EventTarget(), { width: 0, height: 0, isConnected: true, getContext: () => ctx2d });
   const ticks = [], heard = {};
   const win = { MinkaMotion: { onSlowTick: (fn) => { ticks.push(fn); return () => ticks.splice(ticks.indexOf(fn), 1); } }, devicePixelRatio: 1, addEventListener: (type, fn) => { heard[type] = fn; } };
-  const sandbox = { window: win, document: { createElement: canvas, documentElement: { dataset: { motion } }, querySelector: () => null },
+  const sandbox = { requestAnimationFrame: fn => frames.push(fn), window: win, document: { createElement: canvas, documentElement: { dataset: { motion } }, querySelector: () => null },
     performance: { now: () => 0 }, Path2D: class { lineTo() {} moveTo() {} closePath() {} addPath() {} }, Float32Array, Math };
   vm.runInContext(src, vm.createContext(sandbox));
-  return { blob: win.MkBlob, canvas, ticks, drawn, heard };
+  return { blob: win.MkBlob, canvas, ticks, drawn, heard, frames };
 }
 
 test('the particles crowd towards the membrane and leave the middle clean for the number', () => {
@@ -76,4 +77,16 @@ test('every energy from 0 to 100 has a face whose picture is there; no number, n
   assert.equal(w.MkOutline.energyFace(84), 'assets/energy/rg-energy-086.webp');   // the wide grin
   assert.equal(w.MkOutline.energyFace(null), '');
   assert.equal(w.MkOutline.energyFace(NaN), '');
+});
+
+test('a sleeping blob recovers once without starting a motion loop', () => {
+  const w = world('reduced'), cv = w.canvas();
+  w.blob.sync(cv, { color: '#42d991', energy: 70, dpr: 1 });
+  w.drawn.images = 0;
+  cv.dispatchEvent(new Event('contextrestored'));
+  cv.dispatchEvent(new Event('contextrestored'));
+  assert.equal(w.frames.length, 1);
+  w.frames.shift()();
+  assert.ok(w.drawn.images >= 5);
+  assert.equal(w.ticks.length, 0);
 });

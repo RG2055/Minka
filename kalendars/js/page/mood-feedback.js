@@ -1201,6 +1201,24 @@
      look (font, colour, shadows) that rides with the glass. One drawing per
      face and size, copied into every bubble that shows it. */
   var mxGlyphCache = {};
+  function glyphBitmap(g) {
+    var d = mxGlyphCache[g.key];
+    if (d) return d;
+    d = mxGlyphDraw(g);
+    if (!d) return null;
+    // A cached source and its visible copies may recover in either order.
+    function evict() { if (mxGlyphCache[g.key] === d) delete mxGlyphCache[g.key]; }
+    d.cv.addEventListener('contextlost', evict);
+    d.cv.addEventListener('contextrestored', evict);
+    return mxGlyphCache[g.key] = d;
+  }
+  function restoreGlyph() {
+    var span = this.parentElement, g = this.__glyph;
+    if (!span || span.__mxKey !== g.key) return;
+    var d = glyphBitmap(g);
+    if (d) this.getContext('2d').drawImage(d.cv, 0, 0);
+    else { span.__mxKey = null; span.textContent = g.text; }
+  }
   function mxGlyphShadows(value) {
     if (!value || value === 'none') return [];
     return value.split(/,(?![^(]*\))/).map(function (part) {
@@ -1304,10 +1322,12 @@
       // Two layout notifications can queue the same glyph before the write phase.
       // Keep the first canvas and skip stale work if the roster moved on.
       if (!span.isConnected || span.__mxKey === g.key) return;
-      var d = mxGlyphCache[g.key] || (mxGlyphCache[g.key] = mxGlyphDraw(g));
+      var d = glyphBitmap(g);
       if (!d) return;
       var cv = document.createElement('canvas');
       cv.className = 'rg-mood-person-glyph';
+      cv.__glyph = g;
+      cv.addEventListener('contextrestored', restoreGlyph);
       cv.width = d.cv.width;
       cv.height = d.cv.height;
       var ctx = cv.getContext('2d');
@@ -1982,10 +2002,12 @@
     if (item.kind === 'r') {
       var c = document.createElement('canvas'); c.width = c.height = 96;
       var x = c.getContext('2d');
-      x.font = '80px "Fluent Emoji Gaps","Fluent Emoji Color","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      var draw = function () { x.clearRect(0, 0, 96, 96); x.fillText(item.emoji, 48, 52); sp.img = c; sp.ready = true; jarDraw(); };
-      if (document.fonts && document.fonts.load) document.fonts.load(x.font, item.emoji).then(draw, draw); else draw();
+      var font = '80px "Fluent Emoji Gaps","Fluent Emoji Color","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      var draw = function () {
+        x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.clearRect(0, 0, 96, 96); x.fillText(item.emoji, 48, 52); sp.img = c; sp.ready = true; jarDraw(); };
+      c.addEventListener('contextrestored', draw);
+      if (document.fonts && document.fonts.load) document.fonts.load(font, item.emoji).then(draw, draw); else draw();
       return sp;
     }
     var svg = moodSourceIcon(item.key), png = /<image[^>]+href="([^"]+)"/.exec(svg);
@@ -2009,6 +2031,7 @@
     jar.cv.style.width = jar.cv.style.height = jar.D + 'px';
     if (lens) refs.wrap.insertBefore(jar.cv, lens); else refs.wrap.appendChild(jar.cv);
     jar.ctx = jar.cv.getContext('2d');
+    jar.cv.addEventListener('contextrestored', jarDraw);
     jar.bodies = []; jar.day = '';
     return true;
   }
@@ -2940,6 +2963,11 @@
   function mbNumber(card, num, energy, color) {
     var cv = card.querySelector('.mb-num'), px = Math.round(184 * moodDpr()), key = [num, energy, color, px, card.__mbFont || 0].join('|');
     if (!cv || cv.__key === key) return;
+    if (!cv.__mbPend) cv.addEventListener('contextrestored', function () {
+      var pending = cv.__mbPend;
+      if (cv.isConnected) mbNumberDraw(cv, ...pending);
+      else cv.__key = null;
+    });
     cv.__key = key;
     cv.__mbPend = [num, energy, color, px];
     if (window.MkFrame && window.MkFrame.measure) {

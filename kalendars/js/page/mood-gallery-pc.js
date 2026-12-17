@@ -15,7 +15,34 @@
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // Source sprites outlive the window. Keep their recipe, never a reference
+  // to a closed game. A GPU reset can restore many surfaces in one frame.
+  var repaintCandy = null;
+  function surfaceRestored() {
+    wordCache = {};
+    if (repaintCandy) repaintCandy();
+  }
+  function canvas(w, h, paint) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    if (paint) {
+      function bake() {
+        var ctx = c.getContext('2d');
+        ctx.save();
+        try { paint(ctx); } finally { ctx.restore(); }
+      }
+      bake();
+      c.addEventListener('contextrestored', bake);
+    }
+    c.addEventListener('contextrestored', surfaceRestored);
+    return c;
+  }
+  function sprite(w, h, image, ...rect) {
+    return canvas(w, h, function (ctx) {
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, ...rect);
+    });
+  }
   // Riga's calendar day (summer and winter time alike): en-CA formats as YYYY-MM-DD
   var RIGA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' });
   function rigaDay(ms) { return RIGA_DAY.format(ms == null ? Date.now() : ms); }
@@ -134,7 +161,7 @@
   function makePieces() {
     if (PIECES.length) return;
     var sweets = SWEETS.map(function (paint) {
-      var c = canvas(128, 128); paint(c.getContext('2d')); return c;
+      return canvas(128, 128, paint);
     });
     PIECES = [1, 2, 3, 4, 5, 6, 0, 3, 4, 5, 0].map(function (i) { return sweets[i]; }).concat(sweets);
   }
@@ -150,7 +177,7 @@
   function loadC2() {
     if (!C2_ON) return Promise.resolve();
     return Promise.all(C2_NAMES.map(function (n) {
-      return new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); ok([n, c]); }; im.onerror = function () { ok(null); };
+      return new Promise(function (ok) { var im = new Image(); im.onload = function () { im.onload = im.onerror = null; ok([n, sprite(im.width, im.height, im, 0, 0)]); }; im.onerror = function () { ok(null); };
         im.src = new URL('../../assets/candy/d/' + n + '.webp?v=1', SELF || location.href).href; });
     })).then(function (list) {
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
@@ -160,7 +187,7 @@
   }
   function loadC3() {
     return Promise.all(C3_NAMES.map(function (n) {
-      return new Promise(function (ok) { var im = new Image(); im.onload = function () { var c = canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); ok([n, c]); }; im.onerror = function () { ok(null); };
+      return new Promise(function (ok) { var im = new Image(); im.onload = function () { im.onload = im.onerror = null; ok([n, sprite(im.width, im.height, im, 0, 0)]); }; im.onerror = function () { ok(null); };
         im.src = new URL('../../assets/candy/s/' + n + '.webp?v=6', SELF || location.href).href; });
     })).then(function (list) {
       var got = {}; list.forEach(function (e) { if (e) got[e[0]] = e[1]; });
@@ -238,10 +265,8 @@
     }
   ];
   function pieceCanvas(im, scale) {
-    var S = 128, c = canvas(S, S), q = c.getContext('2d'), k = Math.min(S / im.width, S / im.height) * scale;
-    q.imageSmoothingQuality = 'high';
-    q.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
-    return c;
+    var S = 128, k = Math.min(S / im.width, S / im.height) * scale;
+    return sprite(S, S, im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
   }
   function drinkPieces() {
     if (drinkJob) return drinkJob;
@@ -284,10 +309,11 @@
           gloss(q, function () { q.beginPath(); q.moveTo(86, 26); q.bezierCurveTo(108, 48, 96, 98, 30, 110); q.bezierCurveTo(18, 112, 18, 100, 32, 92); q.bezierCurveTo(64, 76, 70, 44, 66, 30); q.closePath(); }, '#ffbe55', '#ff4414', '#a80c08');
           gloss(q, function () { q.beginPath(); q.moveTo(70, 26); q.quadraticCurveTo(82, 10, 96, 18); q.quadraticCurveTo(86, 34, 72, 34); q.closePath(); }, '#90ff70', '#2eb836', '#10661a');
           shine(q, 76, 56, 7, 16, 0.45);
-        }].forEach(function (paint) { var dc = canvas(128, 128); paint(dc.getContext('2d')); PIECES.push(dc); });
+        }].forEach(function (paint) { PIECES.push(canvas(128, 128, paint)); });
         // Piece 23: Frozen Light-Blue Fluffy Pūkainītis (Nano Banana 3) — icy fallback replaced immediately when WebP loads
-        var fzC = canvas(128, 128);
-        gloss(fzC.getContext('2d'), function () { fzC.getContext('2d').beginPath(); fzC.getContext('2d').arc(64, 66, 46, 0, 7); }, '#ccf4ff', '#62ceff', '#2482c8');
+        var fzC = canvas(128, 128, function (q) {
+          gloss(q, function () { q.beginPath(); q.arc(64, 66, 46, 0, 7); }, '#ccf4ff', '#62ceff', '#2482c8');
+        });
         PIECES.push(fzC);
         return new Promise(function (ok) {
           var fim = new Image();
@@ -960,7 +986,7 @@
           var stageH=Math.max(62,Math.min(116,rr.height*(islandId===magicId?.20:.23)));
           var maxH=wideRoom?rr.height*.83-head-28:rr.height-(gameW(rr)<300?66:gameW(rr)<520?72:76)-stageH;
           if(wideRoom && islandId===magicId){
-            // The pendant on the stage ends 14.6% down from the top.
+            // Leave room for the header and the three-star tray.
             maxH=rr.height-Math.max(head,Math.ceil(rr.height*.15)+3)-76;
           }
           c2=Math.max(18,Math.floor(Math.min(wideRoom?Infinity:c2,maxW/NX,maxH/NY)));
@@ -1375,7 +1401,7 @@
         ][i];
         THEME_PAL['realm'+i]=Object.assign({},THEME_PAL[key],{bg0:ink[0],bg1:ink[1],bg2:ink[2],f0:'#fffbc0',f1:['#ffaf31','#82eaff','#ff7a24','#ffc62a','#fb69a1','#ffb73a'][i]});
       });
-      THEME_PAL.realm7=Object.assign({},THEME_PAL.soda,{bg0:'#403374',bg1:'#251b58',bg2:'#15163a',f0:'#fffacb',f1:'#ffc057',f2:'#ab5530'});
+      THEME_PAL.realm7=Object.assign({},THEME_PAL.soda,{bg0:'#302c58',bg1:'#242244',bg2:'#191932',f0:'#fffacb',f1:'#ffc057',f2:'#ab5530'});
       function themeFor(d, lv) {
         if (d) {
           if (d.theme && THEME_PAL[d.theme]) return d.theme;
@@ -1399,7 +1425,7 @@
         ['notis','ģitāras','austiņas','klavieru taustiņus'],
         ['jūras zvaigznes','gliemežvākus','vaļus','pērļu cepumus'],
         ['citronus','zemenes','zvaigznītes','šokolādi','Pufus','zivtiņas'],
-        ['mēnestiņus','sarkanos Nogurumiņus','ledus Nogurumiņus','zaļos Nogurumiņus','uguns Nogurumiņus','burvju pupiņas']
+        ['mēnestiņus','zemenes','zilās zvaigznes','zaļās želejas','oranžās zivtiņas','rozā virtuļus']
       ];
       var workshop=null, workshopId=6, magicId=7, workshopTiles, magicTiles;
       var magicBells=[[1046.5,.75,2.1],[659.25,.42,2.24],[880,.54,2.05],[523.25,.47,2.14],[783.99,.53,2.16],[1318.51,.42,2.3]];
@@ -1497,9 +1523,7 @@
         var row=friendLevel()?7:islandId;
         if(!expeditionRows[row])expeditionRows[row]=(row===7?friendWords:expeditionNames[row]).map(function(label,i){
           if(!label)return null;
-          var tile=canvas(128,128);
-          tile.getContext('2d').drawImage(expeditionSheet,128*i,128*row,128,128,0,0,128,128);
-          return tile;
+          return sprite(128,128,expeditionSheet,128*i,128*row,128,128,0,0,128,128);
         });
         if(row===7)friends=expeditionRows[row];else altTiles=expeditionRows[row];
       }
@@ -1520,10 +1544,8 @@
         var i=islandId, x=left[i], width=left[i+1]-x;
         isleArt=[0,1,2,3].map(function(row){
           var y=top[row], height=top[row+1]-y;
-          var tile=canvas(128,128), ctx=tile.getContext('2d');
           var scale=(row===3?128:121)/Math.max(width,height);
-          ctx.drawImage(isleAtlas,x,y,width,height,(128-width*scale)/2,(128-height*scale)/2,width*scale,height*scale);
-          return tile;
+          return sprite(128,128,isleAtlas,x,y,width,height,(128-width*scale)/2,(128-height*scale)/2,width*scale,height*scale);
         });
       }
       var portalPowers=['Visa krāsa','4 mērķi','Divi sprādzieni'];
@@ -1538,7 +1560,7 @@
         gate.setAttribute('aria-label',magic?'Atveras Burves automāts':'Atveras portāls uz Karameļu darbnīcu');
         gate.innerHTML='<i></i>';
         host.prepend(mount);host.append(gate);
-        var scene,closed=false,deck;
+        var scene,closed=false,deck,fade,hold;
         if(magic){
           deck=el('div','sw-magic-deck');
           deck.setAttribute('aria-hidden','true');
@@ -1550,34 +1572,35 @@
           reflect:function(){if(scene && magic)scene.reflect();},
           mute:function(){if(scene)scene.quiet();},
           send:function(hits,chain){if(scene)scene.send(hits,chain,art,NX,NY);},
-          close:function(){closed=true;if(scene)scene.close();if(deck)deck.remove();mount.remove();gate.remove();}
+          close:function(){closed=true;clearTimeout(timeout);clearTimeout(fade);clearTimeout(hold);if(scene)scene.close();if(deck)deck.remove();mount.remove();gate.remove();}
         };
         var timeout=setTimeout(function(){gate.remove();},6500);
-        var ready=(magic?import('./candy-magic.js?v=20261215rl2'):import('./candy-workshop.js?v=20261214rl1')).then(function(mod){
+        var ready=(magic?import('./candy-magic.js?v=20261217wiz1'):import('./candy-workshop.js?v=20261214rl1')).then(function(mod){
           if(closed)return;
           return mod.createWorkshop(mount,cv,RM,function(){
             if(!sfxOff && !document.hidden && candySounds())return {ctx:actx,output:candyBus.in};
           }).then(function(view){if(closed)view.close();else scene=view;});
         }).catch(function(err){console.warn('Darbnīcas 3D fons',err);});
-        if(magic && !magicTiles)magicTiles=Promise.all(['moon','storm-red','storm-blue','storm-green','storm-orange','jelly-bean'].map(async function(name){
-          var img=new Image();img.src='assets/candy/magic/'+name+(name==='jelly-bean'?'.svg?v=frutti1':'.webp');
+        // Same saved tile IDs, goals and rotation. Only the moon is unique
+        // to the wizard. Familiar candy silhouettes carry the other colours.
+        if(magic && !magicTiles)magicTiles=Promise.all(['moon','strawberry','blue_star','green_jelly','orange_fish','pink_donut'].map(async function(name){
+          var img=new Image();
+          img.src=name==='moon'?'assets/candy/magic/moon.webp':'assets/club/icons/'+name+'.webp';
           await img.decode();
-          var tile=canvas(160,160), scale=160/Math.max(img.width,img.height);
-          tile.getContext('2d').drawImage(img,(160-img.width*scale)/2,(160-img.height*scale)/2,img.width*scale,img.height*scale);
-          return tile;
+          return pieceCanvas(img,1);
         })).catch(function(){magicTiles=null;return null;});
         if(!magic && !workshopTiles)workshopTiles=Promise.all(['yellow_lemon','strawberry','blue_star',null,'green_jelly','orange_fish'].map(function(name){
           if(!name)return null;
           var img=new Image();img.src='assets/club/icons/'+name+'.webp';
-          return img.decode().then(function(){var tile=canvas(128,128);tile.getContext('2d').drawImage(img,0,0,128,128);return tile;});
+          return img.decode().then(function(){return sprite(128,128,img,0,0,128,128);});
         })).catch(function(){workshopTiles=null;return null;});
         var icons=(magic?magicTiles:workshopTiles).then(function(tiles){
           if(closed||!tiles)return;
           isleArt=tiles;refreshIslandArt();if(magic)workshop.reflect();
         });
-        Promise.all([ready,icons,new Promise(function(resolve){setTimeout(resolve,RM?0:680);})]).finally(function(){
+        Promise.all([ready,icons,new Promise(function(resolve){hold=setTimeout(resolve,RM?0:680);})]).finally(function(){
           clearTimeout(timeout);if(closed)return;
-          gate.classList.add('is-open');setTimeout(function(){gate.remove();},RM?0:380);
+          gate.classList.add('is-open');fade=setTimeout(function(){gate.remove();},RM?0:380);
         });
       }
       function applyTheme() {
@@ -4038,7 +4061,7 @@
           +'<defs><radialGradient id="sw-stick" cx=".35" cy=".2" r=".75"><stop stop-color="#ffd59f"/><stop offset=".32" stop-color="#ff3926"/><stop offset="1" stop-color="#961112"/></radialGradient></defs></svg>';
       }
       function magicPreview(){
-        return '<div class="sw-magic-preview" aria-hidden="true"><img src="assets/candy/magic/moon.webp" alt=""><img src="assets/candy/magic/witch_cat_art.webp" alt=""><img src="assets/candy/magic/storm-blue.webp" alt=""></div>';
+        return '<div class="sw-magic-preview" aria-hidden="true"><img src="assets/candy/magic/moon.webp" alt=""><img src="assets/candy/magic/witch_cat_art.webp" alt=""><img src="assets/club/icons/blue_star.webp" alt=""></div>';
       }
       function islandMenu(){
         var st = starsOf();
@@ -5502,7 +5525,7 @@
         g.restore();
       }
       function draw(now) {
-        if (!G || !G.board || !G.board.length || !G.jelly || !G.jelly.length) return;
+        if (boardLost || !G || !G.board || !G.board.length || !G.jelly || !G.jelly.length) return;
         now = now || performance.now();
         if (SW && hint && hintOnly()) { hintFrame(now); return; }
         if (sodaIdleOnly()) { sodaIdleFrame(now); return; }
@@ -6890,7 +6913,36 @@
       mbtn.classList.toggle('is-on', tuneOn);
       mbtn.addEventListener('click', function () { tuneOn = !tuneOn; mbtn.classList.toggle('is-on', tuneOn); if (tuneOn) tuneStart(); else tuneStop(); });
       if (tuneOn) tuneStart();
-      w.onClose = function () { clearTimeout(outRetry); window.removeEventListener('minkaScoreSaved',onScoreSaved); if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
+      // A restored 2D context has a fresh, empty bitmap. Rebuild only
+      // derived pictures. No new deal, save, RNG call or animation restart.
+      var repairFrame = 0, boardLost = false;
+      function repair() {
+        if (repairFrame || boardLost || SIM) return;
+        repairFrame = requestAnimationFrame(function () {
+          repairFrame = 0;
+          if (!cv.isConnected || boardLost || g.isContextLost?.()) return;
+          fitC = {}; swCache = {}; striped = {}; cachedTray = null;
+          atlas = {}; bits = {}; blooms = {}; stamps = Object.create(null);
+          goldPowerTile = c2wv = probe = null; sweetCentres = new WeakMap();
+          kindPic = {}; oldPic = {}; sodaGradC = {};
+          still = sodaStill = null; stillKey = sodaStillKey = '';
+          if (!G.board || !G.board.length) return;
+          wholeDraw = true;
+          try { draw(performance.now()); } finally { wholeDraw = false; }
+          if (workshop && workshop.magic) workshop.reflect();
+        });
+      }
+      function lostBoard() { boardLost = true; }
+      function restoreBoard() { boardLost = false; repair(); }
+      repaintCandy = repair;
+      cv.addEventListener('contextlost', lostBoard);
+      cv.addEventListener('contextrestored', restoreBoard);
+      w.onClose = function () {
+        if (repaintCandy === repair) repaintCandy = null;
+        cv.removeEventListener('contextlost', lostBoard);
+        cv.removeEventListener('contextrestored', restoreBoard);
+        cancelAnimationFrame(repairFrame);
+        clearTimeout(outRetry); window.removeEventListener('minkaScoreSaved',onScoreSaved); if(ribbonObserver)ribbonObserver.disconnect(); document.removeEventListener('minka:personal-emoji', refreshFaces); if(workshop){workshop.close();workshop=null;} if (window.__mkCandyCmd) delete window.__mkCandyCmd; still = null; sodaStill = null; clearTimeout(idleT); clearTimeout(mascotTimer); finishNow(); saveRun(); window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('online', sendOut); if (raf) cancelAnimationFrame(raf); raf = 0; anim = []; tuneOn = false; tuneStop();
         if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
@@ -6906,11 +6958,11 @@
         newGame(); kick();
         if (SW) { social.load(); loadBoard(); sendOut(); paintWho(); paintBoost(); }
         var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';
-        drinkPieces().then(function (ok) { if (!wins.candy) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
+        drinkPieces().then(function (ok) { if (wins.candy !== w) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
       }
       if (window.__candyTest) window.__candyTest({ G: function () { return G; },
         sticker: function (t, tone, big, top) { sticker(t, tone, big, top); },
-        start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
+        start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); if (w.refit && !SIM) w.refit(); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
         // a simple player: the best-looking move most of the time, a random valid one otherwise (as people do)
         // boosts (tools/candy-sim.mjs BOOST=n): n X-rays, each fired near the end on the row with the most left to clear
         bot: function (rand, boosts) {

@@ -61,6 +61,7 @@
 
   function sprites(rgb, pale) {   // three small pictures, made once per colour: a soft glow, a soft disc in the colour, a disc in its pale tone
     var cv = document.createElement('canvas'), c = cv.getContext('2d'), D = 48;
+    cv.addEventListener('contextrestored', recoverBlob);
     cv.width = D * 3; cv.height = D;
     var dot = function (n, stops) {
       var g = c.createRadialGradient(n * D + D / 2, D / 2, 0, n * D + D / 2, D / 2, D / 2);
@@ -111,6 +112,7 @@
     var px = st.px, c = st.rgb, p = st.pale, count = Math.round((.5 + st.energy / 200) * MANY), sp = st.sprites, D = 48;
     return [[1, 1], [1, -1], [0, 1], [0, -1]].map(function (g) {
       var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), turn = 0, n = 0, i, q, x, y, z, far;
+      cv.addEventListener('contextrestored', recoverBlob);
       cv.width = cv.height = px;
       ctx.setTransform(px / S, 0, 0, px / S, px / 2, px / 2);
       for (var kind = 0; kind < 5; kind++) {
@@ -129,6 +131,18 @@
         if (kind > 1) { ctx.globalAlpha = 1; ctx.fillStyle = kind === 4 ? 'rgba(' + p + ',.95)' : kind === 3 ? 'rgba(' + p + ',.72)' : 'rgba(' + c + ',.6)'; ctx.fill(); }   // (stronger, and the middle strength in the pale tone: at .38 and .7 of an orange it read as brown and faint on the work PC's monitor, the user)
       }
       return [cv, n ? turn / n : 0];
+    });
+  }
+  // The blob can be asleep when the GPU returns. Repaint even when
+  // motion is disabled, without adding a new animation subscription.
+  var repairFrame = 0;
+  function recoverBlob() {
+    if (repairFrame || !st.cv) return;
+    repairFrame = requestAnimationFrame(function () {
+      repairFrame = 0;
+      st.lights = st.shells = null; st.ticks = 0;
+      st.sprites = sprites(st.rgb, st.pale);
+      if (st.cv && st.cv.isConnected) draw();
     });
   }
   function draw() {
@@ -165,6 +179,8 @@
     if (st.cv !== cv || cv.width !== px) {
       st.cv = cv; cv.width = cv.height = px; st.px = px; st.ctx = cv.getContext('2d'); st.seen = true; st.shells = null; st.ticks = 0;
       st.memb = st.memb || document.createElement('canvas'); st.memb.width = st.memb.height = px;
+      cv.addEventListener('contextrestored', recoverBlob);
+      st.memb.addEventListener('contextrestored', recoverBlob);
       if (st.io) st.io.disconnect();
       if (typeof IntersectionObserver === 'function') {
         st.io = new IntersectionObserver(function (entries) { st.seen = entries[entries.length - 1].isIntersecting; listen(); });
