@@ -1119,16 +1119,16 @@
 }
 .pc98-embed .sw-candy.sw-hud .sw-stab {
   display: grid; justify-items: center; gap: 2px; padding: 4px 2px 3px; border: 0; border-radius: 14px;
-  background: transparent; color: #781242; cursor: pointer; transition: scale 120ms cubic-bezier(.2, 0, 0, 1), background-color 140ms ease;
+  background: transparent; color: #781242; cursor: pointer; transition: background-color 140ms ease;
 }
 .pc98-embed .sw-candy.sw-hud .sw-stab:hover { background: rgba(255, 255, 255, .28); }
-.pc98-embed .sw-candy.sw-hud .sw-stab:active { scale: .93; }
+.pc98-embed .sw-candy.sw-hud .sw-stab:active .sw-stico img { scale: .93; }
 .pc98-embed .sw-candy.sw-hud .sw-stab.is-on {
   background: linear-gradient(180deg, #FFF7C8 0%, #FFD666 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .85), 0 2px 0 #D88424;
 }
 .pc98-embed .sw-candy.sw-hud .sw-stico { position: relative; display: grid; place-items: center; }
-.pc98-embed .sw-candy.sw-hud .sw-stico img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(72, 12, 38, .25)); }
+.pc98-embed .sw-candy.sw-hud .sw-stico img { transition: scale 120ms cubic-bezier(.2, 0, 0, 1); width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(72, 12, 38, .25)); }
 .pc98-embed .sw-candy.sw-hud .sw-stab b { font: 800 10.5px/1.1 'Allo', Inter, sans-serif; }
 
 /* Sub-panes (Ciemats, Izaicinājumi, Rekordi) */
@@ -2740,11 +2740,10 @@
 .pc98-embed .sw-candy.sw-hud .sw-saga-nav {padding:0;gap:0;background:linear-gradient(#ff9fca,#ff6eae);box-shadow:0 -2px #fff9,0 -4px 12px #78104733}
 .pc98-embed .sw-candy.sw-hud .sw-saga-nav .sw-stab {
  border-radius:0;color:#631136;box-shadow:inset 1px 0 #de4b8988,inset 2px 0 #fff4;
- padding:5px 0 7px;gap:3px;align-content:center;min-width:0
+ padding:7px 0 6px;gap:3px;align-content:center;min-width:0
 }
 .pc98-embed .sw-candy.sw-hud .sw-stab b {font:800 clamp(10px,2.55cqw,14px)/1.12 var(--round)}
 .pc98-embed .sw-candy.sw-hud .sw-saga-nav .sw-stab.is-on {background:var(--icing);color:#82093c;box-shadow:inset 0 3px #fff8}
-.pc98-embed .sw-candy.sw-hud .sw-stab.is-on img {transform:translateY(-3px) scale(1.19)}
 .pc98-embed .sw-candy.sw-hud .sw-saga-nav .sw-stico img {width:clamp(23px,6.6cqw,34px);height:clamp(23px,6.6cqw,34px)}
 .pc98-embed .sw-candy.sw-hud .sw-map-shell {grid-template: auto minmax(0,1fr) / minmax(0,1fr) auto;background:#ffe3ee;overflow:hidden}
 .pc98-embed .sw-candy.sw-hud .sw-map-shell .sw-map {grid-area:2/1/3/3;min-height:0;overflow-anchor:none}

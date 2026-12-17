@@ -2411,7 +2411,11 @@
   @media (prefers-reduced-motion: no-preference) {
     :root[data-header-layout="tiles"]:not([data-motion="reduced"]).mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap .sl-ruler:not(.sl-ruler-instant, .sl-ruler-pending) .sl-rtick { transition: opacity 320ms cubic-bezier(.05, .7, .1, 1), translate 420ms cubic-bezier(.05, .7, .1, 1), color 500ms cubic-bezier(.2, 0, 0, 1), -webkit-text-fill-color 500ms cubic-bezier(.2, 0, 0, 1) !important; }
   }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow:not([data-hx-now="handover"]) > #shift-progress-wrap .sl-ruler-future { background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 31px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)), var(--header-progress-track) !important; left: 0 !important; width: auto !important; right: 0 !important; clip-path: none !important; border-radius: 7px !important; z-index: 0 !important; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow:not([data-hx-now="handover"]) > #shift-progress-wrap .sl-ruler-future {
+    /* Paint the track's dark base and gradient past the clipped edge together. At fractional
+       scales the base otherwise bleeds through the last gradient row. Keep its light centred. */
+    height: calc(100% + 1px) !important;
+    background: radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) calc(100% + 30px) in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%), linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)), var(--header-progress-track) !important; left: 0 !important; width: auto !important; right: 0 !important; clip-path: none !important; border-radius: 7px !important; z-index: 0 !important; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > :is(#shift-progress-wrap, #hxAxis) { z-index: 11 !important; }   /* over the strip, whose surface reaches up behind the bar */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg.has-flow > #shift-progress-wrap.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
   /* the bar stays in view on another day (today stays joined to it); the plain axis is not needed then */
@@ -2438,20 +2442,17 @@
     & > .main-panel, & > .side-panel { padding-top: calc(var(--mk-header-h) + 8px) !important; }
   }
   :root:not(.minka-rad, [data-page-tint])[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row.hx-flow-on { background: var(--hx-s) !important; border-radius: 22px; }
-  /* the field is painted from the bar's lower edge down (1 px over the strip's top: it was also under the bar's see-through part there, a light line over today's day, the user); its windows still start 2 px over the strip's top, so no edge of theirs lies on the joint.
-     The box itself ends there and cuts by its own edge (overflow). It was a 1 px taller box cut by a clip-path: a
-     clip-path over drops that are layers of their own makes the browser draw a mask layer, and on the work PC
-     (Windows, Intel graphics, 100 %) a line showed along the joint with the bar (the user, twice). The drops keep
-     their old coordinates: they start 1 px over this box (> i, below). */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -1px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
-    --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 38px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
-      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 32px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),
+  /* Keep the drop origins 2px above the strip (shoulders at y=1). Let their overflow box
+     and backgrounds extend 2px under the ruler to absorb rounding of both composited edges. */
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow { display: block !important; position: absolute; inset: -3px 0 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: none; contain: strict;
+    --hxf-field: radial-gradient(ellipse 58px 37px at var(--hxf-g) 39px in oklch, var(--hxf-c) 0, rgb(from var(--hxf-n) r g b / .92) 26%, rgb(from var(--hxf-n) r g b / .5) 56%, rgb(from var(--hxf-n) r g b / .16) 80%, transparent 100%),
+      radial-gradient(ellipse 118px 62px at calc(var(--hxf-g) + 8px) 33px in oklch, rgb(from var(--hxf-c) r g b / .5) 0, rgb(from var(--hxf-t) r g b / .26) 46%, transparent 100%),
       linear-gradient(90deg in oklch, var(--hxf-a) 0, var(--hxf-a) calc(var(--hxf-w, 1px) * .28), var(--hxf-j) calc(var(--hxf-w, 1px) * .62), var(--hxf-t) var(--hxf-w, 1px), rgb(from var(--hxf-t) r g b / .62) calc(var(--hxf-w, 1px) + 12px), rgb(from var(--hxf-t) r g b / .3) calc(var(--hxf-w, 1px) + 62px), transparent calc(var(--hxf-w, 1px) + 136px)); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > .scroll-row > .hx-flow.hx-flow-ready { transition: --hxf-g .28s cubic-bezier(.2, .8, .2, 1); }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: -1px 0 0; }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > i { position: absolute; inset: 1px 0 0; }
   /* today's drop: the hole in the cover */
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover { left: -100%; right: auto; width: 200%; will-change: transform; }
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover > b { position: absolute; inset: 0 auto 0 50%; width: 50%; background: var(--hxf-field), var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow > .hx-flow-cover > b { position: absolute; inset: -1px auto 0 50%; width: 50%; background: var(--hxf-field), var(--header-progress-track); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow:not(.is-flow-day) > .hx-flow-cover { visibility: hidden; }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-cover { transition: transform .24s cubic-bezier(.2, .8, .2, 1), clip-path .6s cubic-bezier(.2, .8, .2, 1); }
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-ready > .hx-flow-cover > b { transition: transform .24s cubic-bezier(.2, .8, .2, 1); }   /* (the field slides back as the window slides: it stands still) */   /* (the hole changes only when the drop takes in the next day at midnight, or gives it up at 08:00: once) */
@@ -2469,7 +2470,7 @@
   :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow.hx-flow-snap {
     & > .hx-flow-sel, & > .hx-flow-hov { transition: none !important; }
   }   /* (the day under the pointer was chosen: its drop stands at once, the pointer's goes at once) */
-  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: 0 auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-sel > b, :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg .hx-flow-hov > b { position: absolute; inset: -1px auto 0 0; background: var(--hxf-field), var(--header-progress-track); }
   /* what comes in over the field in these two drops: the track's tone, from the top down (the one mask) and away
      from today's drop (its own alpha, by the distance to the side, none until 1 px past that drop's edge). Not two
      masks multiplied: Chrome drew those lighter in a layer of its own than out of one, so two drops side by side
