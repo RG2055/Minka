@@ -5,13 +5,16 @@
 (function () {
   const CSS = `
 #stationOverlay#stationOverlay#stationOverlay .station-picker-list[data-mode="gta"]{display:block!important;overflow:hidden!important;padding-top:10px!important;padding-bottom:14px!important}
-.gta{display:grid;grid-template-rows:minmax(0,1fr) 46px;gap:8px;height:100%;min-height:0}
-.gta-games{grid-row:2;display:grid;grid-template-columns:repeat(12,minmax(0,88px));justify-content:center;gap:6px;min-height:0}
+.gta{display:grid;grid-template-rows:22px minmax(0,1fr) 22px 46px;gap:5px;height:100%;min-height:0}
+.gta-caption,.gta-now{display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:22px;color:var(--pk-on-var);font-size:14px}
+.gta-caption{grid-row:1}.gta-now{grid-row:3;color:var(--pk-sel);font-weight:650}
+.gta-slot:focus-visible,.gta-games button:focus-visible{outline:2px solid var(--pk-sel);outline-offset:2px}
+.gta-games{grid-row:4;display:grid;grid-template-columns:repeat(12,minmax(0,88px));justify-content:center;gap:6px;min-height:0}
 .gta-games button{display:grid;place-items:center;min-height:0;padding:5px 10px;border:0;border-radius:var(--rmx-tile-r,16px);background:var(--st-1,#15181d);color:#e9edf2;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s}
 .gta-games button:hover{background:var(--st-2,#1f242c)}
 .gta-games button[aria-selected="true"]{background:var(--rmx-on,#2a3038)}
 .gta-games img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;pointer-events:none}
-.gta-ring{grid-row:1;position:relative;min-width:0;min-height:0;animation:gta-in .22s cubic-bezier(.2,0,0,1)}
+.gta-ring{grid-row:2;position:relative;min-width:0;min-height:0;animation:gta-in .22s cubic-bezier(.2,0,0,1)}
 @keyframes gta-in{from{opacity:0;scale:.94}}
 .gta-slot{position:absolute;left:50%;top:50%;width:var(--gta-slot,52px);height:var(--gta-slot,52px);margin:calc(var(--gta-slot,52px)/-2) 0 0 calc(var(--gta-slot,52px)/-2);padding:0;border:0;border-radius:50%;background:var(--st-2,#1c2027);color:var(--rmx-sub,#c9d0d9);display:grid;place-items:center;cursor:pointer;
   transition:translate .32s cubic-bezier(.2,0,0,1),scale .12s cubic-bezier(.22,.61,.36,1)}
@@ -54,10 +57,13 @@
   function mid(list, slot) {
     const root = list && list.querySelector('.gta'), now = games.find(g => g.id === game);
     if (!root || !now) return;
-    const el = slot || root.querySelector('.gta-slot.is-current');
+    const current = root.querySelector('.gta-slot.is-current');
+    const el = slot || current;
+    root.querySelector('.gta-caption').textContent = now.short + ', ' + now.stations.length + (now.stations.length === 1 ? ' stacija' : ' stacijas');
+    root.querySelector('.gta-now').textContent = current ? current.dataset.name : '';
     root.querySelector('.gta-ring').classList.toggle('gta-aim', !!slot && !slot.classList.contains('is-current'));
     root.querySelector('.gta-mid strong').textContent = el ? el.dataset.name : now.title.replace('Grand Theft Auto: ', '');
-    root.querySelector('.gta-mid small').textContent = el && !el.dataset.gtaOff ? now.short : el ? '' : now.stations.length + ' stacijas';
+    root.querySelector('.gta-mid small').textContent = el && !el.dataset.gtaOff ? now.short : '';
   }
 
   function ringHTML(current) {
@@ -80,13 +86,13 @@
   }
 
   // current: a function returning the playing station's index in stations.
-  function render(list, allGames, baseUrl, stations, current) {
+  function render(list, allGames, baseUrl, stations, current, restore = false) {
     if (!document.getElementById('gtaWheelCss')) document.head.insertAdjacentHTML('beforeend', '<style id="gtaWheelCss">' + CSS + '</style>');
     games = allGames; base = baseUrl; playing = current;
     indexOf = new Map(stations.flatMap((station, index) => station && station.gta ? [[station.catalogKey, index]] : []));
     const onAir = stations[current()];
-    if (onAir && onAir.gta) game = onAir.gta.game;   // open on the game that is playing
-    list.innerHTML = `<div class="gta"><div class="gta-games" role="tablist" aria-label="Spēle">${games.map(g =>
+    if (!restore && onAir && onAir.gta) game = onAir.gta.game;   // open on the game that is playing
+    list.innerHTML = `<div class="gta"><span class="gta-caption"></span><span class="gta-now"></span><div class="gta-games" role="tablist" aria-label="Spēle">${games.map(g =>
       `<button type="button" role="tab" data-gta-game="${esc(g.id)}" title="${esc(g.title)}"><img src="${esc(base + g.id)}/game.webp" alt="${esc(g.short)}" decoding="async"></button>`).join('')}</div></div>`;
     show(list);
     if (list._gtaBound) return;
@@ -99,6 +105,8 @@
         show(list);
       } else if (event.target.closest('[data-gta-off]') && !document.querySelector('#playBtn .fa-play')) document.getElementById('playBtn').click();
     });
+    list.addEventListener('focusin', event => { const slot = event.target.closest('.gta-slot'); if (slot) mid(list,slot); });
+    list.addEventListener('focusout', event => { if (event.target.closest('.gta-slot')) mid(list); });
     list.addEventListener('pointerover', event => { const slot = event.target.closest('.gta-slot'); if (slot) mid(list, slot); });
     list.addEventListener('pointerout', event => { if (event.target.closest('.gta-slot')) mid(list); });
     new ResizeObserver(() => { const ring = list.querySelector('.gta-ring'); if (ring) layout(ring); }).observe(list);

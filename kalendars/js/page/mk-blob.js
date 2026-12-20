@@ -110,13 +110,15 @@
   // (they turn opposite ways). [picture, radians a second]
   function shells() {
     var px = st.px, c = st.rgb, p = st.pale, count = Math.round((.5 + st.energy / 200) * MANY), sp = st.sprites, D = 48;
-    return [[1, 1], [1, -1], [0, 1], [0, -1]].map(function (g) {
+    // With dancers, combine the dust and lights of each depth into a single layer.
+    var layers = st.album ? [[null, 1], [null, -1]] : [[1, 1], [1, -1], [0, 1], [0, -1]];
+    return layers.map(function (g) {
       var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), turn = 0, n = 0, i, q, x, y, z, far;
       cv.addEventListener('contextrestored', recoverBlob);
       cv.width = cv.height = px;
       ctx.setTransform(px / S, 0, 0, px / S, px / 2, px / 2);
       for (var kind = 0; kind < 5; kind++) {
-        if ((kind > 1) !== !!g[0]) continue;
+        if (g[0] !== null && (kind > 1) !== !!g[0]) continue;
         if (kind > 1) ctx.beginPath();
         for (i = 0; i < count; i++) {
           q = PARTS[i];
@@ -152,7 +154,7 @@
     if (st.ticks++ % 4 === 0) membrane();   // its shape moves slowly: every fourth frame is enough (under a third of a pixel a step)
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
     ctx.drawImage(st.memb, 0, 0);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < st.shells.length; i++) {
       var turn = st.shells[i][1] * st.t, cos = Math.cos(turn) * px / S, sin = Math.sin(turn) * px / S;
       ctx.setTransform(cos, sin, -sin, cos, px / 2, px / 2);
       ctx.drawImage(st.shells[i][0], -S / 2, -S / 2, S, S);
@@ -174,8 +176,22 @@
   }
   function used(e) { st.used = e.timeStamp; if (st.resting) { st.resting = false; listen(); } }
   ['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach(function (type) { window.addEventListener(type, used, { passive: true, capture: true }); });
+  // Only the dancing backdrop borrows colour from the artwork. Keep the team's real value
+  // separately so a mood update mid-song is reflected immediately when playback stops.
+  function setAlbum(cv, rgb) {
+    if (!cv || cv !== st.cv || !st.base) return;
+    var parts = rgb ? rgb.split(',').map(Number) : [];
+    var album = parts.length === 3 && parts.every(function (n) { return n >= 0 && n <= 255; })
+      ? '#' + parts.map(function (v) { return Math.round(44 + v * .78).toString(16); }).join('') : '';
+    if (st.album === album) return;
+    st.album = album;
+    sync(cv, { color: st.base, energy: st.energy, dpr: st.px / S });
+  }
   function sync(cv, o) {
     var px = Math.round(S * (o.dpr || window.devicePixelRatio || 1)), energy = Math.max(0, Math.min(100, +o.energy || 0));
+    if (st.cv !== cv) st.album = '';
+    st.base = o.color;
+    var color = st.album || st.base;
     if (st.cv !== cv || cv.width !== px) {
       st.cv = cv; cv.width = cv.height = px; st.px = px; st.ctx = cv.getContext('2d'); st.seen = true; st.shells = null; st.ticks = 0;
       st.memb = st.memb || document.createElement('canvas'); st.memb.width = st.memb.height = px;
@@ -187,16 +203,17 @@
         st.io.observe(cv);
       }
     }
-    if (st.color !== o.color) {
-      st.color = o.color;
-      var v = [1, 3, 5].map(function (n) { return parseInt(o.color.slice(n, n + 2), 16); });
+    if (st.color !== color) {
+      st.color = color;
+      var v = [1, 3, 5].map(function (n) { return parseInt(color.slice(n, n + 2), 16); });
       st.rgb = v.join(); st.pale = v.map(function (x) { return Math.round(x + (255 - x) * .42); }).join();
       st.sprites = sprites(st.rgb, st.pale); st.lights = null;
     }
-    if (st.drawn !== o.color + energy) { st.drawn = o.color + energy; st.shells = null; st.ticks = 0; }
+    var key = color + energy + (st.album ? ':music' : '');
+    if (st.drawn !== key) { st.drawn = key; st.shells = null; st.ticks = 0; }
     st.energy = energy;
     draw();
     listen();
   }
-  window.MkBlob = { sync: sync, state: st };
+  window.MkBlob = { sync: sync, setAlbum: setAlbum, state: st };
 })();

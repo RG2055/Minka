@@ -1020,7 +1020,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
 <link rel="stylesheet" href="css/mk-sys.css?v=20260926sp1">
 <script src="js/mk-motion.js?v=20261212pf1"></script>
 <!-- Station picker in M3 on the system tokens above; must follow every older picker sheet. -->
-<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261206rd11">
+<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261220air7c">
 <script src="js/image-palette.js?v=20260919palette2"></script>
 </head>
 <body class="radio-idle">
@@ -1197,9 +1197,28 @@ body.radio-gta #rmx .rmx-art img{object-fit:contain;padding:3px;box-sizing:borde
 #rmx .rmx-art img:not([src]),#rmx .rmx-art img[src=""],#rmx .rmx-art img[src$="radio-default.svg"]{display:none}
 #rmx .rmx-art svg{width:24px;height:24px}
 #rmx .rmx-art:has(img[src]:not([src=""]):not([src$="radio-default.svg"])) svg{display:none}
-#rmx .rmx-lines{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+#rmx .rmx-lines{flex:1;min-width:0;margin-right:10px;display:flex;flex-direction:column;justify-content:center}
 #rmx .rmx-station{font:500 11.5px/15px var(--rmx-label);color:var(--rmx-sub);letter-spacing:var(--rmx-track,0);text-transform:var(--rmx-case,none);white-space:nowrap;overflow:hidden}
 #rmx .rmx-song{white-space:nowrap;overflow:hidden}
+#rmx .rmx-byline{display:flex;align-items:baseline;gap:8px;white-space:nowrap;min-width:0}
+#rmx .rmx-station{min-width:0;text-overflow:ellipsis}
+#rmx .rmx-credit{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 12px/15px var(--rmx-label);color:var(--rmx-sub)}
+#rmx .split-credit .rmx-credit:not(:empty){display:block}
+#rmx .split-credit .rmx-artist{visibility:hidden}
+#rmx .split-credit .rmx-title{letter-spacing:-.02em}
+#rmx .rmx-lines:focus-visible{outline:2px solid var(--rmx-acc);outline-offset:3px;border-radius:4px}
+#rmx .rmx-lines:focus-visible:after{content:attr(aria-label);position:absolute;z-index:4;left:8px;right:8px;top:6px;padding:8px 14px;background:var(--rmx-bg,#172128);color:var(--rmx-ink);font:600 14px/19px var(--rmx-font);border-radius:16px;pointer-events:none}
+#rmx.rmx-wait .rmx-byline:before{content:'Savienojas…';font:600 12px/15px var(--rmx-label);color:var(--rmx-acc)}
+#rmx.rmx-wait .rmx-byline>*{display:none!important}
+#rmx .rmx-right .rmx-mute{position:relative;flex:0 0 38px}
+#rmx .rmx-volume-value:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--rmx-acc);font:700 12px/1 var(--rmx-font);font-variant-numeric:tabular-nums}
+#rmx .rmx-mute:has(.rmx-volume-value:not([hidden])) svg{visibility:hidden}
+#rmx .rmx-vol:focus:not(:focus-visible){outline:none}
+#rmx .rmx-vol:focus-visible{outline:2px solid var(--rmx-acc);outline-offset:3px;border-radius:4px}
+#rmx .rmx-fx-hint{margin-left:14px;color:var(--rmx-ink);font-weight:500}
+#rmx .rmx-band output:not(.is-away){background:transparent;opacity:.8}
+#rmx .slowfx-pitch:has(input:disabled){opacity:.62}
+#rmx .slowfx-keep-toggle:has(input:checked) .slowfx-keep-label{color:var(--rmx-acc)}
 #rmx .rmx-song>i{display:inline-block;font-style:normal}
 /* Longer than its line, the song slides to its end and back while it plays (transform only) and rests at its start,
    fading where it is cut, when paused; measured only when it or the width changes (js/radio-max.js). */
@@ -1219,7 +1238,7 @@ html.mk-low-spec #rmx .rmx-song.rmx-run>i{animation-iteration-count:2}
 #rmx .rmx-tool svg{width:17px;height:17px}
 /* band 2: the spectrum. It folds onto its line on pause (one transition, nothing runs while paused). */
 #rmx .rmx-viz{grid-column:1 / 3;grid-row:2;min-height:0;position:relative}
-#rmx .rmx-viz canvas{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;scale:1 .1;transition:scale 420ms cubic-bezier(.2,0,0,1);color:var(--rmx-acc)}
+#rmx .rmx-viz canvas{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;scale:1 .25;transition:scale 420ms cubic-bezier(.2,0,0,1);color:var(--rmx-acc)}
 #rmx.rmx-playing .rmx-viz canvas{scale:1 1}
 /* band 3: one strip */
 #rmx .rmx-strip{grid-column:1 / 3;grid-row:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:16px}
@@ -1454,7 +1473,7 @@ rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp'].indexOf(s)>=0?s
   <div id="rmx" role="group" aria-label="Radio atskaņotājs">
     <div class="rmx-meta">
       <span class="rmx-art"><img alt="" decoding="async"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.24 6.15C2.51 6.43 2 7.17 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8c0-1.11-.89-2-2-2H8.3l8.26-3.34L15.88 1 3.24 6.15zM7 20c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-8h-2v-2h-2v2H4V8h16v4z"/></svg></span>
-      <div class="rmx-lines"><div class="rmx-station"></div><div class="rmx-song"><i><span class="rmx-title"></span><span class="rmx-artist"></span></i></div></div>
+      <div class="rmx-lines" role="group"><div class="rmx-byline"><div class="rmx-station"></div><span class="rmx-credit" aria-hidden="true"></span></div><div class="rmx-song"><i><span class="rmx-title"></span><span class="rmx-artist"></span></i></div></div>
     </div>
     <div class="rmx-top">
       <button type="button" class="rmx-btn" data-rmx="stations" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.76 16.24C6.67 15.16 6 13.66 6 12s.67-3.16 1.76-4.24l1.42 1.42C8.45 9.9 8 10.9 8 12c0 1.1.45 2.1 1.17 2.83l-1.41 1.41zm8.48 0C17.33 15.16 18 13.66 18 12s-.67-3.16-1.76-4.24l-1.42 1.42C15.55 9.9 16 10.9 16 12c0 1.1-.45 2.1-1.17 2.83l1.41 1.41zM12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm8 2c0 2.21-.9 4.21-2.35 5.65l1.42 1.42C20.88 17.26 22 14.76 22 12s-1.12-5.26-2.93-7.07l-1.42 1.42C19.1 7.79 20 9.79 20 12zM6.35 6.35L4.93 4.93C3.12 6.74 2 9.24 2 12s1.12 5.26 2.93 7.07l1.42-1.42C4.9 16.21 4 14.21 4 12s.9-4.21 2.35-5.65z"/></svg>Stacijas</button>
@@ -1475,7 +1494,7 @@ rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp'].indexOf(s)>=0?s
         <button type="button" class="rmx-key" data-rmx="next" title="Nākamā stacija" aria-label="Nākamā stacija"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
       </div>
       <div class="rmx-right">
-        <button type="button" class="rmx-mute" data-rmx="mute" aria-pressed="false" title="Izslēgt skaņu" aria-label="Izslēgt skaņu"><svg class="rmx-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg><svg class="rmx-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg></button>
+        <button type="button" class="rmx-mute" data-rmx="mute" aria-pressed="false" title="Izslēgt skaņu" aria-label="Izslēgt skaņu"><svg class="rmx-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg><svg class="rmx-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg><span class="rmx-volume-value" aria-hidden="true" hidden></span></button>
         <input type="range" class="rmx-vol" min="0" max="1" step="0.01" value="0.7" aria-label="Skaļums">
       </div>
     </div>
@@ -1534,7 +1553,7 @@ rw.dataset.radioSkin=['classic','clean','pioneer','pixel','amp'].indexOf(s)>=0?s
             <div class="slowfx-row slowfx-vol">
               <div class="slowfx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m11 5-5 4H3v6h3l5 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></div>
               <div class="slowfx-main">
-                <div class="slowfx-top">Skaļums <span id="slowfxVolumeVal">100%</span></div>
+                <div class="slowfx-top">SLOW līmenis <span id="slowfxVolumeVal">100%</span></div>
                 <p class="slowfx-hint" id="slowfxVolumeHint">Cik skaļi skan mūzika.</p>
                 <input id="slowfxVolume" aria-label="Skaļums" aria-describedby="slowfxVolumeHint" type="range" min="50" max="160" step="1" value="100">
                 <div class="slowfx-ends" aria-hidden="true"><span>Klusāk</span><span>Skaļāk</span></div>
@@ -1688,12 +1707,12 @@ async function loadRadioScripts() {
     loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
     loadAny(['js/radio-amp-layout.js?v=20261217audio1c']),
     loadAny(['js/radio-listening.js?v=20260919pixel2']),
-    loadAny(['js/radio-equalizer.js?v=20261217audio1c']),
+    loadAny(['js/radio-equalizer.js?v=20261220air7c']),
     loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
     loadAny(['js/radio-pixel.js?v=20260919pixel5']),
-    loadAny(['js/radio-wheel.js?v=20261129pk1']),
-    loadAny(['js/radio.js?v=20261217fast2']),
-    loadAny(['js/radio-max.js?v=20261203tn4']),
+    loadAny(['js/radio-wheel.js?v=20261220air7c']),
+    loadAny(['js/radio.js?v=20261220air10']),
+    loadAny(['js/radio-max.js?v=20261220air7c']),
     loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
     loadAny(['js/radio-motion.js?v=20261130nd1']),
   ]).then(() => {
@@ -3823,37 +3842,42 @@ html.mk-rgm-full #dockShelf{translate:0 calc(100% + 16px);opacity:0;pointer-even
    its right; the music's spectrum across the whole width on a thin line; the keys under it, the same three in the
    middle, the time (songs only) at the left and volume at the right. A look changes colours, type and the
    spectrum's fill, never where things are. */
-#radioMini{--rgm-bg:#161a21;--rgm-ink:#f2f4f8;--rgm-sub:#b4bcc8;--rgm-acc:#eef2f8;--rgm-dk:color-mix(in srgb,var(--rgm-bg) 55%,#000);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:18px minmax(0,1fr) 18px;grid-template-rows:14px 18px 26px;align-content:center;column-gap:6px;row-gap:0;align-items:center;padding:3px 12px;border:0;border-radius:24px;background:var(--rgm-dk);box-shadow:0 8px 24px rgba(0,0,0,.35);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
+#radioMini{--rgm-bg:#161a21;--rgm-ink:#f2f4f8;--rgm-sub:#b4bcc8;--rgm-acc:#eef2f8;--rgm-dk:color-mix(in srgb,var(--rgm-bg) 55%,#000);position:fixed;z-index:171194;box-sizing:border-box;display:grid;grid-template-columns:22px minmax(0,1fr) 22px;grid-template-rows:16px 16px 24px;align-content:center;column-gap:6px;row-gap:0;align-items:center;padding:4px 12px;border:0;border-radius:21px;background:var(--rgm-dk);box-shadow:0 8px 24px rgba(0,0,0,.35);color:var(--rgm-ink);font-family:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;overflow:hidden;contain:layout paint;transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
 #radioMini[hidden]{display:none;}
 #radioMini>:not(.rgm-art){position:relative;z-index:1;}
 #radioMini button{border:0;padding:0;margin:0;background:none;color:inherit;cursor:pointer;font:inherit;}
 #radioMini button:focus-visible{outline:2px solid #a8c7fa;outline-offset:2px;}
 #radioMini .rgm-art{position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--rgm-dk);}
-#radioMini .rgm-art{overflow:hidden;}
+#radioMini .rgm-art{overflow:hidden;border-radius:inherit;}
 #radioMini .rgm-art img{display:block;width:100%;height:100%;object-fit:cover;scale:1.2;}   /* a cover's own frame or white edges cropped away (they showed as seams in the wide strip) */
 #radioMini .rgm-art img:not([src]){display:none;}
-#radioMini .rgm-art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--rgm-dk) 58%,transparent),color-mix(in srgb,var(--rgm-dk) 70%,transparent) 45%,color-mix(in srgb,var(--rgm-dk) 86%,transparent));transition:background 500ms cubic-bezier(.2,0,0,1);}
+#radioMini .rgm-art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--rgm-dk) 81%,transparent),color-mix(in srgb,var(--rgm-dk) 70%,transparent) 45%,color-mix(in srgb,var(--rgm-dk) 86%,transparent));transition:background 500ms cubic-bezier(.2,0,0,1);}
 /* The song, centred; longer than the line, it starts at the left and slides to its end and back while it plays
    (transform only), resting at its start, fading where it is cut, when paused. */
 #radioMini .rgm-meta{grid-column:2;grid-row:1;min-width:0;text-align:center;line-height:14px;}
-#radioMini .rgm-meta>span{display:block;height:14px;overflow:hidden;white-space:nowrap;}
+#radioMini .rgm-meta>span{display:block;height:16px;line-height:16px;overflow:hidden;white-space:nowrap;}
 #radioMini .rgm-meta>span>i{display:inline-block;vertical-align:top;font-style:normal;}
 #radioMini .rgm-meta b{font-weight:600;font-size:12.5px;}
 #radioMini .rgm-meta em{font-style:normal;font-weight:400;font-size:11px;color:var(--rgm-sub);margin-left:.7em;transition:color 500ms cubic-bezier(.2,0,0,1);}
 #radioMini .rgm-meta em:empty{display:none;}
-#radioMini .rgm-run{text-align:left;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);}
+#radioMini .rgm-run{text-align:left;mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent)}
+#radioMini .rgm-run>i{padding-inline:8px}
 #radioMini .rgm-run>i{animation:rgmMarq var(--rgm-dur,10s) ease-in-out infinite paused;}
 #radioMini.rgm-playing .rgm-run>i{animation-play-state:running;}
 html.mk-low-spec #radioMini .rgm-run>i{animation-iteration-count:2;}
 @keyframes rgmMarq{0%,18%{transform:none}50%,68%{transform:translateX(var(--rgm-shift,0px))}100%{transform:none}}
-#radioMini .rgm-x{grid-column:3;grid-row:1;justify-self:end;width:18px;height:14px;border-radius:7px;display:grid;place-items:center;color:var(--rgm-sub);}
-#radioMini .rgm-x svg{width:11px;height:11px;fill:currentColor;}
+#radioMini .rgm-x{grid-column:3;grid-row:1;justify-self:end;width:22px;height:20px;border-radius:10px;display:grid;place-items:center;color:var(--rgm-sub);}
+#radioMini .rgm-x svg{width:14px;height:14px;display:block}
+#radioMini .rgm-x:is(:hover,:focus-visible){color:var(--rgm-ink);background:color-mix(in srgb,var(--rgm-acc) 18%,transparent)}
+#radioMini button:focus-visible{outline-offset:0}
 /* The keys: tinted see-through rounds, play a little stronger; volume at the right end (a click mutes, a drag or
    the wheel sets it). */
 #radioMini .rgm-ctrls{grid-column:1 / 4;grid-row:3;align-self:end;display:grid;grid-template-columns:minmax(0,1fr) 24px 24px 24px minmax(0,1fr);column-gap:14px;align-items:center;}
 #radioMini .rgm-b{grid-row:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:inherit;background:color-mix(in srgb,var(--rgm-acc) 14%,transparent);transition:background-color 500ms cubic-bezier(.2,0,0,1),color 500ms cubic-bezier(.2,0,0,1);}
 #radioMini [data-rgm="prev"]{grid-column:2;}
-#radioMini .rgm-play{grid-column:3;background:color-mix(in srgb,var(--rgm-acc) 30%,transparent);}
+#radioMini .rgm-play{grid-column:3;background:var(--rgm-acc);color:var(--rgm-on,#122028);opacity:1}
+#radioMini .rgm-mute[data-percent] svg{visibility:hidden}
+#radioMini .rgm-mute[data-percent]:after{content:attr(data-percent);position:absolute;inset:0;display:grid;place-items:center;font:700 9px/1 system-ui}
 #radioMini [data-rgm="next"]{grid-column:4;}
 #radioMini .rgm-b svg{width:15px;height:15px;fill:currentColor;}
 #radioMini .rgm-mute svg{width:13px;height:13px;}
@@ -3977,7 +4001,9 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWind
 #themePanel.radio-builder .rb-page button:active{transform:scale(.96);}
 #themePanel.radio-builder .rb-page button:focus-visible{outline:2px solid var(--rb-primary)!important;outline-offset:2px!important;}
 #themePanel.radio-builder .rb-page :is(button[aria-pressed="true"],button[aria-checked="true"],button.active,.theme-item.active,.theme-item[aria-selected="true"]){background-color:color-mix(in srgb,var(--rb-primary) 14%,transparent)!important;border-color:color-mix(in srgb,var(--rb-primary) 60%,transparent)!important;}
-#themePanel.radio-builder .radio-look-layouts .radio-viz-families{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important;}
+#themePanel.radio-builder .rb-steps:has(li:only-child),#themePanel.radio-builder .rb-prev:disabled{display:none!important}
+#themePanel.radio-builder .theme-head:has(li:only-child){justify-content:space-between}
+#themePanel.radio-builder .radio-look-layouts .radio-viz-families{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important;}
 #themePanel.radio-builder .radio-look-layouts .radio-viz-families>button{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-end!important;gap:8px!important;min-height:0!important;padding:8px 8px 10px!important;font-size:13px!important;}
 #themePanel.radio-builder [data-radio-layout-choice]::before{content:none!important;display:none!important;}
 #themePanel.radio-builder .rb-thumb{display:block;width:100%;height:auto;aspect-ratio:160/72;}
@@ -4153,7 +4179,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 <div id="radioMini" class="rgm-live" role="region" aria-label="Radio mini atskaņotājs" hidden>
   <div class="rgm-art" aria-hidden="true"><img alt="" decoding="async"></div>
   <button type="button" class="rgm-meta" data-rgm="open" title="Atvērt radio"><span><i><b></b><em></em></i></span></button>
-  <button type="button" class="rgm-x" data-rgm="hide" aria-label="Aizvērt mini atskaņotāju (mūzika skan tālāk)" title="Aizvērt (mūzika skan tālāk)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.47 4.47a.75.75 0 0 1 1.06 0L10 8.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L11.06 10l4.47 4.47a.75.75 0 1 1-1.06 1.06L10 11.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L8.94 10 4.47 5.53a.75.75 0 0 1 0-1.06Z"/></svg></button>
+  <button type="button" class="rgm-x" data-rgm="hide" aria-label="Paslēpt radio, mūzika turpinās" title="Paslēpt radio, mūzika turpinās"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
   <div class="rgm-ctrls">
     <span class="rgm-times" aria-hidden="true"><span class="rgm-t0"></span><span class="rgm-t1"></span></span>
     <button type="button" class="rgm-b" data-rgm="prev" aria-label="Iepriekšējā stacija" title="Iepriekšējā stacija"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
@@ -4211,7 +4237,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 
 <script src="kalendars/js/daybook-model.js?v=20261203pf6" defer></script>
 <script src="js/radio-daybook.js?v=20261201cf1" defer></script>
-<script src="js/media-profile.js?v=20261127mp13" defer></script>
+<script src="js/media-profile.js?v=20261220air7c" defer></script>
 <script src="js/radio-source.js?v=20261112nowa" defer></script>
 
 <div id="mobileQrModal" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:171000;background:rgba(2,4,8,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:20px;">
@@ -4788,12 +4814,14 @@ function mkSheetClose(sheet, panel, key, btn, done) {
 // buffers separate for different players and replace them on an FFT resize.
 window.__mkSpectrumBins = (function () {
   var frames = new WeakMap();
-  return function (analyser, timestamp) {
+  return function (analyser, timestamp, maxAge = 0) {
     var frame = frames.get(analyser);
     if (!frame || frame.bins.length !== analyser.frequencyBinCount) {
       frame = { bins: new Uint8Array(analyser.frequencyBinCount), at: -1 };
       frames.set(analyser, frame);
     }
+    // The mini dancer may reuse the wave's immediately preceding frame.
+    if (maxAge && frame.at >= 0 && timestamp >= frame.at && timestamp - frame.at < maxAge) return frame.bins;
     if (frame.at !== timestamp || timestamp == null) {
       analyser.getByteFrequencyData(frame.bins);
       frame.at = timestamp;
@@ -4803,6 +4831,7 @@ window.__mkSpectrumBins = (function () {
 })();
 window.__mkWavy = function (o) {
   var N = 24, amp = new Float32Array(N), len = new Float32Array(N), raw = new Float32Array(N), tmp = new Float32Array(N), t2 = new Float32Array(N), LO = new Int32Array(N), HI = new Int32Array(N), edgesFor = 0, data = null, top = .12;
+  var responsive = o.radio, mean = new Float32Array(N), ready = false;
   var STILL = [.22, .38, .52, .46, .68, .9, .76, .58, .64, .86, 1, .82, .6, .52, .66, .78, .58, .44, .5, .38, .3, .25, .18, .1];
   var gain = 0, aim = 0, travel = 0, energy = 0, bassAvg = 0, kick = 0, lastT = 0;
   var ease = function (dt, tau) { return 1 - Math.exp(-dt / tau); };
@@ -4818,8 +4847,45 @@ window.__mkWavy = function (o) {
   function read(a, t) {
     var dt = lastT ? Math.min(.25, (t - lastT) / 1000) : .033, i;
     lastT = t;
-    if (!a) { for (i = 0; i < N; i++) { amp[i] = STILL[i] * .7; len[i] = STILL[(i + 3) % N] * .85; } gain = aim = 1; return; }
+    if (!a) { ready = false; kick = 0; for (i = 0; i < N; i++) { amp[i] = STILL[i] * .7; len[i] = STILL[(i + 3) % N] * .85; } gain = aim = 1; return; }
     data = window.__mkSpectrumBins(a, t);
+    if (responsive) {
+      // Measure transients against each band's own moving level. A loud,
+      // compressed station can have a nearly constant overall peak.
+      var nyquist = (a.context.sampleRate || 48000) / 2;
+      if (edgesFor !== data.length / nyquist) {
+        edgesFor = data.length / nyquist;
+        for (i = 0; i < N; i++) {
+          LO[i] = Math.max(1, Math.round(edgesFor * 50 * Math.pow(280, i / N)));
+          HI[i] = Math.min(data.length, Math.max(LO[i] + 1, Math.round(edgesFor * 50 * Math.pow(280, (i + 1) / N))));
+        }
+        ready = false;
+      }
+      var peak = 0, pulse = 0, follow = ease(dt, .42);
+      for (i = 0; i < N; i++) {
+        var level = 0;
+        for (var bin = LO[i]; bin < HI[i]; bin++) level = Math.max(level, data[bin]);
+        level /= 255;
+        peak = Math.max(peak, level);
+        var change = ready ? level - mean[i] : 0;
+        mean[i] = ready ? mean[i] + follow * change : level;
+        if (i < 6) pulse = Math.max(pulse, change);
+        tmp[i] = Math.max(0, Math.min(1, (level - .24) * .85 + change * 2.8));
+      }
+      ready = true;
+      blur();
+      var rise = ease(dt,.041), fall = ease(dt,.145), stretch = ease(dt,.88);
+      for (i = 0; i < N; i++) {
+        amp[i] += (tmp[i] - amp[i]) * (tmp[i] > amp[i] ? rise : fall);
+        len[i] += (tmp[i] - len[i]) * stretch;
+      }
+      kick = Math.max(Math.min(1, pulse * 5), kick * Math.exp(-dt / .13));
+      aim = Math.min(1, Math.max(0,(peak - .1) * 3));
+      gain += (aim - gain) * ease(dt,.105);
+      speed += (1.55 + peak + 1.65 * kick - speed) * ease(dt,.105);
+      travel = (travel + dt * speed * gain) % 2;
+      return;
+    }
     // Bands spaced as we hear (50 Hz to 14 kHz, log), each its loudest bin; about 3 dB an octave added (music is
     // quieter up high), then each measured from the quietest band up to a slowly falling running maximum.
     var ny = (a.context.sampleRate || 48000) / 2, L = data.length, m = 0, f = 1, loud = 0, bass = 0;
@@ -4872,6 +4938,7 @@ window.__mkWavy = function (o) {
   function lam(f) { return (o.long + (o.short - o.long) * f) * (.92 + .16 * at(len, f)) * D; }
   function height(x) {
     var f = Math.min(1, Math.max(0, (x - X0) / SPAN)), l = Math.min(1.5, at(amp, f));
+    if (responsive && ready) return AMP * gain * Math.min(.98, .16 + .92 * l + kick * (.26 - f * .16));
     return AMP * .72 * gain * (.3 + .7 * Math.min(1, (1 - Math.exp(-2.2 * l)) / KNEE));
   }
   // The half wave from xa to xb (its ends on the centre line, its control point twice its height), from t0 to t1.
@@ -4930,7 +4997,10 @@ window.__mkMiniDock = (function () {
       el.classList.toggle('rgm-mid', room >= MID && room < FULL);
       el.classList.toggle('rgm-tiny', room < MID);
       var resized = el.style.width !== Math.round(w) + 'px';
-      px(el, 'width', w); px(el, 'height', b.height); px(el, 'top', b.top);
+      // The radio needs room for the label, wave and 24px buttons even
+      // when the dock is shorter. Keep the two bottom edges aligned.
+      var height = el.id === 'radioMini' ? Math.max(64,b.height) : b.height;
+      px(el, 'width', w); px(el, 'height', height); px(el, 'top', b.top + b.height - height);
       if (resized && !el.hidden) slide(el);
       px(el, 'left', side === 'right' ? b.right + GAP : b.left - GAP - w);
       if (el.hidden) { el.hidden = false; slide(el); if (m !== caller) shown.push(m); }
@@ -4978,7 +5048,7 @@ window.__mkMiniDock = (function () {
   function spectrum(el, source) {
     var cv = el.querySelector('.rgm-sp');
     if (!cv) return function () {};
-    var ctx = cv.getContext('2d'), wave = window.__mkWavy({ long: 32, short: 19 });
+    var ctx = cv.getContext('2d'), wave = window.__mkWavy({ long: 32, short: 19, radio: el.id === 'radioMini' });
     var raf = 0, wake = 0, last = 0, ink = '#fff', W = 0, H = 0, d = 1;
     function running() { return !document.hidden && !el.hidden && el.classList.contains('rgm-playing'); }
     document.addEventListener('visibilitychange', function () {
@@ -4996,15 +5066,22 @@ window.__mkMiniDock = (function () {
     function draw() {
       if (!W) return;
       ctx.clearRect(0, 0, W, H);
-      wave.path(ctx, 2 * d, W - 2 * d, 9.5 * d, 5.5 * d, d);
+      wave.path(ctx, 2 * d, W - 2 * d, (el.id === 'radioMini' ? 8.5 : 9.5) * d, 5.5 * d, d);
       ctx.strokeStyle = ink; ctx.lineWidth = 2.5 * d; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.stroke();
     }
     function frame(ts) {
       raf = 0;
       var an = running() && source();
+      if (el.__mkWaveRunning !== !!an) {
+        el.__mkWaveRunning = !!an;
+        if (el.__mkDanceFrame) el.__mkDanceFrame(null);
+      }
       if (!an) return;
-      if (ts - last >= 32) { last = ts; wave.read(an, ts); draw(); }
+      if (ts - last >= 32) {
+        last = ts; wave.read(an, ts); draw();
+        if (el.__mkDanceFrame) el.__mkDanceFrame(ts);
+      }
       // asks for the vsync only 12 ms before the next frame is due
       var wait = Math.max(0, last + 32 - ts - 12);
       if (!wait) raf = requestAnimationFrame(frame);
@@ -5021,7 +5098,8 @@ window.__mkMiniDock = (function () {
       var c = getComputedStyle(cv).color;
       ink = el.dataset.look === 'dither' ? dots(c, 2) : c;
       size();
-      if (running() && source()) { if (!raf && !wake) raf = requestAnimationFrame(frame); }
+      el.__mkWaveRunning = !!(running() && source());
+      if (el.__mkWaveRunning) { if (!raf && !wake) raf = requestAnimationFrame(frame); }
       else if (!el.hidden) { wave.read(null, performance.now()); draw(); }
     };
   }
@@ -5030,7 +5108,15 @@ window.__mkMiniDock = (function () {
   function volume(el, get, set) {
     var b = el.querySelector('[data-rgm="mute"]'), drag = null, moved = false;
     function show() { var v = get(); if (v == null) b.style.removeProperty('--rgm-vol'); else b.style.setProperty('--rgm-vol', v); }
-    function to(v) { v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100; set(v); b.style.setProperty('--rgm-vol', v); }
+    var volumeTimer;
+    function to(v) {
+      v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
+      set(v); b.style.setProperty('--rgm-vol', v);
+      if (el.id !== 'radioMini') return;
+      b.dataset.percent = Math.round(v * 100) + '%';
+      clearTimeout(volumeTimer);
+      volumeTimer = setTimeout(function () { delete b.dataset.percent; }, 950);
+    }
     b.addEventListener('pointerdown', function (e) { var v = get(); if (v == null || e.button) return; drag = { x: e.clientX, y: e.clientY, v: v }; moved = false; b.setPointerCapture(e.pointerId); });
     b.addEventListener('pointermove', function (e) {
       if (!drag) return;
@@ -5059,7 +5145,8 @@ window.__mkMiniDock = (function () {
   function slide(el) {
     if (el.hidden) return;
     el.querySelectorAll('.rgm-meta>:is(b,span)').forEach(function (box) {
-      var over = box.firstElementChild.offsetWidth - box.clientWidth;
+      var radio = el.id === 'radioMini';
+      var over = box.firstElementChild.offsetWidth - box.clientWidth - (radio && box.classList.contains('rgm-run') ? 16 : 0);
       box.classList.toggle('rgm-run', over > 1);
       if (over > 1) {
         box.style.setProperty('--rgm-shift', -(over + 16) + 'px');
@@ -5918,7 +6005,7 @@ window.addEventListener('message', function(e) {
 </script>
 
 <script src="js/app-update.js?v=20261206up2"></script>
-<script defer src="js/radio-dancers.js?v=20261217audio1c"></script>
+<script defer src="js/radio-dancers.js?v=20261220air7c"></script>
 <script>
 if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
   const MINKA_APP_VERSION = '2026.09.14-winamp-lcd';

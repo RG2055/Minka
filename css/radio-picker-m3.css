@@ -233,7 +233,7 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar .world-station-pages button::before, #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar .world-station-pages button::after { content: none !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs { flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs::-webkit-scrollbar { display: none; }
-#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source] { flex: none !important; height: 40px !important; padding: 0 14px !important; font-size: 15px !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-on) 26%, transparent) !important; color: var(--pk-on) !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source] { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0 !important; flex: none !important; height: 40px !important; padding: 0 14px !important; font-size: 15px !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-on) 26%, transparent) !important; color: var(--pk-on) !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source]:hover { background: color-mix(in srgb, var(--pk-on) 7%, transparent) !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source]:is(.active, [aria-selected="true"]) { background: var(--pk-sel) !important; box-shadow: none !important; color: #15110f !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs > .station-picker-search { min-width: 44px !important; height: 40px !important; padding: 0 12px !important; overflow: hidden; }
@@ -289,3 +289,42 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 /* The catalogue as one list: a region's countries as chips over its stations; a menu that narrows the list is tinted. */
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-group > .top-chip-row { grid-column: 1 / -1; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-dd.is-on > summary { background: color-mix(in srgb, var(--pk-sel) 24%, transparent) !important; box-shadow: none !important; }
+
+/* Radio catalogue. Scope to the picker, including its joined desktop layout. */
+#stationOverlay #stationPickerList .station-initials{display:none}
+#stationOverlay #stationPickerList .station-logo-wrap:has(img[src$="radio-default.svg"]) .station-initials{
+  display:block;font:700 19px/1 var(--mk-font-plain,system-ui);letter-spacing:.02em;color:var(--pk-sel)
+}
+#stationOverlay #stationPickerList .station-song{display:none}
+#stationOverlay .station-picker-search .station-clear{display:none}
+#stationOverlay #stationPickerSearch::-webkit-search-cancel-button{-webkit-appearance:none}
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs .station-picker-search #stationPickerSearch:not(:placeholder-shown)+.station-clear{
+  display:grid!important;place-items:center;min-width:28px!important;width:28px!important;height:28px!important;min-height:28px!important;flex:none!important;align-self:center;
+  padding:0!important;border:0!important;background:transparent!important;color:var(--pk-on-var);font:500 22px/1 system-ui;cursor:pointer
+}
+/* The catalogue count arrives asynchronously. Its empty slot must not offset the label. */
+#stationOverlay .station-picker-tabs [data-station-source] > span:empty{display:none!important}
+#stationOverlay .station-period{grid-column:1/-1;color:var(--pk-on-var);font-weight:500;font-size:14px;padding:4px 12px}
+#stationOverlay .world-remove{display:none}
+#stationOverlay #worldStationControls .is-on+.world-remove{
+  display:grid;place-items:center;width:26px;height:26px;margin-left:-6px;border:0;border-radius:50%;font:500 19px/1 system-ui;
+  color:var(--pk-on-var);background:var(--pk-surface,transparent);cursor:pointer
+}
+#stationOverlay #worldStationControls .world-station-pages[hidden]{display:none!important}
+#stationOverlay .station-picker-list [data-open-local]{justify-self:center;align-self:start;grid-column:1/-1}
+/* Match the existing picker cascade for the grid only. */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay #stationPickerList:is([data-mode="grid"],[data-mode="ehr"]){
+  & .station-last{margin-left:auto;color:var(--pk-on-var);font:500 13px/1.3 system-ui;font-variant-numeric:tabular-nums}
+  & .station-logo-wrap:has(img[src$="radio-default.svg"]){background:color-mix(in srgb,var(--pk-sel) 12%,transparent)!important}
+  & .station-logo-wrap .station-logo[src$="radio-default.svg"]{display:none!important}
+  /* Cover art uses the entire rounded crop. Wordmarks keep their original aspect ratio. */
+  & .station-logo-wrap{background:var(--pk-tile)!important}
+  & .station-logo-wrap .station-logo{padding:0!important;box-sizing:border-box!important;object-fit:cover!important}
+  & :is(.station-lv,.station-world) .station-logo-wrap .station-logo{object-fit:contain!important}
+  & .station-lv .station-logo-wrap:has(img[src*="radio-logos/"]){background:transparent!important}
+  & .station-lv .station-logo-wrap .station-logo[src*="radio-logos/"]{height:auto!important;max-height:100%!important;border-radius:8px!important}
+  & .station-copy.local-name strong{white-space:normal!important;line-height:1.2!important}
+  & .station-copy.local-name .station-name{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  & .station-copy.local-name small,& .is-current .station-copy:has(.station-song:not(:empty)) small{display:none!important}
+  & .is-current .station-song:not(:empty){display:block;font:500 14px/1.35 var(--mk-font-plain,system-ui);color:var(--pk-on-var);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

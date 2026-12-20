@@ -7,7 +7,8 @@ const section=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.inde
 function harness() {
   let writes=0, buttons=[];
   const list={scrollTop:128,dataset:{},
-    set innerHTML(html){writes++; buttons=[...html.matchAll(/data-station-index="(\d+)"[^>]+aria-current="(true|false)"/g)].map(m=>{
+    get innerHTML(){return this.markup},
+    set innerHTML(html){this.markup=html;writes++; buttons=[...html.matchAll(/data-station-index="(\d+)"[^>]+aria-current="(true|false)"/g)].map(m=>{
       const b={index:+m[1],selected:m[2]==='true',mark:{innerHTML:''},setAttribute(){},querySelector:()=>b.mark};
       b.classList={toggle:(name,on)=>b.selected=on}; return b;
     });},
@@ -149,4 +150,76 @@ test('shared station text helper remains available without the removed renderer'
 });
 test('a world page leaves out stations known not to play here, but never the one on air',()=>{
   assert.match(source,/stationPickerSource === 'world' \? worldPageKeys\.has\(radioStationKey\(station\)\) && \(station === stationsList\[currentIndex\] \|\| radioHealth\.status\(stationStreamUrl\(station\)\) !== 'fail'\)/);
+});
+
+test('favourite refresh skips identical rows and invalidates on edits or rebuilds',()=>{
+  const {c,list}=harness(), favorites=['record:rock'];
+  let walks=0;
+  c.window.__mkUnifiedMedia={getRadio:()=>({favorites})};
+  c.document.querySelectorAll=s=>{if(s==='#stationPickerList .station-entry') walks++;return [];};
+  c.renderStationOverlay();
+  c.renderStationOverlay();
+  assert.equal(walks,1);
+  favorites.push('record:record');
+  c.renderStationOverlay();
+  assert.equal(walks,2);
+  list.firstElementChild={};
+  c.renderStationOverlay();
+  assert.equal(walks,3);
+  c.renderStationOverlay();
+  assert.equal(walks,3);
+});
+
+test('reopening cached EHR rows restarts just one stopped now-playing timer',()=>{
+  const {c,list}=harness();
+  let starts=0;
+  Object.assign(c,{clearTimeout(){},setTimeout(){return ++starts;}});
+  c.document.hidden=true;
+  list.__catalogue=c.stationsList;
+  list.__filter='ehr|';
+  vm.runInContext("stationPickerSource='ehr';ehrNowTimer=0",c);
+  c.renderStationPickerList();
+  c.renderStationPickerList();
+  assert.equal(starts,1);
+});
+
+test('pause releases native live audio, then reconnects to the correct station',()=>{
+  const audio=Object.assign(new EventTarget(),{
+    NETWORK_LOADING:2,networkState:2,paused:true,src:'',
+    removeAttribute(k){if(k==='src') this.src='';},load(){},pause(){this.paused=true;this.dispatchEvent(new Event('pause'));},
+    play(){this.paused=false;return Promise.resolve();}
+  });
+  const session={station:{title:'test'},clear(){},resume(){},watch(){},playing(){}};
+  const c=vm.createContext({window:{RGStationEngine:{isHls:()=>false}},setupAudio(){},aCtx:null,hls:null,
+    audio,npStation:null,clearTimeout,describeStationStream:()=>({codec:'AAC'}),document:{getElementById:()=>({setAttribute(){}})}});
+  vm.runInContext(section('let radioPlayAttempt =','function describeStationStream('),c);
+  const a='https://station.invalid/a',b='https://station.invalid/b';
+  c.openRadioStream(a,'A',session);
+  audio.pause();
+  assert.equal(audio.src,'');
+  c.requestRadioPlayback();
+  assert.equal(audio.src,a);
+  audio.pause();
+  c.openRadioStream(b,'B',session);
+  assert.equal(audio.src,b);
+});
+
+test('station search ranks a full match, then prefix, then substring across catalogues',()=>{
+  const h=harness();
+  h.c.stationsList=['Radio Skonto','Skonto Plus','Skonto'].map(title=>({title,group:'latvija'}));
+  vm.runInContext("stationPickerQuery='skonto'",h.c);
+  assert.deepEqual(Array.from(h.c.stationPickerItems(),i=>i.index), [2,1,0]);
+});
+
+test('Latvia ranks measured stations, keeps the rest alphabetical and retains playback indices',()=>{
+  const h=harness();
+  const names=['Zen','Latvijas Radio 1','Ābele','Skonto','Latvijas Radio 2','SWH','EHR'];
+  h.c.stationsList=names.map((title,i)=>({title,group:'latvija',ehr:i===6}));
+  vm.runInContext("stationPickerSource='latvija'",h.c);
+  const items=h.c.stationPickerItems();
+  assert.deepEqual(Array.from(items,i=>i.index),[3,4,1,5,2,0]);
+  assert.deepEqual(h.c.stationsList.map(i=>i.title), names);
+  h.c.renderStationOverlay();
+  assert.doesNotMatch(h.list.innerHTML,/station-period|Klausītākās Latvijā|Pārējās stacijas/);
+  assert.deepEqual(h.buttons.map(b=>b.index),[3,4,1,5,2,0]);
 });

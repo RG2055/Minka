@@ -255,6 +255,7 @@ function setNowUI(artist = "", title = "", coverUrl = ""){
 
     if (a) a.textContent = String(artist || "").trim();
     if (t) t.textContent = String(title || "").trim();
+    if (document.getElementById('stationOverlay')?.style.display === 'grid') syncPickerTrack();
 
     // Keep both lines inside the box by shrinking text when needed.
     fitNowPlaying();
@@ -674,7 +675,7 @@ window.addEventListener('resize', () => {
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || document.getElementById('mediaProfile')?.open) return;
     const el = document.getElementById('stationOverlay');
     if (el && el.style.display === 'grid') toggleMenu(false);
 });
@@ -690,7 +691,7 @@ document.addEventListener('pointerdown', (event) => {
     const clickedPlayer = !!overlay.classList?.contains('mk-st-joined') && path.includes(document.getElementById('radioWindow'));
     // The player's own sheets (sound effects, the 10-band EQ dialog) are part of it too: using them keeps the list
     // open (closing it here dropped the lifted player back to the dock, which read as the radio minimising).
-    const clickedSheet = path.some(node => node?.id === 'slowFxPanel' || node?.classList?.contains('minka-eq'));
+    const clickedSheet = path.some(node => node?.id === 'mediaProfile' || node?.id === 'slowFxPanel' || node?.classList?.contains('minka-eq'));
     if (!clickedOverlay && !clickedTrigger && !clickedPlayer && !clickedSheet) toggleMenu(false);
 }, true);
 
@@ -788,15 +789,26 @@ document.getElementById('vizBtn')?.addEventListener('click', async event => {
     catch (_) { event.currentTarget?.setAttribute('title','Neizdevās ielādēt skatus. Nospied vēlreiz.'); }
 });
 
+function tuneRadioAnalyser() {
+    // At 48 kHz a 256-point FFT pools almost all of the bass in bin zero.
+    // The desktop M3 curve and dancers share this one analyser.
+    const m3 = !!radioWin?.dataset.radioSkin;
+    const term = !m3 && isTermViz(vizStyle);
+    const modern = m3 || isModernViz(vizStyle);
+    const size = term ? 2048 : modern ? 1024 : 256;
+    analyser.fftSize = MK_LOW_SPEC ? size / 2 : size;
+    analyser.minDecibels = modern ? -85 : -100;
+    analyser.maxDecibels = modern ? -5 : -30;
+    analyser.smoothingTimeConstant = m3 ? .22 : term ? 0 : modern ? .12 : .8;
+}
+
 function applyVizMode() {
     const disabled = vizStyle === MK_NO_VIZ;
     document.body.classList.toggle('radio-viz-off', disabled);
     document.body.classList.toggle('radio-viz-flow', isModernViz(vizStyle));
     document.body.classList.toggle('radio-viz-dolphin', vizStyle === 5);
     document.body.classList.toggle('radio-viz-term', isTermViz(vizStyle));
-    if(analyser){const modern=isModernViz(vizStyle);analyser.fftSize=modern?(MK_LOW_SPEC?512:1024):(MK_LOW_SPEC?128:256);analyser.minDecibels=modern?-85:-100;analyser.maxDecibels=modern?-5:-30;analyser.smoothingTimeConstant=modern?.12:.8;
-        // cliamp mēra pats (dB → 0..1 un savs izlīdzinājums): pietiekami joslu basam, bez Web Audio izlīdzināšanas.
-        if(isTermViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?1024:2048;analyser.smoothingTimeConstant=0;}}
+    if (analyser) tuneRadioAnalyser();
     // Clear previous layers at selection time, even while paused or in an extra renderer.
     if(dGif){dGif.style.display=vizStyle===5?'block':'none';dGif.style.opacity=vizStyle===5?'1':'0';}
     if(ctx&&cvs)ctx.clearRect(0,0,cvs.width,cvs.height);
@@ -859,7 +871,7 @@ const LATVIAN_STATIONS = [
   {title:"NASHE",group:"latvija",stream_128:"https://nashe.streamr.ru/nashe-128.mp3",stream_320:"https://nashe.streamr.ru/nashe-128.mp3",stream_hls:"",stream_64:"https://nashe.streamr.ru/nashe-128.mp3",prefix:"",id:""},
   {title:"NEMIERS",group:"latvija",stream_128:"https://stream.radionemiers.com/nmrs/playlist.m3u8",stream_320:"https://stream.radionemiers.com/nmrs/playlist.m3u8",stream_hls:"https://stream.radionemiers.com/nmrs/playlist.m3u8",stream_64:"https://stream.radionemiers.com/nmrs/playlist.m3u8",prefix:"",id:""},
   {title:"NORDIC BEAT",group:"latvija",stream_128:"https://play.radioking.io/nordic-chillout-radio/736489",stream_320:"https://play.radioking.io/nordic-chillout-radio/736489",stream_hls:"",stream_64:"https://play.radioking.io/nordic-chillout-radio/736489",prefix:"",id:""},
-  {title:"NORMA",group:"latvija",stream_128:"https://80.232.245.141:8000/norma",stream_320:"https://80.232.245.141:8000/norma",stream_hls:"",stream_64:"https://80.232.245.141:8000/norma",prefix:"",id:""},
+  {title:"NORMA",group:"latvija",codec:"MP3",bitrate:256,stream_128:"https://normaradio.lv/norma",stream_320:"https://normaradio.lv/norma",stream_hls:"",stream_64:"https://normaradio.lv/norma",prefix:"",id:""},
   {title:"NOVOE RADIO",group:"latvija",stream_128:"https://icecast-newradio.cdnvideo.ru/newradio3",stream_320:"https://icecast-newradio.cdnvideo.ru/newradio3",stream_hls:"",stream_64:"https://icecast-newradio.cdnvideo.ru/newradio3",prefix:"",id:""},
   {title:"NRJ",group:"latvija",stream_128:"https://pub0302.101.ru:8443/stream/air/aac/64/99",stream_320:"https://pub0302.101.ru:8443/stream/air/aac/64/99",stream_hls:"",stream_64:"https://pub0302.101.ru:8443/stream/air/aac/64/99",prefix:"",id:""},
   {title:"ORFEI",group:"latvija",stream_128:"https://orfeyfm.hostingradio.ru:8034/orfeyfm128.mp3",stream_320:"https://orfeyfm.hostingradio.ru:8034/orfeyfm128.mp3",stream_hls:"",stream_64:"https://orfeyfm.hostingradio.ru:8034/orfeyfm128.mp3",prefix:"",id:""},
@@ -868,7 +880,7 @@ const LATVIAN_STATIONS = [
   {title:"POWER FM",group:"latvija",stream_128:"https://radio.powerfm.lv:8000/;stream.mp3",stream_320:"https://radio.powerfm.lv:8000/;stream.mp3",stream_hls:"",stream_64:"https://radio.powerfm.lv:8000/;stream.mp3",prefix:"",id:""},
   {title:"POWER HIT RADIO",group:"latvija",stream_128:"https://stream.rcs.revma.com/f31w7e0fveuvv",stream_320:"https://stream.rcs.revma.com/f31w7e0fveuvv",stream_hls:"",stream_64:"https://stream.rcs.revma.com/f31w7e0fveuvv",prefix:"",id:""},
   {title:"RADIO 1 JĒKABPILS",group:"latvija",stream_128:"https://www.radio1.lv:8000/stream.aac",stream_320:"https://www.radio1.lv:8000/stream.aac",stream_hls:"",stream_64:"https://www.radio1.lv:8000/stream.aac",prefix:"",id:""},
-  {title:"RADIO 9",group:"latvija",stream_128:"https://streams.radioskonto.lv:8010/radio9",stream_320:"https://streams.radioskonto.lv:8010/radio9",stream_hls:"",stream_64:"https://streams.radioskonto.lv:8010/radio9",prefix:"",id:""},
+  {title:"RADIO 9",group:"latvija",codec:"AAC",bitrate:128,stream_128:"https://streams.radioskonto.lv:8443/radio9",stream_320:"https://streams.radioskonto.lv:8443/radio9",stream_hls:"",stream_64:"https://streams.radioskonto.lv:8443/radio9",prefix:"",id:""},
   {title:"RELAX FM",group:"latvija",stream_128:"https://live.relaxfm.lv/02",stream_320:"https://live.relaxfm.lv/02",stream_hls:"",stream_64:"https://live.relaxfm.lv/02",prefix:"",id:""},
   {title:"RETRO DISCO",group:"latvija",stream_128:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM_LATVIJA_DISCO.mp3",stream_320:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM_LATVIJA_DISCO.mp3",stream_hls:"",stream_64:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM_LATVIJA_DISCO.mp3",prefix:"",id:""},
   {title:"RETRO FM",group:"latvija",stream_128:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM.mp3",stream_320:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM.mp3",stream_hls:"",stream_64:"https://playerservices.streamtheworld.com/api/livestream-redirect/RETRO_FM.mp3",prefix:"",id:""},
@@ -929,9 +941,7 @@ const LV_DISABLED_STATIONS = new Set([
     'LUSTIGS RADIO',
     'MARIJA',
     'MARUSJA FM',
-    'NORMA',
     'PIK',
-    'RADIO 9',
     'REZEKNE',
     'ROMANTIKA',
     'RUSSKIE PESNI',
@@ -965,6 +975,12 @@ function buildLatvianStations() {
                 next.stream_320 = replacement;
                 next.stream_64 = replacement;
                 next.stream_hls = replacement.includes('.m3u8') ? replacement : '';
+            }
+            // Verified on the current LKR mount (audio/aacp, HE-AAC, 128 kbps).
+            // Its URL has no file extension. Do not apply this to the legacy MP3 mount.
+            if (replacement && key === 'LATVIJAS KRISTIGAIS RADIO') {
+                next.codec = 'AAC';
+                next.bitrate = 128;
             }
             if (key === 'BALTKOM RADIO') next.title = 'RADIO MELODIJA';
             return next;
@@ -1040,6 +1056,12 @@ async function initStations() {
 
     // Keep Latvian stations as a separate source (embedded, works offline/file://)
     latvianStations = buildLatvianStations();
+    // The local Record fallback contains legacy Latvian streams too, sometimes HTTP.
+    // Prefer the current entry for the same saved station, even before the feed arrives.
+    const localIds = new Set(latvianStations.map(radioStationKey));
+    // A disabled station must not reappear from the legacy Record snapshot.
+    recordStations = recordStations.filter(station => station.group !== 'latvija' ||
+        (!LV_DISABLED_STATIONS.has(normalizeStationText(station.title)) && !localIds.has(radioStationKey(station))));
     refreshCombinedStations();
     renderStationOverlay();
 
@@ -1106,6 +1128,7 @@ const LV_STATION_EXTRA_LOGOS = {
 
 let stationPickerSource = 'popular';   // the picker opens on RG's most played (the user)
 let stationPickerQuery = '';
+let stationReturnScroll = 0, returnGtaGame = false;
 let stationPickerSearchTimer = 0;
 let stationPickerCatalogue = null;
 let stationPickerEntries = [];
@@ -1232,12 +1255,21 @@ Object.entries(REGION_CODES).forEach(([region, codes]) => codes.split(' ').forEa
 // Favorīti: "Tavas stacijas" (favourites) and the ones played lately on this computer. Populārākās (its own tab):
 // RG's most played, from the shared history the statistics read (feedback /api/radio, day + station, 30 days).
 const RECENT_KEY = 'rg_radio_recent_v1';
+const RECENT_TIMES = 'rg_radio_recent_times_v1';
+function recentTimes() {
+    try { return JSON.parse(localStorage.getItem(RECENT_TIMES) || '{}') || {}; } catch (_) { return {}; }
+}
 function recentKeys() {
     try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter(k => typeof k === 'string').slice(0, 12) : []; } catch (_) { return []; }
 }
 function rememberRecent(station) {
     const key = station && radioStationKey(station); if (!key) return;
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify([key, ...recentKeys().filter(k => k !== key)].slice(0, 12))); } catch (_) {}
+    try {
+        const ids = [key, ...recentKeys().filter(k => k !== key)].slice(0, 12);
+        const times = recentTimes();
+        localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+        localStorage.setItem(RECENT_TIMES, JSON.stringify(Object.fromEntries(ids.map(id => [id, id === key ? Date.now() : times[id]]))));
+    } catch (_) {}
 }
 let popularNames = null, popularAt = 0, popularFailed = false;
 function loadPopular() {
@@ -1552,6 +1584,21 @@ function syncWorldPicker() {
             ${dd('world-genre-picker', GROUP_ICON.note, 'worldGenreSelected', 'Žanri', '<div class="world-country-list" data-world-genres role="group" aria-label="Žanri"></div>')}
             <button type="button" class="top-chip world-switch" data-world-switch></button>
             <div class="world-station-pages"><button type="button" data-world-page="prev" aria-label="Iepriekšējās stacijas">‹</button><span id="worldStationPage" aria-live="polite"></span><button type="button" data-world-page="next" aria-label="Nākamās stacijas">›</button></div></div>`;
+        for (const [kind,label] of [['region','reģionu'],['country','valsti'],['genre','žanru']]) {
+            const field = controls.querySelector('.world-' + kind + '-picker');
+            const clear = document.createElement('button');
+            clear.type = 'button'; clear.className = 'world-remove';
+            clear.textContent = '×'; clear.title = 'Noņemt ' + label;
+            clear.setAttribute('aria-label', clear.title);
+            field.after(clear);
+            clear.onclick = () => {
+                if (kind === 'region') worldRegion = '';
+                if (kind === 'country') worldCountry = '';
+                if (kind === 'genre') worldGenre = '';
+                worldOffset = 0; worldExpand = ''; closeAll();
+                field.querySelector('summary').focus(); void loadWorldPage();
+            };
+        }
         const details = controls.querySelector('.world-country-picker');
         const closeAll = except => controls.querySelectorAll('details.world-dd').forEach(d => { if (d !== except) d.open = false; });
         controls.querySelectorAll('details.world-dd').forEach(d => {
@@ -1600,7 +1647,7 @@ function syncWorldPicker() {
     controls.querySelector('[data-world-page="next"]').disabled = worldLoading || !worldHasNext;
     const total = worldGenre || stationPickerQuery.trim() ? 0 : worldCountry ? (worldCountries?.find(c => c.code === worldCountry)?.count || 0)
         : worldRegion ? (worldCountries || []).reduce((n, c) => n + (REGION_OF[c.code] === worldRegion ? c.count : 0), 0) : (worldStats?.stations || 0);
-    controls.querySelector('.world-station-pages').hidden = worldTopsMode();   // tops are one list, not pages
+    controls.querySelector('.world-station-pages').hidden = worldTopsMode() || !!worldError || (!worldHasNext && !worldOffset);   // tops are one list, not pages
     controls.querySelector('[data-world-switch]').textContent = worldTopsMode() ? `Viss katalogs${worldStats ? ': ' + worldStats.stations.toLocaleString('lv-LV') + ' ' + stationsWord(worldStats.stations) : ''} ›` : '‹ Topi';
     controls.querySelector('#worldStationPage').textContent = worldLoading ? '…' : `${Math.floor(worldOffset / 60) + 1}${total ? '/' + Math.max(1, Math.ceil(total / 60)) : ''}`;
 }
@@ -1666,6 +1713,7 @@ function stationPickerIndex() {
         stationPickerCatalogue = stationsList;
         stationPickerEntries = stationsList.flatMap((station, index) =>
             !station || station.group === 'separator' ? [] : [{ station, index,
+                name: normalizeStationText(station.title || ''),
                 search: normalizeStationText(`${station.title || ''} ${station.tooltip || ''} ${station.prefix || ''}`)
             }]);
     }
@@ -1715,11 +1763,24 @@ function stationLogoAttrs(station) {
 function radioStationKey(station){return station.catalogKey || (station.group==='latvija'?'lv:':'record:')+String(station.title||'').normalize('NFC').trim().toLocaleLowerCase('lv-LV');}
 function updateStationFavorites(){
     const favoriteIds=window.__mkUnifiedMedia?.getRadio()?.favorites||[],tops=stationPickerSource==='world'&&worldTopsMode()&&!!worldTops;
+    const list = document.getElementById('stationPickerList');
+    if (!list) return;
+    // A rebuild can reuse the same list node. Cache only the work for its current children.
+    const key = JSON.stringify([!!tops, favoriteIds]);
+    if (list.__favorites === key && list.__favoriteRows === list.firstElementChild) return;
+    list.__favorites = key;
+    list.__favoriteRows = list.firstElementChild;
+    const positions = new Map();
+    favoriteIds.forEach((id, i) => { if (!positions.has(id)) positions.set(id, i); });
     document.querySelectorAll('#stationPickerList .station-entry').forEach(entry=>{
         const index=Number(entry.querySelector('[data-station-index]')?.dataset.stationIndex),station=stationsList[index];if(!station)return;
-        const position=favoriteIds.indexOf(radioStationKey(station)),on=position>=0,button=entry.querySelector('.station-favorite');
-        if(button){button.setAttribute('aria-pressed',String(on));button.textContent=on?'★':'☆';button.setAttribute('aria-label',(on?'Noņemt no favorītiem ':'Pievienot favorītiem ')+station.title);}
-        entry.style.order=tops?'':String(on?position:1000+index);   // (a top keeps its own order: the order is the top)
+        const position=positions.get(radioStationKey(station)),on=position!==undefined,button=entry.querySelector('.station-favorite');
+        if (button && button.getAttribute('aria-pressed') !== String(on)) {
+            button.setAttribute('aria-pressed', String(on));
+            button.textContent = on ? '★' : '☆';
+            button.setAttribute('aria-label', (on ? 'Noņemt no favorītiem ' : 'Pievienot favorītiem ') + station.title);
+        }
+        entry.style.order=tops || stationPickerQuery.trim() || stationPickerSource==='popular' || stationPickerSource==='latvija' ? '' : String(on?position:1000+index);   // (a top keeps its own order: the order is the top)
     });
     const count=document.querySelector('[data-station-source="favorites"] span');if(count)count.textContent=favoriteIds.length;
 }
@@ -1758,16 +1819,46 @@ function popularEntries() {
     (popularNames || []).forEach(n => { const i = byName.get(n); if (i != null && out.length < 40) out.push({ station: stationsList[i], index: i }); });
     return out;
 }
+// Fifty5Blue, Latvia, June–November 2026. Daily reach (thousands), using the
+// catalogue's normalised names. https://www.fifty5blue.lv/petijumu-dati/radio-dati/
+// Daily reach table https://e.infogram.com/3d232f5d-341a-4ece-92a6-40360829e848?src=embed
+// Only rank matching streams. Unmeasured stations get an alphabetical section of their own.
+const lvDailyReach = new Map([
+    ['SKONTO',170.1], ['LATVIJAS RADIO 2',159.2], ['LATVIJAS RADIO 1',98.7],
+    ['SWH',84.6], ['EIROPAS HITU RADIO',70.8], ['EHR',70.8], ['STAR FM',70.3], ['TOP RADIO',64.2],
+    ['SWH PLUS',59], ['RETRO FM',54.8], ['RETRO FM LV',54.8], ['RADIO TEV',54], ['SWH ROCK',44.8],
+    ['AVTORADIO',44.4], ['RELAX FM',39.3], ['MIX FM',32.8], ['EHR+',31.5],
+    ['LATVIJAS RADIO 5',31.5], ['LOUNGE FM',29.9], ['EHR SUPERHITS',29.5],
+    ['SKONTO PLUS',26], ['SWH LV',23.4], ['EHR LATVIESU HITI',20.9],
+    ['KURZEMES RADIO',18.6], ['ALISE PLUS',17.5], ['RADIO MELODIJA',14.7],
+    ['LATVIJAS RADIO 3 (KLASIKA)',14.6], ['LATVIJAS KRISTIGAIS RADIO',13.6],
+    ['RADIO ROKS',10.7], ['DIVU KRASTU RADIO',7.1], ['NABA',6.7], ['SWH GOLD',6.3],
+    ['CHILLAX FM',5.6], ['RADIO 1 JEKABPILS',3.1], ['SWH SPIN',2.6], ['MARIJA',0.7]
+]);
+function latvianPickerItems() {
+    // Sort only a filtered copy. Playback, history and favourites keep the original ids and indices.
+    return stationPickerIndex().filter(({station}) => station.group === 'latvija' && !station.ehr)
+        .sort((a,b) => (lvDailyReach.get(b.name) || 0) - (lvDailyReach.get(a.name) || 0)
+            || a.station.title.localeCompare(b.station.title, 'lv'));
+}
+
 function stationPickerItems() {
-    const query = normalizeStationText(stationPickerQuery);
+    const query = normalizeStationText(stationPickerQuery.trim());
     if (stationPickerSource === 'popular' && !query) return popularEntries();
     // Typing searches all stations whatever tab is open (a name from another tab
     // used to look like "nothing found").
-    if (query && stationPickerSource !== 'world') return stationPickerIndex().filter(({ search }) => search.includes(query));
+    if (query && stationPickerSource !== 'world') {
+        const exact = [], prefix = [], other = [];
+        for (const item of stationPickerIndex()) {
+            if (item.name === query) exact.push(item);
+            else if (item.name.startsWith(query)) prefix.push(item);
+            else if (item.search.includes(query)) other.push(item);
+        }
+        return exact.concat(prefix, other);
+    }
+    if (stationPickerSource === 'latvija') return latvianPickerItems();
     return stationPickerIndex()
-        .filter(({ station }) => stationPickerSource === 'featured' ? featuredKeys.has(radioStationKey(station)) : stationPickerSource === 'world' ? worldPageKeys.has(radioStationKey(station)) && (station === stationsList[currentIndex] || radioHealth.status(stationStreamUrl(station)) !== 'fail') : stationPickerSource === 'favorites' ? (window.__mkUnifiedMedia?.getRadio()?.favorites||[]).includes(radioStationKey(station)) : stationPickerSource === 'ehr' ? !!station.ehr : stationPickerSource === 'gta' ? station.group === 'gta' : stationPickerSource === 'latvija'
-            ? station.group === 'latvija' && !station.ehr
-            : station.group !== 'latvija' && station.group !== 'world' && station.group !== 'gta')
+        .filter(({ station }) => stationPickerSource === 'featured' ? featuredKeys.has(radioStationKey(station)) : stationPickerSource === 'world' ? worldPageKeys.has(radioStationKey(station)) && (station === stationsList[currentIndex] || radioHealth.status(stationStreamUrl(station)) !== 'fail') : stationPickerSource === 'favorites' ? (window.__mkUnifiedMedia?.getRadio()?.favorites||[]).includes(radioStationKey(station)) : stationPickerSource === 'ehr' ? !!station.ehr : stationPickerSource === 'gta' ? station.group === 'gta' : station.group !== 'latvija' && station.group !== 'world' && station.group !== 'gta')
         .filter(({ search }) => !query || search.includes(query));
 }
 
@@ -1790,8 +1881,17 @@ function updateStationPickerSelection() {
         if (mark) mark.innerHTML = selected ? STATION_SELECTED_ICON : STATION_PLAY_ICON;
     }
     window.rgGta?.mid(list);
+    syncPickerTrack();
 }
 
+function syncPickerTrack() {
+    const list = document.getElementById('stationPickerList');
+    if (!list || stationPickerQuery || !['record','ehr'].includes(stationPickerSource)) return;
+    const label = document.querySelector('#stationPickerList .station-tile.is-current .station-song');
+    if (!label) return;
+    const song = document.getElementById('npTitle')?.textContent?.trim() || '';
+    if (label.textContent !== song) label.textContent = song;
+}
 function renderStationPickerList() {
     const list = document.getElementById('stationPickerList');
     if (!list) return;
@@ -1801,6 +1901,8 @@ function renderStationPickerList() {
     if (list.__catalogue === stationsList && list.__filter === key) {
         updateStationPickerSelection();
         updateStationFavorites();
+        // Reopening a cached EHR tab after its timer expired must restart updates.
+        if (stationPickerSource === 'ehr' && !stationPickerQuery && !ehrNowTimer) refreshEhrNow();
         return;
     }
     // Pasaules filtri ritinās kopā ar stacijām (aiziet uz augšu), nevis aizņem
@@ -1809,9 +1911,11 @@ function renderStationPickerList() {
     if (worldControls && list.contains(worldControls)) list.before(worldControls);
     const placeWorldControls = () => { if (stationPickerSource === 'world' && worldControls) list.prepend(worldControls); };
     const scrollTop = list.scrollTop;
+    list.__favorites = null;
     list.__catalogue = stationsList;
     list.__filter = key;
     const items = stationPickerItems();
+    list.dataset.mode = 'grid';
     if (stationPickerSource === 'world' && worldLoading) { list.innerHTML = '<div class="station-picker-empty" role="status">Ielādē stacijas…</div>'; placeWorldControls(); return; }
     const worldSearch = stationPickerQuery.trim() && stationPickerSource !== 'world'
         ? `<button type="button" class="station-search-world" data-search-world><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>Meklēt „${escapeHtml(stationPickerQuery.trim())}” visā pasaulē</span><b aria-hidden="true">↗</b></button>` : '';
@@ -1822,7 +1926,9 @@ function renderStationPickerList() {
         const empty = stationPickerSource === 'world' && worldError ? worldError
             : stationPickerSource === 'popular' && !stationPickerQuery.trim() ? (popularFailed ? 'Populārās stacijas pašlaik neizdevās ielādēt. Mēģināsim vēlreiz pēc brīža.' : popularNames ? 'Pēdējās 30 dienās RG vēl nav klausījies radio.' : 'Ielādē populārākās…')
             : stationPickerSource === 'world' ? (worldHasNext ? 'Šajā lapā tādu nav, pāršķir tālāk.' : 'Tādu staciju nav.') : 'Mūsu sarakstā tādas nav.';
-        list.innerHTML = '<div class="station-picker-empty" role="status">' + escapeHtml(empty) + '</div>' + retry + worldSearch;
+        const local = stationPickerSource === 'popular' && !stationPickerQuery.trim() && (popularNames || popularFailed)
+            ? '<button type="button" class="station-search-world" data-open-local>Atvērt Latvijas stacijas</button>' : '';
+        list.innerHTML = '<div class="station-picker-empty" role="status">' + escapeHtml(empty) + '</div>' + retry + worldSearch + local;
         placeWorldControls();
         return;
     }
@@ -1830,13 +1936,15 @@ function renderStationPickerList() {
     const ehrView = stationPickerSource === 'ehr' && !stationPickerQuery;
     list.dataset.mode = discovery ? 'discovery' : ehrView ? 'ehr' : 'grid';
     // GTA: the games and the chosen game's station wheel (js/radio-wheel.js) instead of tiles; a search shows tiles as usual.
-    if (stationPickerSource === 'gta' && !stationPickerQuery && window.rgGta) { list.dataset.mode = 'gta'; window.rgGta.render(list, gtaGames, GTA_BASE, stationsList, () => currentIndex); return; }
+    if (stationPickerSource === 'gta' && !stationPickerQuery && window.rgGta) { list.dataset.mode = 'gta'; window.rgGta.render(list, gtaGames, GTA_BASE, stationsList, () => currentIndex, returnGtaGame); returnGtaGame = false; return; }
     if (discovery) void checkDiscoveryStations();
-    const head = '';
+    const head = stationPickerSource === 'popular' && !stationPickerQuery
+        ? '<div class="station-period">RG kopējais tops pēdējās 30 dienās</div>' : '';
     const rows = list => list.map(({ station, index }) => stationRowHTML(station, index)).join('');
     const body = sections ? (stationPickerSource === 'favorites' ? favoritesSectionsHTML(items) : worldListHTML(items))
         : head + (discovery ? discoveryOverviewHTML() + '<div class="discovery-featured-row">' : '') + rows(items) + (discovery ? '</div>' : '');
     list.innerHTML = body + worldSearch;
+    syncPickerTrack();
     placeWorldControls();
     updateStationFavorites();
     list.scrollTop = scrollTop;
@@ -1845,20 +1953,23 @@ function renderStationPickerList() {
 
 const STATION_OFFLINE_NOTE = '<b class="station-offline-note">Pēdējoreiz nesasniedzama</b>';
 // One station row, the same in every list (favourites, catalogues, the world, a search)
-function stationRowHTML(station, index) {
+function stationRowHTML(station, index, time = '') {
     const isCurrent = index === currentIndex;
     const title = escapeHtml(station.title || 'Radio');
     // EHR's channels: the song playing now under the name (ehr.fm's list, paintEhrNow), its group until it comes
     const description = station.ehr ? escapeHtml(station.ehr.description || station.ehr.category || 'EHR')
         : escapeHtml(station.group === 'latvija' && (!station.tooltip || station.tooltip === 'Radio Record')
         ? 'Latvijas radio' : (station.tooltip || 'Radio Record'));
+    const localName = stationPickerSource === 'latvija' && !stationPickerQuery && !station.ehr;
+    const initials = (station.title || 'RG').trim().split(/\s+/).slice(0,2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('lv');
     const offline = radioHealth.status(stationStreamUrl(station)) === 'fail';
     return `<div class="station-entry"><button class="station-tile${station.group === 'latvija' ? ' station-lv' : station.group === 'world' ? ' station-world' : ''}${isCurrent ? ' is-current' : ''}${offline ? ' is-offline' : ''}"
         type="button" style="--st-c:${stationCardColor(station)}" data-station-index="${index}" aria-label="Atskaņot ${title}" aria-description="${description}" aria-current="${isCurrent ? 'true' : 'false'}">
         <span class="station-logo-wrap">
+            <span class="station-initials" aria-hidden="true">${escapeHtml(initials)}</span>
             <img class="station-logo" ${stationLogoAttrs(station)} alt="" width="44" height="44" loading="lazy" decoding="async" fetchpriority="low">
         </span>
-        <span class="station-copy"><strong><span class="station-name">${title}</span></strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? STATION_OFFLINE_NOTE : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small></span>
+        <span class="station-copy${localName && !offline ? ' local-name' : ''}"><strong><span class="station-name">${title}</span>${time ? '<time class="station-last">' + escapeHtml(time) + '</time>' : ''}</strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? STATION_OFFLINE_NOTE : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small><span class="station-song"></span></span>
         <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
     </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
 }
@@ -1880,8 +1991,14 @@ function favoritesSectionsHTML(favs) {
     const rows = list => list.map(({ station, index }) => stationRowHTML(station, index)).join('');
     const recent = recentKeys().map(stationIndexByKey).filter(i => i >= 0 && !shown.has(i)).slice(0, 8).map(entry);
     recent.forEach(x => shown.add(x.index));
-    return stationGroupHTML('Tavas stacijas', GROUP_ICON.star, favs.length ? rows(favs) : '<p class="station-group-empty">Nospied ☆ pie stacijas, un tā būs šeit.</p>', favs.length)
-        + (recent.length ? stationGroupHTML('Nesen klausītās', GROUP_ICON.recent, rows(recent)) : '');
+    const times = recentTimes(), profile = window.__mkUnifiedMedia?.getSession?.();
+    const historyRows = recent.map(({station,index}) => {
+        const stamp = times[radioStationKey(station)];
+        const label = Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'}) : '';
+        return stationRowHTML(station,index,label);
+    }).join('');
+    return stationGroupHTML(profile?.name ? profile.name.split(' ')[0] + ', tavas stacijas' : 'Tavas stacijas', GROUP_ICON.star, favs.length ? rows(favs) : '<p class="station-group-empty">Nospied ☆ pie stacijas, un tā būs šeit.</p>', favs.length)
+        + (recent.length ? stationGroupHTML('Nesen klausītās šajā ierīcē', GROUP_ICON.recent, historyRows) : '');
 }
 // "Mums varētu patikt": the genres of what RG plays most (the shared history, by station name) as the tops know
 // them, and the tops' stations in those genres that RG has not played. Worked out here from the one tops file.
@@ -1946,12 +2063,14 @@ function paintEhrNow() {
     if (!ehrNowSongs) return;
     document.querySelectorAll('#stationPickerList [data-ehr-now]').forEach(el => {
         const song = (ehrNowSongs[el.dataset.ehrNow] || [])[0];
-        if (song?.name) el.textContent = song.artist ? `${song.name} – ${song.artist}` : song.name;
+        if (!song?.name) return;
+        const text = song.artist ? `${song.name} – ${song.artist}` : song.name;
+        if (el.textContent !== text) el.textContent = text;
     });
 }
 function refreshEhrNow() {
     clearTimeout(ehrNowTimer); ehrNowTimer = 0;
-    if (stationPickerSource !== 'ehr' || document.getElementById('stationOverlay')?.style.display !== 'grid') return;
+    if (stationPickerSource !== 'ehr' || stationPickerQuery || document.getElementById('stationOverlay')?.style.display !== 'grid') return;
     ehrNowTimer = setTimeout(refreshEhrNow, 30000);
     if (document.hidden) return;
     fetch('https://www.ehr.fm/api/channels/now_playing_all', { cache: 'no-store' })
@@ -1978,10 +2097,11 @@ function renderStationOverlay() {
     overlay.innerHTML = `
         <div class="station-picker-head">
             <div class="station-picker-title"><strong>Stacijas</strong><span>Izvēle neaizver sarakstu</span></div>
-            <label class="station-picker-search">
+            <div class="station-picker-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
                 <input id="stationPickerSearch" type="search" aria-label="Meklēt staciju" placeholder="Meklēt" value="${escapeHtml(stationPickerQuery)}" autocomplete="off">
-            </label>
+                <button class="station-clear" type="button" aria-label="Notīrīt meklējumu">×</button>
+            </div>
             <button class="station-picker-close" type="button" aria-label="Aizvērt stacijas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="station-picker-tabs" role="tablist" aria-label="Staciju avots">
@@ -2031,14 +2151,27 @@ function renderStationOverlay() {
             overlay.querySelector('#stationPickerList').scrollTop = 0;
         });
     });
+    const clearSearch = () => {
+        const field = overlay.querySelector('#stationPickerSearch');
+        field.value = ''; field.dispatchEvent(new Event('input',{bubbles:true})); field.focus();
+    };
+    overlay.querySelector('.station-clear')?.addEventListener('click', clearSearch);
+    overlay.querySelector('#stationPickerSearch')?.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && event.target.value) {
+            event.stopPropagation(); event.preventDefault(); clearSearch();
+        }
+    });
     overlay.querySelector('#stationPickerSearch')?.addEventListener('input', event => {
         clearTimeout(stationPickerSearchTimer);
-        stationPickerQuery = event.target.value || '';
+        const list = overlay.querySelector('#stationPickerList');
+        if (!stationPickerQuery) stationReturnScroll = list.scrollTop;
+        stationPickerQuery = event.target.value.trim();
         stationPickerSearchTimer = setTimeout(() => {
             if (overlay.style.display !== 'grid') return;
             if (stationPickerSource === 'world') { worldOffset = 0; void loadWorldPage(); return; }
+            returnGtaGame = stationPickerSource === 'gta' && !stationPickerQuery;
             renderStationPickerList();
-            overlay.querySelector('#stationPickerList').scrollTop = 0;
+            list.scrollTop = stationPickerQuery ? 0 : stationReturnScroll;
         }, stationPickerSource === 'world' ? 350 : 80);
     });
     enableDiscoveryDrag(overlay.querySelector('#stationPickerList'));
@@ -2058,6 +2191,10 @@ function renderStationOverlay() {
         document.head.appendChild(link);
     });
     overlay.querySelector('#stationPickerList')?.addEventListener('click', event => {
+        if (event.target.closest('[data-open-local]')) {
+            overlay.querySelector('[data-station-source="latvija"]').click();
+            overlay.querySelector('[data-station-source="latvija"]').focus(); return;
+        }
         const scroll = event.target.closest('[data-discovery-scroll]');
         if (scroll) { scroll.parentElement.querySelector('.discovery-rail-content').scrollBy({left:Number(scroll.dataset.discoveryScroll)*320, behavior:'smooth'}); return; }
         const shortcut = event.target.closest('[data-discovery-country],[data-discovery-genre],[data-discovery-all],[data-discovery-countries]');
@@ -2087,7 +2224,18 @@ function renderStationOverlay() {
         const preview = event.target.closest('[data-discovery-play]');
         if (preview) { playStationKey(preview.dataset.discoveryPlay); return; }
         const favorite=event.target.closest('[data-favorite-index]');
-        if(favorite){const station=stationsList[Number(favorite.dataset.favoriteIndex)];if(station){const id=radioStationKey(station),on=(window.__mkUnifiedMedia?.getRadio()?.favorites||[]).includes(id);window.__mkUnifiedMedia?.change({type:on?'favorite-remove':'favorite-add',id});}return;}
+        if (favorite) {
+            const station = stationsList[Number(favorite.dataset.favoriteIndex)], profile = window.__mkUnifiedMedia;
+            if (!station || !profile) return;
+            const id = radioStationKey(station);
+            if (!profile.getSession()) {
+                profile.open({favorite:{id,title:station.title}});
+                return;
+            }
+            const on = (profile.getRadio()?.favorites || []).includes(id);
+            profile.change({type:on?'favorite-remove':'favorite-add',id});
+            return;
+        }
         const button = event.target.closest('[data-station-index]');
         if (!button) return;
         selectStation(Number(button.dataset.stationIndex));
@@ -2277,9 +2425,7 @@ function setupAudio() {
     const macChrome = /Macintosh/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);
     aCtx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: macChrome ? 'interactive' : 'playback'});
     analyser = aCtx.createAnalyser();
-    analyser.fftSize = MK_LOW_SPEC ? 128 : 256;
-    if(isModernViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?512:1024;analyser.minDecibels=-85;analyser.maxDecibels=-5;analyser.smoothingTimeConstant=.12;}
-    if(isTermViz(vizStyle)){analyser.fftSize=MK_LOW_SPEC?1024:2048;analyser.smoothingTimeConstant=0;}
+    tuneRadioAnalyser();
     masterGain = aCtx.createGain();
     radioBus = aCtx.createGain();
     src = aCtx.createMediaElementSource(audio);
@@ -2493,8 +2639,13 @@ function selectStation(index) {
 }
 
 let radioPlayAttempt = 0;
+let parkedRadioURL = '';
 function requestRadioPlayback() {
     radioSession?.resume();
+    if (parkedRadioURL) {
+        audio.src = parkedRadioURL;
+        parkedRadioURL = '';
+    }
     const attempt = ++radioPlayAttempt;
     const button = document.getElementById('playBtn');
     const paint = (playing, blocked = false) => {
@@ -2525,7 +2676,7 @@ let radioSession = null;
 function startStationSession(session) {
     if (radioSession && radioSession.url === radioStreamURL && session.url === radioStreamURL && !audio.error && !radioSession.failed) {
         document.getElementById('curStation').textContent = session.station.title;
-        if (audio.paused && (audio.src || hls)) requestRadioPlayback();
+        if (audio.paused && (audio.src || hls || parkedRadioURL)) requestRadioPlayback();
         return;
     }
     radioSession?.close();
@@ -2539,12 +2690,62 @@ function play(url, name) {
     openRadioStream(url, name, null);
 }
 
+// Direct live streams. A pending fetch read wakes JS for every incoming
+// packet. Once there is enough audio, leave bytes in the browser's network
+// queue until the next refill. No JS copy, parallel timer race or read-ahead.
+async function feedRadioBuffer(buffer, reader, media, signal) {
+    let wake, timer;
+    function resume() {
+        clearTimeout(timer);
+        buffer.removeEventListener('updateend', resume);
+        const done = wake;
+        wake = null;
+        done?.();
+    }
+    const settled = () => new Promise(resolve => {
+        wake = resolve;
+        buffer.addEventListener('updateend', resume, {once:true});
+    });
+    const sleep = ms => new Promise(resolve => {
+        wake = resolve;
+        timer = setTimeout(resume, ms);
+    });
+    signal.addEventListener('abort', resume, {once:true});
+    try {
+        while (!signal.aborted) {
+            const {value, done} = await reader.read();
+            if (signal.aborted || done) return;
+            buffer.appendBuffer(value);
+            await settled();
+            if (signal.aborted) return;
+            const played = buffer.buffered;
+            if (!played.length) continue;
+            const start = played.start(0), end = played.end(played.length - 1);
+            // Only a short tail is useful on live radio. Keep a safe margin
+            // for the active audio frame and trim infrequently.
+            if (media.currentTime - start > 10) {
+                buffer.remove(start, media.currentTime - 2);
+                await settled();
+            }
+            // Apply backpressure also at SLOW speeds. The audio clock stops
+            // on pause and the stream's AbortController wakes a sleeping loop.
+            while (!signal.aborted && end - media.currentTime > 15) await sleep(500);
+            if (signal.aborted || media.paused || played.length !== 1) continue;
+            const reserve = (end - media.currentTime) * 1000 / Math.max(.25, media.playbackRate);
+            if (reserve >= 350) await sleep(Math.min(400, reserve - 260));
+        }
+    } finally {
+        signal.removeEventListener('abort', resume);
+        resume();
+    }
+}
+
 function openRadioStream(url, name, session, force = false) {
     setupAudio();
     document.getElementById('curStation').textContent = name;
     // Re-selecting the playing station must not reopen its network stream.
     if (!force && url === radioStreamURL && !audio.error) {
-        if (audio.paused && (audio.src || hls)) requestRadioPlayback();
+        if (audio.paused && (audio.src || hls || parkedRadioURL)) requestRadioPlayback();
         return;
     }
     radioStreamCleanup?.();
@@ -2626,10 +2827,9 @@ function openRadioStream(url, name, session, force = false) {
         audio.src = live ? url + '#t=' + gtaLiveSecond(live) : url;
         requestRadioPlayback();
     };
-    // Chrome waits 3 to 5 s before it plays some Icecast MP3 streams given as a plain src (Radio 7, Vanja, SWH;
-    // measured 2026-12-17), though the bytes arrive at once. The same bytes fed through MediaSource start in
-    // about 0.3 s. Only known MP3 streams take this path, and any trouble on it goes back to direct().
-    const fast = () => {
+    // Feed the original MP3 or ADTS bytes directly to Chromium's decoder.
+    // Unknown formats, unsupported browsers and mismatched MIME use native src.
+    const fast = mime => {
         if (!active() || retiring || session.paused) return;
         directTries++;
         session.watch(failedPlayback);
@@ -2649,29 +2849,21 @@ function openRadioStream(url, name, session, force = false) {
         audio.addEventListener('pause', onPause);
         audio.addEventListener('play', onPlay);
         cleanup.push(() => { audio.removeEventListener('pause', onPause); audio.removeEventListener('play', onPlay); });
-        const settled = buffer => buffer.updating && new Promise(done => buffer.addEventListener('updateend', done, {once:true}));
+        // Start the connection while Chromium attaches the media source.
+        // Handle rejection immediately, even if a station switch cancels sourceopen.
+        const download = fetch(url, {signal:abort.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'}).catch(() => null);
         source.addEventListener('sourceopen', async () => {
             try {
-                const response = await fetch(url, {signal:abort.signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
-                if (!response.ok || !response.body || !/audio\/(mpeg|mp3)/i.test(response.headers.get('content-type') || '')) { fallback(); return; }
-                const buffer = source.addSourceBuffer('audio/mpeg'), reader = response.body.getReader();
+                const response = await download;
+                if (stopped) return;
+                if (!response) { fallback(); return; }
+                const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+                const accepted = mime === 'audio/aac' ? ['audio/aac', 'audio/aacp'] : ['audio/mpeg', 'audio/mp3'];
+                if (stopped || !response.ok || !response.body || !accepted.includes(type)) { fallback(); return; }
+                const buffer = source.addSourceBuffer(mime), reader = response.body.getReader();
                 buffer.mode = 'sequence';
-                const ahead = () => buffer.buffered.length ? buffer.buffered.end(buffer.buffered.length - 1) - audio.currentTime : 0;
-                for (;;) {
-                    // SLOW plays under real time: read no faster than it plays, as the browser does with a plain src.
-                    while (!stopped && ahead() > 15) {
-                        if (audio.paused) { park(); return; }
-                        await new Promise(done => setTimeout(done, 500));
-                    }
-                    const {value, done} = await reader.read();
-                    if (stopped) return;
-                    if (done) break;
-                    await settled(buffer);
-                    buffer.appendBuffer(value);
-                    await settled(buffer);
-                    const from = buffer.buffered.length ? buffer.buffered.start(0) : 0;
-                    if (audio.currentTime - from > 40) { buffer.remove(from, audio.currentTime - 10); await settled(buffer); }
-                }
+                await feedRadioBuffer(buffer, reader, audio, abort.signal);
+                if (stopped) return;
                 if (source.readyState === 'open') source.endOfStream();   // the station closed the stream: "ended" reconnects
             } catch (_) { fallback(); }
         }, {once:true});
@@ -2693,6 +2885,24 @@ function openRadioStream(url, name, session, force = false) {
         }
         session.watch(failedPlayback);
     }
+    // A native Icecast source can keep downloading indefinitely on pause.
+    // Chromium may fetch again on load() despite preload=none. Keep the URL
+    // outside the element until play. MSE, HLS and recordings pause separately.
+    if (session && !live && !isHLS) {
+        const parkDirect = () => {
+            if (active() && !retiring && audio.paused && !audio.error && audio.src === url &&
+                audio.networkState === audio.NETWORK_LOADING && audio.removeAttribute) {
+                parkedRadioURL = url;
+                audio.removeAttribute('src');
+                audio.load();
+            }
+        };
+        audio.addEventListener('pause', parkDirect);
+        cleanup.push(() => {
+            audio.removeEventListener('pause', parkDirect);
+            parkedRadioURL = '';
+        });
+    }
     // Chrome advertises native HLS, but changing a live stream to .88 speed
     // can fail with DEMUXER_ERROR_COULD_NOT_PARSE (observed on Record Remix).
     // Use MSE/hls.js there from the start so SLOW never switches decoders.
@@ -2700,9 +2910,11 @@ function openRadioStream(url, name, session, force = false) {
     const chromiumHls = typeof navigator !== 'undefined' && /(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent || '');
     const needsHlsParser = chromiumHls || url.startsWith('https://sb.err.ee/');
     if (!isHLS || (!needsHlsParser && audio.canPlayType('application/vnd.apple.mpegurl'))) {
-        const quick = !isHLS && chromiumHls && session && !live && window.MediaSource?.isTypeSupported?.('audio/mpeg')
-            && describeStationStream(url, session.station).codec === 'MP3';
-        if (quick) fast(); else direct();
+        const codec = !isHLS && chromiumHls && session && !live && describeStationStream(url, session.station).codec;
+        const mime = codec === 'MP3' ? 'audio/mpeg' : codec === 'AAC' ? 'audio/aac' : '';
+        if (mime && window.MediaSource?.isTypeSupported?.(mime)) {
+            try { fast(mime); } catch (_) { direct(); }
+        } else direct();
         return;
     }
     const connectHls = () => {
@@ -3717,9 +3929,11 @@ function focusRadio(){
     const ph = docked ? above : Math.min(900, vh - 24);
     panel.classList?.toggle('is-docked', docked);
     panel.style.width = pw + 'px';
-    panel.style.maxHeight = panel.style.height = ph + 'px';
+    panel.style.maxHeight = ph + 'px';
+    panel.style.height = panel.dataset?.step === 'layout' ? 'auto' : ph + 'px';
     panel.style.left = Math.max(12, docked ? r.left + (r.width - pw) / 2 : (vw - pw) / 2) + 'px';
-    panel.style.top = '12px';
+    panel.style.top = (panel.dataset?.step === 'layout' ?
+        Math.max(12, docked ? r.top - panel.offsetHeight - 12 : (vh - panel.offsetHeight) / 2) : 12) + 'px';
   }
 
   function openPanel(){
@@ -3937,7 +4151,9 @@ function focusRadio(){
     const skin=['classic','clean','pioneer','pixel','amp'].includes(appearance.layout)?appearance.layout:'classic';
     const skeleton=!!document.getElementById('rmx')&&!(window.isRadioMobileView&&window.isRadioMobileView());
     rw.dataset.radioLayout=skeleton?'classic':skin;
+    const hadSkin = !!rw.dataset.radioSkin;
     if(skeleton)rw.dataset.radioSkin=skin;else delete rw.dataset.radioSkin;
+    if (hadSkin !== skeleton && window.__mkRadioAnalyser?.()) tuneRadioAnalyser();
     rw.dataset.vizFrame=['on','off'].includes(appearance.vizFrame)?appearance.vizFrame:'auto';
     const lookButton=document.getElementById('themeBtn');
     if(lookButton){const home=rw.querySelector(rw.dataset.radioLayout==='pioneer'?'.bottom-console':rw.dataset.radioLayout==='amp'?'.amp-eq-tools':['clean','pixel'].includes(rw.dataset.radioLayout)?'.control-panel':'.tech-panel .branding');if(home&&lookButton.parentElement!==home)home.prepend(lookButton);}
@@ -4144,6 +4360,7 @@ function focusRadio(){
     const info=key=>{const L=document.getElementById('themePanel')?.dataset.radioLayout||'classic';return key==='finish'?INFO.finish[L]||['','','']:INFO[key];};
     function sync(){
       const shown=visible();if(!shown.some(p=>p.dataset.step===current))current='layout';
+      panel.dataset.step = current;
       pages.forEach(p=>{p.hidden=p.dataset.step!==current;});
       steps.innerHTML=shown.map((p,i)=>`<li><button type="button" data-go="${p.dataset.step}"${p.dataset.step===current?' aria-current="step"':''}><span>${i+1}</span>${info(p.dataset.step)[0]}</button></li>`).join('');
       const [,title,tip]=info(current);head.firstElementChild.textContent=title;head.lastElementChild.textContent=tip;
@@ -4461,11 +4678,12 @@ window.MinkaShiftRadio?.attach(audio);
     pause:()=>{ ++radioPlayAttempt; radioSession?.pause(); audio.pause(); }, next:playNext, previous:playPrev,
     metadata:()=>({title:npEl('npTitle')?.textContent || npEl('curStation')?.textContent || 'Radio', artist:npEl('npArtist')?.textContent || '', album:npEl('curStation')?.textContent || 'RG Radio', artwork:npEl('npCover')?.src ? [{src:npEl('npCover').src}] : []}),
     render(value){
-      shell.dataset.playback=value.state;
+      if (shell.dataset.playback !== value.state) shell.dataset.playback=value.state;
       const volume=document.getElementById('vol');volume.value=String(value.volume);volume.setAttribute('aria-valuetext',Math.round(value.volume*100)+'%');
       const button=document.getElementById('playBtn');
       const running=value.state==='playing'||value.state==='loading'&&!audio.paused;
-      button.innerHTML=running?'<i class="fas fa-pause" aria-hidden="true"></i>':'<i class="fas fa-play" aria-hidden="true"></i>';
+      if (!button.firstElementChild?.classList.contains(running ? 'fa-pause' : 'fa-play'))
+        button.innerHTML=running?'<i class="fas fa-pause" aria-hidden="true"></i>':'<i class="fas fa-play" aria-hidden="true"></i>';
       button.setAttribute('aria-label',running?'Pauze':value.state==='error'?'Mēģināt vēlreiz':'Atskaņot');
       button.title=button.getAttribute('aria-label');
       // The dock's radio mini player (index.html) follows this, no polling.

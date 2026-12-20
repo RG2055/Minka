@@ -245,8 +245,9 @@
   const el=document.createElement('span');el.className='media-icon';el.setAttribute('aria-hidden','true');
   el.innerHTML='<svg viewBox="0 0 24 24" fill="none"><path d="'+paths[kind]+'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';return el;
  }
+ let favoriteIntent = null;
  function setHeading(name){
-  dialog.classList.toggle('is-logged',!!name);dialog.classList.toggle('is-pick',!name);if(name)$('mediaContent').before(statusEl);$('mediaProfileTitle').textContent=name?pretty(name):'Ielogoties';
+  dialog.classList.toggle('is-logged',!!name);dialog.classList.toggle('is-pick',!name);if(name)$('mediaContent').before(statusEl);$('mediaProfileTitle').textContent=name?pretty(name):favoriteIntent?'Saglabāt “'+favoriteIntent.title+'” favorītos':'Ielogoties';
   $('mediaDate').hidden=!!name;const pic=$('mediaProfileAvatar');pic.replaceChildren();pic.hidden=!name;if(name)pic.append(avatar(name));
  }
  function showStations(){dialog.close();$('radioSourceBroadcast')?.click();document.querySelector('#radioWindow .station-btn')?.click();}
@@ -362,7 +363,7 @@
   if(recovering)makeField('Atkopšanas kods','text','mediaRecoveryInput',40);
   const pin=makeField(recovering||!selected.hasPin?'Jauns PIN, 6 cipari':'Tavs PIN','password','mediaPin',recovering||!selected.hasPin?6:8);
   if(recovering||!selected.hasPin)makeField('Atkārto PIN','password','mediaConfirm',6);
-  const submit=document.createElement('button');submit.type='submit';submit.textContent=recovering?'Atjaunot PIN':selected.hasPin?'Ielogoties':'Izveidot profilu';submit.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');form.append(submit);
+  const submit=document.createElement('button');submit.type='submit';submit.textContent=recovering?'Atjaunot PIN':selected.hasPin?(favoriteIntent?'Ielogoties un saglabāt':'Ielogoties'):(favoriteIntent?'Izveidot profilu un saglabāt':'Izveidot profilu');submit.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');form.append(submit);
   if(!side){const back=button('Atpakaļ',()=>renderWorkers());back.className='media-back';form.append(back);}
   host.append(statusEl);
   if(!recovering&&selected.hasPin)form.append(Object.assign(button('Aizmirsi PIN?',()=>{recovering=true;renderPin();status('Ievadi saglabāto atkopšanas kodu. Ja tas pazudis, sazinies ar administratoru.');}),{className:'media-link'}));
@@ -371,9 +372,18 @@
    const data={name:worker.name,pin:pin.value,confirm:$('mediaConfirm')?.value,createPin:!worker.hasPin,recoveryCode:$('mediaRecoveryInput')?.value};
    if((recovering||!worker.hasPin)&&data.pin!==data.confirm){status('PIN atkārtojums nesakrīt.',true);busy=false;submit.disabled=false;return;}
    try{
+    const intent = favoriteIntent;
     status('Pārbauda…');const result=await api(recovering?'recover':'login',data,null);if(gen!==generation)return;
     if(recovering){recovering=false;selected.hasPin=true;renderPin();status('PIN atjaunots. Tagad ielogojies ar jauno PIN.');recoveryNotice(result.recoveryCode);}
-    else{await adopt(result.session,true);recoveryNotice(result.recoveryCode);if(!result.recoveryCode&&session){dialog.close();startTour();}}
+    else {
+     await adopt(result.session,!intent);
+     if (intent && intent === favoriteIntent && dialog.open && loaded && session?.sessionToken === result.session.sessionToken) {
+      if (!radio.favorites?.includes(intent.id)) change({type:'favorite-add',id:intent.id});
+      favoriteIntent = null;
+     }
+     recoveryNotice(result.recoveryCode);
+     if (!result.recoveryCode && session && (!intent || loaded)) { dialog.close(); if (!intent) startTour(); }
+    }
    }catch(e){if(gen===generation)status(e.message,true);}finally{busy=false;submit.disabled=false;pin.value='';const c=$('mediaConfirm');if(c)c.value='';}
   });status(recovering?'Atjaunošana nemaina tavas dziesmas un favorītus.':'');pin.focus();
  }
@@ -413,11 +423,11 @@
   // layout size, not getBoundingClientRect: the opening scale (.97) made the measured box smaller and the dialog sat off centre
   dialog.style.left=Math.max(12,Math.round((innerWidth-dialog.offsetWidth)/2))+'px';dialog.style.top=Math.max(12,Math.round((innerHeight-dialog.offsetHeight)/2))+'px';
  }
- function open(opts){checkSessionDeadline();endTour();if(session){renderLogged();void flush();}else void renderWorkers();if(!dialog.open){dialog.showModal();trigger.setAttribute('aria-expanded','true');fallbackObserver=new ResizeObserver(positionDialog);fallbackObserver.observe(dialog);refitNames?.();positionDialog();}}
+ function open(opts){checkSessionDeadline();favoriteIntent = !session && opts?.favorite || null;endTour();if(session){renderLogged();void flush();}else void renderWorkers();if(!dialog.open){dialog.showModal();trigger.setAttribute('aria-expanded','true');fallbackObserver=new ResizeObserver(positionDialog);fallbackObserver.observe(dialog);refitNames?.();positionDialog();}}
  window.addEventListener('resize',positionDialog,{passive:true});
  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
- dialog.addEventListener('close',()=>{fallbackObserver?.disconnect();fallbackObserver=null;trigger.setAttribute('aria-expanded','false');const p=$('mediaPin');if(p)p.value='';const c=$('mediaConfirm');if(c)c.value='';});
+ dialog.addEventListener('close',()=>{favoriteIntent=null;fallbackObserver?.disconnect();fallbackObserver=null;trigger.setAttribute('aria-expanded','false');const p=$('mediaPin');if(p)p.value='';const c=$('mediaConfirm');if(c)c.value='';});
  $('mediaRecoveryCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mediaRecoveryCode').textContent);status('Atkopšanas kods nokopēts.');}catch(_){status('Iezīmē un nokopē redzamo kodu.');}};
  $('mediaRecoveryDone').onclick=()=>{$('mediaRecoveryCode').textContent='';$('mediaRecoveryNotice').hidden=true;if(session){dialog.close();startTour();}};
  const resumeSession=()=>{if(checkSessionDeadline()){armSessionDeadline();void flush();}};

@@ -10,11 +10,8 @@
    phrase at a time (the user: "why do they all dance the same"), the third mirrored. The clock runs on the radio's own sound when it can be heard (its Web
    Audio graph in radio.js: the bass's onsets give the tempo and nudge the phase, the energy picks the phrase); for RG
    Music (another site's player: its sound cannot be read) and on a weak computer, on a steady 116 a minute.
-   Cost: nothing while hidden; while shown, one small frame drawn into each dancer's own small canvas about 12 times
-   a second and, with the radio, a 256-point spectrum read 20 times a second. The sheets are held decoded once, as
-   bitmaps, in the size the screen can show (-1x or -2x, scripts/build-dance.sh), and given back 20 s after the
-   music stops. (Before 2026-11-24 each dancer was a box with its whole sheet as a moving background: Chrome held
-   the four full sheets several times over, +350 MB in the tab and +500 MB in the GPU process, for minutes after.)
+   The radio mini supplies its own spectrum clock and bins. Without a local source the dancers
+   keep time independently. On small computers only the even frames are displayed and retained.
    RG only (not /rad). */
 (function () {
   if (window.MINKA_APP === 'rad') return;
@@ -28,29 +25,66 @@
   var SIZE = !LOW && (window.devicePixelRatio || 1) >= 1.5 ? '2x' : '1x';   // which sheets: a dense screen shows more of them
   var row = null, cells = [], ebox = null, frame = 0, raf = 0, last = 0, sync = 0;
   // the sheets, decoded once: the three dancers' and koro's close-up. Loaded when they are first to dance, closed
-  // (their memory given back at once) 20 s after they stop
+  // (their memory given back at once) after a short grace period for quick player switches
   var art = null, loading = false, freeT = 0;
   function load() {
-    clearTimeout(freeT);
+    clearTimeout(freeT); freeT = 0;
     if (art || loading || !window.createImageBitmap || !window.fetch) return;
     loading = true;
-    Promise.all(KINDS.concat('koro-e').map(function (name) {
-      return fetch(ART + 'dance-' + name + '-' + SIZE + '.webp?v=' + V).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return createImageBitmap(b); });
-    })).then(function (list) { art = list; loading = false; refresh(); }, function () { loading = false; });
+    // Fetch together, decode one at a time. In lite mode never hold four full sheets plus their copies.
+    var jobs = KINDS.concat('koro-e').map(function (name) {
+      return fetch(ART + 'dance-' + name + '-' + SIZE + '.webp?v=' + V).then(function (r) {
+        if (!r.ok) throw new Error('dance sheet');
+        return r.blob();
+      });
+    });
+    var next = [];
+    Promise.all(jobs).then(async function (blobs) {
+      for (var i = 0; i < blobs.length; i++) {
+        if (document.hidden || !playing()) return;
+        var image = await createImageBitmap(blobs[i]);
+        next.push(sheetForDisplay(image, i === 3 ? 6 : SHEET.rows));
+      }
+      art = next;
+    }).catch(function () { /* Keep the mood visible when a sheet is unavailable. */ }).finally(function () {
+      loading = false;
+      if (art !== next) next.forEach(function (b) { b.image.close(); });
+      if (art) soon();
+    });
+  }
+  function sheetForDisplay(image, rows) {
+    // Pack even frames left-to-right, at their native resolution. No resampling, no pixel reads.
+    var cols = SHEET.cols;
+    if (LOW && typeof OffscreenCanvas === 'function') {
+      try {
+        var packed = new OffscreenCanvas(image.width / 2, image.height);
+        var ctx = packed.getContext('2d', { willReadFrequently: true });
+        var w = image.width / cols, h = image.height / rows;
+        for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x += 2)
+          ctx.drawImage(image, x*w, y*h, w, h, x*w/2, y*h, w, h);
+        var result = packed.transferToImageBitmap();
+        image.close();
+        return { image: result, stride: 2 };
+      } catch (_) { /* Original sheet on browsers without bitmap transfer. */ }
+    }
+    return { image: image, stride: 1 };
   }
   function free() {
-    if (art) art.forEach(function (b) { try { b.close(); } catch (_e) {} });
+    freeT = 0;
+    if (art) art.forEach(function (b) { try { b.image.close(); } catch (_e) {} });
     art = null;
     cells.forEach(function (c) { c._n = -1; });
     if (ebox) ebox._n = -1;
   }
-  function draw(cv, sheet, n, rows) {   // frame n of a sheet into a canvas
+  function draw(cv, entry, n, rows) {   // frame n of a sheet into a canvas
     // (willReadFrequently: the canvas is drawn by the processor, so the sheets are never copied to the graphics
     // card whole; a frame this small costs nothing to draw there)
-    var ctx = cv._ctx || (cv._ctx = cv.getContext('2d', { willReadFrequently: true })), fw = sheet.width / SHEET.cols, fh = sheet.height / rows;
+    var sheet = entry.image, cols = SHEET.cols / entry.stride;
+    n = Math.floor(n / entry.stride);
+    var ctx = cv._ctx || (cv._ctx = cv.getContext('2d', { willReadFrequently: true })), fw = sheet.width / cols, fh = sheet.height / rows;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sheet, (n % SHEET.cols) * fw, Math.floor(n / SHEET.cols) * fh, fw, fh, 0, 0, cv.width, cv.height);
+    ctx.imageSmoothingQuality = 'low';
+    ctx.drawImage(sheet, (n % cols) * fw, Math.floor(n / cols) * fh, fw, fh, 0, 0, cv.width, cv.height);
   }
   var minis = function () { return [document.getElementById('rgMini'), document.getElementById('radioMini')].filter(Boolean); };
 
@@ -67,7 +101,7 @@
   function hear(now) {
     if (!an || now - lastRead < 50) return;
     lastRead = now;
-    bins = window.__mkSpectrumBins(an, now);
+    bins = window.__mkSpectrumBins(an, now, 24);
     // the bass: the bins under 160 Hz, at least the first (a 256-point analysis has 187 Hz bins, so none is under it)
     var hz = an.context.sampleRate / an.fftSize, b = 0, n = 0;
     for (var i = 1; i === 1 || i * hz < 160; i++) { b += bins[i] * bins[i]; n++; }
@@ -87,9 +121,10 @@
       tempo();
     }
   }
+  var hist = new Float32Array(81);
   function tempo() {
     if (onsets.length < 6) return;
-    var hist = new Float32Array(81);   // 80 .. 160 a minute
+    hist.fill(0);   // 80 .. 160 a minute
     for (var i = 0; i < onsets.length; i++) for (var j = i + 1; j < onsets.length && j < i + 6; j++) {
       var d = onsets[j] - onsets[i];
       for (var k = 1; k <= 4; k++) {   // the gap may hold one beat or several
@@ -110,8 +145,23 @@
     phrase = pick;
     close = Math.floor(beat / 8) % 4 === 3;   // every fourth phrase koro comes close to the screen and grins
   }
+  var clock = null, wake = 0;
+  function setClock(on) {
+    var mini = document.getElementById('radioMini');
+    var next = on && mini && !mini.hidden && mini.__mkWaveRunning ? mini : null;
+    if (clock === next && (!!clock || !!raf || !!wake) === on) return;
+    if (clock) clock.__mkDanceFrame = null;
+    clearTimeout(wake); cancelAnimationFrame(raf); wake = raf = last = 0;
+    clock = next;
+    if (clock) clock.__mkDanceFrame = tick;
+    else if (on) raf = requestAnimationFrame(tick);
+  }
   function tick(now) {
-    raf = requestAnimationFrame(tick);
+    if (now == null) { soon(); return; }
+    if (!clock) {
+      raf = 0;
+      wake = setTimeout(function () { wake = 0; raf = requestAnimationFrame(tick); }, LOW ? 46 : 16);
+    }
     var dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     hear(now);
@@ -133,8 +183,9 @@
     var per = 8 * SHEET.steps;
     for (var i = 0; i < cells.length; i++) {
       var grin = close && i === 1, c = cells[i], h = c._h || 1;
+      var back = false;
       if (c._e !== grin) {   // koro's close-up comes from its own sheet, in a canvas of its own (it may reach past the frame)
-        var into = grin && !c._e, back = !grin && c._e;
+        var into = grin && !c._e; back = !grin && c._e;
         if (into) c._eAt = performance.now();
         c._e = grin;
         if (i === 1) {
@@ -159,8 +210,11 @@
         up = Math.sin(Math.PI * u) * 0.12;   // the hop: up a little, of its own height
       } else if (grin) g = 1;
       // (near the camera its face is low in the frames: it rises with each hop, so the grin is well above the screen's edge)
-      c.style.transform = (MIRROR[i] && !grin ? 'scaleX(-1) ' : '') + (up || g ? 'translateY(' + (-(up + 0.2 * g) * h).toFixed(1) + 'px) ' : '') + (g ? 'scale(' + (1 + 0.6 * g).toFixed(3) + ')' : '');
-      c.style.zIndex = grin ? '3' : i === 1 ? '2' : '1';   // koro in front of the other two
+      if (grin || back || !c._placed) {
+        c._placed = true;
+        c.style.transform = (MIRROR[i] && !grin ? 'scaleX(-1) ' : '') + (up || g ? 'translateY(' + (-(up + 0.2 * g) * h).toFixed(1) + 'px) ' : '') + (g ? 'scale(' + (1 + 0.6 * g).toFixed(3) + ')' : '');
+        c.style.zIndex = grin ? '3' : i === 1 ? '2' : '1';
+      }   // koro in front of the other two
     }
   }
   /* A press on a dancer (the user: "like the side card's creature, a sponge"): it squashes as that one does (the
@@ -226,6 +280,7 @@
     + '.rg-mood-blob-wrap > .rg-mood-fluent-face,.rg-mood-blob-wrap > .mx-jar{transition:opacity .35s ease-out}'
     + '.rg-mood-blob-wrap.mk-dancing > .rg-mood-fluent-face,.rg-mood-blob-wrap.mk-dancing > .mx-jar{opacity:0}'
     // the bubble's liquid in the playing album's colour (the user), the player's own accent (it has no violet)
+    + '.rg-mood-blob-wrap.mk-dancing > .mk-bowl{background:radial-gradient(ellipse 52% 19% at 50% 77%,rgba(var(--mb-album-rgb,155,204,205),.28),transparent)}'
     + '.rg-mood-blob-wrap.mk-dancing .rg-mood-liquid--fatigue{--rg-fatigue-liquid-rgb:var(--mb-album-rgb,45,212,191)!important}';
 
   function make() {
@@ -316,6 +371,23 @@
     // nothing told the dancers again until a pause and a play (the user)
     return minis().some(function (m) { return !m.hidden && m.classList.contains('rgm-playing'); });
   }
+  var observed = null, observer = null, visible = true;
+  function inView(lens) {
+    if (lens !== observed) {
+      if (observer) observer.disconnect();
+      observed = lens;
+      visible = true;
+      if (lens && window.IntersectionObserver) {
+        if (!observer) observer = new IntersectionObserver(function (entries) {
+          var entry = entries[entries.length - 1];
+          if (entry.target !== observed || visible === entry.isIntersecting) return;
+          visible = entry.isIntersecting; soon();
+        });
+        observer.observe(lens);
+      }
+    }
+    return visible;
+  }
   var waitT = 0;
   function refresh() {
     sync = 0;
@@ -328,21 +400,28 @@
       if (doc) hook(doc);
       if (!doc || !doc.documentElement.classList.contains('mk-cl-center-on')) waitT = setTimeout(soon, 1500);
     }
-    var on = !!lens && !REDUCE;   // (reduced motion: the mood stays as it is)
+    var on = inView(lens || null) && !!lens;   // (reduced motion: the mood stays as it is)
     if (on && !row) make();
     if (!row) return;
     if (on) load();                                         // (the face stays until the sheets are in)
     on = on && !!art && place();
-    if (!on && art) { clearTimeout(freeT); freeT = setTimeout(free, 20000); }
+    if (!on && art && !freeT) freeT = setTimeout(free, 3000);
     listen(on);
-    if (on && !raf) { last = 0; raf = requestAnimationFrame(tick); }
-    if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+    setClock(on);
     if (on) paint(beat % 8);
     if (wrapNow) wrapNow.classList.toggle('mk-dancing', on);   // the face and the jar step aside, or come back
-    if (wrapNow && on) {   // the album's colour for the liquid: the playing player's accent, as r, g, b
+    var rgb = "";
+    if (wrapNow && on) {
       var m = minis().filter(function (x) { return !x.hidden && x.classList.contains('rgm-playing'); })[0];
-      var rgb = m && toRgb(getComputedStyle(m).getPropertyValue('--rgm-acc'));
+      // Use the existing cover accent. --rgm-acc can be an unresolved CSS color-mix().
+      if (m) rgb = m.id === 'radioMini' ? toRgb('rgb(' + m.style.getPropertyValue('--radio-accent-rgb') + ')')
+        : toRgb(getComputedStyle(m).getPropertyValue('--rgm-acc'));
       if (rgb) wrapNow.style.setProperty('--mb-album-rgb', rgb); else wrapNow.style.removeProperty('--mb-album-rgb');
+    }
+    if (wrapNow) {
+      var blob = wrapNow.ownerDocument.defaultView?.MkBlob;
+      if (blob?.setAlbum) blob.setAlbum(wrapNow.querySelector('.mb-blob'), rgb);
+      if (!on) wrapNow.style.removeProperty('--mb-album-rgb');
     }
   }
   function toRgb(c) {   // '#abc', '#aabbcc' or 'rgb(a)(r, g, b…)' to 'r, g, b'

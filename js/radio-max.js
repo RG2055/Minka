@@ -20,13 +20,26 @@
     put('.rmx-station', title ? station : (station ? byId('curStation').dataset.sub || 'RG Radio' : ''));
     put('.rmx-title', title || station || 'RG Radio');
     put('.rmx-artist', title ? artist : (station ? '' : 'Izvēlies staciju'));
+    const lines = $('.rmx-lines');
+    lines.title = [station, artist, title].filter(Boolean).join(' — ');
+    lines.setAttribute('aria-label', lines.title);
     slide();
     const img = $('.rmx-art img');
     if ((img.getAttribute('src') || '') !== cover) { if (cover) img.src = cover; else img.removeAttribute('src'); }
   }
   // Longer than its line, the song slides (index.html rmxMarq): measured only when it or the width changes.
   function slide() {
-    const box = $('.rmx-song'), line = box.firstElementChild, over = line.offsetWidth - box.clientWidth;
+    const box = $('.rmx-song'), line = box.firstElementChild, lines = $('.rmx-lines');
+    const artist = $('.rmx-artist');
+    // Keep the artist visible even on narrow docks. The duplicate on the
+    // top line is aria-hidden and only used when the single line overflows.
+    const extra = $('.rmx-credit');
+    if (extra.textContent !== artist.textContent) extra.textContent = artist.textContent;
+    const width = box.clientWidth;
+    const split = !!artist.textContent && !!$('.rmx-station').textContent && line.offsetWidth > width;
+    lines.classList.toggle('split-credit', split);
+    const over = (split ? $('.rmx-title').offsetWidth : line.offsetWidth) - width;
+    lines.tabIndex = split || over > 1 ? 0 : -1;
     box.classList.toggle('rmx-run', over > 1);
     if (over > 1) { box.style.setProperty('--rmx-shift', -(over + 24) + 'px'); box.style.setProperty('--rmx-dur', (6 + (over + 24) / 18).toFixed(1) + 's'); }
   }
@@ -37,6 +50,16 @@
 
   /* ---------- play state, mute and volume: the engine reports them with rg-radio-state ---------- */
   const vol = $('.rmx-vol');
+  let volTimer;
+  function showVolume() {
+    const out = $('.rmx-volume-value');
+    out.textContent = Math.round(vol.value * 100) + '%';
+    out.hidden = false;
+    clearTimeout(volTimer);
+    volTimer = setTimeout(() => { out.hidden = true; }, 950);
+  }
+  vol.addEventListener('input', showVolume);
+
   function paintVol(v) { vol.value = String(v); vol.style.setProperty('--v', Math.round(v * 100) + '%'); }
   function isWarm(c) {
     const v = (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
@@ -46,17 +69,19 @@
     const h = mx_ === r ? (60 * (g - b) / (mx_ - mn) + 360) % 360 : mx_ === g ? 60 * (b - r) / (mx_ - mn) + 120 : 60 * (r - g) / (mx_ - mn) + 240;
     return h < 100 || h >= 345;   // amber and olive too: khaki in the dark (the user)
   }
-  function render() {
+  function render(appearance = true) {
     const playing = state === 'playing' || state === 'loading';
     mx.classList.toggle('rmx-playing', playing);
     mx.classList.toggle('rmx-wait', state === 'loading');
     const play = $('[data-rmx="play"]'), label = playing ? 'Pauze' : 'Atskaņot';
     if (play.getAttribute('aria-label') !== label) { play.setAttribute('aria-label', label); play.title = label; }
     const mute = $('[data-rmx="mute"]'), ml = muted ? 'Ieslēgt skaņu' : 'Izslēgt skaņu';
-    mute.setAttribute('aria-pressed', String(muted));
+    if (mute.getAttribute('aria-pressed') !== String(muted)) mute.setAttribute('aria-pressed', String(muted));
     if (mute.getAttribute('aria-label') !== ml) { mute.setAttribute('aria-label', ml); mute.title = ml; }
     const engineVol = byId('vol');
     if (engineVol && document.activeElement !== vol) paintVol(+engineVol.value);
+    // Volume input needs no skin recalculation or canvas resize.
+    if (!appearance) return;
     // The list has started closing: the player narrows as it goes down (the list fades out first, so the two never show apart),
     // and reaches the dock's row already narrow (wide there it lay over the dock: the user).
     if (overlay && !(overlay.style.display === 'grid' && !overlay._mkClosing)) document.documentElement.classList.remove('mk-cd-st');
@@ -71,10 +96,15 @@
     spectrum.update();
     skinList();
   }
-  document.addEventListener('rg-radio-state', (e) => { if (e.detail) { state = e.detail.state; muted = !!e.detail.muted; } render(); });
+  document.addEventListener('rg-radio-state', (e) => {
+    const previous = state;
+    if (e.detail) { state = e.detail.state; muted = !!e.detail.muted; }
+    render(false);
+    if (state !== previous) spectrum.update();
+  });
   vol.addEventListener('input', () => { paintVol(+vol.value); window.rgListening?.setVolume(+vol.value); });
   // The wheel over the volume nudges it, as on the old consoles.
-  vol.addEventListener('wheel', (e) => { e.preventDefault(); const v = Math.max(0, Math.min(1, +vol.value - Math.sign(e.deltaY) * 0.05)); paintVol(v); window.rgListening?.setVolume(v); }, { passive: false });
+  vol.addEventListener('wheel', (e) => { e.preventDefault(); const v = Math.max(0, Math.min(1, +vol.value - Math.sign(e.deltaY) * 0.05)); paintVol(v); showVolume(); window.rgListening?.setVolume(v); }, { passive: false });
 
   /* ---------- Skaņa: the sound settings as part of the player (the EQ key). One container with it: a band inside
      #rmx that grows upward while the player's bottom stays put (the window is anchored at its bottom and sized by its
@@ -99,16 +129,14 @@
   function buildSnd() {
     if (snd) return;
     if (typeof initSlowFxPanel === 'function') initSlowFxPanel();   // binds the effect sliders and switch by id
-    // a curve kept while the equalizer was switched off is not heard: start from FLAT, on
-    if (EQ() && !EQ().snapshot().enabled) EQ().preset('flat');
     const bands = EQLIB()?.bands || [];
     snd = document.createElement('section');
     snd.className = 'rmx-snd'; snd.setAttribute('aria-label', 'Skaņa'); snd.inert = true;
     snd.innerHTML = `<div class="rmx-snd-in"><div class="rmx-snd-body">
       <div class="rmx-snd-head"><strong>Skaņa</strong><button type="button" class="rmx-btn rmx-snd-x" aria-label="Sakļaut skaņas iestatījumus" title="Sakļaut">${CHEVRON}</button></div>
-      <div class="rmx-snd-sub">Ekvalaizera preseti</div>
+      <div class="rmx-snd-sub">Skaņas profili</div>
       <div class="rmx-snd-pre" role="radiogroup" aria-label="Ekvalaizera preseti">${PRESETS.map(([id, label]) => `<button type="button" role="radio" data-eq-preset="${id}" aria-checked="false">${label}</button>`).join('')}<button type="button" role="radio" data-eq-preset="custom" aria-checked="false" disabled title="Tava līkne: pakustini kādu joslu">CUSTOM</button></div>
-      <div class="rmx-eqcard"><div class="rmx-bands">${bands.map((f, i) => `<div class="rmx-band"><output data-eq-out="${i}">0</output><div class="rmx-vs"><input type="range" min="-12" max="12" step="1" value="0" data-eq-band="${i}" aria-label="${hz(f)} Hz"></div><span>${hz(f)}</span></div>`).join('')}</div></div>
+      <div class="rmx-eqcard"><div class="rmx-bands">${bands.map((f, i) => `<div class="rmx-band"><output data-eq-out="${i}">0</output><div class="rmx-vs"><input type="range" min="-12" max="12" step="1" value="0" data-eq-band="${i}" aria-label="${f} Hz"></div><span>${hz(f)}</span></div>`).join('')}</div></div>
       <div class="rmx-snd-sub">Skaņas efekti</div>
       <div class="rmx-snd-fx" role="group" aria-label="Skaņas efekti">${EFFECTS.map(([id, label, icon]) => `<button type="button" data-fx="${id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}</button>`).join('')}</div>
       <div class="rmx-snd-slow"><div class="rmx-fxcard"></div></div>
@@ -121,22 +149,58 @@
     card.insertAdjacentHTML('beforeend', `<button type="button" class="rmx-reset" data-reset="all" disabled>${RESET_ICON}Atjaunot sākotnējo</button>`);
     const fxrow = document.createElement('div');   // SLOW's four sliders side by side (index.html .rmx-fxrow)
     fxrow.className = 'rmx-fxrow';
-    panel?.querySelectorAll('.slowfx-row').forEach((row) => fxrow.append(row));
+    for (const id of ['Speed','Pitch','Reverb','Volume']) {
+      const row = panel?.querySelector('#slowfx' + id)?.closest('.slowfx-row');
+      if (row) fxrow.append(row);
+    }
+    const tips = {chill:'Nedaudz lēnāks ritms', depth:'Plašāka telpas skaņa', lofi:'Silts, pieklusināts skanējums', radio:'Šaurāks frekvenču diapazons', chilldeep:'Maini ātrumu, toni un telpas efektu'};
+    const hint = document.createElement('span');
+    hint.className = 'rmx-fx-hint';
+    const effects = snd.querySelector('.rmx-snd-fx');
+    effects.previousElementSibling.append(hint);
+    for (const key of effects.querySelectorAll('button')) {
+      const tip = tips[key.dataset.fx] || '';
+      key.setAttribute('aria-description', tip);
+      for (const event of ['focus','pointerenter']) key.addEventListener(event, () => { hint.textContent = tip; });
+      for (const event of ['blur','pointerleave']) key.addEventListener(event, () => { hint.textContent = ''; });
+    }
     card.append(fxrow);
     card.querySelectorAll('.slowfx-top span').forEach((v) => { v.setAttribute('role', 'button'); v.tabIndex = 0; v.title = 'Atjaunot'; });
     mx.prepend(snd);
     new ResizeObserver(() => fitSnd()).observe(sndIn.firstElementChild);
     snd.querySelector('.rmx-snd-x').addEventListener('click', () => openSnd(false));
-    // a preset: the engine takes the curve at once (its filters glide 35 ms), the sliders follow it in 280 ms
+    // The filters glide over 35 ms and the controls follow over 160 ms.
     snd.querySelector('.rmx-snd-pre').addEventListener('click', (e) => {
       const b = e.target.closest('[data-eq-preset]');
       if (!b || b.disabled || !EQ()) return;
-      const from = EQ().snapshot().gains;
+      const from = displayedGains(EQ().snapshot());
       EQ().preset(b.dataset.eqPreset);
       b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop');
+      paintSelection(EQ().snapshot());
       glide(from, EQ().snapshot().gains);
     });
-    snd.querySelector('.rmx-eqcard').addEventListener('input', (e) => { const i = e.target.dataset?.eqBand; if (i != null) { EQ()?.setBand(+i, +e.target.value); paintBands(); } });
+    snd.querySelector('.rmx-eqcard').addEventListener('input', (e) => {
+      const i = e.target.dataset?.eqBand, eq = EQ();
+      if (i == null || !eq) return;
+      cancelAnimationFrame(glideRaf);
+      if (!eq.snapshot().enabled) eq.preset('flat');
+      eq.setBand(+i, +e.target.value);
+      paintBands();
+    });
+    const bandsCard = snd.querySelector('.rmx-eqcard');
+    function resetBand(event) {
+      const band = event.target.closest('.rmx-band')?.querySelector('input');
+      if (!band) return;
+      event.preventDefault();
+      band.value = 0;
+      band.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    bandsCard.addEventListener('dblclick', resetBand);
+    bandsCard.addEventListener('keydown', event => { if (event.key === '0') resetBand(event); });
+    for (const input of bandsCard.querySelectorAll('input')) {
+      input.title = 'Atiestatīt uz 0 dB ar dubultklikšķi vai taustiņu 0';
+      input.setAttribute('aria-keyshortcuts', '0');
+    }
     // an effect: on its own, one at a time; pressed again it stops
     snd.querySelector('.rmx-snd-fx').addEventListener('click', (e) => {
       const b = e.target.closest('[data-fx]');
@@ -216,24 +280,42 @@
     const hit = lib && PRESETS.find(([id]) => lib.presets[id]?.gains.every((v, i) => v === gains[i]));
     return hit ? hit[0] : 'custom';
   }
-  // shown: the engine's curve, or (while gliding) the in-between values; the preset marks follow the real curve
+  // A bypassed curve may belong to another layout. Show the audible
+  // flat response without overwriting the user's settings on open.
+  const displayedGains = st => st.enabled ? st.gains : st.gains.map(() => 0);
+  let bandViews, presetButtons, lastPreset, lastEnabled;
+  function paintSelection(st) {
+    const preset = st.enabled ? presetOf(st.gains) : 'flat';
+    if (lastEnabled === st.enabled && lastPreset === preset) return;
+    lastPreset = preset;
+    lastEnabled = st.enabled;
+    presetButtons ||= snd.querySelectorAll('[data-eq-preset]');
+    presetButtons.forEach(b => b.setAttribute('aria-checked', String(b.dataset.eqPreset === preset)));
+    paintLabel();
+  }
+  // Update only the band that moved. During a glide the fill can change
+  // even when a whole-dB label stays the same.
   function paintBands(view) {
     const eq = EQ();
     if (!eq || !snd) return;
-    const st = eq.snapshot(), gains = view || st.gains, preset = presetOf(st.gains);
-    snd.querySelectorAll('[data-eq-band]').forEach((input) => {
-      const i = +input.dataset.eqBand, g = gains[i], r = Math.round(g);
-      if (!view && +input.value !== st.gains[i]) input.value = st.gains[i];
-      if (view) input.value = r;
-      input.style.setProperty('--fv', ((g + 12) / 24).toFixed(4));   // the fill ends at the handle's centre (index.html .rmx-vs)
-      input.setAttribute('aria-valuetext', `${r > 0 ? '+' : ''}${r} dB`);
-      const out = snd.querySelector(`[data-eq-out="${i}"]`);
-      out.textContent = r > 0 ? '+' + r : String(r);
+    const st = eq.snapshot(), gains = view || displayedGains(st);
+    bandViews ||= Array.from(snd.querySelectorAll('[data-eq-band]'), (input,i) =>
+      ({input, out:snd.querySelector('[data-eq-out="' + i + '"]')}));
+    bandViews.forEach((band,i) => {
+      const {input, out} = band, g = gains[i], r = Math.round(g);
+      if (+input.value !== r) input.value = r;
+      if (band.gain !== g) {
+        band.gain = g;
+        input.style.setProperty('--fv', ((g + 12) / 24).toFixed(4));
+      }
+      if (band.db === r) return;
+      band.db = r;
+      const label = r > 0 ? '+' + r : String(r);
+      input.setAttribute('aria-valuetext', label + ' dB');
+      out.textContent = label;
       out.classList.toggle('is-away', r !== 0);
     });
-    if (view) return;
-    snd.querySelectorAll('[data-eq-preset]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.eqPreset === preset)));
-    paintLabel();
+    if (!view) paintSelection(st);
   }
   // a value away from its first setting is marked and offers its reset; all at their defaults: no reset
   function paintDefaults() {
@@ -252,7 +334,7 @@
   function paintLabel() {
     const fx = (window.__eqMode || 'none').replace(/^none$/, '');
     const e = EFFECTS.find(([id]) => id === fx);
-    const eq = EQ(), p = eq ? presetOf(eq.snapshot().gains) : 'flat';
+    const st = EQ()?.snapshot(), p = st?.enabled ? presetOf(st.gains) : 'flat';
     const name = e ? e[1] : (PRESETS.find(([id]) => id === p)?.[1] || 'CUSTOM');
     const label = eqBtn.querySelector('b');
     if (label.textContent !== name) label.textContent = name;
@@ -354,7 +436,7 @@
     return {
       // Colours and size once per change, then the loop runs only while it plays and shows (one still frame otherwise).
       update() {
-        if (!wave && window.__mkWavy) wave = window.__mkWavy({ long: 54, short: 32 });
+        if (!wave && window.__mkWavy) wave = window.__mkWavy({ long: 54, short: 32, radio: true });
         if (!wave) return;
         ink = getComputedStyle(cv).color;
         size();
@@ -371,7 +453,10 @@
     const b = document.body.classList;
     if ((b.contains('radio-hidden') || b.contains('radio-idle')) && overlay && overlay.style.display === 'grid' && !overlay._mkClosing && typeof toggleMenu === 'function') toggleMenu(false);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(() => requestAnimationFrame(render)).observe(rw, { attributes: true, attributeFilter: ['data-radio-skin', 'style'] });
+  let renderFrame = 0;
+  new MutationObserver(() => {
+    if (!renderFrame) renderFrame = requestAnimationFrame(() => { renderFrame = 0; render(); });
+  }).observe(rw, { attributes: true, attributeFilter: ['data-radio-skin', 'style'] });
   document.addEventListener('visibilitychange', () => spectrum.update());
   if ('ResizeObserver' in window) new ResizeObserver(() => spectrum.update()).observe($('.rmx-viz'));
 

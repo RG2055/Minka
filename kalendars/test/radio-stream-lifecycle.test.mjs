@@ -51,3 +51,23 @@ test('Chromium direct stations do not load HLS while Safari retains native HLS',
  const chrome=harness({native:true,library:false,userAgent:'Chrome/146.0'});chrome.c.play('remix.mp3','Remix');assert.equal(chrome.elements['mk-hls-loader'],undefined);assert.equal(chrome.audio.src,'remix.mp3');
  const safari=harness({native:true,library:false,userAgent:'Version/26.0 Safari/605.1.15'});safari.c.play('remix.m3u8','Remix');assert.equal(safari.elements['mk-hls-loader'],undefined);assert.equal(safari.audio.src,'remix.m3u8');
 });
+
+test('direct MP3 and AAC use the same automatic routing for new and bookmarked radio links',()=>{
+ for (const search of ['', '?radioFast=0', '?radioFast=1']) {
+  for (const [codec,mime] of [['AAC','audio/aac'],['MP3','audio/mpeg'],['OGG',null]]) {
+   const h=harness({userAgent:'Chrome/146.0'}),url='https://example.test/live';
+   h.elements['ui-codec']={};
+   h.elements['ui-kbps']={};
+   class MediaSource extends EventTarget {
+    static isTypeSupported(type){return type===mime;}
+   }
+   h.window.MediaSource=MediaSource;
+   h.window.RGStationEngine={isHls:()=>false};
+   Object.assign(h.c,{npStation:null,location:{search},URLSearchParams,MediaSource,AbortController,
+    URL:{createObjectURL:()=> 'blob:stream',revokeObjectURL(){}},
+    fetch:async()=>null,describeStationStream:()=>({codec})});
+   h.c.openRadioStream(url,'Station',{station:{},watch(){}});
+   assert.equal(h.audio.src,mime?'blob:stream':url,codec+search);
+  }
+ }
+});

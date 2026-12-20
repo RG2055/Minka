@@ -90,3 +90,20 @@ test('a sleeping blob recovers once without starting a motion loop', () => {
   assert.ok(w.drawn.images >= 5);
   assert.equal(w.ticks.length, 0);
 });
+
+test('dancing borrows the album light, then restores even a mood changed mid-song', () => {
+  const w = world('full'), cv = w.canvas();
+  w.blob.sync(cv, { color: '#ff9f43', energy: 55, dpr: 2 });
+  w.blob.setAlbum(cv, '66, 131, 247');
+  const st = w.blob.state, blue = st.color, layers = st.shells;
+  assert.notEqual(blue, '#ff9f43');
+  assert.equal(layers.length, 2);
+  w.blob.setAlbum(cv, '66,131,247');
+  assert.equal(st.shells, layers);
+  w.blob.sync(cv, { color: '#42d991', energy: 65, dpr: 2 });
+  assert.equal(st.color, blue);
+  w.blob.setAlbum(cv, '');
+  assert.equal(st.color, '#42d991');
+  assert.equal(st.shells.length, 4);
+  assert.equal(w.ticks.length, 1);
+});

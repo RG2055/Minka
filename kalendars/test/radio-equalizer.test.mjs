@@ -43,3 +43,42 @@ test('a flat or switched-off curve takes the ten filters out of the path, a real
  eq.setEnabled(true);assert.deepEqual(preamp.to,[first]);
  eq.preset('flat');assert.deepEqual(preamp.to,[out]);
 });
+
+test('a repeated slider value skips persistence and unchanged headroom skips automation',()=>{
+ const h=setup(), eq=h.engine;
+ eq.connect(h.context,{connect(){}},[{connect(){}}]);
+ eq.setBand(1,6);
+ h.store.clear();
+ eq.setBand(1,6);
+ assert.equal(h.store.size,0);
+ const first = eq.snapshot().headroom;
+ eq.setBand(2,3);
+ assert.ok(eq.snapshot().headroom > first, 'overlapping boosts need extra reserve');
+ h.nodes[0].gain.setTargetAtTime=()=>assert.fail('distant cut should leave the preamp unchanged');
+ eq.setBand(9,-1);
+ assert.equal(h.store.size,1);
+});
+
+test('BASS+ covers the combined peak measured at 63 Hz and flat is unity',()=>{
+ for (const sampleRate of [44100,48000,96000]) {
+  const {engine,context,nodes}=setup();
+  context.sampleRate=sampleRate;
+  engine.preset('bassplus');
+  engine.connect(context,{connect(){}},[{}]);
+  const reserve=engine.snapshot().headroom;
+  assert.ok(reserve>=6.7 && reserve<=6.9);
+  assert.ok(Math.abs(nodes[0].gain.value - 10**(-reserve/20))<1e-6);
+  engine.setEnabled(false);
+  assert.equal(engine.snapshot().headroom,0);
+  engine.preset('flat');
+  assert.equal(nodes[0].gain.value,1);
+ }
+});
+test('existing slider settings survive opening and connection without a preset migration',()=>{
+ const gains=[5,7,6,3,1,0,0,0,0,0];
+ const {engine,context,store}=setup({enabled:true,gains});
+ engine.connect(context,{connect(){}},[{}]);
+ assert.deepEqual([...engine.snapshot().gains],gains);
+ assert.ok(engine.snapshot().headroom>=9.5);
+ assert.deepEqual(JSON.parse(store.get('minka:eq:v1')),{enabled:true,gains});
+});
