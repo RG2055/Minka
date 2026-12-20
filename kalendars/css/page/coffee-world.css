@@ -984,7 +984,7 @@
 }
 .pc98-embed .cw-wcard.is-coffee::before {
   content:"";position:absolute;pointer-events:none;top:51%;left:50%;translate:-50% -50%;
-  width:75%;aspect-ratio:1;transform-origin:50% 95%;
+  width:71%;aspect-ratio:1;transform-origin:50% 95%;
 }
 .pc98-embed .cw-sm-spr.is-boss[data-pose="invite"],
 .pc98-embed .cw-wcard.is-coffee:is(:hover,:focus-visible)::before,
@@ -1097,3 +1097,20 @@
 .pc98-embed .sw-candy.sw-hud .sw-gart:has(.ks-recipe) {width:32%;min-width:64px}
 .pc98-embed .sw-candy.sw-hud .sw-gart .ks-recipe {display:flex;align-items:center;width:100%;height:100%}
 .pc98-embed .sw-candy.sw-hud .sw-gart .ks-recipe img {width:33%;height:auto;object-fit:contain}
+
+/* The first recipe opens in the same valley as its map. Keep the playing field quiet. */
+.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="sugar"] > .sw-over > .sw-card.is-win:where(:has(.sw-ib-goals,.sw-wb-score)) {
+  background:linear-gradient(#fff1dc40,#ffe1d62b),url("../../assets/candy/syrup/strawberry-valley.webp") center/100% 100% no-repeat;
+}
+@container (aspect-ratio < 6/5) {
+  .pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="sugar"] > .sw-over > .sw-card.is-win:where(:has(.sw-ib-goals,.sw-wb-score)) {
+    background-image:linear-gradient(#fff1dc40,#ffe1d62b),url("../../assets/candy/syrup/strawberry-portrait.webp");
+    background-size:cover;
+  }
+}
+
+.pc98-embed .sw-candy.sw-hud.is-syrup .sw-wb-mascot {
+  background:url("../../assets/candy/syrup/king.webp") center/contain no-repeat;
+}
+.ks-latte.is-charged,.sw-rfloor .ks-latte.is-charged b {background:linear-gradient(#fff5b4,#ffbf4a);color:#671c19}
+.sw-rfloor .ks-latte.is-charged {background:none}

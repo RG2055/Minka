@@ -90,8 +90,7 @@ for (const c2 of [false, true]) {
   await ctx.route(/.*/, (r) => { const q = r.request(); return q.method() !== 'GET' && q.method() !== 'HEAD' || /rgapp\.page|workers\.dev/.test(q.url()) ? r.abort() : r.continue(); });   // never writes real data
   await ctx.addInitScript(GUARD, c2);
   const p = await ctx.newPage();
-  const errs = []; let spr = 0;
-  p.on('request', (r) => { if (/\/assets\/candy\/d\//.test(r.url())) spr++; });
+  const errs = [];
   p.on('pageerror', (e) => errs.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' ')));
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
   await p.goto('http://127.0.0.1:' + (process.env.PORT || 8027) + '/index.html', { waitUntil: 'load' });
@@ -101,7 +100,8 @@ for (const c2 of [false, true]) {
   await f.waitForFunction(() => window.__ct, null, { timeout: 15000 });
   await f.waitForFunction(() => { const e = document.querySelector('.pc98-candy'); return e && e.style.visibility !== 'hidden'; }, null, { timeout: 20000 });
   await f.evaluate((s) => { window.__setups = s; }, SETUPS.toString());
-  const c2on = spr > 0;   // the 2.0 sprites really asked for
+  // The HUD can request individual sprites even in classic mode. Check the loaded board art.
+  const c2on = await f.evaluate(() => window.__ct.graphics2());
   if (c2on !== c2) fails.push(mode + ': the 2.0 switch did not take');
   for (const q of QS) {
     for (const [name, lv, setup, move, expect] of CASES.filter(([n]) => !ONLY || ONLY.test(n))) {

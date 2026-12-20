@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 270" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="vanilla" x2="0" y2="1"><stop stop-color="#fffcef"/><stop offset=".45" stop-color="#ffe8ca"/><stop offset=".9" stop-color="#ffdec0"/><stop offset="1" stop-color="#f8c999"/></linearGradient>
+  <path id="cookie" d="M12 52 Q2 16 39 15 Q57 -2 79 11 Q110 -3 141 11 Q163 -2 181 15 Q218 16 208 52 Q224 72 210 93 Q224 113 210 134 Q224 155 210 176 Q224 196 208 216 Q217 251 181 251 Q161 268 141 255 Q110 271 79 255 Q59 268 39 251 Q3 251 12 216 Q-4 196 10 176 Q-4 155 10 134 Q-4 113 10 93 Q-4 72 12 52Z"/>
+ </defs>
+ <use href="#cookie" y="5" fill="#ca7846"/><use href="#cookie" y="2" fill="#f3b577"/><use href="#cookie" fill="url(#vanilla)" stroke="#fff4d9" stroke-width="3"/>
+</svg>

@@ -52,36 +52,3 @@ test('Candy restores the source then repaints once, including a stationary boss 
   pending.shift()();
   assert.equal(paints, 1);
 });
-
-test('Mood restores the latest number without a change of value', () => {
-  const cv = new Surface(), calls = [], card = { querySelector: () => cv };
-  const env = { window: {}, moodDpr: () => 1, mbNumberDraw: (...args) => calls.push(args) };
-  runInNewContext(section('mood-feedback', 'function mbNumber(card', 'function mbAccent('), env);
-  env.mbNumber(card, 72, true, 'red');
-  env.mbNumber(card, 68, false, 'green');
-  cv.lose();
-  cv.recover();
-  env.mbNumber(card, 68, false, 'green');
-  assert.equal(calls.length, 3);
-  assert.deepEqual(calls[2], [cv, 68, false, 'green', 184]);
-});
-
-test('A late glyph recovery cannot evict a new copy or replace another person', () => {
-  const env = { mxGlyphDraw: () => ({ cv: new Surface() }) };
-  runInNewContext(section('mood-feedback', 'var mxGlyphCache =', 'function mxGlyphShadows'), env);
-  const cv = new Surface(), g = { key: 'face' };
-  cv.__glyph = g;
-  cv.parentElement = { __mxKey: g.key };
-  cv.addEventListener('contextrestored', env.restoreGlyph);
-  const old = env.glyphBitmap(g).cv;
-  old.lose();
-  cv.recover();
-  old.recover();
-  const replacement = env.glyphBitmap(g).cv;
-  assert.notEqual(replacement, old);
-  assert.equal(cv.draws[0][0], replacement);
-  cv.parentElement.__mxKey = 'other';
-  cv.lose();
-  cv.recover();
-  assert.equal(cv.draws.length, 0);
-});

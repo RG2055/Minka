@@ -144,12 +144,15 @@ test("island scores have separate bests, never unlock main levels, and follow th
   assert.deepEqual(await mine(), {name, level:23, points:11900, games:8});
   await post(1240, 900, 3, 9);
   assert.deepEqual(await mine(), {name, level:23, points:12800, games:9});
-  assert.equal((await post(1241, 10, 1, 10)).status, 400);
+  assert.equal((await post(1241, 1000, 1, 10)).status, 200);
+  assert.equal((await post(1270, 1200, 2, 11)).status, 200);
+  assert.deepEqual(await mine(), {name, level:23, points:15000, games:11});
+  assert.equal((await post(1271, 10, 1, 12)).status, 400);
   assert.equal((await call("POST", "/api/candy/players", { name, level:1001, add:200 })).status, 400);
   await call("POST", "/api/candy/progress", {name, data:{lv:24, st:{1001:2,1030:3,1181:2,1241:3}}});
   const {data, bests} = await (await call("GET", "/api/candy/progress?name=Sala%20Tests")).json();
   assert.equal(data.lv, 24);
-  assert.deepEqual(data.st, {1001:3,1030:3,1180:2,1181:2,1210:3,1211:2,1240:3});
+  assert.deepEqual(data.st, {1001:3,1030:3,1180:2,1181:2,1210:3,1211:2,1240:3,1241:3,1270:2});
   assert.equal(bests[1001], 4400);
 });
 
@@ -157,17 +160,19 @@ test("challenge records merge progress and confirmed wins without counting repla
   const name = "Salas Tests";
   const path = "/api/candy/progress?challenges=1";
   assert.equal((await call("GET",path,null,"nope")).status,401);
-  const st = {8:3, 1181:1, 1211:1, 1240:3, 1241:1};
+  const st = {8:3, 1181:1, 1211:1, 1240:3, 1241:1, 1270:2, 1271:3};
   for(let i=1001;i<=1030;i++) st[i]=1;
   await call("POST","/api/candy/progress",{name,data:{st}});
   for(const [level,stars] of [[1181,3],[1181,1],[1210,2],[9,1]]) {
     await call("POST","/api/candy/players",{name,level,score:400,stars,playId:"isletest_"+level+"_"+stars});
   }
   const p = (await (await call("GET",path)).json()).players.find(x=>x.name===name);
-  assert.equal(Object.keys(p.st).length,34);
+  assert.equal(Object.keys(p.st).length,36);
   assert.equal(p.st[1211],1);
   assert.equal(p.st[1240],3);
-  assert.equal(p.st[1241],undefined);
+  assert.equal(p.st[1241],1);
+  assert.equal(p.st[1270],2);
+  assert.equal(p.st[1271],undefined);
   assert.equal(p.st[1181],3);
   assert.equal(p.st[1210],2);
   assert.equal(p.st[8],undefined);

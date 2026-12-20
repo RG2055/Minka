@@ -122,6 +122,7 @@
 
   // Legacy dither IDs map cleanly to the new Google 2026 Luminous Energy scenes so no saved profile breaks
   var LEGACY_CENTER = {
+    wellpop: 'candy',  // Old saved shortcuts now open Konfektes.
     galaxy: 'vilnis', orb: 'vilnis', ripples: 'vilnis',
     aurora: 'aura', waves: 'aura', ridgelines: 'aura',
     fire: 'gaisma', eclipse: 'gaisma', rits: 'gaisma',
@@ -1074,13 +1075,12 @@
   function gtNews(id) { var n = gameNews[id]; return '<em class="mk-gt-cnt" data-gt-news="' + id + '"' + (n ? '>' + n : ' hidden>') + '</em>'; }
   function gameToolbarHtml(id) {
     var gt = gameThemeMap(curGameTheme, id), isC = id === 'candy';
-    // the helpers' pictures are the game's own (mood-gallery-pc.js, the rg-arcade sprite: the same three as in its tray). They
-    // were emoji: Apple's stand 2 px left of the middle of their own advance, and Windows draws other pictures.
+    // Inline the three icons so cold starts do not depend on the Konfektes sprite.
     return '<div class="mk-gtool" data-gt="' + gt + '" role="toolbar" aria-label="Spēles rīkjosla">'
       + (isC ? '<div class="mk-gt-grp is-boost">'
-        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hammer" title="Āmurs: noņem konfekti"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-lolly"/></svg><em class="mk-gt-cnt" data-gt-b="hammer">0</em></button>'
-        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:row" title="Rentgens: notīra rindu"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-xray"/></svg><em class="mk-gt-cnt" data-gt-b="row">0</em></button>'
-        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hand" title="Roka: brīvi samaina 2 blakus konfektes"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#rg-hand"/></svg><em class="mk-gt-cnt" data-gt-b="hand">0</em></button>'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hammer" title="Āmurs: noņem vienu lauciņu"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5v7" stroke="#2bbfae" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="9" r="7.4" fill="#ff4f93" stroke="#c2306a" stroke-width="1"/><path d="M12 9.2a1.4 1.4 0 0 1-1.4-1.4 2.6 2.6 0 0 1 2.8-2.6 3.9 3.9 0 0 1 3.7 4.1 5.2 5.2 0 0 1-5.4 5 6.4 6.4 0 0 1-6.2-6.6" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg><em class="mk-gt-cnt" data-gt-b="hammer">0</em></button>'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:row" title="Rentgens: notīra rindu"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="5" fill="currentColor"/><path d="M7 7l-2 10M11 7l-2 10M15 7l-2 10M19 7l-2 10" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/></svg><em class="mk-gt-cnt" data-gt-b="row">0</em></button>'
+        + '<button type="button" class="mk-gtb mk-gtb-b" data-gt="boost:hand" title="Roka: brīvi samaina 2 blakus lauciņus"><svg class="mk-gt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5V3.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6.5V8a1.5 1.5 0 0 1 3 0v6c0 4.4-3 8-7.5 8-3 0-4.6-1.4-6.2-3.6L3.6 14.2a1.6 1.6 0 0 1 2.6-1.9Z" fill="currentColor"/></svg><em class="mk-gt-cnt" data-gt-b="hand">0</em></button>'
         + '</div><i class="mk-gt-sep" aria-hidden="true"></i>' : '')
       + '<div class="mk-gt-grp">'
       + '<button type="button" class="mk-gtb" data-gt="add" title="Pievienot reakciju" aria-label="Pievienot reakciju"><svg class="mk-gt-plus" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"/></svg></button>'
@@ -1330,7 +1330,7 @@
     });
   };
   // the games: the gallery's own Windows 98 (js/page/mood-gallery-pc.js), one game mounted in the box
-  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261217gold1c', pcLoad = null, game = null;
+  var PC_SRC = 'js/page/mood-gallery-pc.js?v=20261220spark1', pcLoad = null, game = null;
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261215g3', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261215g3', napLoad = null;
@@ -1367,7 +1367,7 @@
   function unmountGame() { clearTimeout(settleTimer); if (settleUntil) settled(); if (game) { var g = game; game = null; try { g.close(); } catch (_e) {} } }
   // the game's own styles (css/page/candy-game.css, 100 kB: not in the page's start) load with its script; the game is
   // opened when both are there, so it is never seen unstyled (a failed stylesheet does not hold the game back)
-  var PC_CSS = 'css/page/candy-game.css?v=20261217face1c', pcCss = null;
+  var PC_CSS = 'css/page/candy-game.css?v=20261220spark1', pcCss = null;
   function loadPC() {
     if (!pcCss) pcCss = new Promise(function (ok) {
       var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = PC_CSS; ln.onload = ok; ln.onerror = ok;

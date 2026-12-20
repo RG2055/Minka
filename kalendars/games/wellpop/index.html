@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#191628" />
+  <link rel="icon" href="./assets/img/cat_avatar_icon.png">
+  <title>WELL WELL WELL! POP</title>
+  <link rel="stylesheet" href="./styles.css?v=20261220mini1" />
+</head>
+<body data-face="0">
+  <!-- Calm, subtle living CSS gradient + gentle ambient glow (ZERO static AI background, ZERO frozen water!) -->
+  <div class="bg-ambient" aria-hidden="true">
+    <span class="bg-orb orb-a"></span>
+    <span class="bg-orb orb-b"></span>
+    <span class="bg-orb orb-c"></span>
+  </div>
+
+  <!-- Full-viewport juice splash & flying fruit FX canvas (pointer-events: none) -->
+  <canvas id="juiceCanvas"></canvas>
+
+  <main class="app-shell">
+    <section class="left">
+      <div class="stats">
+        <div id="movesBox"><strong id="hudMoves">16</strong>Gājieni</div>
+        <div class="score">Punkti<strong id="hudScore">0</strong><span id="combo">⚡ Kombo</span></div>
+        <div id="ccStars" aria-label="Receptes progress">
+          <div class="tube"><div id="wellMeterFill"></div></div>
+          <div class="stars"><i id="trackStar1">★</i><i id="trackStar2">★</i><i id="trackStar3">★</i></div>
+        </div>
+      </div>
+      <div class="cat-col">
+        <canvas id="gameCanvas" aria-label="Barons Muris un blenderis"></canvas>
+        <div id="liftHint" hidden></div>
+        <button id="wellBtn" title="Mura ķepa · noņem visus viena veida augļus" aria-label="Mura ķepa">
+         <svg viewBox="0 0 42 38" fill="currentColor"><ellipse cx="6" cy="14" rx="4.6" ry="6"/><ellipse cx="16" cy="7" rx="4.6" ry="6"/><ellipse cx="27" cy="7" rx="4.6" ry="6"/><ellipse cx="36" cy="14" rx="4.6" ry="6"/><path d="M9 24Q21 5 33 24Q40 39 25 35Q21 33 17 35Q2 39 9 24"/></svg><em id="wellCountBadge"></em>
+        </button>
+      </div>
+    </section>
+    <section class="cube-col" aria-label="Mura sulas kubs">
+        <div id="cubeViewport" class="cube-viewport">
+          <canvas id="cubeCanvas"></canvas>
+          <div id="cubeFxLayer" class="cube-fx-layer"></div>
+          <div id="comboBanner" class="combo-banner"></div>
+          <div id="boosterHint" class="wp-boost-hint" hidden>
+            <span id="boosterHintText">🔨 Āmurs: pieskaries auglim</span>
+            <button id="btnCancelBoost" type="button" class="wp-boost-cancel" aria-label="Atcelt">✕</button>
+          </div>
+        </div>
+      </section>
+
+    <section class="right">
+      <div class="order">
+        <button id="btnPlayer" class="wp-player-pill" title="Kas spēlē? Mainīt spēlētāju" aria-label="Kas spēlē?">
+          <i id="hudPlayerAva" class="wp-ava">🐾</i>
+          <span id="hudPlayerName">Spēlētājs</span>
+        </button>
+
+        <div class="level">Līmenis <b id="hudLevel">1</b></div>
+        <div id="goals" aria-live="polite"></div>
+        <div id="cubeStepper"></div>
+      </div>
+      <button id="btnMap"><img src="../../assets/candy/ui/ico-map.webp" alt="">Karte</button>
+      <button id="btnRecords" aria-label="Rekordi">
+        <img class="crown" src="../../assets/candy/ui/crown-gold.webp" alt="">Rekordi
+        <span id="leaders"></span>
+      </button>
+      <div class="tools">
+        <button id="btnPeekCube" title="Apskatīt nākamo skaldni" aria-label="Apskatīt nākamo skaldni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 22 7v10l-10 5-10-5V7ZM2 7l10 5 10-5M12 12v10"/></svg></button>
+        <button id="btnRestart" class="cc-round-btn" title="Sākt līmeni no jauna" aria-label="Sākt no jauna">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btnMute" class="cc-round-btn" title="Skaņa" aria-label="Skaņa">
+          <svg class="ico-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg class="ico-vol-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+        </button>
+
+      </div>
+    </section>
+    <div id="standaloneBoosters" class="wp-boost-tray">
+              <button type="button" class="wp-btool" data-boost="hammer" title="Āmurs: noņem 1 augli">
+                <svg viewBox="0 0 24 24"><path d="M12 15.5v7" stroke="#2bbfae" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="9" r="7.4" fill="#ff4f93" stroke="#c2306a" stroke-width="1"/><path d="M12 9.2a1.4 1.4 0 0 1-1.4-1.4 2.6 2.6 0 0 1 2.8-2.6 3.9 3.9 0 0 1 3.7 4.1 5.2 5.2 0 0 1-5.4 5 6.4 6.4 0 0 1-6.2-6.6" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <em id="cntHammer">2</em>
+              </button>
+              <button type="button" class="wp-btool" data-boost="row" title="Rentgens: notīra rindu">
+                <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5" fill="currentColor"/><path d="M7 7l-2 10M11 7l-2 10M15 7l-2 10M19 7l-2 10" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/></svg>
+                <em id="cntRow">2</em>
+              </button>
+              <button type="button" class="wp-btool" data-boost="hand" title="Roka: brīvi samaina 2 blakus augļus">
+                <svg viewBox="0 0 24 24"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5V3.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v6.5V8a1.5 1.5 0 0 1 3 0v6c0 4.4-3 8-7.5 8-3 0-4.6-1.4-6.2-3.6L3.6 14.2a1.6 1.6 0 0 1 2.6-1.9Z" fill="currentColor"/></svg>
+                <em id="cntHand">2</em>
+              </button>
+            </div>
+
+
+  </main>
+
+  <div id="mapModal" class="modal">
+    <div class="modal-card atlas">
+      <div class="map-header"><button id="closeMap" aria-label="Atpakaļ">←</button><h2 id="worldName"></h2><button id="currentMap" aria-label="Mans līmenis">◎</button></div>
+      <div id="trail"></div>
+      <div class="map-header"><button id="prevMap" aria-label="Iepriekšējie līmeņi">‹</button><span id="pageRange"></span><button id="nextMap" aria-label="Nākamie līmeņi">›</button></div>
+    </div>
+  </div>
+  <div id="restartModal" class="modal">
+    <div class="modal-card"><h2>Sākt līmeni no jauna?</h2>
+      <button class="replay-pill" id="cancelRestart">Turpināt</button>
+      <button class="well-btn armed" id="confirmRestart">Sākt no jauna</button>
+    </div>
+  </div>
+  <div id="spinStreak" class="wp-spin-streak" aria-hidden="true"></div>
+
+  <!-- BARONS MURIS OCCASIONAL FRUIT NINJA BONUS ROUND OVERLAY -->
+  <div id="sliceBonusLayer" class="slice-bonus-layer" hidden>
+    <div class="slice-hud">
+      <div class="slice-ring-wrap" aria-label="Atlikušais laiks">
+        <svg class="slice-ring" viewBox="0 0 42 42">
+          <circle class="slice-ring-bg" cx="21" cy="21" r="18" />
+          <circle id="sliceRingArc" class="slice-ring-arc" cx="21" cy="21" r="18" />
+        </svg>
+        <b id="sliceTimer" class="slice-ring-txt">0:06</b>
+      </div>
+      <div class="slice-hud-meta">
+        <span class="slice-badge">🔪 BONUSS · GRIEZ BLENDERIM!</span>
+        <span id="sliceRewardPill" class="slice-reward-pill">Sagriez 6+ → +2 gājieni (0/6)</span>
+      </div>
+      <span class="slice-div" aria-hidden="true"></span>
+      <span class="slice-stat">🍉 <b id="sliceCount">0/10</b></span>
+      <span class="slice-div" aria-hidden="true"></span>
+      <span class="slice-stat slice-pts"><b id="sliceScore">+0</b></span>
+      <button id="btnSkipSlice" type="button" class="slice-skip-btn" title="Izlaist bonusu">Izlaist ▸</button>
+    </div>
+    <canvas id="sliceCanvas"></canvas>
+    <div id="sliceSummary" class="slice-summary" hidden></div>
+  </div>
+
+  <!-- KONFEKTES-STYLE "KAS SPĒLĒ?" DOOR LOGIN OVERLAY -->
+  <div id="doorModal" class="modal open">
+    <div class="modal-card wp-door-card">
+      <div class="wp-door-tools">
+        <button id="btnDoorRecords" type="button" class="wp-chip-btn">🏆 Rekordi</button>
+        <button id="btnDoorClose" type="button" class="wp-chip-btn is-back" hidden>← Atpakaļ</button>
+      </div>
+
+      <div class="wp-door-header">
+        <button id="btnDoorHero" type="button" class="wp-door-hero" title="Barons Muris" aria-label="Barons Muris">
+          <img src="./assets/img/cat_avatar_icon.png" alt="Barons Muris" draggable="false" />
+        </button>
+        <div class="wp-door-title-wrap">
+          <h2>Well Well Pop</h2>
+          <span class="wp-door-badge">Mura smūtiju salas</span>
+        </div>
+      </div>
+
+      <p class="wp-door-sub" id="doorSub">Kas spēlē? Izvēlies sevi, lai saglabātu līmeņus un rekordus</p>
+
+      <div id="doorFaces" class="wp-faces"></div>
+
+      <div id="doorManualWrap" class="wp-manual-row" hidden>
+        <input id="doorManualInput" type="text" class="wp-find-input" placeholder="Ievadi savu vārdu..." maxlength="24" autocomplete="off" />
+        <button id="btnDoorManualGo" type="button" class="well-btn armed">Spēlēt ▶</button>
+      </div>
+
+      <div class="wp-door-row2">
+        <button id="btnDoorContinue" type="button" class="wp-continue-btn" hidden>
+          <i id="doorContAva" class="wp-ava"></i>
+          <span id="doorContName"></span>
+        </button>
+        <div class="wp-door-opts">
+          <button id="btnDoorAnon" type="button" class="wp-anon-btn">
+            <i id="doorAnonAva" class="wp-ava">🐾</i>
+            <span>Anonīmi</span>
+          </button>
+          <button id="btnDoorFind" type="button" class="wp-find-sq" title="Meklēt kolēģi" aria-label="Meklēt kolēģi">🔍</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KONFEKTES-STYLE "MEKLĒT KOLĒĢI" SEARCHABLE DIRECTORY MODAL -->
+  <div id="findModal" class="modal">
+    <div class="modal-card wp-sheet-card">
+      <div class="wp-sheet-head">
+        <button id="btnFindBack" type="button" class="wp-ib" aria-label="Atpakaļ">←</button>
+        <h3>Kas spēlē?</h3>
+      </div>
+      <input id="findInput" class="wp-find-input" type="search" placeholder="Meklēt vārdu" aria-label="Meklēt vārdu" autocomplete="off" />
+      <div id="findList" class="wp-plist"></div>
+    </div>
+  </div>
+
+  <!-- KONFEKTES-STYLE "REKORDI" LEADERBOARD MODAL -->
+  <div id="recordsModal" class="modal">
+    <div class="modal-card wp-sheet-card">
+      <div class="wp-sheet-head">
+        <button id="btnRecordsBack" type="button" class="wp-ib" aria-label="Atpakaļ">←</button>
+        <h3>🏆 Rekordi</h3>
+      </div>
+      <div class="wp-rank-head">
+        <span>Vieta</span>
+        <span>Spēlētājs</span>
+        <span>Līmenis</span>
+        <span>Punkti</span>
+      </div>
+      <ol id="recordsList" class="wp-board-list"></ol>
+    </div>
+  </div>
+
+  <!-- Swirled 3D Cocktail Finale / Result Overlay -->
+  <div id="resultModal" class="modal">
+    <div class="modal-card cocktail-card">
+      <h2 id="resultTitle">Kokteilis gatavs! ★★★</h2>
+      <div id="cocktailStageWrap" class="cocktail-stage-wrap">
+        <canvas id="cocktailCanvas" width="280" height="260"></canvas>
+      </div>
+      <div id="recipeStrip" class="recipe-strip"></div>
+      <p id="resultQuote" class="lore-quote"></p>
+      <div id="resultStats" class="daily-stats"></div>
+      <div class="modal-actions">
+        <button id="btnNextLevel" class="well-btn armed">Tālāk ▶</button>
+        <div class="wp-res-row">
+          <button id="btnRetryLevel" class="replay-pill">↺ Mēģināt vēlreiz</button>
+          <button id="btnResultRecords" class="replay-pill">🏆 Rekordi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "./src/flavors.js": "./src/flavors.js?v=20261220mix1",
+      "./src/smoothie-blender-3d.js": "./src/smoothie-blender-3d.js?v=20261220mix1",
+      "./src/turn.js": "./src/turn.js?v=20261220mix1",
+      "./src/soda.js": "./src/soda.js?v=20261220mix1",
+      "./src/hero.js": "./src/hero.js?v=20261220mix1",
+      "./src/audio.js": "./src/audio.js?v=20261220mix1",
+
+      "./src/screen-juice-fx.js": "./src/screen-juice-fx.js?v=20261220cube4",
+      "./src/constants.js": "./src/constants.js?v=20261220mix1",
+      "./src/match3-engine.js": "./src/match3-engine.js?v=20261220mix1",
+      "./src/cube-board-3d.js": "./src/cube-board-3d.js?v=20261220cube4",
+      "./src/cat-stage-3d.js": "./src/cat-stage-3d.js?v=20261220cube4",
+      "./src/recipe.js": "./src/recipe.js?v=20261220mix1",
+      "./src/cocktail-showcase-3d.js": "./src/cocktail-showcase-3d.js?v=20261220mix1",
+      "three": "./vendor/three/three.module.min.js"
+    }
+  }
+  </script>
+  <script>
+    if (parent !== window && new URLSearchParams(location.search).get('candy') === '1') {
+      window.addEventListener('error', () => parent.postMessage({type:'candy:failed'}, location.origin), {once:true});
+    }
+  </script>
+  <script type="module" src="./src/main.js?v=20261220spark1"></script>
+</body>
+</html>

@@ -18,7 +18,9 @@ runInNewContext([
   section('var magicTypes=', '// The classic daily game'),
   section('var workshop=null, workshopId=', '\n'),
   section('var MAX_LV =', 'var BIOMES'),
-  section('function workshopSlot(', 'function biomeFor('),
+  section('function mainId(', '\n'),
+  section('var ISLAND_SIZE=30', 'function islandKey('),
+  section('function cubeVisit(', 'function biomeFor('),
   section('var LEVELS =', 'var BEST_KEY ='),
 ].join('\n'), game);
 
@@ -76,6 +78,7 @@ test('Resume old boards at 10 by 7 without losing progress or dealing a second t
     section('function pickT()', 'function paintBar()'),
     section('var at = function (x, y)', '/* ── a move'),
     section('function levelHoles(', '// o: { level, seed'),
+    section('function isReplay(', 'function runKey('),
   ].join('\n'), ctx);
   for (const cols of [7, 8, 9, 10]) {
     const grid = fn => Array.from({length: 7}, (_, y) => Array.from({length: cols}, (_, x) => fn(x,y)));
@@ -234,4 +237,64 @@ test('Gold or clock moves won during automatic explosions pay once without chang
   env.grantBoardMoves(2);
   assert.equal(env.G.moves, 2);
   assert.equal(env.G.score, 100 + 13 * 250);
+});
+
+test('Cube visits avoid the dedicated campaign encounters and use separate island slots', () => {
+  const visits = [];
+  for (let n = 1; n <= game.MAX_LV; n++) {
+    const visit = game.cubeVisit(n);
+    if (!visit) continue;
+    const d = game.levelDef(n, false);
+    assert.ok(!d.magic && !d.boss && !d.devil && !d.frozen, 'encounter ' + n);
+    assert.ok(!game.portalLevel(n) && game.excursion(n) < 0);
+    visits.push(n);
+    assert.equal(visit, visits.length);
+  }
+  assert.deepEqual(visits.slice(0, 3), [8, 39, 59]);
+  assert.deepEqual(visits.slice(9, 14), [199, 204, 219, 224, 239]);
+  assert.equal(visits.length, 190);
+  assert.ok(visits.every(n => n % 10 !== 5), 'a chest level (every tenth from 15) keeps its own board');
+  assert.equal(game.islandCount, 270);
+  assert.equal(game.island(1240), game.magicId);
+  for (let n = 1241; n <= 1270; n++) {
+    assert.equal(game.island(n), game.cubeId);
+    assert.equal(game.leg(n), n - 1240);
+  }
+  assert.equal(game.mainId(1000), 1000);
+  assert.equal(game.mainId(1001), 2001);
+});
+
+test('Replaying a past cube never replaces or clears an unfinished campaign board', () => {
+  const saves = new Map();
+  const ctx = { ...game, syrup: null, player: 'Test', SIM: false, choosing: false, busy: false,
+    levelsBest: () => ({ level: 850 }), store: k => structuredClone(saves.get(k) || {}),
+    keep: (k, v) => saves.set(k, JSON.parse(JSON.stringify(v))), localStorage: {removeItem: k => saves.delete(k)},
+    today: '2026-12-20', laid() {} };
+  runInNewContext([
+    section('var RUN_KEY =', '// what is moving ends now'),
+    section('function levelHoles(', '// o: { level, seed'),
+    section('function isReplay(', 'function runKey('),
+  ].join('\n'), ctx);
+  ctx.runOwner = ctx.player;
+  const board = () => Array.from({length: 7}, () => Array.from({length: 10}, () => ({t: 1})));
+  const deal = level => ({level, moves: 17, score: 280, board: board(), def: game.levelDef(level),
+    rnd: {get: () => 1}, replay: ctx.isReplay({level})});
+  const save = g => {
+    ctx.G = g;
+    ctx.saveRun();
+  };
+  save(deal(850));
+  const main = 'minkaCandyRunV1|Test', original = saves.get(main);
+  save({...deal(839), muris: 42, murisState: {moves: 4}});
+  assert.equal(saves.size, 2);
+  assert.deepEqual(saves.get(main), original);
+  assert.ok(ctx.resumeRun({level: 839}));
+  assert.equal(ctx.G.murisState.moves, 4);
+  ctx.G.over = true;
+  ctx.saveRun();
+  assert.equal(saves.size, 1);
+  assert.ok(ctx.resumeRun({}));
+  assert.equal(ctx.G.level, 850);
+  assert.equal(ctx.G.score, 280);
+  assert.deepEqual(saves.get(main), original);
 });

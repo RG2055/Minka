@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="foil" x2="0" y2="1">
+   <stop stop-color="#fff5a2"/><stop offset=".28" stop-color="#ffc322"/><stop offset=".45" stop-color="#fff6a2"/>
+   <stop offset=".63" stop-color="#ffbf13"/><stop offset="1" stop-color="#e47b07"/>
+  </linearGradient>
+  <radialGradient id="gold" cx=".35" cy=".22" r=".82">
+   <stop stop-color="#fffdb8"/><stop offset=".31" stop-color="#ffe634"/><stop offset=".66" stop-color="#ffbf02"/>
+   <stop offset=".91" stop-color="#ee8400"/><stop offset="1" stop-color="#ffc434"/>
+  </radialGradient>
+  <linearGradient id="cream" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".66" stop-color="#fff6b3"/><stop offset="1" stop-color="#ffbd50"/>
+  </linearGradient>
+  <g id="twist">
+   <path d="M47 75Q31 56 13 47Q7 44 6 50L10 67 4 77 10 92 6 106Q7 114 15 110L47 87Z" fill="url(#foil)" stroke="#773712" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M11 63L37 77 14 56M11 101L40 82 12 93" fill="#c46106" opacity=".72"/>
+   <path d="M9 78L35 80 13 73" fill="#fffbc5"/>
+   <rect x="31" y="67" width="14" height="26" rx="6" fill="url(#foil)" stroke="#b65c09" stroke-width="3"/>
+  </g>
+ </defs>
+ <g transform="rotate(-18 80 80)">
+  <use href="#twist"/><use href="#twist" transform="translate(160 0) scale(-1 1)"/>
+  <rect x="38" y="40" width="84" height="80" rx="37" fill="url(#gold)" stroke="#763412" stroke-width="4"/>
+  <path d="M41 76Q53 51 77 43H93Q55 68 44 94Q41 87 41 76M65 115Q73 84 111 55Q117 61 119 74Q91 94 85 118Q73 118 65 115" fill="url(#cream)"/>
+  <path d="M49 66Q62 44 88 49" stroke="white" opacity=".9" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <ellipse cx="57" cy="61" rx="7" ry="5" fill="white"/>
+  <path d="M91 111Q111 106 114 85" stroke="#fffacc" stroke-width="4" opacity=".7" fill="none" stroke-linecap="round"/>
+ </g>
+</svg>

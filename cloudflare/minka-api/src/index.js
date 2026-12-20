@@ -776,7 +776,7 @@ function randomToken() {
 // Konfektes progress merge (pure): the furthest level and each level's stars keep their highest, the collection and
 // badges are unions of short ids. Anything else in the data is dropped.
 // Challenge IDs have their own bests and stars, but never advance the map.
-const CANDY_ISLAND_END = 1000 + 8 * 30; // Burves automāts
+const CANDY_ISLAND_END = 1000 + 9 * 30; // Mura kubs
 const CANDY_MAIN_END = 2000;
 // Main 1001..2000 uses save IDs 2001..3000, separate from challenge stars.
 const candyLevelId = id => Number.isInteger(id) && ((id >= 1 && id <= CANDY_ISLAND_END) ||
