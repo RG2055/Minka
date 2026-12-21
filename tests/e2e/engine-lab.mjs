@@ -51,9 +51,10 @@ export async function lab(){
  const args=['--mute-audio','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
  if(process.env.SOFT)args.push('--disable-gpu')
  if(process.env.DETACH)args.push('--'+(process.env.DETACH==='on'?'enable':'disable')+'-blink-features=OmitSubframeDetachmentEventsOnRemoval')
- const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args})
+ const native=process.env.RG_TEST_MINIMIZE==='1' ? await (await import('./calendar-native.mjs')).nativeChrome(args) : null
+ const browser=native?.browser||await chromium.launch({channel:process.env.CHANNEL||'chrome',args})
  async function open(rate,options={},nativeTiming=false){
- const ctx=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Europe/Riga',serviceWorkers:'block',...options})
+ const ctx=native?browser.contexts()[0]:await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Europe/Riga',serviceWorkers:'block',...options})
  await ctx.addInitScript({content:`if(location.origin===${JSON.stringify(origin)}&&/^(\\/|\\/index.html|\\/kalendars\\/index.html|\\/mobile.html)$/.test(location.pathname)){${fixture}
  window.lt=[];window.ev=[];window.cls=0;
  new PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(e.duration))).observe({type:'longtask',buffered:true})
@@ -83,5 +84,5 @@ export async function lab(){
  }
  return {ctx,p,c,errors,frame,start,metrics}
  }
- return {browser,origin,server,open,close:async()=>{await browser.close();server.close()}}
+ return {browser,origin,server,open,close:async()=>{try{await browser.close()}finally{server.close();await native?.close()}}}
 }

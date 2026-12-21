@@ -259,7 +259,7 @@
   // The parked panel (content-visibility: hidden) has never been laid out, so the first open paid for
   // that layout on the click (~80 ms frame, more on a weak PC). Do it once while the page is idle, the
   // same way the dock button's hover warm-up does; the browser keeps it, so every open is a cheap one.
-  setTimeout(function(){
+  if(!document.documentElement.hasAttribute('data-rg-root')) setTimeout(function(){
     var idle = window.requestIdleCallback || function(fn){ return setTimeout(fn, 1); };
     idle(function(){
       if(!warmLayout()) return;

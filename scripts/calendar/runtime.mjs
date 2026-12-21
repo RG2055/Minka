@@ -2,9 +2,14 @@
 // and calendar UI events. The application document alone owns page lifecycle.
 const host = globalThis
 const instances = new WeakMap()
+const yieldTask = () => host.scheduler?.yield ? host.scheduler.yield() : new Promise(resolve=>host.setTimeout(resolve,0))
 export function mount(options) {
+  const {node}=options
+  if(!instances.has(node))instances.set(node,initializeCalendar(options))
+  return instances.get(node)
+}
+async function initializeCalendar(options) {
   const {node, url, commands, notify, connect} = options
-  if (instances.has(node)) return instances.get(node)
   const root=node.attachShadow({mode:'open'})
   const doc=host.document
   const html=doc.createElement('html'), head=doc.createElement('head'), body=doc.createElement('body')
@@ -13,9 +18,6 @@ export function mount(options) {
   html.style.cssText='width:100%;height:100%;font-family:initial'
   body.className='ai-collapsed'
   html.append(head,body)
-  root.append(html)
-  head.innerHTML=__HEAD__
-  body.innerHTML=__BODY__
   const life = new EventTarget()
   const native = ['createElement','createElementNS','createTextNode','createComment','createDocumentFragment','createRange','createTreeWalker','importNode','execCommand','getSelection','hasFocus','exitFullscreen','startViewTransition','createEvent']
   for (const key of native) if(doc[key]) root[key]=doc[key].bind(doc)
@@ -24,7 +26,7 @@ export function mount(options) {
     getElementsByTagName:html.getElementsByTagName.bind(html)})
   Object.defineProperties(root,{
     baseURI:{value:url.href},hidden:{get:()=>doc.hidden},visibilityState:{get:()=>doc.visibilityState},
-    styleSheetsList:{get:()=>root.styleSheets},defaultView:{get:()=>api}
+    defaultView:{get:()=>api}
   })
   for (const name of ['visibilitychange','selectionchange','fullscreenchange']) {
     doc.addEventListener(name,()=>root.dispatchEvent(new Event(name)))
@@ -46,9 +48,8 @@ export function mount(options) {
       return value
     }
   })
-  instances.set(node,api)
   const assets=__ASSETS__
-  let width=node.clientWidth, height=node.clientHeight
+  let width=0, height=0
   const scales={}
   function measure(){
     const b=node.getBoundingClientRect()
@@ -64,12 +65,37 @@ export function mount(options) {
     }
     return changed
   }
+  // Measure the shell before inserting the entire style tree.
   measure()
+  head.innerHTML=__HEAD__
+  body.innerHTML=__BODY__
+  root.append(html)
+  await yieldTask()
   const resize=new ResizeObserver(()=>{
     if(measure())life.dispatchEvent(new Event('resize'))
   })
   resize.observe(node)
-  Object.assign(original,{document:root,location:url,window:api,self:api,frameElement:node,
+  // Share periodic visual maintenance. Hidden documents need no polling.
+  const groups=new Map()
+  function resume(group,period){
+    if(doc.hidden || group.timer)return
+    group.timer=host.setInterval(()=>{
+      for(const fn of group.jobs)try{fn()}catch(error){host.reportError(error)}
+    },period)
+  }
+  function visibleEvery(fn,period){
+    let group=groups.get(period)
+    if(!group)groups.set(period,group={jobs:new Set(),timer:0})
+    group.jobs.add(fn)
+    resume(group,period)
+  }
+  root.addEventListener('visibilitychange',()=>{
+    for(const [period,group] of groups){
+      if(doc.hidden){host.clearInterval(group.timer);group.timer=0}
+      else resume(group,period)
+    }
+  })
+  Object.assign(original,{visibleEvery,document:root,location:url,window:api,self:api,
     matchMedia(query){
       if(query==='(min-width: 1800px) and (min-height: 880px)')return {matches:width>=1800 && height>=880}
       return host.matchMedia(query)
@@ -168,6 +194,7 @@ export function mount(options) {
   if(host.MinkaMotion){syncMotion();host.MinkaMotion.onChange(syncMotion)}
   initialize(api,root,url)
   if(host.MinkaDither?.mode() && host.MinkaDither.mode()!=='off')host.MinkaDither._apply(host.MinkaDither.mode())
+  await yieldTask()
   root.readyState='interactive'
   root.dispatchEvent(new Event('readystatechange'))
   root.dispatchEvent(new Event('DOMContentLoaded'))

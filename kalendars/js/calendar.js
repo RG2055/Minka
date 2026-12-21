@@ -1356,6 +1356,9 @@ function filterFullList(btn) {
       let liveReady = false;
       live.then(() => { liveReady = true; }, () => {});
       if (rosterParsed) await rosterParsed;
+      // Let an already queued live response win before painting the cached day.
+      if (document.documentElement.hasAttribute('data-rg-root') && !liveReady && cachedAtStart?.knownCarryovers && !__gCacheRendered)
+        await new Promise(resolve => setTimeout(resolve, 0));
       if (!__gHasAuth()) return;
       // A cache is only a first paint, never a reason to give the live request a
       // shorter deadline. The old 5 s deadline meant a normal profile with a
@@ -5754,7 +5757,11 @@ function filterFullList(btn) {
       if (g_rosterWidthObs) g_rosterWidthObs.disconnect();
       g_rosterWidth = null;
       g_rosterWidthEl = container;
-      g_rosterWidthObs = new ResizeObserver(() => { g_rosterWidth = container.clientWidth; });
+      g_rosterWidthObs = new ResizeObserver(([entry]) => {
+        // This list has padding but no borders. Use the delivered box, avoiding a forced layout.
+        const width = entry?.borderBoxSize?.[0]?.inlineSize;
+        g_rosterWidth = width ? Math.round(width) : null;
+      });
       g_rosterWidthObs.observe(container);
     }
     const rosterWidth = Math.max(0, (g_rosterWidth != null ? g_rosterWidth : container.clientWidth) || 0);

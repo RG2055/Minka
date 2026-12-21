@@ -76,11 +76,13 @@
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         setTimeout(applyLiveClasses, 800); // after calendar renders
-        setInterval(() => { if (!document.hidden) applyLiveClasses(); }, 60_000);
+        if (window.visibleEvery) window.visibleEvery(applyLiveClasses, 60_000);
+        else setInterval(() => { if (!document.hidden) applyLiveClasses(); }, 60_000);
       });
     } else {
       setTimeout(applyLiveClasses, 800);
-      setInterval(() => { if (!document.hidden) applyLiveClasses(); }, 60_000);
+      if (window.visibleEvery) window.visibleEvery(applyLiveClasses, 60_000);
+      else setInterval(() => { if (!document.hidden) applyLiveClasses(); }, 60_000);
     }
   }
   scheduleLive();

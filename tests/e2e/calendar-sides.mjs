@@ -14,6 +14,10 @@ for(const site of [process.env.B||'dist','module-dist']){
    await p.setViewportSize({width,height})
    await p.waitForTimeout(780)
   }
+  if(site==='module-dist'){
+   assert.equal(await p.locator('#nsPanelContent .ns-panel-head').count(),0)
+   await p.evaluate(()=>RGCalendar.send({type:'nsWarm'}))
+  }
   let warm=0
   for(let i=0;i<32;i++){
    const r=await frame().evaluate(()=>{

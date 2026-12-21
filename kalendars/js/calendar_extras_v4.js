@@ -189,7 +189,8 @@
     startCardObserver();
     setTimeout(applyStaffAccents, 50);
     window.addEventListener('minka:duty-summary', applyStaffAccents);
-    setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 60000);
+    if (window.visibleEvery) window.visibleEvery(applyStaffAccents, 60000);
+    else setInterval(() => { if (!document.hidden) applyStaffAccents(); }, 60000);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', startExtras);

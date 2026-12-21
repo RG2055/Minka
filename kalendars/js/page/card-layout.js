@@ -1145,12 +1145,16 @@
       var vb = tb.querySelector('[data-gt="sound"]');
       if (vb) { vb.classList.toggle('is-muted', !!st.sfxOff); vb.setAttribute('aria-pressed', String(!st.sfxOff)); }
     }
+    syncChatCount(tb);
+  }
+  function syncChatCount(tb) {
     var mood = list.querySelector('.rg-feedback-card');
     var cc = mood && mood.querySelector('.rg-pulse-write--comment .rg-feedback-action-count');
     var cEl = tb.querySelector('[data-gt-chat]');
     if (cEl) {
       var txt = cc ? cc.textContent.trim() : '';
-      cEl.textContent = txt; cEl.hidden = !txt || txt === '0';
+      if (cEl.textContent !== txt) cEl.textContent = txt;
+      cEl.hidden = !txt || txt === '0';
     }
   }
   window.addEventListener('mk-candy-theme', function (e) { syncGameToolbar(e.detail || {}); });
@@ -1188,7 +1192,15 @@
     if (moodWatch) moodWatch.disconnect();
     moodWatched = st;
     if (!st) return;
-    moodWatch = new MutationObserver(function () { if (!centerEl.hidden) { paintMood(); paintRate(); } });
+    moodWatch = new MutationObserver(function () {
+      if (centerEl.hidden) return;
+      paintMood(); paintRate();
+      // Comments can arrive after the initial game HUD event.
+      var toolbar = centerEl.querySelector('.mk-gtool');
+      if (toolbar) syncChatCount(toolbar);
+    });
+    var actions = mood.querySelector('.rg-feedback-card-actions');
+    if (actions) moodWatch.observe(actions, { childList: true, characterData: true, subtree: true });
     moodWatch.observe(st, { attributes: true, attributeFilter: ['data-rg-mood', 'style'] });
     var face = mood.querySelector('.rg-mood-fluent-face');
     if (face) moodWatch.observe(face, { childList: true, characterData: true, subtree: true });

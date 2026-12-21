@@ -3,8 +3,9 @@
 import {lab} from './engine-lab.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-const sites={A:process.env.A,B:process.env.B||'dist',C:process.env.C||'module-dist'}
-assert(sites.A,'Set A to the original build directory')
+const pairMode=process.env.PAIR==='1'
+const sites=pairMode?{C:process.env.C||'../originalC',D:'module-dist'}:{A:process.env.A,B:process.env.B||'dist',C:process.env.C||'module-dist'}
+assert(pairMode||sites.A,'Set A to the original build directory')
 const labs=[]
 const rate=Number(process.env.RATE||4),runs=Number(process.env.RUNS||20)
 const round=x=>Math.round(x*100)/100
@@ -69,7 +70,7 @@ async function measure([id,a],i){
    await c.send('Tracing.end')
    await done
    assert.equal(stamps.count,7)
-   assert.equal(stamps.module,id==='C')
+   assert.equal(stamps.module,id==='C'||id==='D')
    if(mode==='warm')assert.ok(stamps.sw)
    const mem=await gc()
    const {processInfo}=await bc.send('SystemInfo.getProcessInfo')
@@ -146,7 +147,7 @@ try{
  for(const [id,root] of Object.entries(sites)){process.env.SITE=root;labs.push([id,await lab()])}
  for(let i=Number(process.env.START||0);i<runs;i++){
   const order=[...labs]
-  order.push(...order.splice(0,Math.floor(i/2)%3))
+  if(!pairMode)order.push(...order.splice(0,Math.floor(i/2)%3))
   if(i%2)order.reverse()
   for(const pair of order)await measure(pair,i)
  }

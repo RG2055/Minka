@@ -13,7 +13,8 @@ const hash=s=>createHash('sha1').update(s).digest('hex').slice(0,8)
 const version=(file,s)=>{write(file,s);return file+'?v=cal.'+hash(s)}
 const raw=file=>fs.readFileSync(file,'utf8')
 const cal=read('kalendars/index.html')
-const local=(url,dir='kalendars/')=> /^(?:[a-z]+:|\/|#)/i.test(url)?url:'/'+path.posix.normalize(dir+url)
+// A percent-encoded fragment can be a local SVG paint server or <use> in a data URI.
+const local=(url,dir='kalendars/')=> /^(?:[a-z]+:|\/|#|%23)/i.test(url)?url:'/'+path.posix.normalize(dir+url)
 const units=s=>s.replace(/(\d*\.?\d+)(?:[dls])?v([wh])\b/g,'calc($1 * var(--cal-v$2))')
 function scoped(s){
   return units(s.replace(/:root\b/g,':where(html)[data-rg-root]')
@@ -57,8 +58,11 @@ const handlers=s=>s.replace(/(on(?:click|input|change|keydown|submit)=")([^"]+)"
   .replace(/\bdocument\./g,'window.RGCalendar.root.')+'"')
 const inline=s=>handlers(s).replace(/<style([^>]*)>([\s\S]*?)<\/style>/g,(_,attrs,style)=>'<style'+attrs+'>'+css(style,'kalendars/')+'</style>')
  .replace(/(\b(?:src|href|poster)=["'])([^"']+)/g,(_,k,v)=>k+local(v))
-const head='<style>#grafiks-app>.side-panel{content-visibility:visible;contain:layout paint style}</style>'+inline(text.split('<head>')[1].split('</head>')[0]).replace(/<title>.*?<\/title>|<meta[^>]+>/g,'')
+const head='<style>#grafiks-app>.side-panel{content-visibility:visible;contain:layout paint style}.mk-cl-game[data-c="candy"] .pc98-root.pc98-embed{background:transparent!important}</style>'+inline(text.split('<head>')[1].split('</head>')[0]).replace(/<title>.*?<\/title>|<meta[^>]+>/g,'')
 const body=inline(text.split('<body class="ai-collapsed">')[1].split('</body>')[0])
+// Embedded SVG references must remain local, including gradients inside data URLs.
+if (/\/kalendars\/[^\s'"()]*%23/i.test(head+body+Object.values(assets).join(' ')))
+  throw Error('A calendar asset URL points to an encoded SVG fragment')
 const globals=new Set()
 const functions=new Set()
 for(const {code} of [...scripts,...deferred]){
@@ -79,13 +83,25 @@ function calendarCode(s){
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.getBoundingClientRect\(\)/g,'window.rect($1)')
  .replace(/(?<![.\w$])inner(Width|Height)\b(?!\s*:)/g,'window.inner$1')
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.client([XY])\b/g,'window.pointer$2($1.client$2)')
- .replaceAll("window.parent", "rgShell")
+ .replaceAll('window.frameElement', 'document.host')
 }
 const prefix='const rgShell=globalThis, parent=rgShell, self=window, location=calendarURL, fetch=(...args)=>window.fetch(...args);\n'
 for (const {code} of [...scripts,...deferred])for(const m of code.matchAll(/\b(?:Minka|Mk|RG)[A-Z][a-zA-Z0-9_]+/g))globals.add(m[0])
 const defs=Object.fromEntries([...globals].filter(k=>!['window','document','location','parent','self','fetch','top','globalThis','name','open','close','closed','onload','event','history'].includes(k)).map(k=>[k,'window.'+k]))
 function compile(code,file){
- return transformSync(code,{loader:'js',charset:'utf8',target:'esnext',sourcefile:file,format:'esm',treeShaking:false,define:defs,minifyWhitespace:true,logLevel:'silent'}).code
+ const diagnostic=process.env.COST_MAP && file==='kalendars/calendar.mjs'
+ const result=transformSync(code,{sourcemap:diagnostic?'external':false,loader:'js',charset:'utf8',target:'esnext',sourcefile:file,format:'esm',treeShaking:false,define:defs,minifyWhitespace:true,logLevel:'silent'})
+ if(diagnostic){
+  const spans=[[0,'scripts/calendar/runtime.mjs']]
+  let idx=code.indexOf(source),row=code.slice(0,idx).split('\n').length-1
+  for (const {file,code:script} of [...scripts,...deferred]){
+   spans.push([row+3,file||'kalendars/index.html (inline '+(row+3)+')'])
+   row+=calendarCode(script).split('\n').length+3
+  }
+  fs.writeFileSync(process.env.COST_MAP+'.map',result.map)
+  fs.writeFileSync(process.env.COST_MAP+'.lines',JSON.stringify(spans))
+ }
+ return result.code
 }
 const source=[...scripts,...deferred].map(({file,code})=>'\n;\n// '+file+'\n'+calendarCode(code)).join('\n')
 const exports=[...functions].map(k=>'if(typeof '+k+'==="function") window.'+k+'='+k+';').join('\n')
@@ -123,6 +139,13 @@ function shell(s,key){
   function stripAutoLoginParam`)
  if(key==='index.html')s=s.replace("if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)", "if (e.target.id==='rgSchedule') return;\n    if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)").replace(/    if \(f.src !== new URL\(next[^\n]+/,'    window.RGCalendar.mount(f,next);')
  .replace(/    var f = openCalendar\(\);\s+if \(f && f.contentWindow\)[^\n]+/,'    openCalendar();')
+ if(key==='index.html')s=s.replace("radioBatch(([url]) => fetch(url, {priority:'low'}).catch(function () {}));",`
+      radioBatch(async ([url]) => {
+        try {
+          if (await caches.match(url)) return
+        } catch {}
+        if (!done && !_radioScriptsLoaded && !_radioScriptsLoading) fetch(url,{priority:'low'}).catch(()=>{})
+      });`)
  if(key==='js/app-update.js')s=s.replace('return busy(document);','return busy(document) || !!(window.RGCalendar.root && busy(window.RGCalendar.root));').replace(/  \/\/ Events inside the same-origin calendar[\s\S]*?  watchCalendar\(\);/,'')
  if(key==='js/bolus.js')s=s.replace(/      var frames = document.querySelectorAll\('iframe'\);[\s\S]*?      \}\);/,'      _collectWorkersFromStore(window.RGCalendar.api?.__grafiksStore, dateStr, seen, out);')
  if(key==='js/dither-core.js')s=s

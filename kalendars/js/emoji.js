@@ -1847,7 +1847,8 @@
     if (_origShowWorker) _origShowWorker.apply(this, arguments);
   }
   patchShowWorker(); /* patch immediately on load */
-  setInterval(function(){ if(!document.hidden) patchShowWorker(); }, 30000);
+  if (window.visibleEvery) window.visibleEvery(patchShowWorker, 30000);
+  else setInterval(function(){ if(!document.hidden) patchShowWorker(); }, 30000);
 
   function renderInModal(container) {
     if (!container || !_modalWorker) return;

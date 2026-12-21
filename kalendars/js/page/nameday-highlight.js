@@ -148,7 +148,8 @@
     });
   }
 
-  setInterval(() => {
+  if (window.visibleEvery) window.visibleEvery(applyNamedayHighlight, 30000);
+  else setInterval(() => {
     if (!document.hidden) applyNamedayHighlight();
   }, 30000);
 })();

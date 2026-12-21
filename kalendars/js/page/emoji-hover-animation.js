@@ -389,7 +389,8 @@
        visu kartītes saturu. Novērotājs to ne vienmēr noķer — pārzīmēšana un
        novērotāja rāmis var sakrist tā, ka pārbaude notiek pirms jaunā satura.
        Šī pārbaude ir lēta (ap 12 elementu, mērījumi kešoti) un neatkarīga. */
-    setInterval(function(){ if(!document.hidden) applyStatics(); }, 5000);
+    if (window.visibleEvery) window.visibleEvery(applyStatics, 5000);
+    else setInterval(function(){ if(!document.hidden) applyStatics(); }, 5000);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) applyStatics(); }, { passive:true });
     applyStatics();
     idle(prefetchVisible);

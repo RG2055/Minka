@@ -216,9 +216,10 @@
     }
     function radioStatus() {
       const node = getRadio();
-      if (!node) return musicStatus() || { open: false, album: '' };
-      const style = host.parent.getComputedStyle(node), classes = node.ownerDocument.body.classList;
-      const r = { open: !classes.contains('radio-hidden') && !classes.contains('radio-idle') && !node.hidden && style.display !== 'none',
+      if (!node || node.hidden || node.ownerDocument.body.classList.contains('radio-hidden') ||
+          node.ownerDocument.body.classList.contains('radio-idle')) return musicStatus() || { open: false, album: '' };
+      const style = host.parent.getComputedStyle(node);
+      const r = { open: style.display !== 'none',
         album: style.getPropertyValue('--radio-album-color').trim() };
       const second = style.getPropertyValue('--radio-album-second').trim();
       if (second) r.second = second;

@@ -4355,7 +4355,9 @@
       // it is built once while idle after the start, and again when it opens (night-overlay.js
       // asks isStale() and builds before the panel grows).
       if(panel && panel.querySelector('.ns-panel-head')){ _nsPendingRenderKey=nextKey; return; }
-      scheduleIdleRender(nextKey);
+      // The integrated shell sends nsWarm on intent. Keep only the model until then.
+      if(document.documentElement.hasAttribute('data-rg-root')) _nsPendingRenderKey=nextKey;
+      else scheduleIdleRender(nextKey);
       return;
     }
     if(_nsIdleRender){
