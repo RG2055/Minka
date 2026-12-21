@@ -1,4 +1,4 @@
-const CACHE = 'minka-4.7.687-wide1';
+const CACHE = 'minka-4.7.688-engine1';
 const APP_ROOT = new URL('./', self.registration.scope);
 const appUrl = relativePath => new URL(relativePath, APP_ROOT).href;
 
@@ -38,7 +38,8 @@ async function fetchVersioned(request) {
     const again = await fetch(request, { cache: 'reload' });
     if (again.ok && await bodyHashIs(again, m[1])) return { res: again, keep: true };
   } catch (_e) {}
-  return { res, keep: false };
+  // Do not execute code from a different release under a stamped URL.
+  return { res: new Response('', { status: 503, statusText: 'Version mismatch' }), keep: false };
 }
 
 self.addEventListener('install', event => {
@@ -131,11 +132,33 @@ self.addEventListener('activate', event => {
   })());
 });
 
+// The waiting worker can see old clients only with includeUncontrolled.
+// Query top-level RG windows. Their owners check their embedded modules.
+function canUpdate(client) {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = ok => { clearTimeout(timer); port1.close(); resolve(ok); };
+    const timer = setTimeout(() => finish(false), 1500);
+    port1.onmessage = e => finish(e.data === true);
+    try { client.postMessage({ type: 'RG_CAN_UPDATE' }, [port2]); }
+    catch (_) { finish(false); }
+  });
+}
+async function coordinateUpdate(source) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const owners = windows.filter(w => w.frameType !== 'nested' &&
+    ['','index.html','mobile.html'].includes(new URL(w.url).pathname.slice(APP_ROOT.pathname.length)) &&
+    w.url.startsWith(APP_ROOT.href));
+  if (owners.some(w => w.id === source.id) && (await Promise.all(owners.map(canUpdate))).every(Boolean)) {
+    await self.skipWaiting();
+  } else source.postMessage({ type: 'RG_UPDATE_DEFERRED' });
+}
+
 self.addEventListener('message', event => {
   const data = event && event.data;
   if (!data) return;
-  if (data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+  if (data.type === 'SKIP_WAITING' && event.source?.id) {
+    event.waitUntil(coordinateUpdate(event.source));
   }
 });
 
@@ -179,6 +202,11 @@ self.addEventListener('fetch', event => {
   // version took over during page load ("Failed to fetch"; the phone list
   // then stayed empty until the next reload).
   if (isApiRequest) return;
+  if (request.headers?.has('Authorization') ||
+      /[?&](?:token|pw|pair|access_token|password|auth|code)=/i.test(parsedUrl.search)) {
+    if (parsedUrl.origin === self.location.origin) event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
   if (!migrating) event.waitUntil(migrateOldCaches());
 
   // Respect callers that explicitly request fresh data. Without this guard,
@@ -213,7 +241,7 @@ self.addEventListener('fetch', event => {
   // settings and icons update without requiring a manual cache clear.
   const isAppManifest =
     request.destination === 'manifest' ||
-    (parsedUrl.origin === self.location.origin && /\/manifest(?:-mobile)?\.json$/i.test(parsedUrl.pathname));
+    (parsedUrl.origin === self.location.origin && /\/manifest(?:-mobile)?(?:-rad)?\.json$/i.test(parsedUrl.pathname));
 
   if (isAppManifest) {
     event.respondWith(
@@ -241,7 +269,7 @@ self.addEventListener('fetch', event => {
         // ?app=rad pages are the same files: match them without the query.
         // The shell stands in only for the top-level page: inside the calendar
         // iframe it would draw the whole app a second time.
-        .catch(async () => (await caches.match(request)) || (await caches.match(request, { ignoreSearch: true })) || (request.destination === 'document' && await caches.match(appUrl('index.html'))) || new Response('', { status: 503, statusText: 'Offline' }))
+        .catch(async () => (await caches.match(request, { cacheName: CACHE })) || (await caches.match(request, { cacheName: CACHE, ignoreSearch: true })) || (request.destination === 'document' && await caches.match(appUrl('index.html'), { cacheName: CACHE })) || new Response('', { status: 503, statusText: 'Offline' }))
     );
     return;
   }

@@ -6,6 +6,7 @@
   "start_url": "./mobile.html?app=rad",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": "focus-existing" },
   "background_color": "#06101f",
   "theme_color": "#06101f",
   "orientation": "portrait",

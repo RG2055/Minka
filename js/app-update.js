@@ -16,6 +16,27 @@
   var started = Date.now(), lastInput = Date.now(), lastCheck = 0;
   var reg = null, pending = false, asked = false, reloadWanted = false, toast = null;
 
+  var touched = false, retryTimer = 0, button = null, reloading = false;
+  function input() { touched = true; lastInput = Date.now(); }
+  function quiet() {
+    return document.visibilityState === 'hidden' || Date.now() - lastInput > IDLE ||
+      (!touched && Date.now() - started < FRESH);
+  }
+  function monitor() {
+    if (!retryTimer) retryTimer = setInterval(safeMoment, 60000);
+  }
+  function deferred() {
+    asked = false;
+    if (button) { button.disabled = false; button.textContent = 'Atjaunināt'; }
+    badge(true);
+    monitor();
+  }
+  navigator.serviceWorker.addEventListener?.('message', function (e) {
+    if (e.data?.type === 'RG_CAN_UPDATE') {
+      e.ports[0]?.postMessage((asked || quiet()) && !playing());
+    } else if (e.data?.type === 'RG_UPDATE_DEFERRED' && asked) deferred();
+  });
+
   function badge(on) {
     try {
       if (on && navigator.setAppBadge) navigator.setAppBadge().catch(function () {});
@@ -34,6 +55,7 @@
     try { if (navigator.mediaSession && navigator.mediaSession.playbackState === 'playing') return true; } catch (_e) {}
     function busy(doc) {
       try {
+        if (doc.querySelector('.sw-candy,.pc98-embed,.mk-skin-editor,input:focus,textarea:focus,[contenteditable=true]:focus')) return true;
         var media = doc.querySelectorAll('audio,video');
         for (var i = 0; i < media.length; i++) if (!media[i].paused && !media[i].muted) return true;
         var frames = doc.querySelectorAll('iframe');
@@ -45,6 +67,8 @@
   }
 
   function reload() {
+    if (reloading) return;
+    reloading = true;
     try { sessionStorage.setItem('mkUpdatedAt', String(Date.now())); } catch (_e) {}
     location.reload();
   }
@@ -52,11 +76,14 @@
   // safe moment): reload now. Taken over by another tab: wait for a safe
   // moment here too, so the radio is never cut.
   function reloadWhenSafe() {
-    if (asked || !playing()) { reload(); return; }
+    if ((asked || quiet()) && !playing()) { reload(); return; }
+    asked = pending = false;
     reloadWanted = true;
+    monitor();
   }
 
   function apply() {
+    if (asked || playing()) return;
     if (reg && reg.waiting) { asked = true; reg.waiting.postMessage({ type: 'SKIP_WAITING' }); }
     else if (reloadWanted) reload();
   }
@@ -86,8 +113,13 @@
     go.type = 'button';
     go.textContent = 'Atjaunināt';
     go.style.cssText = 'appearance:none;border:0;cursor:pointer;padding:7px 14px;border-radius:10px;background:#d6e3ff;color:#0b1d36;font:600 13px/1 Inter,system-ui,sans-serif;';
-    // (a press always ends in a reload: if nothing has taken over in 8 s, the page reloads anyway, so the note never stands there)
-    go.addEventListener('click', function () { go.disabled = true; go.textContent = 'Atjaunina…'; apply(); setTimeout(reload, 8000); });
+    button = go;
+    go.addEventListener('click', function () {
+      if (playing()) return;
+      go.disabled = true; go.textContent = 'Atjaunina…';
+      apply();
+      setTimeout(function () { if (asked && !playing()) reload(); }, 8000);
+    });
     toast.append(text, go);
     document.body.appendChild(toast);
     // Fade in without waiting for a frame: a background tab paints no frames,
@@ -100,8 +132,9 @@
   function ready() {
     if (pending) return;
     pending = true;
+    monitor();
     // Just opened: nothing to lose yet, take the new version now.
-    if (Date.now() - started < FRESH && !playing()) { apply(); return; }
+    if (!touched && Date.now() - started < FRESH && !playing()) { apply(); return; }
     badge(true);
     if (!playing()) showToast();   // while playing it waits for safeMoment
   }
@@ -124,12 +157,21 @@
       });
     });
     setInterval(check, CHECK_EVERY);
-    setInterval(safeMoment, 60 * 1000);
+
   }
 
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (type) {
-    window.addEventListener(type, function () { lastInput = Date.now(); }, { passive: true, capture: true });
+    window.addEventListener(type, input, { passive: true, capture: true });
   });
+  // Events inside the same-origin calendar do not bubble out to its owner.
+  function watchCalendar() {
+    var doc = document.getElementById('calIframe')?.contentDocument;
+    if (doc) ['pointerdown','keydown','wheel','touchstart'].forEach(function (type) {
+      doc.addEventListener(type, input, {capture:true, passive:true});
+    });
+  }
+  document.getElementById('calIframe')?.addEventListener('load', watchCalendar);
+  watchCalendar();
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') check();
     else safeMoment();
