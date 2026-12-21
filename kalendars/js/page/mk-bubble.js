@@ -3,7 +3,7 @@
   'use strict';
 
   var ART = new URL('assets/bubble/', location.href).href;
-  var BUB_CSS = 'css/page/mk-bubble.css?v=20261215rl2';
+  var BUB_CSS = 'css/page/mk-bubble.css?v=20261222kit1';
   var LEVELS_URL = ART + 'levels.json?v=2';
   function ensureCss() {
     if (document.querySelector('link[data-mk-bub-css]')) return;

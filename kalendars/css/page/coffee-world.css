@@ -7,7 +7,7 @@
 .pc98-embed .sw-candy.sw-hud .sw-card.sw-door {
   padding: 10px 14px; overflow: hidden; container-type: size;
   display: grid; place-items: center;
-  background: #FFE6EE url("../../assets/candy/ui/door-bg-wide.webp?v=1") center / cover no-repeat !important;
+  background: radial-gradient(ellipse 60% 55% at 50% 44%, #ffd98ad0, transparent), linear-gradient(112deg, transparent 12%, #fff1c238 16%, transparent 24%, transparent 32%, #fff1c22c 36%, transparent 47%, transparent 62%, #fff1c224 66%, transparent 74%), linear-gradient(#1f4fd0a0, #ff8a4a30 48%, transparent 62%), #FFE6EE url("../../assets/candy/ui/door-bg-wide.webp?v=1") center / cover no-repeat !important; background-blend-mode: soft-light, screen, multiply, normal !important; /* golden hour */
 }
 .pc98-embed .sw-candy.sw-hud .sw-door-bg {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
@@ -591,7 +591,6 @@
   transition: transform .12s ease, filter .12s ease;
 }
 .pc98-embed .cw-cta.is-play-green {
-  background-image: url("../../assets/candy/coffee/btn-spelet-green.webp?v=1");
   aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
 }
 .pc98-embed .cw-cta.is-coffee-gold {
@@ -600,7 +599,6 @@
   text-shadow: 0 2px 0 #6E2E00, 0 3px 5px rgba(86, 32, 0, .42);
 }
 .pc98-embed .cw-cta.is-play-gold:not(.is-modal) {
-  background-image: url("../../assets/candy/coffee/btn-spelet-gold.webp?v=1");
   aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
 }
 .pc98-embed .cw-cta.is-play-gold.is-modal {
@@ -763,7 +761,6 @@
 .pc98-embed .cw-ci-cta:hover { filter: brightness(1.06) drop-shadow(0 6px 10px rgba(64, 24, 6, .38)); }
 .pc98-embed .cw-ci-cta:active { transform: scale(.96); }
 .pc98-embed .cw-ci-cta.is-go {
-  background-image: url("../../assets/candy/coffee/btn-spelet-green.webp?v=1");
   aspect-ratio: 480 / 138; padding: 0; font-size: 0; color: transparent; -webkit-text-stroke: 0; text-shadow: none;
 }
 @keyframes cwPortalSpin {
@@ -1018,10 +1015,10 @@
   .pc98-embed .cw-side-mascot.is-boss, .pc98-embed .cw-sm-spr.is-boss, .pc98-embed .cw-ci-boss,
   .pc98-embed .cw-sm-fx.is-sparks {animation:none;transition:none;transform:none}
 }
-.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="sugar"] {background-image:url("../../assets/candy/syrup/scene-sugar.webp")}
-.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="water"] {background-image:url("../../assets/candy/syrup/scene-water.webp")}
-.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="lava"] {background-image:url("../../assets/candy/syrup/scene-lava.webp")}
-.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="latte"] {background-image:url("../../assets/candy/syrup/scene-latte.webp")}
+.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="sugar"] {--world:url("../../assets/candy/syrup/scene-sugar.webp")}
+.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="water"] {--world:url("../../assets/candy/syrup/scene-water.webp")}
+.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="lava"] {--world:url("../../assets/candy/syrup/scene-lava.webp")}
+.pc98-embed .sw-candy.sw-hud.is-syrup[data-scene="latte"] {--world:url("../../assets/candy/syrup/scene-latte.webp")}
 
 .pc98-embed .sw-candy.sw-hud.is-syrup .sw-buddy {display:none!important}
 .mk-gtool[data-syrup] .is-boost img { object-fit:contain; pointer-events:none; }

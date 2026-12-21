@@ -298,3 +298,30 @@ test('Replaying a past cube never replaces or clears an unfinished campaign boar
   assert.equal(ctx.G.score, 280);
   assert.deepEqual(saves.get(main), original);
 });
+
+test('New board forms keep every column playable and stay off the special levels', () => {
+  const seen = {};
+  for (let n = 1; n <= game.MAX_LV; n++) {
+    const d = game.levelDef(n, false);
+    if (!game.FORMS[d.shape]) continue;
+    seen[d.shape] = (seen[d.shape] || 0) + 1;
+    assert.ok(n > game.LEVELS.length && !d.boss && !d.magic && !d.stream && !d.lavaPath && !game.portalLevel(n), 'level ' + n);
+    assert.equal(JSON.stringify(game.levelDef(n, false)), JSON.stringify(d), 'same board every time ' + n);
+  }
+  assert.deepEqual(Object.keys(seen).sort(), Object.keys(game.FORMS).sort());
+  for (const [name, hole] of Object.entries(game.FORMS)) {
+    let holes = 0;
+    for (let x = 0; x < game.NX; x++) {
+      let open = 0;
+      for (let y = 0; y < game.NY; y++) hole(x, y) ? holes++ : open++;
+      assert.ok(open >= 3, name + ' column ' + x);
+    }
+    assert.ok(holes > 0 && holes <= 14, name + ' holes ' + holes);
+  }
+});
+
+test('No sound hisses: noise is only ever a click, anything longer is made of tones', () => {
+  const snaps = [...source.matchAll(/candySnap\(a, \{([^}]*)\}/g)].map(m => +/dur: ([\d.]+)/.exec(m[1])[1]);
+  assert.ok(snaps.length > 4);
+  assert.ok(Math.max(...snaps) <= .03, 'a longer noise is heard as a cheap explosion');
+});

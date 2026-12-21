@@ -1031,9 +1031,9 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 
 .mk-gtool[data-gt="realm6"]{--isle:linear-gradient(#ffce92ab,#a84326bf),url("../../assets/club/salon.webp");--edge:#994226}
 
-/* The two candy campaigns share a vanilla icing tray. Size the slots against
+/* Every game stands on the same vanilla icing tray. Size the slots against
    the stage so all actions fit, including the two extra syrup boosters. */
-.mk-cl-game[data-c="candy"] .mk-gtool {
+.mk-cl-game[data-c] .mk-gtool {
   --buttons: 10;
   --space: clamp(2px, .75cqw, 9px);
   --pad: clamp(9px, 2.4cqw, 20px);
@@ -1046,10 +1046,11 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   height: calc(var(--slot) + 18px);
   filter: none;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool[data-syrup] { --buttons: 12; }
+.mk-cl-game[data-c] .mk-gtool[data-syrup] { --buttons: 12; }
+.mk-cl-game:not([data-c="candy"]) .mk-gtool.mk-gtool { --buttons: 7; }
 
 /* Fixed end caps with repeating scallops and a short caramel lower edge. */
-.mk-cl-game[data-c="candy"] .mk-gtool::before {
+.mk-cl-game[data-c] .mk-gtool::before {
   --cap: 24px;
   border: solid transparent;
   border-width: 0 var(--cap);
@@ -1059,45 +1060,45 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   box-shadow: none;
   border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='56'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23fffef3'/><stop offset='.38' stop-color='%23fff1db'/><stop offset='.88' stop-color='%23ffdfbf'/><stop offset='1' stop-color='%23f8bd94'/></linearGradient><path id='p' d='M30 4 Q50 -1 70 4 C82 0 96 8 96 20 Q101 27 96 34 C95 46 83 53 70 49 Q50 54 30 49 C17 53 5 46 4 34 Q-1 27 4 20 C4 8 18 0 30 4Z'/></defs><use href='%23p' y='3' fill='%23ce805f'/><use href='%23p' fill='url(%23g)' stroke='%23fff7e2' stroke-width='1.5'/></svg>") 0 30 fill / 0 var(--cap) round;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-grp { gap: var(--space); }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-sep {
+.mk-cl-game[data-c] .mk-gtool .mk-gt-grp { gap: var(--space); }
+.mk-cl-game[data-c] .mk-gtool .mk-gt-sep {
   height: calc(var(--slot) * .68);
   background: #d997807a;
   box-shadow: 1px 0 #fff8;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool :is(.mk-gtb,.mk-gtb-ico) {
+.mk-cl-game[data-c] .mk-gtool :is(.mk-gtb,.mk-gtb-ico) {
   width: var(--slot);
   height: var(--slot);
   box-sizing: border-box;
   flex: none;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool :is(.mk-gtb:not(.mk-gtb-ios),.mk-gtb-ico) {
+.mk-cl-game[data-c] .mk-gtool :is(.mk-gtb:not(.mk-gtb-ios),.mk-gtb-ico) {
   background: linear-gradient(#fff9f9, #ffdbdf 76%, #ffc1c8);
   box-shadow: inset 0 1.5px #fff, inset 0 -2px #e6a3a778, 0 1px 2px #96472d44;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gtb-ico::before {
+.mk-cl-game[data-c] .mk-gtool .mk-gtb-ico::before {
   content: '';
   position: absolute;
   inset: 20%;
   background: center/contain no-repeat;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .is-vol::before {
+.mk-cl-game[data-c] .mk-gtool .is-vol::before {
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23862449' d='M2 9Q2 8 3 8H6L11 4Q13 3 13 5V19Q13 21 11 20L6 16H3Q2 16 2 15Z'/><path d='M16 8Q20 12 16 16M19 5Q26 12 19 19' fill='none' stroke='%23862449' stroke-width='2.3' stroke-linecap='round'/></svg>");
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .is-opt::before {
+.mk-cl-game[data-c] .mk-gtool .is-opt::before {
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g stroke='%23862449' fill='none' stroke-width='4' stroke-linecap='round'><circle cx='12' cy='12' r='6.2'/><path d='M12 3V5M12 19V21M3 12H5M19 12H21M5.5 5.5L7 7M17 17L18.5 18.5M5.5 18.5L7 17M17 7L18.5 5.5'/></g></svg>");
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-ic {
+.mk-cl-game[data-c] .mk-gtool .mk-gt-ic {
   width: 76%; height: 76%; object-fit: contain; filter: none;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-plus { width: 48%; height: 48%; }
-.mk-cl-game[data-c="candy"] .mk-gtool :is(.mk-ge-game-wrap,.mk-ge-dock-tile.is-sm,.mk-gtb-ios img) {
+.mk-cl-game[data-c] .mk-gtool .mk-gt-plus { width: 48%; height: 48%; }
+.mk-cl-game[data-c] .mk-gtool :is(.mk-ge-game-wrap,.mk-ge-dock-tile.is-sm,.mk-gtb-ios img) {
   width: calc(var(--slot) - 3px);
   height: calc(var(--slot) - 3px);
   border-radius: 27%;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-ge-dock-tile.is-sm > .mk-ge-svg { width: 81%; height: 81%; }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-cnt {
+.mk-cl-game[data-c] .mk-gtool .mk-ge-dock-tile.is-sm > .mk-ge-svg { width: 81%; height: 81%; }
+.mk-cl-game[data-c] .mk-gtool .mk-gt-cnt {
   top: -3px; right: -2px;
   min-width: var(--badge); max-width: 100%; height: var(--badge); padding: 0 2px;
   display: grid; place-items: center;
@@ -1106,9 +1107,9 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   background: linear-gradient(#8d4676, #60234f);
   box-shadow: 0 0 0 1px #fff5e3;
 }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gt-cnt[hidden] { display: none; }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gtb-b:is(:hover,.is-armed):not(:active) { transform: none; }
-.mk-cl-game[data-c="candy"] .mk-gtool .mk-gtb-b.is-armed {
+.mk-cl-game[data-c] .mk-gtool .mk-gt-cnt[hidden] { display: none; }
+.mk-cl-game[data-c] .mk-gtool .mk-gtb-b:is(:hover,.is-armed):not(:active) { transform: none; }
+.mk-cl-game[data-c] .mk-gtool .mk-gtb-b.is-armed {
   outline: 2px solid #bc2455; outline-offset: 0;
   filter: none;
 }

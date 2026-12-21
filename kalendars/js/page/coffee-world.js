@@ -309,10 +309,10 @@
     return img(k==='collect'?sweets[d.collectT-11]:k==='boss'?d.chief.icon:k==='bubbles'?'drop':k==='specials'?'bomb':'ice');
   }
   var chiefs = [
-    {name:'Sīrupa karalis',target:'Sīrupa karali',icon:'king',sheet:6,scene:'sugar',hint:'Īpašās konfektes trāpa stiprāk.'},
-    {name:'Paisuma admirālis',target:'Paisuma admirāli',icon:'admiral-icon',sheet:9,scene:'water',weak:12,hint:'Zilās želejas nodara dubultu kaitējumu.'},
-    {name:'Lavas pūķis',target:'Lavas pūķi',icon:'dragon-icon',sheet:10,scene:'lava',weak:11,hint:'Zemenes nodara dubultu kaitējumu.'},
-    {name:'Latte barons',target:'Latte baronu',icon:'baron-icon',sheet:11,scene:'latte',weak:14,hint:'Karameles nodara dubultu kaitējumu.'}
+    {name:'Sīrupa karalis',target:'Sīrupa karali',icon:'king',sheet:6,scene:'sugar',id:1,look:'sunset',act:'spell',n:4,word:'KARAĻA PAVĒLE!',ink:'#ff8ac0',hint:'Ik pēc 4 gājieniem karalis pārvērš četras konfektes vienā krāsā. Īpašās konfektes trāpa stiprāk.'},
+    {name:'Paisuma admirālis',target:'Paisuma admirāli',icon:'admiral-icon',sheet:9,scene:'water',weak:12,id:2,look:'lagoon',act:'wind',word:'VILNIS!',ink:'#9ff0ff',hint:'Ik pēc 4 gājieniem vilnis pabīda vienu rindu. Zilās želejas nodara dubultu kaitējumu.'},
+    {name:'Lavas pūķis',target:'Lavas pūķi',icon:'dragon-icon',sheet:10,scene:'lava',weak:11,id:4,look:'lava',act:'glaze',n:3,word:'UGUNS ELPA!',ink:'#ff6a1f',hint:'Ik pēc 4 gājieniem pūķis aplej trīs konfektes. Zemenes nodara dubultu kaitējumu.'},
+    {name:'Latte barons',target:'Latte baronu',icon:'baron-icon',sheet:11,scene:'latte',weak:14,id:5,look:'gold',act:'freeze',n:3,word:'LEDUS LATTE!',ink:'#ffe0b0',hint:'Ik pēc 4 gājieniem barons iesaldē trīs konfektes. Karameles nodara dubultu kaitējumu.'}
   ];
   function bossFor(lv) {
     return chiefs[lv===5 || lv%20===0 ? 0 : (lv/5 + Math.floor(lv/20))%3+1];
@@ -438,7 +438,13 @@
   }
   var barista={start:newBrew,value:brewValue,match:brewMatch,draw:drawBrew,drinks:drinks};
 
+  // Every seventh level the sky lets a star fall after each fifth move; bosses and drinks have rules enough of their own.
   function recipe(lv) {
+    var d=plainRecipe(lv);
+    if(lv>6 && lv%7===4 && !d.boss && !d.brew)d.star=true;
+    return d;
+  }
+  function plainRecipe(lv) {
     var first={3:'layers',7:'taps',9:'foam',12:'pour'};
     if(first[lv])return drinkLevel(lv,first[lv]);
     if(lv>15 && lv%5){
@@ -581,8 +587,8 @@
   function archedRibSvg(id, text, cls, fontSize) {
     var fs = fontSize || (text.length > 32 ? 12.2 : text.length > 27 ? 13.6 : text.length > 23 ? 15.2 : text.length > 18 ? 18 : 21.5);
     return '<svg class="cw-rib-svg ' + (cls || '') + '" viewBox="0 0 420 123" aria-hidden="true">'
-      + '<defs><path id="' + id + '" d="M 48,58 Q 210,18 372,58"/></defs>'
-      + '<text class="cw-rib-txt" dominant-baseline="central" text-anchor="middle" style="font-size:' + fs + 'px">'
+      + '<defs><path id="' + id + '" d="M 48,58 Q 210,18 372,58"/><linearGradient id="' + id + 'g" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fdfef6"/><stop offset="1" stop-color="#cfeeea"/></linearGradient></defs>'
+      + '<text class="cw-rib-txt" dominant-baseline="central" text-anchor="middle" style="font-size:' + fs + 'px;fill:url(#' + id + 'g)">'
       + '<textPath href="#' + id + '" startOffset="50%">' + esc(text) + '</textPath>'
       + '</text></svg>';
   }

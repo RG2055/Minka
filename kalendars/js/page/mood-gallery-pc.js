@@ -460,6 +460,22 @@
       o3.start(t0); o3.stop(t0 + dur * 0.75 + 0.02);
     }
   }
+  // Crystal dust: a few tiny high grains scattered after the strike (the light on a cut gem, as a sound).
+  function candyDust(a, n, vol, pan, delay) {
+    for (var i = 0; i < n; i++) candyNote(a, { f0: 4300 + Math.random() * 3000, delay: (delay || 0) + .02 + i * .034 + Math.random() * .02,
+      dur: .09 + Math.random() * .08, vol: vol * (1 - i / (n + 2)), atk: .002, cut: 11000, pan: (pan || 0) + (Math.random() - .5) * .5 });
+  }
+  // A special piece goes off: a round drop on a drum. Never a hiss: noise longer than a click (candySnap over 30 ms) was
+  // heard as a cheap explosion ("dusss"), so every big moment here is made of tones only.
+  function candyPlop(a, vol, pan) {
+    candyNote(a, { f0: 208, f1: 98, dur: .17, vol: vol * 1.1, atk: .004, cut: 460, pan: pan });
+    candyNote(a, { f0: 392, f1: 784, sweepDur: .06, dur: .13, vol: vol * .7, atk: .004, cut: 2400, pan: pan });
+  }
+  // Water: a few round drops, each a tone sliding up.
+  function candyWater(a, n, vol, pan) {
+    for (var i = 0; i < n; i++) { var f = 260 + Math.random() * 380;
+      candyNote(a, { f0: f, f1: f * 2.3, sweepDur: .07, delay: i * .045 + Math.random() * .02, dur: .1, vol: vol * (1 - i / (n + 1)), atk: .003, cut: 2600, pan: (pan || 0) + (Math.random() - .5) * .4 }); }
+  }
   function sndIco() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + (sfxOff ? 'M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z' : 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z') + '"/></svg>'; }
   function candySounds() {
     if (sfxOff || window.__candySim) return false;   // (the sim plays four games in a few ms: their sounds all at once filled the audio thread)
@@ -493,6 +509,8 @@
     parts.forEach(function (part) {
       candyNote(actx,{ f0:root*part[0], dur:tail*part[2], vol:part[1], atk:.004, pan:pan, cut:4800 });
     });
+    candyNote(actx, { f0: 168, f1: 92, dur: .06, vol: .07, atk: .003, cut: 420, pan: pan });
+    candyDust(actx, 3, .017, pan);
   }
   function toggleCandyMute() {
     sfxOff = !sfxOff;
@@ -536,8 +554,8 @@
           candyNote(a, { f0: Math.min(3136, f * 2.0), delay: 0.045, dur: 0.22, vol: 0.048 * v, pan: pn * 0.7 });
         }
       } else if (name === 'special') {
-        // Sparkling striped/wrapped magic burst!
-        candySnap(a, { freq: 1800, f1: 4200, dur: 0.09, vol: 0.07 * v, q: 1.8, pan: pn });
+        candyPlop(a, .1 * v, pn);
+        candyDust(a, 6, .02 * v, pn, .1);
         var baseS = PENT_HZ[Math.min(5, st)];
         [baseS, baseS * 1.25, baseS * 1.5, baseS * 2].forEach(function (hz, i) {
           candyNote(a, { f0: Math.min(2637, hz), delay: i * 0.026, dur: 0.24, vol: 0.095 * v, wood: i < 2, bell: i >= 2, pan: -0.25 + i * 0.17 });
@@ -594,6 +612,7 @@
           candyNote(a, { f0: hz, delay: winT[i], dur: i >= 6 ? 0.55 : 0.26, vol: (i === 7 ? 0.13 : 0.10) * v, wood: i < 5, bell: i >= 3, pan: -0.3 + i * 0.085 });
         });
         candyNote(a, { f0: 261.63, delay: 0.23, dur: 0.65, vol: 0.075 * v, cut: 900 });
+        candyDust(a, 9, .02 * v, 0, .6);
       } else if (name === 'close') {
         candyNote(a, { f0: 659.25, dur: 0.22, vol: 0.09 * v, wood: true, pan: -0.1 });
         candyNote(a, { f0: 783.99, delay: 0.12, dur: 0.28, vol: 0.095 * v, wood: true, pan: 0.12 });
@@ -614,6 +633,37 @@
         var pan = typeof step === 'number' ? step : 0, jit = 0.96 + Math.random() * 0.08;
         candySnap(a, { freq: 1600 * jit, f1: 2600 * jit, dur: 0.022, vol: 0.032, q: 1.8, pan: pan });
         candyNote(a, { f0: 360 * jit, f1: 580 * jit, sweepDur: 0.045, dur: 0.068, vol: 0.06, atk: 0.004, pan: pan, cut: 2400 });
+      } else if (kind === 'water') {
+        candyWater(a, 3 + Math.round(step || 0), .085, 0);
+      } else if (kind === 'jet') {           // a line blast: glass run from one side to the other
+        [1046.5, 1318.5, 1568, 2093, 2637].forEach(function (f, i) { candyNote(a, { f0: f, delay: .04 + i * .032, dur: .2, vol: .034, bell: true, cut: 9000, pan: -.4 + i * .2 }); });
+      } else if (kind === 'nova') {          // the great burst: a breath in, the drop, stars scattering
+        candyNote(a, { f0: 190, f1: 760, dur: .13, vol: .06, atk: .1, cut: 1800 });
+        candyNote(a, { f0: 165, f1: 82, delay: .12, dur: .26, vol: .15, atk: .005, cut: 420 });
+        [523.25, 784, 1174.7, 1568].forEach(function (f, i) { candyNote(a, { f0: f, delay: .15 + i * .02, dur: .5, vol: .04, bell: true, cut: 6000, pan: (i % 2 ? .35 : -.35) }); });
+        candyDust(a, 8, .02, 0, .2);
+      } else if (kind === 'comet') {         // falls with a whistle, rings where it lands
+        candyNote(a, { f0: 2400, f1: 620, dur: .44, vol: .035, atk: .06, cut: 5000, pan: .35 });
+        candyNote(a, { f0: 120, f1: 55, delay: .45, dur: .2, vol: .13, atk: .003, cut: 300 });
+        [1568, 2093, 3136].forEach(function (f, i) { candyNote(a, { f0: f, delay: .45 + i * .03, dur: .4, vol: .045, bell: true, cut: 9000, pan: -.2 + i * .2 }); });
+        candyDust(a, 6, .02, 0, .5);
+      } else if (kind === 'throw') {         // a boss flings something
+        candyNote(a, { f0: 300, f1: 880, dur: .2, vol: .045, atk: .03, cut: 2200 });
+        candyNote(a, { f0: 190, f1: 90, delay: .36, dur: .14, vol: .11, atk: .003, cut: 420 });
+      } else if (kind === 'roar') {          // a round cartoon growl, each boss at a pitch of its own
+        var rf = [104, 78, 118, 66, 58, 142][step || 0] || 90;
+        [1, 1.012, 1.5].forEach(function (m, i) { candyNote(a, { f0: rf * m * 1.25, f1: rf * m * .72, dur: .42, vol: i > 1 ? .035 : .075, atk: .05, type: 'sawtooth', cut: 520 + i * 160, pan: (i - 1) * .2 }); });
+      } else if (kind === 'fallen') {        // a boss beaten: he slides down, the brass answers
+        candyNote(a, { f0: 330, f1: 52, dur: .6, vol: .12, atk: .01, type: 'triangle', cut: 900 });
+        candyNote(a, { f0: 196, f1: 82, delay: .52, dur: .2, vol: .13, atk: .004, cut: 420 });
+        [392, 523.25, 659.25, 784, 1046.5].forEach(function (f, i) { candyNote(a, { f0: f, delay: .62 + i * .07, dur: i === 4 ? .7 : .24, vol: .085, wood: true, bell: i > 2, pan: -.2 + i * .1 }); });
+        candyDust(a, 10, .02, 0, .9);
+      } else if (kind === 'deal') {          // the board pours in, a quick harp
+        for (var di = 0; di < 7; di++) candyNote(a, { f0: PENT_HZ[Math.min(PENT_HZ.length - 1, di)], delay: di * .045, dur: .2, vol: .04, wood: true, pan: -.35 + di * .115 });
+      } else if (kind === 'rocket') {
+        candyNote(a, { f0: 500, f1: 1700, dur: .3, vol: .022, atk: .05, cut: 3000 });
+        candyNote(a, { f0: 1046.5, f1: 523.25, sweepDur: .05, delay: .32, dur: .16, vol: .06, wood: true });
+        candyDust(a, 5, .018, 0, .36);
       } else if (kind === 'bloom') {
         var idxB = Math.max(0, Math.min(5, Math.round(step || 0))), root = PENT_HZ[idxB];
         [root, root * 1.25, root * 1.5].forEach(function (f, i) {
@@ -818,7 +868,7 @@
     var CANDY_RULES = {
       1: ['Pirmdiena', 'parasta maiņa', {}], 2: ['Otrdiena', 'kafijas diena: mērķis ir kafija', { goal: 0 }],
       3: ['Trešdiena', 'ātrā maiņa: 15 gājieni', { moves: 15 }], 4: ['Ceturtdiena', 'želejas diena', { jelly: 2 }],
-      5: ['Piektdiena', 'biežāk zelta krūzītes', { gold: 3 }], 6: ['Sestdiena', 'brīvdiena: 25 gājieni', { moves: 25 }], 0: ['Svētdiena', 'brīvdiena: 25 gājieni', { moves: 25 }]
+      5: ['Piektdiena', 'biežāk +2 gājieni', { gold: 3 }], 6: ['Sestdiena', 'brīvdiena: 25 gājieni', { moves: 25 }], 0: ['Svētdiena', 'brīvdiena: 25 gājieni', { moves: 25 }]
     };
     var CANDY_WEEK_KEY = 'minkaCandyWeekV1';
     function candy() {
@@ -829,12 +879,12 @@
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261220mix2'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261222kitK'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261220mix2'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261222kitK'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -1020,7 +1070,7 @@
       var hoverScales = new Map();
       var syrup = null, spotlight = null;
       if (SW && !SIM && !RM) {
-        import('./candy-impact.js?v=20261221engine1').then(function(m){
+        import('./candy-impact.js?v=20261222kitK').then(function(m){
           spotlight = new m.CandyImpact();
         }).catch(function(){ /* Offline: keep the original wave and particles. */ });
       }
@@ -1659,6 +1709,7 @@
         var host = w.el.querySelector('.sw-candy');
         if (host) {
           host.dataset.theme = curTheme;
+          host.dataset.look = lookOf();
           if (world < workshopId) {
             host.classList.remove('has-room-side');
             w.el.style.removeProperty('--room-top');
@@ -1749,7 +1800,26 @@
         paintBar(); draw();
         if (SW) { paintPath(); var sn = streak(), se = w.el.querySelector('.sw-streak'); se.hidden = sn < 2; se.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.5C11 9 11 5 12 2z"/></svg><b>' + sn + '</b> dienas pēc kārtas'; }
       }
-      function art(t) {
+      // the board's lamp on a sweet: warm from the upper left, shade below, a bright upper edge. Made once a picture.
+      var litOf = new WeakMap();
+      function lamplit(pic) {
+        if (!SW || !pic || !pic.width) return pic;
+        var done = litOf.get(pic); if (done) return done;
+        var W = pic.width, H = pic.height, c = canvas(W, H), q = c.getContext('2d'), rim = canvas(W, H), r = rim.getContext('2d');
+        q.filter = 'saturate(1.22) contrast(1.06)'; q.drawImage(pic, 0, 0, W, H); q.filter = 'none';
+        var a = q.createLinearGradient(W * .25, 0, W * .7, H);
+        a.addColorStop(0, 'rgba(255,248,220,.62)'); a.addColorStop(.45, 'rgba(255,255,255,.06)'); a.addColorStop(1, 'rgba(6,14,50,.5)');
+        q.globalCompositeOperation = 'soft-light'; q.fillStyle = a; q.fillRect(0, 0, W, H);
+        q.globalCompositeOperation = 'destination-in'; q.drawImage(pic, 0, 0, W, H);
+        r.drawImage(pic, 0, 0, W, H);
+        r.globalCompositeOperation = 'source-in'; r.fillStyle = '#fffbe8'; r.fillRect(0, 0, W, H);
+        r.globalCompositeOperation = 'destination-out'; r.drawImage(pic, W * .018, H * .03, W, H);
+        q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .7; q.drawImage(rim, 0, 0);
+        litOf.set(pic, c);
+        return c;
+      }
+      function art(t) { return lamplit(rawArt(t)); }
+      function rawArt(t) {
         if (syrup) return syrup.art[t-11];
         if(friendIndex(t)>=0)return friends[friendIndex(t)];
         if(isleArt && isleArt[isleSlot(t)])return (altTiles && altTiles[isleSlot(t)]) || isleArt[isleSlot(t)];
@@ -1777,7 +1847,7 @@
           if (G.beanSpawn > 0 && beansOn() < 2 && G.rnd() < 0.14) { G.beanSpawn--; return { t: BEAN, s: '', dy: 0, k: 1, a: 1, sq: 0 }; }
           if (G.timerSpawn > 0 && G.rnd() < 0.05) { G.timerSpawn--; c.timer = G.def.timer || 12; }
         }
-        if (!noMatch && !(G.def && G.def.magic) && G.rnd() < 0.022 * ((G.rule && G.rule.gold) || 1)) c.gold = true;   // now and then a golden cup (+2 moves)
+        if (!noMatch && !(G.def && G.def.magic) && G.rnd() < 0.022 * ((G.rule && G.rule.gold) || 1)) c.gold = true;   // now and then a golden sweet (+2 moves)
         if (!syrup && SW && !SIM && !noMatch && !c.timer && G.soda > 0 && G.soda < NY) {
           var maxBot = G.bottlesNeed ? Math.min(3, Math.max(1, G.bottlesNeed - (G.bottlesGot || 0))) : 2;
           var botCh = G.bottlesNeed ? ((isMagma() || isFrozen()) ? 0.24 : 0.14) : 0.085;
@@ -1968,7 +2038,7 @@
           tween(125, function (k) { bo.k = Math.sin(k * Math.PI) * (SW ? (RM ? .10 : .31) : .45); swapOff = bo; }, function () { if (swapOff === bo) swapOff = null; busy = false; });
           return;
         }
-        G.moves--; chargeBuddy(); G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
+        G.moves--; chargeBuddy(); if (starLevel()) G.starTurn = (G.starTurn || 0) + 1; G.chain = 0; G.chocHit = false; G.streamDone = false; paintBar(); busy = true;
         sfxSide('swap', (((x1 + x2) / 2) / Math.max(1, NX - 1) - 0.5) * 0.7);
         pixelTada((x1 + x2) / 2, (y1 + y2) / 2);
         var so = swapOff = { arc: SW && !RM, x1: x2, y1: y2, x2: x1, y2: y1, k: 1 };
@@ -2050,9 +2120,11 @@
             buddyPending = false; G.buddyMoves = 0;
             if (fireBuddyPower(function () { resolve(null); })) return;
           }
+          if (fallStar()) return;
           busy = false; afterMove(); saveRun(); return;
         }
         G.chain++;
+        if (G.chain === 5 && !G.rushing) G.starGift = true;
         var kill = [], spawn = [], used = {};
         rs.forEach(function (r) { r.cells.forEach(function (c) { kill.push(c); }); });
         // L / T: a horizontal and a vertical run of one colour crossing → a coffee blast at the crossing
@@ -2139,6 +2211,7 @@
         if(!tile || tile.t < -1)return;
         var t=tile.t, pic=t===-1?swBomb():born && !line && !flash && (tile.s==='h'||tile.s==='v')?stripedOf(t,tile.s):art(t);
         var power=line||flash||t===-1||G.chain>=4 ? 3 : born||G.chain>=2 ? 2 : 1;
+        if(line||flash)sfxSide(line?'jet':'nova');
         var tint=syrup ? [0,2,1,1,3,4][t-11] : isDevil()?5:[3,0,2,1,4,1,5,5,1,2][t-14];
         spotlight.start({x:x,y:y,pic:pic,power:power,tint:t===-1?3:tint,row:row,col:col,
           syrup:!!syrup,cols:NX,rows:NY});
@@ -2364,7 +2437,7 @@
             else floatText(cells[0][0], Math.max(0.4, cells[0][1] - 0.35), '-' + bDmg, '#ffcf48', 1.35);
             var bEl = w.el.querySelector('.sw-chip.sw-bossbar');
             if (bEl) { bEl.classList.remove('is-hit'); void bEl.offsetWidth; bEl.classList.add('is-hit'); }
-            if (G.bossHp === 0) { fx.word = { text: syrup ? G.def.chief.name+' uzveikts!' : 'Dēmoniņš uzveikts!', life: 1.2 }; snd('goal', 1); }
+            if (G.bossHp === 0) { fx.word = { text: (syrup ? G.def.chief : theBoss()).name + ' uzveikts!', life: 1.2 }; sfxSide('fallen'); fx.shake = .8; if (spotlight && bossOn) spotlight.add('nova', { x1: NX >> 1, y1: 1, size: 8.5, duration: 1.1, ink: theBoss().ink || '#ff5542' }); }
           }
         }
         if (SW && !SIM && (spawn || []).length) metaTrack('specials', spawn.length);
@@ -2377,9 +2450,10 @@
             sodaSplash(bh[0], bh[1], isMagma() ? '#ff8828' : isFrozen() ? '#7ce8ff' : (PCOL[bh[2]] || '#f062e8'), 10);
             floatText(bh[0], bh[1] - 0.25, isMagma() ? 'Magma ↑' : isFrozen() ? 'Ledus ↑' : 'Soda ↑', isMagma() ? '#ffd066' : isFrozen() ? '#aef0ff' : '#ffb6fa', 1.25);
           });
-          sodaWave = Math.min(1.6, sodaWave + 0.85);
+          sodaWave = Math.min(1.6, sodaWave + 0.85); if (!SIM) sodaRipple(bottlesHit[0][0], 1.5);
           snd('special', 2, 0.72);
         } else if (SW && G.soda > 0 && cells.length) {
+          if (inLiq && !SIM) sodaRipple(cells[0][0], .8);
           // Dynamic liquid tide: matches inside the liquid raise it, matches above lower it (min 1 row so liquid stays alive)
           if (inLiq > aboveLiq && G.soda < NY - 0.6) {
             G.soda = Math.min(NY - 0.6, G.soda + 0.4);
@@ -2561,6 +2635,7 @@
           if (tickTimers()) { G.over = true; if (SIM) { G.result = 'bomb'; return; } swOver('bomb'); return; }
           spreadChoc();
           if (G.moves <= 0) { if (SIM) { G.over = true; G.result = 'lose'; return; } swOver(); }
+          else bossTurn();
           return;
         }
         if (opts.endless && G.score - G.lvFrom >= G.lvNeed) { if (SW && G.moves > 0) sugarRush(); else levelUp(); return; }
@@ -2588,7 +2663,7 @@
           ['Rentgeni', function () { for (var i = 0; i < 2; i++) { var c = take(); if (c) c.s = G.rnd() < 0.5 ? 'h' : 'v'; } }],
           ['Kafijas sprādziens', function () { var c = take(); if (c) c.s = 'w'; }],
           ['MR bumba', function () { var c = take(); if (c) { c.t = -1; c.s = ''; } }],
-          ['Zelta krūzītes', function () { for (var i = 0; i < 3; i++) { var c = take(); if (c) c.gold = true; } }],
+          ['Pārsteigumi: +2 gājieni', function () { for (var i = 0; i < 3; i++) { var c = take(); if (c) c.gold = true; } }],
           ['+5 gājieni', function () { G.moves += 5; }]
         ][(G.rnd() * 5) | 0];
         deal[1]();
@@ -3031,6 +3106,7 @@
         sc.dataset.scene=mode.def.scene;
         sc.classList.add('is-syrup');
         sc.dataset.theme=curTheme;
+        delete sc.dataset.look;
         var lbTitle=sc.querySelector('.sw-lb-head small'), originalTitle=lbTitle.textContent;
         lbTitle.textContent='Līmeņu punkti';
         mode.pops=['heart ff475c fan','bubble 72eaff orbit','star aff942 pulse','ray ffd733 swirl','crystal c67cff frost','heart ff86bd float'];
@@ -3052,7 +3128,7 @@
           });
         };
         var losses=store(syrupFailKey(mode.lv)).count || 0;
-        newLevel({level:mode.lv,syrup:mode,assist:losses>=2});
+        newLevel({level:mode.lv,syrup:mode,seed:mode.seed,assist:losses>=2});
         w.refit();
         kick();
         mode.use=function(kind){
@@ -3081,6 +3157,7 @@
             sc.classList.remove('is-syrup');
             lbTitle.textContent=originalTitle;
             sc.dataset.theme=theme;
+            sc.dataset.look=lookOf();
             cancelAnimationFrame(raf);raf=0;clearTimeout(idleT);
             anim=[];sel=drag=hov=hint=rushStep=null;busy=false;
             syrup=null; G=prior; runOwner=owner; curTheme=theme;
@@ -3633,8 +3710,8 @@
               var py = yOf(n1, n), px = xOf(n).toFixed(2);
               if (boss) {
                 var chief=campaign && campaign.bossFor(n);
-                var bossName=chief?chief.name:'Lielais Dēmoniņš';
-                var bossPic=chief?'assets/candy/syrup/'+chief.icon+'.webp':'assets/candy/s/boss.webp?v=2';
+                var bossName=(chief||bossOf(n)).name;
+                var bossPic=chief?'assets/candy/syrup/'+chief.icon+'.webp':bossOf(n).pic;
                 nodes += '<button type="button" class="sw-node sw-bossnode ' + k + '" data-x="lv:' + n + '" style="left:' + px + '%;top:' + py + 'px"' + (n > now ? ' disabled aria-disabled="true"' : n===now ? ' aria-current="step"' : '') + ' aria-label="Līmenis ' + n + ': ' + bossName + '">'
                   + '<img class="sw-bossimg" src="' + bossPic + '" alt="">'
                   + '<span class="sw-bosslbl"><b>' + n + '.</b> ' + bossName + '</span>'
@@ -3672,7 +3749,7 @@
           var claimableEp = -1;
           for (var eci = 0; !campaign && eci < epIdx + (epDone === PER ? 1 : 0); eci++) { if (!mm.epClaim || !mm.epClaim[eci]) { claimableEp = eci; break; } }
           var epPct = Math.round(epDone / (epEnd - epStart + 1) * 100);
-          var epBarHtml = '<div class="sw-ep-bar">'
+          var epBarHtml = '<div class="sw-ep-bar" style="--n:' + regionFor(now).name.length + '">'
             + '<img class="sw-ep-ico" src="' + (campaign?'assets/candy/syrup/nav-latte.webp':'assets/candy/ui/ico-race.webp?v=1') + '" alt="">'
             + '<button type="button" class="sw-ep-mid" title="Rādīt manu līmeni kartē" aria-label="Rādīt ' + now + '. līmeni. ' + esc(regionFor(now).name) + '. Pabeigti ' + epDone + ' no ' + (epEnd - epStart + 1) + '"><b>' + esc(regionFor(now).name) + '</b>'
             + '<span class="sw-ep-track"><i style="width:' + epPct + '%"></i><em>' + epDone + ' / ' + (epEnd - epStart + 1) + '</em></span></button>'
@@ -4230,8 +4307,107 @@
         hole: function (x, y) { return Math.abs(x - (NX - 1) / 2) < 1 && Math.abs(y - (NY - 1) / 2) < 1; },
         pillars: function (x, y) { return (x === 2 || x === NX - 3) && (y === 2 || y === NY - 3); }
       };
+      // More boards for the generated levels that would stand on the plain full one. Apart from SHAPES on purpose: the seeded
+      // levels pick from that list, and a longer list would change every one of them.
+      var FORMS = {
+        waist: function (x, y) { return Math.min(x, NX - 1 - x) < 2 - Math.abs(y - (NY - 1) / 2); },
+        rooms: function (x, y) { return Math.abs(x - (NX - 1) / 2) < 1 && Math.abs(y - (NY - 1) / 2) > 1; },
+        slope: function (x, y) { return x + y < 3 || NX + NY - 2 - x - y < 3; },
+        crown: function (x, y) { return y === 0 && Math.min(x, NX - 1 - x) % 3 === 1; },
+        gates: function (x, y) { return y === (NY - 1) / 2 && Math.min(x, NX - 1 - x) === 1; }
+      };
+      var FORM_NAMES = Object.keys(FORMS);
+      function formLevel(n, d) {
+        return n > LEVELS.length && d.shape === 'full' && !d.boss && !d.stream && !d.lavaPath && !magicLevel(n) && !portalLevel(n) &&
+          !d.goals.includes('beans') && !d.goals.includes('choc');
+      }
       // the big devil of every tenth level sits in a slot of his own at the top of the board (two by two), so the player sees whom the
       // matches hit; kept out of SHAPES, which the drawn-by-seed levels pick from (their boards stay the ones that were measured)
+      // Six of them in turn. The first only stands there; each of the others does one thing to the board after every fourth move.
+      var CHIEFS = [
+        { name: 'Lielais Dēmoniņš', acc: 'Lielo Dēmoniņu', dat: 'Lielajam Dēmoniņam', look: 'lava', pic: 'assets/candy/s/boss.webp?v=2' },
+        { name: 'Espreso Milzis', acc: 'Espreso Milzi', dat: 'Espreso Milzim', look: 'lagoon', act: 'glaze', n: 3, word: 'KARSTAIS ŠPRICS!', ink: '#ff8b2e', hint: 'Ik pēc 4 gājieniem Espreso Milzis aplej trīs konfektes. Savieno blakus, lai tās atbrīvotu!' },
+        { name: 'Krēma Jetijs', acc: 'Krēma Jetiju', dat: 'Krēma Jetijam', look: 'sunset', act: 'wind', word: 'FŪŪŪ!', ink: '#fff0d8', hint: 'Ik pēc 4 gājieniem Krēma Jetijs iepūš un pabīda veselu rindu!' },
+        { name: 'Ledus Golems', acc: 'Ledus Golemu', dat: 'Ledus Golemam', look: 'ice', act: 'freeze', n: 3, word: 'SASALSTI!', ink: '#7ce8ff', hint: 'Ik pēc 4 gājieniem Ledus Golems ieslēdz trīs konfektes. Savieno blakus, lai tās atbrīvotu!' },
+        { name: 'Kūpošais Vulkāns', acc: 'Kūpošo Vulkānu', dat: 'Kūpošajam Vulkānam', look: 'ash', act: 'rock', n: 2, word: 'IZVIRDUMS!', ink: '#ff5a1f', hint: 'Ik pēc 4 gājieniem Kūpošais Vulkāns izmet divus akmeņus. Sasit tos ar kombinācijām blakus!' },
+        { name: 'Karameļu Burvis', acc: 'Karameļu Burvi', dat: 'Karameļu Burvim', look: 'grove', act: 'spell', n: 4, word: 'ABRAKADABRA!', ink: '#ffc12e', hint: 'Ik pēc 4 gājieniem Karameļu Burvis pārvērš četras konfektes vienā krāsā. Izmanto to!' }
+      ];
+      CHIEFS.forEach(function (c, i) { c.id = i; if (i) c.pic = 'assets/candy/boss/' + (i - 1) + '.webp?v=1'; });
+      function bossOf(n) { return CHIEFS[n >= 20 ? Math.floor(n / 10 - 2) % CHIEFS.length : 0]; }
+      function theBoss() { return syrup ? G.def && G.def.chief || {} : bossOf(G.bonus || G.daily ? 0 : G.level); }
+      // five poses side by side: standing, casting, hit, dizzy, melted; fetched when his level is laid
+      var chiefSheet = null, chiefId = -1;
+      function loadChief() {
+        var b = theBoss(); if (SIM || syrup || !b.id || !G.def || !G.def.boss || chiefId === b.id) return;
+        var im = new Image(); chiefId = b.id; chiefSheet = null;
+        im.onload = function () { if (chiefId === b.id) { chiefSheet = im; still = sodaStill = null; stillKey = sodaStillKey = ''; kick(); } };
+        im.onerror = function () { chiefId = -1; };
+        im.src = new URL('../../assets/candy/coffee/boss-' + (b.id - 1) + '-sheet5.webp', SELF || location.href).href;
+      }
+      function chiefPose(i, px) {
+        return swCanvas('chief' + chiefId + '_' + i + '_' + px, px, px, function (q) { q.imageSmoothingQuality = 'high'; q.drawImage(chiefSheet, i * 420, 0, 420, 420, 0, 0, px, px); });
+      }
+      function plainCells(from) {
+        var out = [];
+        for (var y = from || 0; y < NY; y++) for (var x = 0; x < NX; x++) { var c = G.board[y][x]; if (c && c.t >= 0 && !c.s && !c.lock && !c.glaze && !c.timer && !c.bottle && !c.gold && !c.gift) out.push([x, y]); }
+        return out;
+      }
+      function bossTurn() {
+        var b = theBoss(), run = G;
+        if (!SW || !G.def.boss || !b.act || !(G.bossHp > 0)) return;
+        G.bossTurn = (G.bossTurn || 0) + 1;
+        if (G.bossTurn < 4) { kick(); return; }
+        G.bossTurn = 0;
+        var cells = plainCells(b.act === 'wind' ? 2 : 0), hit = [], row = 2 + (G.rnd() * (NY - 2) | 0), paint = 0;
+        if (b.act === 'spell' && cells.length) { var q0 = cells[G.rnd() * cells.length | 0]; paint = G.board[q0[1]][q0[0]].t; cells = cells.filter(function (q) { return G.board[q[1]][q[0]].t !== paint; }); }
+        for (var i = 0; i < (b.n || 0) && cells.length; i++) hit.push(cells.splice(G.rnd() * cells.length | 0, 1)[0]);
+        if (!SIM) {
+          fx.bossCast = 1; sfxSide('roar', b.id); sfxSide('throw'); sticker(b.word, 'rose', true, false, NX / 2 - .5, 0);
+          if (spotlight) hit.forEach(function (q, i) { spotlight.add('comet', { x0: NX / 2, y0: 1, x1: q[0] + .5, y1: q[1] + .5, arc: 1.4, size: .8, fly: .4, duration: .8, ink: b.ink, wait: i * .05 }); });
+          if (spotlight && b.act === 'wind') for (i = 0; i < 5; i++) spotlight.add('comet', { x0: -1, y0: row + .15 + i * .17, x1: NX + 1, y1: row + .15 + i * .17, size: .5, fly: .42 + i * .03, duration: .5 + i * .03, ink: b.ink, wait: i * .03 });
+        }
+        busy = true;
+        tween(430, function () {}, function () {
+          if (G !== run || G.over) return;
+          busy = false; G.chain = 0;
+          if (b.act === 'wind') {
+            var was = G.stream; G.stream = { rows: [row], dir: G.rnd() < .5 ? -1 : 1 }; G.free = true;
+            var blown = shiftStream(function () { resolve(null); }); G.stream = was;
+            if (blown) return;
+            G.free = false;
+          }
+          hit.forEach(function (q) {
+            var c = G.board[q[1]][q[0]];
+            if (b.act === 'glaze') { c.glaze = 1; G.glazeLeft++; G.glazeTotal = Math.max(G.glazeTotal, G.glazeLeft); }
+            else if (b.act === 'freeze') { c.lock = true; G.lockLeft++; G.lockTotal = Math.max(G.lockTotal || 0, G.lockLeft); }
+            else if (b.act === 'rock') { c = G.board[q[1]][q[0]] = { t: ICE, ice: 1, s: '', dy: 0, k: 1, a: 1, sq: 0 }; G.iceLeft++; G.iceTotal = Math.max(G.iceTotal, G.iceLeft); }
+            else c.t = paint;
+            tween(220, function (k) { c.k = 1 + .4 * (1 - backOut(k)); }, function () { c.k = 1; });
+          });
+          if (!SIM) fx.shake = Math.max(fx.shake, .2);
+          if (runs().length) { G.free = true; busy = true; resolve(null); return; }
+          if (!hasMove()) shuffle();
+          paintBar(); saveRun(); kick();
+        });
+      }
+      // A star falls: on every seventh level after each fifth move, anywhere as thanks for a cascade of five. Where it lands a piece turns striped.
+      function starLevel() { return !!(SW && G.def && G.def.star); }
+      function fallStar() {
+        if (!G.def || G.rushing || G.over || syrup && !G.def.star || !(G.starGift || G.starTurn >= 5) || levelMet()) return false;
+        G.starGift = false; if (G.starTurn >= 5) G.starTurn = 0;
+        var cells = plainCells(0), q = cells[G.rnd() * cells.length | 0], run = G, dir = G.rnd() < .5 ? 'h' : 'v';
+        if (!q) return false;
+        if (!SIM) { sfxSide('comet'); if (spotlight) spotlight.add('comet', { x0: q[0] + 5, y0: -2.5, x1: q[0] + .5, y1: q[1] + .5, size: 1.35, fly: .46, duration: 1, ink: '#ffc72f' }); }
+        busy = true;
+        tween(470, function () {}, function () {
+          if (G !== run || G.over) return;
+          var c = G.board[q[1]][q[0]];
+          if (c && c.t >= 0) { c.s = dir; tween(260, function (k) { c.k = 1 + .6 * (1 - backOut(k)); }, function () { c.k = 1; }); }
+          if (!SIM) { fx.shake = Math.max(fx.shake, .25); sticker('ZVAIGZNE!', 'sun', false, false, q[0], q[1]); }
+          resolve(null);
+        });
+        return true;
+      }
       var BOSS_HOLE = function (x, y) { return y < 2 && (x === (NX >> 1) - 1 || x === (NX >> 1)); };
       var JELLY = {
         all: function () { return true; },
@@ -4348,6 +4524,13 @@
           d.rotation=Math.floor((n-36)/20)+2;
           if(d.goals.includes('collect'))d.collectT=17;
         }
+        if (!daily && !late && formLevel(n, d)) {
+          d.shape = FORM_NAMES[(n + Math.floor(n / 5)) % FORM_NAMES.length];
+          d.moves += {gates: 4, waist: 2, rooms: 2}[d.shape] || 0;   // measured against the full board, 30 runs a level
+        }
+        // Falling stars and what the bosses throw also help: fewer moves and stronger bosses in return (24 runs a level)
+        if (!daily && n > 6 && n % 7 === 4 && !d.devil && !d.boss && !d.magic) d = Object.assign({}, d, { star: true, moves: d.moves - 4 });
+        if (!daily && d.boss) d = Object.assign({}, d, { bossHp: Math.round(d.bossHp * [1, 1.04, 1.28, 1, 1, 1.28][bossOf(n).id]) });
         // First workshop creation order after the boss. Keep its original move budget.
         if (!daily && n === 51) d.specials = 4;
         return TUNE[n] && !d.devil ? Object.assign({}, d, { moves: d.moves + TUNE[n] }) : d; }   // (the devil's levels took the places of measured ones: those fittings are not theirs)
@@ -4626,7 +4809,7 @@
         FF = false;
       }
       function levelHoles(d, bonus) {
-        return bonus && !d.magic ? boxHole(bonus) : d.boss ? BOSS_HOLE : SHAPES[d.shape] || SHAPES.full;
+        return bonus && !d.magic ? boxHole(bonus) : d.boss ? BOSS_HOLE : SHAPES[d.shape] || FORMS[d.shape] || SHAPES.full;
       }
       // Upgrade a saved 7–9 column deal in place. Keep tiles at their old coordinates
       // unless the wider level mask or the turn of the lava path moves their slot.
@@ -5040,7 +5223,8 @@
       function laid() {
         still = sodaStill = null;
         stillKey = sodaStillKey = '';
-        if (!syrup) applyTheme();
+        if (!syrup) applyTheme(); else w.el.querySelector('.sw-candy').dataset.look = lookOf();
+        loadChief(); fx.bossHit = fx.bossCast = 0;
         buildChips();
         fx.parts = []; fx.floats = []; fx.beams = []; fx.rings = []; fx.bubbles = []; fx.blooms = []; fx.pix = []; fx.chunks = []; fx.cracks = []; resetFlights(); fx.stamp = null; fx.word = null; hint = null; idleAt = performance.now();
         sodaReset();
@@ -5279,7 +5463,7 @@
           if (k === 'soda') { n = leftOf('soda'); return left ? n + ' ' + lvNum(n, isMagma() ? 'magmas pudele' : 'sodas pudele', isMagma() ? 'magmas pudeles' : 'sodas pudeles') : (isMagma() ? 'Pacel magmu (' : 'Pacel sodu (') + G.bottlesNeed + ' ' + lvNum(G.bottlesNeed, 'pudele', 'pudeles') + ')'; }
           if (k === 'glaze') { n = G.glazeLeft; return left ? n + ' ' + lvNum(n, isDevil() ? 'liesmu lauciņš' : 'glazūras lauciņš', isDevil() ? 'liesmu lauciņi' : 'glazūras lauciņi') : (isDevil() ? 'Notīri lavas garozu' : 'Notīri visu glazūru'); }
           if (k === 'bubbles') { n = leftOf('bubbles'); if(syrup)return left?n+' '+lvNum(n,'piliens','pilieni'):'Pacel sīrupu'; return left ? (isDevil() ? n + ' ' + lvNum(n, 'dēmoniņš', 'dēmoniņi') : n + ' ' + lvNum(n, 'Karalis burbulī', 'Karaļi burbuļos')) : (G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu līdz augšai' : 'Pacel Karali līdz augšai'); }
-          if (k === 'boss') { n = leftOf('boss'); if(syrup)return left?G.def.chief.name+' – '+n:'Uzveic '+G.def.chief.target; return left ? 'Lielajam Dēmoniņam vēl ' + n : 'Uzveic Lielo Dēmoniņu'; }
+          if (k === 'boss') { n = leftOf('boss'); if(syrup)return left?G.def.chief.name+' – '+n:'Uzveic '+G.def.chief.target; return left ? theBoss().dat + ' vēl ' + n : 'Uzveic ' + theBoss().acc; }
           if (k === 'specials') { n = G.spNeed - G.spGot; return left ? n + ' ' + lvNum(n, 'speciālā konfekte', 'speciālās konfektes') : 'Izveido ' + G.spNeed + ' ' + lvNum(G.spNeed, 'speciālo konfekti', 'speciālās konfektes'); }
           n = G.starAt[0] - G.score;
           return left ? n + ' ' + lvNum(n, 'punkts', 'punkti') : 'Savāc ' + G.starAt[0] + ' punktus';
@@ -5300,6 +5484,8 @@
           line.setAttribute('startOffset','50%');
           text.setAttribute('text-anchor','middle');
           line.textContent=label.textContent;
+          svg.innerHTML='<linearGradient id="'+path.id+'g" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fdfef6"/><stop offset="1" stop-color="#cfeeea"/></linearGradient>';
+          text.style.fill='url(#'+path.id+'g)';
           text.append(line);svg.append(path,text);label.replaceChildren(svg);
           rows.push({label:label,path:path,text:text});
         });
@@ -5371,7 +5557,7 @@
           soda: isMagma() ? 'Magmas pudeles' : 'Sodas pudeles',
           glaze: isDevil() ? 'Notīri lavas garozu' : 'Notīri glazūru',
           bubbles: G.lavaPath ? 'Sasniedz virsotni' : isDevil() ? 'Pacel dēmoniņu augšā' : 'Pacel Karali augšā',
-          boss: 'Uzveic Lielo Dēmoniņu',
+          boss: 'Uzveic ' + theBoss().acc,
           specials: 'Izveido īpašās konfektes',
           score: 'Savāc punktus'
         };
@@ -5424,7 +5610,7 @@
           var cnt = COUNT[k] > 0 ? '<em class="sw-gcnt">' + COUNT[k] + '</em>' : '';
           return '<div class="sw-gbig" style="--i:' + i + '"><span class="sw-gart">' + (k === 'collect' ? icon : k === 'jelly' && SW && HQ ? jellyArt() : kindIcon(k)) + cnt + '</span><b>' + word + '</b></div>'; }).join('');
         var ICO = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
-        var mechNote = G.def.boss ? 'Katra kombinācija trāpa Lielajam Dēmoniņam. Dēmoniņi, čili un speciālās konfektes trāpa stiprāk.'
+        var mechNote = G.def.boss && theBoss().hint ? theBoss().hint : G.def.boss ? 'Katra kombinācija trāpa Lielajam Dēmoniņam. Dēmoniņi, čili un speciālās konfektes trāpa stiprāk.'
           : G.lavaPath ? 'Lavas straume: pēc katra gājiena figūras slīd pa kvēlojošo trasi uz virsotni!'
           : G.def.magic && G.def.goals.includes('bubbles') ? 'Savieno konfektes zem burbuļa vai blakus tam, lai paceltu Karali!'
           : G.def.magic && G.def.goals.includes('beans') ? 'Notīri konfektes zem kafijas pupiņām, lai tās nokristu līdz apakšai!'
@@ -5434,7 +5620,8 @@
           : isCinnamon() ? 'Pikantais čili: vāc ugunīgos čili piparus un sasit kanēļa rullīšus!'
           : G.def.goals.indexOf('bubbles') >= 0 ? ((isDevil() ? 'Dēmoniņš burbulī ' : 'Karalis burbulī ') + 'ceļas uz augšu, kad savieno konfektes zem vai blakus tam!')
           : G.def.goals.indexOf('glaze') >= 0 ? 'Lipīgā glazūra: notīri to, veidojot kombinācijas blakus tai!'
-          : (isDevil() && G.def.goals.indexOf('jelly') >= 0) ? 'Sasit visus magmas klučus, lai atbrīvotu dēmoniņus!' : '';
+          : (isDevil() && G.def.goals.indexOf('jelly') >= 0) ? 'Sasit visus magmas klučus, lai atbrīvotu dēmoniņus!'
+          : starLevel() ? 'Zvaigžņu lietus: ik pēc 5 gājieniem nokrīt zvaigzne un uzbur svītraino konfekti!' : '';
         var whoLabel = !player ? 'Kas spēlē?' : /^Anonīm/i.test(player) ? player : player.split(' ')[0];
         var mmIn = metaLoad(), wsIn = !G.bonus && !G.daily ? (mmIn.winStreak || 0) : 0, hardIn = !G.bonus && !G.daily && isHardLevel(G.level);
         if(islandId===workshopId)mechNote=[islands[workshopId][1],
@@ -5442,13 +5629,14 @@
           'Savieno konfekti zelta rāmī. Tā sprāgs gan te, gan pretējā laukuma pusē.'][workshopPower()];
         else if(!G.bonus && islandId>=0 && !G.def.boss && !G.def.devil && !mechNote)mechNote=islands[islandId][1];
         else if(G.bonus>1000) mechNote=islands[island(G.bonus)][1];
-        else if(G.bonus) mechNote='Savieno +2, lai iegūtu divus gājienus. ✕ notīra abas diagonāles.';
+        else if(G.bonus) mechNote='Savieno zelta konfektes: viena dod divus gājienus, otra notīra abas diagonāles.';
         if (G.spNeed) mechNote = 'Saliec 4 vai 5 vienādas konfektes rindā vai veido T vai L formu. Der jebkura krāsa!';
         if(syrup){
           hardIn=false; wsIn=0;
           mechNote=G.brew?syrup.barista.drinks[G.brew.kind][2]:
             G.def.tide?'Kad karalim atliks puse spēka, straume sāks bīdīt rindas.':
             G.def.boss?G.def.chief.hint:
+            G.def.star?'Zvaigžņu lietus: ik pēc 5 gājieniem nokrīt zvaigzne un uzbur svītraino konfekti!':
             G.lavaPath?'Pēc katra gājiena lava virza figūras pa taku uz augšu.':
             G.bubbleNeed?'Savieno konfektes blakus pilienam, lai tas uzpeldētu līdz augšai.':
             G.stream?'Pēc katra gājiena straume pabīda divas rindas '+(G.stream.dir<0?'pa kreisi.':'pa labi.'):
@@ -5485,6 +5673,7 @@
           + '</div>';
         var oIn = sheet(introHtml, function (x) {
             if(syrup && x==='go'){syrup.intro=false; idleAt=performance.now();}
+            if (x === 'go') dealIn();
             if (x === 'who') { whoSheet(); return; }
             if (x === 'village') { mapSheet('village'); return; }
             if (x === 'map') { mapSheet(); return; }
@@ -5692,9 +5881,9 @@
         var t = win(id, 'Kā spēlēt?', 'candy', '<div class="pc98-table"><ul class="pc98-help">'
           + row('3', 'Samaini divas blakus konfektes, lai 3 vai vairāk vienādas būtu rindā.')
           + row('4', '4 rindā: rentgens. Notīra visu rindu vai kolonnu.')
-          + row('L', 'L vai T forma: kafijas sprādziens. Notīra 3×3.')
+          + row('L', 'L vai T forma: ' + (SW ? 'zelta konfekte' : 'kafijas sprādziens') + '. Notīra 3×3.')
           + row('5', '5 rindā: MR bumba. Samaini ar konfekti, un visas tās krāsas pazūd.')
-          + row('★', 'Zelta krūzīte: +2 gājieni.')
+          + row('★', SW ? 'Dažā konfektē ir pārsteigums: +2 gājieni.' : 'Zelta krūzīte: +2 gājieni.')
           + row('+', 'Divas speciālās kopā: kombo (krusts, 3 rindas, 5×5, viss laukums).')
           + row('◎', 'Dienas mērķis augšā: savāc konfektes, un +1000. Beigās speciālās uzsprāgst bonusā.')
           + row('▢', 'Rozā želeja: saliec konfektes virs tās. Visa želeja nost: +2000.')
@@ -5763,7 +5952,22 @@
       }
       // the level won: confetti over the board for 1.2 s, in the game's tones (no violet)
       var CONF = ['#ff9cc4', '#7ef0e6', '#ffe08a', '#8fc5ff', '#ffffff', '#ffb547'];
+      // the first look at a new board: the pieces pour in column by column, a boss shows himself
+      function dealIn() {
+        if (!SW || SIM || RM || G.score) return;
+        var run = G;
+        sfxSide('deal'); if (G.def && G.def.boss) { fx.bossCast = 1; sfxSide('roar', theBoss().id); }
+        // the board comes down in one piece, the lower rows a breath ahead: never a half-empty board with pieces strewn about
+        var place = function (k) {
+          if (G !== run || !G.board) return;
+          G.board.forEach(function (row, y) { row.forEach(function (c) { if (!c || c.t === HOLE) return;
+            var u = Math.max(0, Math.min(1, (k * 420 - (NY - 1 - y) * 14) / 330)); c.dy = -Math.pow(1 - u, 3) * NY; }); });
+        };
+        place(0); tween(420, place, null);
+      }
       function confetti() {
+        if (spotlight) for (var ri = 0; ri < (Q ? 7 : 3); ri++) spotlight.add('rocket', { x1: NX * (.14 + .72 * ((ri * .618) % 1)), y1: NY * (.18 + .3 * ((ri * .41) % 1)), size: ri % 3 ? 1 : 1.5, duration: 1.35, wait: ri * .22, ink: ['#ff388e', '#18ddff', '#ffac19', '#39f3ae'][ri % 4] });
+        if (!RM) [0, 440, 880].forEach(function (ms) { setTimeout(function () { if (wins.candy === w) sfxSide('rocket'); }, ms); });
         var n = RM ? 0 : Math.round(90 * QMUL[Q]);
         for (var i = 0; i < n && fx.parts.length < QCAP[Q]; i++) {
           var p = part();
@@ -5866,7 +6070,7 @@
           });
         });
       }
-      function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || (spotlight && spotlight.current) || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
+      function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || (spotlight && spotlight.active) || fx.bossHit > 0 || fx.bossCast > 0 || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
       function kick() {
         if (SIM || document.hidden || wins.candy !== w) return;
         // A pointer event can arrive between the last paint and the idle check.
@@ -5888,7 +6092,46 @@
       function sodaSurfaceY(px, now) {
         var baseY = sizeH - sodaVis * CELL, sc = CELL / 56;
         var a1 = (3.4 + sodaWave * 6.8) * sc, a2 = (1.6 + sodaWave * 3.2) * sc;
-        return baseY + Math.sin(px * 0.028 + now * 0.0028) * a1 + Math.sin(px * 0.064 - now * 0.0044) * a2;
+        var y = baseY + Math.sin(px * 0.028 + now * 0.0028) * a1 + Math.sin(px * 0.064 - now * 0.0044) * a2;
+        for (var i = 0; i < sodaRips.length; i++) {   // rings running out from where something broke the surface
+          var d = Math.abs(px - sodaRips[i].x) / CELL, t = (now - sodaRips[i].t) / 1000;
+          if (t < 1.6 && d < t * 9) y += Math.sin(d * 5 - t * 14) * Math.exp(-d * .7 - t * 2.6) * CELL * .24 * sodaRips[i].k;
+        }
+        return y;
+      }
+      var sodaRips = [];
+      function sodaRipple(x, k) { sodaRips.unshift({ x: (x + .5) * CELL, t: performance.now(), k: k }); sodaRips.length = Math.min(4, sodaRips.length); sfxSide('water', k > 1 ? 3 : 0); }
+      // Each level's drink has a flavour of its own: surface, middle, deep, then the light on the crest.
+      var FLAVOURS = {
+        m: ['255,196,72', '236,84,18', '120,14,8', '255,214,110'], f: ['190,246,255', '64,186,244', '14,92,186', '214,250,255'],
+        latte: ['255,226,186', '214,126,58', '116,50,20', '255,232,196'], noon: ['126,232,255', '26,146,246', '8,52,170', '190,246,255'],
+        night: ['132,214,255', '40,108,236', '10,30,140', '176,232,255'], lagoon: ['150,255,226', '18,186,172', '4,84,104', '206,255,236'],
+        sunset: ['255,196,206', '246,70,120', '134,12,62', '255,220,214'], gold: ['255,232,140', '240,146,26', '142,62,6', '255,242,184'], grove: ['220,255,140', '86,196,60', '14,96,46', '236,255,186']
+      };
+      function flavour() { return isMagma() ? 'm' : syrup && G.def.coffee ? 'latte' : isFrozen() ? 'f' : FLAVOURS[lookOf()] ? lookOf() : 'noon'; }
+      // The net of light on the bottom of a pool: distance to the nearest two of a few points, on a tile that repeats.
+      function causticTile() {
+        return swCanvas('caustic', 176, 176, function (q, W) {
+          var im = q.createImageData(W, W), pts = []; for (var i = 0; i < 15; i++) pts.push([(i * .618034 % 1) * W, (i * .754878 % 1) * W]);
+          for (var y = 0; y < W; y++) for (var x = 0; x < W; x++) {
+            var a = 1e9, b = 1e9, wx = x + 7 * Math.sin(y / W * 12.566), wy = y + 7 * Math.sin(x / W * 12.566);
+            for (i = 0; i < 15; i++) { var dx = Math.abs(wx - pts[i][0]) % W, dy = Math.abs(wy - pts[i][1]) % W; dx = Math.min(dx, W - dx); dy = Math.min(dy, W - dy); var d = Math.sqrt(dx * dx + dy * dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+            var o = (y * W + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = 235 * Math.pow(Math.max(0, 1 - (b - a) / 13), 2.2);
+          }
+          q.putImageData(im, 0, 0);
+        });
+      }
+      var caustic = null;
+      // the current path filled with moving light; two sheets sliding across each other make the net open and close
+      function fillLight(now, power, vx) {
+        if (Q === 0 || RM) return;
+        caustic = caustic || g.createPattern(causticTile(), 'repeat');
+        var z = CELL / 62; g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = caustic;
+        for (var i = 0; i < Q; i++) {
+          caustic.setTransform(new DOMMatrix([z * (i ? 1.35 : 1), 0, 0, z * (i ? .85 : .62), now * (vx || .009) * (i ? -.6 : 1), Math.sin(now * .0005 + i * 2) * CELL * .4]));
+          g.globalAlpha = power * (i ? .6 : 1); g.fill();
+        }
+        g.restore();
       }
       function buildSodaPts(now) {
         if (sodaPtsNow === now && sodaPts.length) return sodaPts;
@@ -5907,47 +6150,55 @@
         }
         g.lineTo(sodaPts[n - 2], sodaPts[n - 1] + o);
       }
-      function sodaGrad(kind, mode, topY) {
-        if(syrup && !isMagma())mode=G.def.coffee?'latte':'f';
-        var qy = Math.round(topY / 8) * 8, key = kind + mode + '_' + qy + '_' + sizeH;
+      function sodaGrad(topY) {
+        var name = flavour(), qy = Math.round(topY / 8) * 8, key = name + '_' + qy + '_' + sizeH;
         if (sodaGradC[key]) return sodaGradC[key];
         if (Object.keys(sodaGradC).length > 32) sodaGradC = {};
-        var gr = g.createLinearGradient(0, qy, 0, sizeH);
-        if(mode==='latte'){
-          gr.addColorStop(0,kind==='b'?'#ffcd83bb':'#ffe6c34d');
-          gr.addColorStop(.24,kind==='b'?'#c9632abb':'#ffb14d29');
-          gr.addColorStop(1,kind==='b'?'#82310fb3':'#b955261c');
-        }else if (kind === 'b') {
-          if (mode === 'm') { gr.addColorStop(0, 'rgba(255, 174, 48, 0.56)'); gr.addColorStop(0.35, 'rgba(232, 74, 18, 0.64)'); gr.addColorStop(1, 'rgba(128, 16, 12, 0.76)'); }
-          else if (mode === 'f') { gr.addColorStop(0, 'rgba(142, 236, 255, 0.50)'); gr.addColorStop(0.38, 'rgba(54, 182, 242, 0.58)'); gr.addColorStop(1, 'rgba(18, 108, 198, 0.72)'); }
-          else { gr.addColorStop(0, 'rgba(244, 118, 240, 0.46)'); gr.addColorStop(0.35, 'rgba(198, 52, 220, 0.55)'); gr.addColorStop(1, 'rgba(110, 22, 184, 0.68)'); }
-        } else {
-          gr.addColorStop(0, mode === 'm' ? 'rgba(255, 168, 54, 0.24)' : mode === 'f' ? 'rgba(176, 244, 255, 0.26)' : 'rgba(236, 150, 250, 0.22)');
-          gr.addColorStop(1, mode === 'm' ? 'rgba(196, 44, 14, 0.34)' : mode === 'f' ? 'rgba(32, 142, 220, 0.34)' : 'rgba(140, 40, 214, 0.32)');
-        }
+        var c = FLAVOURS[name], gr = g.createLinearGradient(0, qy, 0, sizeH);
+        gr.addColorStop(0, 'rgba(' + c[0] + ',.6)'); gr.addColorStop(.3, 'rgba(' + c[1] + ',.74)'); gr.addColorStop(1, 'rgba(' + c[2] + ',.88)');
         return (sodaGradC[key] = gr);
+      }
+      function sodaVeil() {
+        var top = Math.round((sizeH - sodaVis * CELL) / 8) * 8, key = 'veil' + flavour() + '_' + top + '_' + sizeH;
+        if (sodaGradC[key]) return sodaGradC[key];
+        var c = FLAVOURS[flavour()], v = g.createLinearGradient(0, top, 0, sizeH);
+        v.addColorStop(0, 'rgba(' + c[1] + ',.13)'); v.addColorStop(1, 'rgba(' + c[2] + ',.27)');
+        return (sodaGradC[key] = v);
       }
       function drawSodaBack(now) {
         if (!SW || sodaVis <= 0.02) return;
-        var mode = isMagma() ? 'm' : isFrozen() ? 'f' : 's', topY = Math.max(0, sizeH - sodaVis * CELL - 16);
+        var topY = Math.max(0, sizeH - sodaVis * CELL - 16);
         buildSodaPts(now);
+        // a second wave behind, the first one seen in a mirror, a little higher
+        g.save(); g.translate(size, 0); g.scale(-1, 1); traceSodaPts(-CELL * .1); g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath(); g.restore();
+        g.fillStyle = 'rgba(' + FLAVOURS[flavour()][0] + ',.42)'; g.fill();
         traceSodaPts(0);
         g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
-        g.fillStyle = sodaGrad('b', mode, topY); g.fill();
+        g.fillStyle = sodaGrad(topY); g.fill();
+        fillLight(now, .19);
+        // the cells stay readable through it: the same tiles once more, as light panes on the bottom, inside the water only
+        g.save(); traceSodaPts(0); g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath(); g.clip();
+        g.drawImage(waterCells(), 0, 0, size, sizeH); g.restore();
       }
       function drawSodaFront(now) {
         if (!SW || sodaVis <= 0.02) return;
-        var mag = isMagma(), fz = isFrozen() || (syrup && !G.def.coffee), mode = mag ? 'm' : fz ? 'f' : 's', topY = Math.max(0, sizeH - sodaVis * CELL - 16), bubSpr = swBubbleSprite(mag), sc = CELL / 56;
+        var mag = isMagma(), tone = FLAVOURS[flavour()], bubSpr = swBubbleSprite(mag), sc = CELL / 56;
         buildSodaPts(now);
+        // The pieces are IN the water: its colour lies over them too, thin at the surface and deeper below, and the light
+        // net plays across their faces. Kept under a third everywhere, so each piece is still told apart at a glance.
         traceSodaPts(0);
         g.lineTo(size, sizeH); g.lineTo(0, sizeH); g.closePath();
-        g.fillStyle = sodaGrad('f', mode, topY); g.fill();
+        g.fillStyle = sodaVeil(); g.fill();
+        fillLight(now, .13);
         if (sodaVis < NY - 0.05) {
           g.lineCap = 'round';
+          // the sheet of the surface in front of whatever it cuts through
+          traceSodaPts(CELL * .15);
+          g.strokeStyle = 'rgba(' + tone[0] + ',.28)'; g.lineWidth = CELL * .28; g.stroke();
           traceSodaPts(1.5);
-          g.strokeStyle = mag ? 'rgba(255, 170, 56, 0.78)' : fz ? 'rgba(154, 238, 255, 0.84)' : syrup ? '#ffca87' : 'rgba(255, 178, 248, 0.72)'; g.lineWidth = Math.max(4.5, CELL * 0.11); g.stroke();
+          g.strokeStyle = 'rgba(' + tone[3] + ',.85)'; g.lineWidth = Math.max(3.5, CELL * 0.085); g.stroke();
           traceSodaPts(-0.6);
-          g.strokeStyle = mag ? 'rgba(255, 250, 214, 0.95)' : fz ? 'rgba(244, 253, 255, 0.96)' : 'rgba(255, 252, 255, 0.95)'; g.lineWidth = Math.max(1.8, CELL * 0.044); g.stroke();
+          g.strokeStyle = 'rgba(255, 254, 248, 0.96)'; g.lineWidth = Math.max(1.5, CELL * 0.034); g.stroke();
           var nFoam = Q === 0 ? 6 : 11;
           for (var fi = 0; fi < nFoam; fi++) {
             var fx0 = ((fi + 0.5) / nFoam) * size + Math.sin(now * 0.0018 + fi * 2.3) * 5;
@@ -5961,7 +6212,7 @@
           var b = sodaBubs[bi];
           if (b.y < baseTop + 4) continue;
           var bx = b.x + Math.sin(now * 0.0025 + b.ph) * 4, bd = b.r * 2.2 * sc;
-          g.globalAlpha = Math.min(0.84, (b.y - baseTop) / 14);
+          g.globalAlpha = Math.min(0.6, (b.y - baseTop) / 14);
           g.drawImage(bubSpr, bx - bd * 0.5, b.y - bd * 0.5, bd, bd);
         }
         g.globalAlpha = 1;
@@ -5986,6 +6237,7 @@
           sodaGradC[sKey] = wg;
         }
         g.fillStyle = sodaGradC[sKey]; g.fill();
+        fillLight(now, .42, dir * .034);
         // batch ALL directional flow chevrons into ONE single stroke call!
         g.strokeStyle = mag ? 'rgba(255, 242, 164, 0.85)' : 'rgba(255, 255, 255, 0.8)';
         g.lineWidth = Math.max(2.4, CELL * 0.07); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -6084,8 +6336,14 @@
         if (syrup) {
           var chief=G.def.chief, sheet=syrup.art[chief.sheet];
           var frame=chief.sheet===6 ? sheet.naturalWidth/2 : sheet.naturalWidth;
-          var reaction = hit > 0 ? frame : 0;
-          g.drawImage(sheet, chief.sheet===6?reaction:0, reaction, frame, frame, cx - s / 2, cy - s / 2, s, s);
+          // the king has a laugh of his own for a strike, the others swell and hop
+          var strike = RM || hit > 0 ? 0 : fx.bossCast || 0, reaction = hit > 0 ? frame : 0;
+          s *= 1 + .1 * Math.sin(strike * Math.PI); cy -= CELL * .07 * Math.abs(Math.sin(strike * 6.28));
+          g.drawImage(sheet, chief.sheet===6?reaction:0, chief.sheet===6 && strike > .3 ? frame : reaction, frame, frame, cx - s / 2, cy - s / 2, s, s);
+        } else if (chiefSheet && theBoss().id === chiefId) {
+          var cast = RM ? 0 : fx.bossCast || 0; g.globalAlpha = 1;
+          s = CELL * (1.86 + .08 * Math.sin(cast * Math.PI)) * z;
+          g.drawImage(chiefPose(!left ? 4 : cast > .3 ? 1 : hit > .1 ? 2 : left < .3 ? 3 : 0, Math.round(CELL * 1.94 * K)), cx - s / 2, CELL * 1.92 - s, s, s);
         } else g.drawImage(c3Fit(C3.boss ? 'boss' : 'devil', 1.78), cx - s / 2, cy - s / 2, s, s);
         g.restore();
         var bw = CELL * 1.5, bh = Math.max(5, CELL * 0.17), x0 = cx - bw / 2, y0 = CELL * 2 - bh - CELL * 0.07;
@@ -6093,6 +6351,10 @@
         if (left) { var bg2 = g.createLinearGradient(x0, 0, x0 + bw, 0); bg2.addColorStop(0, '#ff3b1f'); bg2.addColorStop(0.65, '#ff9e22'); bg2.addColorStop(1, '#ffe266');
           g.fillStyle = bg2; g.beginPath(); g.roundRect(x0 + 1.5, y0 + 1.5, Math.max(bh - 3, (bw - 3) * left), bh - 3, (bh - 3) / 2); g.fill(); }
         g.strokeStyle = '#ffd278'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(x0, y0, bw, bh, bh / 2); g.stroke();
+        if (theBoss().act && left) for (var pip = 0; pip < 4; pip++) {   // four sparks: when all are lit he strikes
+          g.beginPath(); g.arc(cx - CELL * .84, CELL * (1.5 - pip * .24), CELL * .075, 0, 7);
+          g.fillStyle = pip < (G.bossTurn || 0) ? '#ffd23f' : 'rgba(30,4,8,.7)'; g.fill(); g.strokeStyle = '#ffd278'; g.stroke();
+        }
       }
       function drawFlames(now) {
         if (!SW || !G.flames) return;
@@ -6114,6 +6376,10 @@
         return SW && sodaVis > 0.02 && !noSodaFront && !wholeDraw && !G.stream && !G.lavaPath && !G.flames
           && !anim.length && !swapOff && !sel && !hint && !fxActive();
       }
+      function sway(y, now) {
+        var deep = y - (sizeH - sodaVis * CELL);
+        return RM || deep <= 0 || sodaVis <= .02 ? 0 : Math.sin(y / CELL * 2.1 + now * .0021) * CELL * .05 * Math.min(1, deep / CELL);
+      }
       function sodaIdleFrame(now) {
         var sig = stillSig() + '|' + Math.round(sodaVis * 100);
         if (sig !== sodaStillKey || !sodaStill || sodaStill.width !== cv.width || sodaStill.height !== cv.height) {
@@ -6123,16 +6389,22 @@
           var sq = sodaStill.getContext('2d'); sq.clearRect(0, 0, sodaStill.width, sodaStill.height); sq.drawImage(cv, 0, 0);
           sodaStillKey = sig;
         }
+        g.setTransform(K, 0, 0, K, 0, 0);
+        g.clearRect(0, 0, size, sizeH);
+        g.drawImage(swBoard(), 0, 0, size, sizeH);
+        drawSodaBack(now);
+        // under the surface the picture of the pieces sways in thin strips, as things do seen through water
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.clearRect(0, 0, cv.width, cv.height);
-        g.drawImage(sodaStill, 0, 0);
+        var W = sodaStill.width, H = sodaStill.height, wet = Math.max(0, Math.min(H, Math.round((sizeH - sodaVis * CELL) * K))), strip = Math.max(4, Math.round(CELL * K / 11));
+        if (wet) g.drawImage(sodaStill, 0, 0, W, wet, 0, 0, W, wet);
+        for (var sy = wet; sy < H; sy += strip) { var sh = Math.min(strip, H - sy); g.drawImage(sodaStill, 0, sy, W, sh, sway((sy + sh / 2) / K, now) * K, sy, W, sh); }
         g.setTransform(K, 0, 0, K, 0, 0);
         drawSodaFront(now);
       }
       function hintOnly() {
         if (SW && (sel || sodaVis > 0.02 || G.stream || G.lavaPath || G.flames)) return false;
         return !noHint && !wholeDraw && !anim.length && !swapOff && !(fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length
-          || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || (spotlight && spotlight.current) || fx.flash > 0 || fx.shake > 0.01 || fx.word);
+          || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || (spotlight && spotlight.active) || fx.bossHit > 0 || fx.bossCast > 0 || fx.flash > 0 || fx.shake > 0.01 || fx.word);
       }
       // Track exact cell values in reused storage. Stringifying every
       // cell on each frame of an idle wave or hint created a lot of garbage.
@@ -6168,7 +6440,6 @@
       }
       function drawHintPiece(c, gx, gy, dx, dy, now) {
         var hm = hintMotion(now);
-        if (c.gift === 'gem' || c.gold) hm.lunge = 0;
         var px = (gx + (c.dx || 0) + dx * hm.lunge) * CELL, py = (gy + (c.dy || 0) + dy * hm.lunge) * CELL;
         var prevK = c.k; c.k = (prevK || 1) * hm.scale;
         piece(c, px, py, now, true);
@@ -6201,18 +6472,11 @@
         sodaStillKey = '';
         var sh = RM ? 0 : fx.shake * fx.shake * 7, ox = sh ? Math.sin(now * 0.09) * sh : 0, oy = sh ? Math.cos(now * 0.11) * sh : 0;
         g.setTransform(K, 0, 0, K, 0, 0);
-        if (SW) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.clearRect(0, 0, size, sizeH); g.drawImage(swBoard(), 0, 0, size, sizeH); }
+        if (SW) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; g.clearRect(0, 0, size, sizeH); if (!noSodaFront) g.drawImage(swBoard(), 0, 0, size, sizeH); }
         else { g.imageSmoothingEnabled = false; g.fillStyle = '#ece9e1'; g.fillRect(0, 0, size, sizeH); }
         g.setTransform(K, 0, 0, K, Math.round(ox) * K, Math.round(oy) * K);
         if (SW) {
-          if (noSodaFront) {
-            // Static flat back tint slightly below trough so animated curved front wave never leaves a seam
-            var modeB = isMagma() ? 'm' : isFrozen() ? 'f' : 's', topYB = Math.max(0, sizeH - sodaVis * CELL);
-            g.fillStyle = sodaGrad('b', modeB, topYB);
-            g.fillRect(0, Math.min(sizeH, topYB + 4), size, Math.max(0, sizeH - topYB - 4));
-          } else {
-            drawSodaBack(now);
-          }
+          if (!noSodaFront) drawSodaBack(now);
           drawStream(now);
           drawLavaPath(now);
           if(G.brew)syrup.barista.draw(g,G.brew,CELL);
@@ -6227,6 +6491,7 @@
               g.drawImage(swJelly(G.jelly[y][x], !!(G.jCrack && G.jCrack[y] && G.jCrack[y][x])), x * CELL, y * CELL, CELL, CELL);
             }
           }
+          drawTints();
         } else {
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) if ((x + y) & 1) { g.fillStyle = '#dedad0'; g.fillRect(x * CELL, y * CELL, CELL, CELL); }
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) if (G.jelly[y][x]) {   // jelly: flat pink, a 1 px darker edge, a dithered corner
@@ -6243,6 +6508,7 @@
         for (y = 0; y < NY; y++) for (x = 0; x < NX; x++) {
           var c = G.board[y][x]; if (!c) continue;
           var px = x + (c.dx || 0), py = y + (c.dy || 0);
+          if (SW && !noSodaFront) px += sway((py + .5) * CELL, now) / CELL;
           if (swapOff) {
             var dir = x === swapOff.x1 && y === swapOff.y1 ? 1 :
               x === swapOff.x2 && y === swapOff.y2 ? -1 : 0;
@@ -6253,14 +6519,13 @@
               py += dir * (dySwap * swapOff.k + dxSwap * bend);
             }
           }
-          // Anchor the frame to the cell, independent of hover, hint and
-          // selection transforms. Keep it on the moving piece during a swap.
-          if(SW && (c.gift==='gem'||c.gold)){
-            var edge=Math.max(2,Math.round(CELL*.075));
-            g.save();
-            g.globalAlpha=c.a==null?1:Math.max(0,c.a);
-            g.drawImage(c.gift==='gem'?powerTile():swGold(),px*CELL+edge,py*CELL+edge,CELL-edge*2,CELL-edge*2);
-            g.restore();
+          // Under a gold sweet the whole cell takes the sweet's own colour, deep, so gold never lies on something pale.
+          // Drawn here so that hover, hint and selection do not scale it.
+          if (SW && c.t >= 0 && (c.s === 'w' || c.gift)) {
+            g.globalAlpha = c.a == null ? 1 : Math.max(0, c.a);
+            var rim = G.jelly[y] && G.jelly[y][x] ? CELL * .08 : 0;   // the jelly still to be cleared stays visible round it
+            g.drawImage(goldCell(c.t), px * CELL + rim, py * CELL + rim, CELL - rim * 2, CELL - rim * 2);
+            g.globalAlpha = 1;
           }
           var hinted = hint && ((x === hint[0] && y === hint[1]) || (x === hint[2] && y === hint[3]));
           if (hinted && noHint) continue;                            // the still board: the two are drawn over it (hintFrame)
@@ -6282,8 +6547,7 @@
         }
         if (selDraw) {
           var sc0 = selDraw[0], spx = selDraw[1], spy = selDraw[2];
-          var framed = sc0.gift === 'gem' || sc0.gold;
-          if (!framed) {
+          {
             g.save();
             g.lineWidth = Math.max(1.5, CELL * .038);
             var inset = .8 + g.lineWidth / 2;
@@ -6378,7 +6642,7 @@
       }
       // SW: the same effects, smooth: glowing beams, round sparks, falling jelly, lettering with a dark edge
       function swText(text, col, x, y, px) {
-        g.save(); g.font = '900 ' + Math.round(px) + 'px Allo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.save(); g.font = '900 ' + Math.round(px) + 'px "RG Toy", Allo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
         g.lineWidth = Math.max(2, px * .18); g.strokeStyle = 'rgba(54,16,40,.88)';
         // a word over an edge column ("Soda ↑" on a bottle at the board's side) stays whole inside the board
         var hw = g.measureText(text).width / 2 + g.lineWidth; x = Math.max(hw, Math.min(NX * CELL - hw, x)); y = Math.max(px * 0.7, y);
@@ -6759,7 +7023,7 @@
           else { g.fillStyle = '#ff6fb6'; g.beginPath(); g.roundRect(c.x, c.y, c.s, c.s, c.s * 0.3); g.fill(); }
           g.restore();
         });
-        if(spotlight && spotlight.current)spotlight.paint(g,CELL,Q);
+        if(spotlight && spotlight.active)spotlight.paint(g,CELL,Q);
         fx.bubbles.forEach(function (b) {
           if (b.wait>0) return;
           var t=1-b.life, lift=t*(2-t);
@@ -6822,7 +7086,7 @@
         var key = (local?(altTiles?'trip':'isle')+islandId+'_':'')+t+dir;
         if(syrup)key='syrup'+t+dir;
         if(friendIndex(t)>=0)key='friend'+friendIndex(t)+dir;
-        if (!local && C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return c2Fit('p' + key); if (striped[key]) return striped[key];
+        if (!local && C2 && C2['p' + key] && !(t === 14 && C3 && C3.berry)) return lamplit(c2Fit('p' + key)); if (striped[key]) return striped[key];
         var P0 = art(t), S = SW ? Math.min(128, P0.width) : P0.width, c = canvas(S, S), q = c.getContext('2d');
         if (SW && S >= 32) {
           // Authentic Candy Crush Soda Saga 3D striped candy: smooth spherically-curved glossy white candy stripes wrapping
@@ -6892,38 +7156,131 @@
         return (inkRGB = d[0] + ',' + d[1] + ',' + d[2]);
       }
       var cachedTray, trayBoard, traySize, trayWidth, trayCols, trayRows, trayScale, trayTheme;
+      // Every level its own light and colours: the glass of the board, its frame and the sky (data-look in candy-game.css).
+      // Neighbouring levels never share one; ice and lava keep to colours of their own kind.
+      // top and bottom of the glass, the two cells of the checker, how much of it hides the world behind, the glow from below,
+      // the cell's corner: round (part of its size) or, below zero, cut straight like a gem
+      var LOOKS = {
+        noon: ['#2387e8', '#093f97', '#4fa9f7', '#2b87e4', .9, '120,235,255', .16], lagoon: ['#10a39c', '#045560', '#38c9bb', '#17aba4', .88, '190,255,190', .5],
+        sunset: ['#b02a5c', '#4d0a30', '#d64f80', '#b52f61', .9, '255,176,96', -.2], gold: ['#a55a16', '#4a1d06', '#cb8130', '#a9621b', .9, '255,220,110', -.12],
+        grove: ['#2b8a45', '#0b4027', '#58b866', '#339a4c', .9, '226,255,130', .32], night: ['#2b429f', '#0a164f', '#4c6bcc', '#304cab', .92, '130,205,255', .5],
+        ice: ['#1f9be6', '#0a4d9e', '#56bff5', '#2f9fe6', .74, '190,240,255', -.16], aurora: ['#138f9f', '#083a6b', '#40c4c4', '#1c9bab', .82, '150,255,200', .24],
+        lava: ['#5c1410', '#1c0405', '#9a3a20', '#5e1a14', .9, '255,150,40', -.24], ash: ['#39435c', '#10141f', '#5d6c8c', '#404c69', .9, '255,120,40', .06]
+      };
+      var LOOK_SETS = { frozen: ['ice', 'sunset', 'aurora', 'night'], ice: ['ice', 'sunset', 'aurora', 'night'], devil: ['lava', 'ash', 'gold'], all: ['noon', 'sunset', 'lagoon', 'gold', 'night', 'grove'] };
+      var SYRUP_LOOKS = { sugar: ['sunset', 'grove', 'noon', 'gold', 'lagoon'], water: ['lagoon', 'noon', 'aurora', 'ice'], lava: ['lava', 'ash', 'gold'], latte: ['gold', 'sunset', 'night'] };
+      function lookOf() {
+        if (G.def && G.def.boss) return theBoss().look || 'noon';
+        if (starLevel()) return 'night';
+        if (syrup) { var own = SYRUP_LOOKS[G.def && G.def.scene] || SYRUP_LOOKS.sugar; return own[(G.level + Math.floor(G.level / 5)) % own.length]; }
+        if (/^realm/.test(curTheme)) return ['grove', 'ice', 'lava', 'gold', 'sunset', 'lagoon', 'sunset', 'night'][curTheme.slice(5)] || 'noon';
+        var set = LOOK_SETS[isDevil() ? 'devil' : isFrozen() ? 'frozen' : curTheme] || LOOK_SETS.all, n = Math.max(1, G.level || 1) - 1;
+        return set[(n + Math.floor(n / 10)) % set.length];
+      }
+      function cellShape(q, bend, unit, x, y, w, h) {
+        var cut = Math.abs(bend) * unit;
+        if (bend > 0) return q.roundRect(x, y, w, h, Math.min(cut, w / 2, h / 2));
+        [[x + cut, y], [x + w - cut, y], [x + w, y + cut], [x + w, y + h - cut], [x + w - cut, y + h], [x + cut, y + h], [x, y + h - cut], [x, y + cut]].forEach(function (p, i) { q[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+        q.closePath();
+      }
+      // The glass under the pointed piece takes that piece's own colour, read from its picture: the mean of its saturated pixels.
+      var tints = new WeakMap();
+      function tintOf(t) {
+        var pic = t < 0 ? null : art(t); if (!pic || !pic.width) return '255,214,96';
+        if (tints.has(pic)) return tints.get(pic);
+        var c = canvas(12, 12), q = c.getContext('2d'), sum = [0, 0, 0], all = .001; q.drawImage(pic, 0, 0, 12, 12);
+        for (var d = q.getImageData(0, 0, 12, 12).data, i = 0; i < d.length; i += 4) { var hi = Math.max(d[i], d[i + 1], d[i + 2]), wt = d[i + 3] * (hi - Math.min(d[i], d[i + 1], d[i + 2])) * hi; all += wt; for (var j = 0; j < 3; j++) sum[j] += d[i + j] * wt; }
+        var top = Math.max(1, sum[0], sum[1], sum[2]), rgb = sum.map(function (v) { return Math.round(255 * v / top); }).join();
+        if (all < 1) rgb = '255,255,255';
+        tints.set(pic, rgb); return rgb;
+      }
+      function goldCell(t) {
+        var rgb = tintOf(t).split(','), bend = LOOKS[lookOf()][6], n = Math.round(CELL * K);
+        // a dark yellow turns to mud, so the green of the warm ones is held back and they come out caramel
+        function deep(k) { return 'rgb(' + rgb.map(function (v, i) { return Math.round(255 * Math.pow(v / 255, 1.7) * k * (i === 1 && rgb[0] > 250 && +rgb[2] < 120 ? .72 : 1)); }) + ')'; }
+        return swCanvas('goldcell' + rgb + '_' + bend + '_' + n, n, n, function (q) {
+          var a = q.createLinearGradient(0, 0, 0, n), m = 1.4 * K; a.addColorStop(0, deep(.3)); a.addColorStop(1, deep(.62));
+          q.beginPath(); cellShape(q, bend, n, m, m, n - m * 2, n - m * 2); q.fillStyle = a; q.fill();
+        });
+      }
+      function drawTint(x, y, power) {
+        var c = G.board[y] && G.board[y][x]; if (!c || c.t < -1 || power <= .01) return;
+        var rgb = tintOf(c.t), bend = LOOKS[lookOf()][6], px = Math.round(CELL * K), n = Math.round(px * 1.9);
+        var pic = swCanvas('tint' + rgb + '_' + bend + '_' + px, n, n, function (q) {
+          var o = n / 2, a = q.createRadialGradient(o, o, 0, o, o, o); a.addColorStop(0, 'rgba(' + rgb + ',.42)'); a.addColorStop(.5, 'rgba(' + rgb + ',.2)'); a.addColorStop(1, 'rgba(' + rgb + ',0)');
+          q.fillStyle = a; q.fillRect(0, 0, n, n);
+          var m = o - px / 2 + 1.4 * K, w = px - 2.8 * K, b = q.createLinearGradient(0, m, 0, m + w); b.addColorStop(0, 'rgba(' + rgb + ',.26)'); b.addColorStop(1, 'rgba(' + rgb + ',.72)');
+          q.beginPath(); cellShape(q, bend, px, m, m, w, w); q.fillStyle = b; q.fill();
+          q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = K * 1.2; q.stroke();
+        });
+        g.globalAlpha = Math.min(1, power); g.drawImage(pic, (x - .45) * CELL, (y - .45) * CELL, CELL * 1.9, CELL * 1.9); g.globalAlpha = 1;
+      }
+      function drawTints() {
+        if (busy || swapOff) return;
+        if (RM && hov) drawTint(hov[0], hov[1], 1);
+        hoverScales.forEach(function (st, key) { drawTint(key % NX, key / NX | 0, (st.scale - 1) / .04); });
+        if (sel && !hoverScales.has(sel[1] * NX + sel[0])) drawTint(sel[0], sel[1], 1);
+      }
       function swBoard() {
         // Shape stays fixed during a deal. Avoid rebuilding its key on every particle frame.
         if (cachedTray && trayBoard === G.hole && traySize === sizeH && trayWidth === size &&
-            trayCols === NX && trayRows === NY && trayScale === K && trayTheme === curTheme) return cachedTray;
-        trayBoard = G.hole; traySize = sizeH; trayWidth = size; trayTheme = curTheme;
+            trayCols === NX && trayRows === NY && trayScale === K && trayTheme === curTheme + lookOf()) return cachedTray;
+        trayBoard = G.hole; traySize = sizeH; trayWidth = size; trayTheme = curTheme + lookOf();
         trayCols = NX; trayRows = NY; trayScale = K;
         // Keep only the current full-size tray. A Retina tray can occupy several MB.
-        var pal = {bg0:'#4f222a',bg1:'#461b25',bg2:'#401821',a0:'#662e38',a1:'#602b35'};
+        var pal = LOOKS[lookOf()];
         cachedTray = canvas(Math.round(size * K), Math.round(sizeH * K));
         var q = cachedTray.getContext('2d'), W = cachedTray.width;
         // One deep opaque panel in the world's ink, a rounded tile per cell a hair lighter (the user's picture): the pieces stand out, the scene stays round the board
         var u = W / NX, gp = 0.42 * K, H2 = q.canvas.height, v = H2 / NY;
         var radius = Math.min(u * .16, v * .16, 15 * K);
         var bg = q.createLinearGradient(0, 0, 0, H2);
-        bg.addColorStop(0, pal.bg0);
-        bg.addColorStop(0.55, pal.bg1);
-        bg.addColorStop(1, pal.bg2);
-        q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, W, H2, radius + gp); q.fill();
+        bg.addColorStop(0, pal[0]);
+        bg.addColorStop(1, pal[1]);
+        q.save(); q.beginPath(); q.roundRect(0, 0, W, H2, radius + gp); q.clip();
+        q.globalAlpha = pal[4]; q.fillStyle = bg; q.fillRect(0, 0, W, H2); q.globalAlpha = 1;
+        // light in the glass: broad rays from the upper left and a glow rising from below
+        q.globalCompositeOperation = 'lighter';
+        [[.02, .13], [.3, .07], [.56, .17], [.9, .09]].forEach(function (r) {
+          q.save(); q.transform(r[1] * W, 0, .3 * W, H2, r[0] * W, 0);
+          var ray = q.createRadialGradient(0, 0, 0, 0, 0, 1);
+          ray.addColorStop(0, 'rgba(255,244,205,.24)'); ray.addColorStop(1, 'rgba(255,244,205,0)');
+          q.fillStyle = ray; q.fillRect(-1, 0, 2, 1); q.restore();
+        });
+        var glow = q.createRadialGradient(W * .5, H2 * 1.1, 0, W * .5, H2 * 1.1, W * .6);
+        glow.addColorStop(0, 'rgba(' + pal[5] + ',.42)'); glow.addColorStop(1, 'rgba(' + pal[5] + ',0)');
+        q.fillStyle = glow; q.fillRect(0, 0, W, H2);
+        q.restore();
+        // each cell a pillow of the same glass, every other one brighter
+        gp = 1.4 * K;
+        function cell(x, y, w, h) { cellShape(q, pal[6], Math.min(u, v), x, y, w, h); }
         for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
           if (G.hole && G.hole[y][x]) continue;
-          var alt = (x + y) & 1, cx = x * u + gp, cy = y * v + gp, cw = u - gp * 2, ch = v - gp * 2;
-          q.fillStyle = alt ? pal.a1 : pal.a0;
-          var bevel = q.createLinearGradient(0, cy, 0, cy + ch);
-          bevel.addColorStop(0, 'rgba(255,211,213,.145)');
-          bevel.addColorStop(.10, 'rgba(255,238,238,.035)');
-          bevel.addColorStop(.70, 'rgba(69,12,25,.03)');
-          bevel.addColorStop(1, 'rgba(36,5,17,.16)');
-          q.beginPath(); q.roundRect(cx, cy, cw, ch, radius); q.fill();
-          q.fillStyle = bevel; q.fill();
+          var cx = x * u + gp, cy = y * v + gp, cw = u - gp * 2, ch = v - gp * 2;
+          var well = q.createLinearGradient(0, cy, 0, cy + ch);
+          well.addColorStop(0, pal[2]); well.addColorStop(1, pal[3]);
+          q.beginPath(); cell(cx, cy, cw, ch);
+          q.globalAlpha = (x + y) & 1 ? .3 : .62; q.fillStyle = well; q.fill(); q.globalAlpha = 1;
+          q.beginPath(); cell(cx + K / 2, cy + K / 2, cw - K, ch - K);
+          var lip = q.createLinearGradient(0, cy, 0, cy + ch);
+          lip.addColorStop(0, 'rgba(255,255,255,.5)'); lip.addColorStop(.4, 'rgba(255,255,255,.08)'); lip.addColorStop(1, 'rgba(0,10,50,.3)');
+          q.strokeStyle = lip; q.lineWidth = K; q.stroke();
         }
         if (G.lavaPath && G.lavaPath.length >= 2) paintLavaTrack(q, W, G.lavaPath);
         return cachedTray;
+      }
+      var wetCells = null, wetKey = null;
+      function waterCells() {
+        var tray = swBoard(); if (wetKey === tray) return wetCells;
+        wetKey = tray; wetCells = canvas(tray.width, tray.height);
+        var q = wetCells.getContext('2d'), u = tray.width / NX, v = tray.height / NY, gp = 1.4 * K, bend = LOOKS[lookOf()][6];
+        for (var y = 0; y < NY; y++) for (var x = 0; x < NX; x++) {
+          if (G.hole && G.hole[y][x]) continue;
+          q.beginPath(); cellShape(q, bend, Math.min(u, v), x * u + gp, y * v + gp, u - gp * 2, v - gp * 2);
+          q.fillStyle = (x + y) & 1 ? 'rgba(4,14,60,.3)' : 'rgba(4,14,60,.18)'; q.fill();
+          q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = Math.max(1, 1.3 * K); q.stroke();
+        }
+        return wetCells;
       }
       // cute sleeping mini-monster hidden underneath translucent 3D jelly/ice blocks
       function swMiniMonster(ci) {
@@ -7214,31 +7571,36 @@
         q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(C3[key], 0, 0, n, n);
         return (fitC[ck] = c);
       }
-      function c2Frame(q, m) {
-        var w = 256 - m * 2, r = w * 0.16;
-        q.fillStyle = 'rgba(255,232,200,.13)'; q.beginPath(); q.roundRect(m, m, w, w, r); q.fill();
-        q.strokeStyle = 'rgba(255,226,180,.85)'; q.lineWidth = 5; q.stroke();
-        q.strokeStyle = '#fff6e6'; q.lineWidth = 6; q.lineCap = 'round'; var k = w * 0.13, e = m + 12, f = 256 - m - 12;
-        [[e, e, 1, 1], [f, e, -1, 1], [e, f, 1, -1], [f, f, -1, -1]].forEach(function (c) { q.beginPath(); q.moveTo(c[0], c[1] + c[3] * k); q.quadraticCurveTo(c[0], c[1], c[0] + c[2] * k, c[1]); q.stroke(); });
-      }
-      function swWrap(t) {
-        if (C2) return c2Fit('w2', 1.24, function () { var c = canvas(256, 256), q = c.getContext('2d');   // 2.0 (the user's mockup): a cream frame with bright corners, gold twists at the sweet's sides
-          c2Frame(q, 16);
-          [-1, 1].forEach(function (d) {
-            var x0 = 128 + d * 80, x1 = 128 + d * 120, a = q.createLinearGradient(0, 94, 0, 162);
-            a.addColorStop(0, '#fff0b0'); a.addColorStop(0.5, '#f2c033'); a.addColorStop(1, '#b8800f');
-            q.fillStyle = a; q.beginPath(); q.moveTo(x0, 128); q.quadraticCurveTo(x0 + d * 12, 108, x1, 94); q.quadraticCurveTo(x1 - d * 8, 128, x1, 162); q.quadraticCurveTo(x0 + d * 12, 148, x0, 128); q.fill();
-            q.fillStyle = 'rgba(255,255,255,.55)'; q.beginPath(); q.moveTo(x0 + d * 8, 123); q.lineTo(x1 - d * 5, 101); q.lineTo(x1 - d * 10, 113); q.closePath(); q.fill();
-          });
-          return c;
-        });
-        return swCanvas('w' + t, 128, 128, function (q) {
-          var col = PCOL[t] || '#ffd23f', a = q.createRadialGradient(64, 64, 10, 64, 64, 62);
-          a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(0.5, col); a.addColorStop(1, 'rgba(255,255,255,0)');
-          q.fillStyle = a; q.beginPath(); q.arc(64, 64, 62, 0, 7); q.fill();
-          q.fillStyle = 'rgba(255,255,255,.85)'; q.strokeStyle = col; q.lineWidth = 3;
-          [[22, 1], [106, -1]].forEach(function (e) { q.beginPath(); q.moveTo(e[0], 64); q.lineTo(e[0] - e[1] * 22, 40); q.lineTo(e[0] - e[1] * 16, 64); q.lineTo(e[0] - e[1] * 22, 88); q.closePath(); q.fill(); q.stroke(); });
-        });
+      // Special is gold: polished gold is poured over the sweet itself, nothing is drawn round it. Its foot keeps
+      // its own colour, because the green and the blue ball differ by nothing else.
+      var gilded = new WeakMap();
+      function goldOf(pic) {
+        var done = gilded.get(pic); if (done) return done;
+        var S = Math.min(192, pic.width), c = canvas(S, S), q = c.getContext('2d', { willReadFrequently: true });
+        q.imageSmoothingQuality = 'high'; q.drawImage(pic, 0, 0, S, S);
+        var d = q.getImageData(0, 0, S, S), px = d.data, hist = new Uint32Array(256), n = 0, top = S, foot = 0, own = [0, 0, 0], i, x, y, l;
+        function lum() { return px[i] * .4 + px[i + 1] * .45 + px[i + 2] * .15; }
+        for (y = 0; y < S; y++) for (x = 0; x < S; x++) { i = (y * S + x) * 4; if (px[i + 3] > 100) { hist[lum() | 0]++; n++; own[0] += px[i]; own[1] += px[i + 1]; own[2] += px[i + 2]; if (y < top) top = y; foot = y; } }
+        function at(f) { var sum = 0, v = 0; while (v < 255 && (sum += hist[v]) < n * f) v++; return v; }
+        var lo = at(.05), hi = Math.max(lo + 40, at(.96)), tall = Math.max(1, foot - top);
+        var amber = own[1] > own[0] * .45 && own[1] < own[0] * .95 && own[2] < own[0] * .62;   // gold on a yellow sweet would not show: its foot turns to dark caramel
+        var ramp = [[176, 88, 0], [236, 146, 0], [255, 190, 16], [255, 224, 84], [255, 251, 216]];
+        for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+          i = (y * S + x) * 4; if (px[i + 3] < 8) continue;
+          var u = x / S, v = (y - top) / tall, raw = lum();
+          var edge = .68 + .07 * Math.sin(u * 17 + .6) + .03 * Math.sin(u * 31), cover = Math.max(0, Math.min(1, (edge - v) * tall / 2 + .5));   // where the pour ends, in soft drops
+          cover *= Math.max(0, Math.min(1, (raw - 26) / 34));   // eyes stay eyes
+          if (amber && raw > 60) { px[i] *= .72; px[i + 1] *= .5; px[i + 2] *= .4; }
+          if (!cover) continue;
+          l = (raw - lo) / (hi - lo) * .5 + .42 - v * .34 + .5 * Math.exp(-Math.pow((u + v * .45 - .5) / .06, 2));   // lit from above, one slanting reflection
+          if (edge - v < .06) l -= .22;   // the thick lip of the pour
+          l = Math.max(0, Math.min(1, l));
+          var k = l * 4, a = Math.min(3, k | 0), f = k - a;
+          for (var e = 0; e < 3; e++) px[i + e] = (ramp[a][e] + (ramp[a + 1][e] - ramp[a][e]) * f) * cover + px[i + e] * (1 - cover);
+        }
+        q.putImageData(d, 0, 0);
+        gilded.set(pic, c);
+        return c;
       }
       // MR bumba: a glossy dark ball, the sweets' colours round it, "MR" on it
       function swBomb() {
@@ -7252,14 +7614,6 @@
           for (var i = 0; i < 18; i++) { var an = i / 18 * Math.PI * 2; q.fillStyle = cols[i % 6]; q.beginPath(); q.arc(64 + Math.cos(an) * 42, 64 + Math.sin(an) * 42, 6.5, 0, 7); q.fill(); }
           q.fillStyle = '#ffffff'; q.font = '900 34px Inter, system-ui, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('MR', 64, 67);
           shine(q, 44, 32, 13, 6);
-        });
-      }
-      function swGold() {
-        return swCanvas('g',128,128,function(q){
-          var rim=q.createLinearGradient(0,0,0,128);
-          rim.addColorStop(0,'#c26a25');rim.addColorStop(.52,'#efaa43');rim.addColorStop(1,'#ffdb83');
-          q.beginPath();q.roundRect(6,6,116,116,23);
-          q.fillStyle='#ffa53238';q.fill();q.strokeStyle=rim;q.lineWidth=4;q.stroke();
         });
       }
       // an ice block — OR 3D Volcanic Obsidian Rock on Devil levels — OR 3D Cinnamon Swirl Wafer Roll on Spicy Chili levels!
@@ -7295,17 +7649,6 @@
         });
       }
       // One cached gold tile for the island powers. Draw underneath the matching sweet.
-      var goldPowerTile;
-      function powerTile() {
-        if (goldPowerTile) return goldPowerTile;
-        var tile = canvas(128,128), ctx = tile.getContext('2d');
-        var fill = ctx.createLinearGradient(0,0,0,128);
-        fill.addColorStop(0,'#ffec89'); fill.addColorStop(1,'#ffad17');
-        ctx.beginPath(); ctx.roundRect(4,4,120,120,23);
-        ctx.fillStyle = fill; ctx.fill();
-        ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 6; ctx.stroke();
-        return goldPowerTile = tile;
-      }
       // Individual sprites have different transparent margins. Measure their visible
       // bounds once per decoded sprite, never read pixels from the live board.
       var sweetCentres = new WeakMap(), probe;
@@ -7317,15 +7660,16 @@
         probe.clearRect(0,0,n,n);
         probe.drawImage(pic,0,0,n,n);
         var data = probe.getImageData(0,0,n,n).data;
-        var l = n, r = -1, t = n, b = -1;
+        var l = n, r = -1, t = n, b = -1, ink = [0, 0, 0], many = 0;
         for (var y=0, i=3; y<n; y++) for (var x=0; x<n; x++, i+=4) {
           if (data[i] < 100) continue;
+          many++; ink[0] += data[i-3]; ink[1] += data[i-2]; ink[2] += data[i-1];
           if (x<l) l=x;
           if (x>r) r=x;
           if (y<t) t=y;
           b=y;
         }
-        centre = {x:(l+r+1)/(2*n), y:(t+b+1)/(2*n)};
+        centre = {x:(l+r+1)/(2*n), y:(t+b+1)/(2*n), ink:ink.map(function (v) { return Math.round(150 + v / Math.max(1, many) * .4); }).join(',')};
         sweetCentres.set(pic,centre);
         return centre;
       }
@@ -7339,10 +7683,14 @@
         if (!tile) {
           var pad = Math.ceil(n * .12), side = Math.ceil(n) + 2 * pad;
           tile = canvas(side, side);
-          var q = tile.getContext('2d'), d = n * .88, centre = sweetCentre(pic);
+          var q = tile.getContext('2d'), d = n * .96, centre = sweetCentre(pic);
           q.imageSmoothingQuality = 'high';
           q.translate(pad, pad);
-          q.drawImage(swShadow(), n*.06 + d*.04, n*.06 + d*.68, d*.92, d*.42);
+          // its own colour thrown on the glass under it
+          var pool = q.createRadialGradient(n*.5, n*.62, 0, n*.5, n*.62, n*.5);
+          pool.addColorStop(0, 'rgba(' + centre.ink + ',.6)'); pool.addColorStop(1, 'rgba(' + centre.ink + ',0)');
+          q.fillStyle = pool; q.fillRect(0, 0, n, n);
+          q.drawImage(swShadow(), n*.04, n*.62, n*.92, n*.4);
           q.drawImage(pic, n*.5 - d*centre.x, n*.5 - d*centre.y, d, d);
           flatSweets.set(pic, tile);
         }
@@ -7351,21 +7699,20 @@
       }
       function pieceSW(c, px, py, now) {
         if (c.t === HOLE) return;
-        var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.88 * k;   // the spec: a piece is 88 % of its cell
+        var k = c.k || 1, sq = c.sq || 0, s = CELL * 0.96 * k;
         var sw = s * (1 + sq * 0.14), shh = s * (1 - sq * 0.14), ox = (CELL - sw) / 2, oy = CELL - (CELL - s) / 2 - shh;   // squash from the bottom
         var X = px + ox, Y = py + oy;
         var alpha = c.a == null ? 1 : Math.max(0, c.a);
         if (c.t >= 0 && !c.s && !c.bottle && !c.gold && !c.gift && !c.timer &&
-            !c.glaze && !c.lock && !sq && k === 1 && alpha === 1 && Number.isInteger(CELL*K) &&
-            px >= 0 && py >= 0 && !(px % CELL || py % CELL)) {
+            !c.glaze && !c.lock && !sq && k === 1 && alpha === 1 && Number.isInteger(CELL*K)) {
           var plain = c.t <= 6 ? swDrink(c.t) : art(c.t);
           if (plain) { drawSweet(plain, px, py); return; }
         }
         if (alpha !== 1) g.globalAlpha = alpha;
         // soft contact drop shadow under visible pieces (skip fading-out exploded pieces for extra explosion FPS)
-        if (alpha > 0.28 && !c.gold && c.gift !== 'gem') {
+        if (alpha > 0.28) {
           // The gold sweet ends at 74% of its sprite height. Keep the shadow against its base.
-          var goldSweet = c.t === 17 && !c.bottle && c.s !== 'w' && !hasLocalArt(c.t);
+          var goldSweet = c.t === 17 && !c.bottle && !hasLocalArt(c.t);
           g.drawImage(swShadow(), X + sw * 0.035, Y + shh * (goldSweet ? 0.60 : 0.72), sw * 0.93, shh * 0.32);
         }
         if (c.t === ICE) g.drawImage(swIce(c.ice), X, Y, sw, shh);
@@ -7385,28 +7732,11 @@
             }
           }
         } else {
-          if (c.s === 'w') {
-            if ((isFrozen() || c.t === 23) && C3 && C3.snowflake) {
-              g.drawImage(c3Fit('snowflake', 1.16), X - sw * 0.08, Y - shh * 0.08, sw * 1.16, shh * 1.16);
-            } else {
-              g.drawImage(swWrap(c.t), X - sw * 0.12, Y - shh * 0.12, sw * 1.24, shh * 1.24);
-            }
-          }
-          var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.s === 'w' ? ((isFrozen() || c.t === 23) && C3 && C3.snowflake ? 0.62 : 0.8) : c.bottle ? BOTTLE_Z : 1;
-          if (c.gift === 'gem' || c.gold) z *= .81;
+          var pic = c.bottle ? swBottle(c.t) : (c.s === 'h' || c.s === 'v' ? stripedOf(c.t, c.s) : c.t <= 6 ? swDrink(c.t) : art(c.t)), z = c.bottle ? BOTTLE_Z : 1;
+          if (pic && SW && (c.s === 'w' || c.gift)) pic = goldOf(pic);
           if (pic) {
             var centre = sweetCentre(pic);
             g.drawImage(pic, X + sw * (.5 - centre.x * z), Y + shh * (.5 - centre.y * z), sw * z, shh * z);
-          }
-          if (c.gift && c.gift !== 'gem') {
-            g.save();
-            g.translate(px+CELL*.74,py+CELL*.74);
-            g.fillStyle=c.gift==='clock'?'#974311':'#552584';
-            g.strokeStyle=c.gift==='clock'?'#ffe481':'#92edff';
-            g.lineWidth=CELL*.045; g.beginPath(); g.arc(0,0,CELL*.2,0,Math.PI*2); g.fill(); g.stroke();
-            g.textAlign='center'; g.textBaseline='middle'; g.font='900 '+Math.round(CELL*.23)+'px system-ui';
-            g.fillStyle='#fff'; g.fillText(c.gift==='clock'?'+2':'✕',0,0);
-            g.restore();
           }
           if (c.lock) {
             var lpad = isDevil() && C3 && C3.devil_cage ? CELL * 0.04 : 0;
@@ -7449,6 +7779,7 @@
       }
       // a lock: two dark liquorice straps across the sweet (or 3D Iron Devil Cage on Devil levels!)
       function swLock() {
+        if (C3 && C3.ice_tile && G.def && G.def.boss && theBoss().act === 'freeze') return c3Fit('ice_tile', 1.02);
         if (isDevil() && C3 && C3.devil_cage) return c3Fit('devil_cage', 1.08);
         if (C2) return c2Fit('lock');
         return swCanvas('lock' + CELL + 'x' + K, CELL * K, CELL * K, function (q, W) {
@@ -7488,7 +7819,7 @@
         }
         if (k === 'jelly' || k === 'score') return '<i class="sw-k-' + k + '"></i>';
         if (k === 'specials') return '<span class="sw-make" aria-label="Izveido īpašās konfektes">4+</span>';
-        if (k === 'boss') return '<img alt="" src="assets/candy/s/boss.webp?v=2">';
+        if (k === 'boss') return '<img alt="" src="' + theBoss().pic + '">';
         var ck = k + (isleArt && k==='choc'?curTheme:'') + (C3 ? '_3' : '') + (isDevil() ? '_d' : '') + (isFrozen() ? '_f' : '') + (isCinnamon() ? '_c' : '');
         if (!kindPic[ck]) kindPic[ck] = (k === 'ice' ? (isCinnamon() && C3 && C3.cinnamon_roll ? C3.cinnamon_roll : isDevil() && C3 && C3.obsidian_rock ? C3.obsidian_rock : swIce(2))
           : k === 'choc' ? swChoc() : k === 'beans' ? swBean()
@@ -7608,7 +7939,7 @@
           fx.fly.length=kept;
         }
         if (fx.stamp) { fx.stamp.life -= dt * 1.25; if (fx.stamp.life <= 0) fx.stamp = null; }
-        fx.flash = Math.max(0, fx.flash - dt * 4); fx.shake = Math.max(0, fx.shake - dt * 2.8); if (fx.bossHit) fx.bossHit = Math.max(0, fx.bossHit - dt * 3.6);
+        fx.flash = Math.max(0, fx.flash - dt * 4); fx.shake = Math.max(0, fx.shake - dt * 2.8); if (fx.bossHit) fx.bossHit = Math.max(0, fx.bossHit - dt * 2.6); if (fx.bossCast) fx.bossCast = Math.max(0, fx.bossCast - dt * 1.3);
         if (fx.word) { fx.word.life -= dt * 1.1; if (fx.word.life <= 0) fx.word = null; }
         // Combo gentle idle decay when player pauses > 9 s (zero overhead when already 0 or Super Combo active)
         if (SW && !SIM && !G.over && !busy && !sheetUp() && comboVal > 0 && comboX2 <= 0 && now - comboLastAt > 9000) {
@@ -7784,7 +8115,7 @@
           if (!cv.isConnected || boardLost || g.isContextLost?.()) return;
           fitC = {}; swCache = {}; striped = {}; cachedTray = null;
           atlas = {}; bits = {}; blooms = {}; stamps = Object.create(null);
-          goldPowerTile = c2wv = probe = null; sweetCentres = new WeakMap();
+          c2wv = probe = null; sweetCentres = new WeakMap();
           kindPic = {}; oldPic = {}; sodaGradC = {};
           still = sodaStill = null; stillKey = sodaStillKey = '';
           if (!G.board || !G.board.length) return;
@@ -7838,7 +8169,7 @@
         var whole = w.el.querySelector('.pc98-candy'); whole.style.visibility = 'hidden';
         drinkPieces().then(function (ok) { if (wins.candy !== w) return; whole.style.visibility = ''; if (!ok) return; striped = {}; newGame(); kick(); draw(); });
       }
-      if (window.__candyTest) window.__candyTest({ G: function () { return G; }, graphics2: function () { return !!C2; },
+      if (window.__candyTest) window.__candyTest({ G: function () { return G; }, playSyrup: playSyrup, graphics2: function () { return !!C2; },
         sticker: function (t, tone, big, top) { sticker(t, tone, big, top); },
         start: function (lv, seed, extra) { newLevel({ level: lv, seed: seed }); if (w.refit && !SIM) w.refit(); G.moves += extra || 0; var o = w.el.querySelector('.sw-over'); if (o) o.remove(); },
         // a simple player: the best-looking move most of the time, a random valid one otherwise (as people do)

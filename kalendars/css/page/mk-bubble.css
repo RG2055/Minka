@@ -1,3 +1,4 @@
+@font-face {font-family:'RG Toy';src:url(../../assets/fonts/rg-toy/rg-toy.woff2) format('woff2');font-display:swap}
 /* Saldumu Burbuļi — 3-Level Contrast Studio UI (Bubble Center > Peripheral Side Battle > Clean HUD) */
 .mk-bub {
   --paper: #fff8ee;
@@ -810,12 +811,12 @@
 }
 .mk-bub-host { position: absolute; left: 2%; width: 27%; height: 96%; bottom: -2%; filter: drop-shadow(0 4px 8px rgba(8, 18, 42, .45)); }
 .mk-bub-scene h3 {
-  font: 900 30px/.98 Allo, 'Google Sans', system-ui, sans-serif;
-  letter-spacing: -.02em;
+  font: 400 32px/.98 'RG Toy', Allo, system-ui, sans-serif;
+  letter-spacing: .01em;
   color: #fffdf6;
-  -webkit-text-stroke: 3.5px #781744;
+  -webkit-text-stroke: .085em #5b0a2c;
   paint-order: stroke fill;
-  text-shadow: 0 3px 0 #531432;
+  text-shadow: .02em .025em #d8336f, .04em .05em #d8336f, .06em .075em #d8336f, .08em .1em #d8336f, .1em .13em .01em #5b0a2c !important;
 }
 .mk-bub-scene h3 span { display: block; font-size: .68em; color: #ffe775; }
 .mk-bub-scene .mk-bub-dchip { position: absolute; bottom: 7px; right: 7px; padding: 4px 10px; font-size: 11px; min-height: 26px; background: rgba(255, 248, 238, .94); color: #7a1444; }
@@ -1142,7 +1143,7 @@
   box-shadow: 0 7px 18px rgba(48, 12, 42, .45), inset 0 2px 0 rgba(255, 232, 245, .55);
 }
 .mk-bub-mlogo span {
-  font: 900 clamp(16px, 2.5cqw, 23px)/1 Allo, 'Google Sans', system-ui, sans-serif;
+  font: 400 clamp(16px, 2.5cqw, 23px)/1 'RG Toy', Allo, system-ui, sans-serif;
   letter-spacing: .04em;
   color: #fffdf6;
   -webkit-text-stroke: 2.5px #6e123c;
@@ -1218,7 +1219,7 @@
 .mk-bub-mcard-title {
   margin: -26px 0 0;
   padding: 2px 10px;
-  font: 900 clamp(17px, 2.5cqw, 23px)/1.05 Allo, 'Google Sans', system-ui, sans-serif;
+  font: 400 clamp(17px, 2.5cqw, 23px)/1.05 'RG Toy', Allo, system-ui, sans-serif;
   letter-spacing: .04em;
   color: #ffe878;
   -webkit-text-stroke: 3px #7a3410;
@@ -1319,7 +1320,7 @@
   border-radius: 99px;
   border: 2px solid #fff2b2;
   background: linear-gradient(180deg, #ffd858 0%, #f59a1e 56%, #ce6208 100%);
-  font: 900 clamp(13px, 1.8cqw, 15.5px)/1 Allo, 'Google Sans', system-ui, sans-serif;
+  font: 400 clamp(13px, 1.8cqw, 15.5px)/1 'RG Toy', Allo, system-ui, sans-serif;
   letter-spacing: .05em;
   color: #fffdf6;
   text-shadow: 0 1.5px 2px rgba(96, 36, 6, .75);
@@ -1692,3 +1693,7 @@
 }
 .mk-bub-cab:is([data-ch="2"],[data-ch="casual"]) .mk-bub-war.is-boss-lv .b-king {left:50%; translate:-50% 0; transform:none; animation:none; border-radius:50%;background-color:#51deea35;box-shadow:inset 0 0 0 2px #d4fcffac,inset 0 0 14px #b6f9ff88}
 .mk-bub-cab:has(> :is(.mk-bub-menu,.mk-bub-ov):not([hidden])) .mk-bub-war {visibility:hidden}
+
+/* The games centre's gold frame and plates (see candy-game.css) */
+.mk-bub-welcome {max-width:430px;border-radius:0;overflow:visible;border:0;padding:8px}
+.mk-bub-welcome::after {content:"";position:absolute;inset:0;pointer-events:none;border:0 solid transparent;border-image:url("../../assets/candy/kit/frame.svg?v=1") 28 / 24px / 0 stretch}

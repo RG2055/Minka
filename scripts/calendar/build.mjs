@@ -38,6 +38,8 @@ function css(s,dir){
   return scoped(s).replace(/url\(\s*(['"]?)([^'")\s]+)\1\s*\)/g,(_,q,u)=>'url('+q+local(u,dir)+q+')')
 }
 const fonts=new Set(), assets={}
+// a browser ignores @font-face inside a shadow root: the faces of every sheet, also one loaded later, go to the page itself
+const pageFonts=sheet=>sheet.replace(/@font-face\s*\{[^}]*\}/gi,m=>{fonts.add(m);return ''})
 const scripts=[],deferred=[]
 const resolveJs=s=>s.replace(/(["'`(=])(?!\/)(assets|data|css|js|games|vendor)\//g,'$1/kalendars/$2/')
   .replace(/(["'`(=])\.\.\/(assets|css|js|data|vendor)\//g,'$1/$2/')
@@ -68,7 +70,7 @@ const text=cal.replace(/<noscript>[\s\S]*?<\/noscript>/gi,'')
   const href=tag.match(/href="([^"]+)"/)?.[1]
   if(!href||!href.includes('.css'))return ''
   const file=local(href).slice(1).split('?')[0]
-  const sheet=css(read(file),path.posix.dirname(file)+'/').replace(/@font-face\s*\{[^}]*\}/gi,m=>{fonts.add(m);return ''})
+  const sheet=pageFonts(css(read(file),path.posix.dirname(file)+'/'))
   if(!/\brel=/.test(tag)){
     const url='/'+version(file.replace('kalendars/css/','kalendars/ui/css/'),sheet)
     assets['/'+file]=url
@@ -112,7 +114,7 @@ function calendarCode(s){
  return resolveJs(handlers(s))
  .replace(/\b(modal|panel|_overlay)\.showModal\(\)/g,'window.openLocalDialog($1)')
  .replace('document.head.append(s);','document.head.appendChild(s);')
- .replace(/:root\b/g,':where(html)[data-rg-root]')
+ .replace(/(?<![\w$]):root\b/g,':where(html)[data-rg-root]')   // the selector, never an object's value (f0:root)
  .replace(/\b(?:window\.)?parent\.postMessage\(/g,'window.sendToHost(')
  .replace(/\bwindow\.parent\b|\bhost\.parent\b|\bwindow\.top\b/g,'rgShell')
  .replace(/\b(window|host)\.addEventListener\(['"]message['"](?!,receive\))/g,"$1.addEventListener('calendar-command'")
@@ -161,7 +163,7 @@ for(const m of source.matchAll(/['"]\/kalendars\/css\/([\w./-]+\.css)/g))dynamic
 for(const name of dynamicCSS){
  const file='kalendars/css/'+name
  if(!fs.existsSync(path.join(base,file)))continue
- assets['/'+file]='/'+version('kalendars/ui/css/'+name,css(read(file),path.posix.dirname(file)+'/'))
+ assets['/'+file]='/'+version('kalendars/ui/css/'+name,pageFonts(css(read(file),path.posix.dirname(file)+'/')))
 }
 const runtime=raw('scripts/calendar/runtime.mjs').replace('__ASSETS__',()=>JSON.stringify(assets)).replace('__HEAD__',()=>JSON.stringify(head)).replace('__BODY__',()=>JSON.stringify(body))
 const file='kalendars/calendar.mjs'

@@ -593,7 +593,7 @@
 .pc98-embed .sw-candy.sw-hud .sw-moves::before, .pc98-embed .sw-candy.sw-hud .sw-moves::after { content: none; }
 .pc98-embed .sw-candy.sw-hud .sw-moves span { translate: 0 -2%; }
 .pc98-embed .sw-candy.sw-hud .sw-moves b { font-size: calc(var(--sw-mv) * .34); color: var(--c-ink); --hl: transparent; text-shadow: none; }
-.pc98-embed .sw-candy.sw-hud .sw-moves small { margin-top: 0; font-size: calc(var(--sw-mv) * .13); color: var(--c-soft); --hl: transparent; text-shadow: none; }
+.pc98-embed .sw-candy.sw-hud .sw-moves small { margin-top: 0; font-size: calc(var(--sw-mv) * .158); color: var(--c-soft); --hl: transparent; text-shadow: none; }
 /* the level card: one pink sweet under both lines, icing over its top edge, the goal sitting in a pressed seat */
 .pc98-embed .sw-candy.sw-hud .sw-side {
   .sw-lvpill, .sw-goals { height: auto; align-self: stretch; justify-content: center; background: none; box-shadow: none; border-radius: 0; }
@@ -651,12 +651,13 @@
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn:focus-visible { outline: 2px solid #fff !important; outline-offset: 1px !important; }
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn > svg { display: none; }
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="boost"]:not([hidden]) { background: url("../../assets/candy/ui/btn-boost.webp?v=1") center / contain no-repeat !important; }
-.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="table"]:not([hidden]) { background: url("../../assets/candy/ui/btn-records.webp?v=1") center / contain no-repeat !important; }
+.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn:is([data-c="table"], [data-c="who"]):not([hidden]) { background: linear-gradient(#ff809b, #e02457 55%, #b90f42) !important; box-shadow: inset 0 2px 1px #fff9, inset 0 -2px 2px #7d062c66, 0 2px 0 #8a0f35, 0 3px 5px #5a102a55 !important; color: #fff; }
+.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="table"] > svg { display: block; width: 54%; height: 54%; margin: auto; }
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="snd"]:not([hidden]) { background: url("../../assets/candy/ui/btn-sound.webp?v=1") center / contain no-repeat !important; color: #9E2654; }
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="snd"] > svg { display: block; width: 52%; height: 52%; margin: auto; translate: 0 -2%; }
-.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="who"]:not([hidden]) { border-radius: 30%; background: url("../../assets/candy/ui/btn-player.webp?v=1") center / contain no-repeat !important; color: #fff; }
+.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="who"]:not([hidden]) { border-radius: 30%; }
 .pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="who"]:not([hidden]):active { border-radius: 30%; }
-.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="who"] .sw-ava { background: none; color: #fff; font-size: calc(var(--sw-hh) * .26); text-shadow: 0 1px 0 #0B7684; translate: 0 -2%; }
+.pc98-embed .sw-candy.sw-hud .sw-btns .pc98-btn[data-c="who"] .sw-ava { background: none; color: #fff; font-size: calc(var(--sw-hh) * .26); text-shadow: 0 1px 1px #7d062c; translate: 0 -2%; }
 .pc98-embed .sw-candy.sw-hud .sw-badge { top: -12%; right: -10%; min-width: calc(var(--sw-hh) * .27); height: calc(var(--sw-hh) * .27); padding: 0 2px; border-radius: 99px; border: 1.5px solid #fff; background: radial-gradient(circle at 36% 28%, #FF8E7C, #F2334F 55%, #C8163F); color: #fff;
   font: 700 calc(var(--sw-hh) * .17)/calc(var(--sw-hh) * .27 - 3px) 'Google Sans', Inter, system-ui, sans-serif; box-shadow: 0 1px 0 #980E36; }
 /* the helpers' tray */
@@ -1170,7 +1171,7 @@
 .pc98-embed .sw-candy.sw-hud .sw-vpinfo b, .pc98-embed .sw-candy.sw-hud .sw-qinfo b, .pc98-embed .sw-candy.sw-hud .sw-evspin b { font-size: 13px; color: #6B113C; }
 .pc98-embed .sw-candy.sw-hud .sw-vpinfo small, .pc98-embed .sw-candy.sw-hud .sw-evspin small { font-size: 11px; color: #9C426B; }
 .pc98-embed .sw-candy.sw-hud .sw-vhearts { font-size: 12px; color: #F0387A; letter-spacing: 1px; }
-.pc98-embed .sw-candy.sw-hud .sw-vhearts span { color: #E4B8C8; }
+.pc98-embed .sw-candy.sw-hud .sw-vhearts span { color: #B0607F; }
 .pc98-embed .sw-candy.sw-hud .sw-vbtn {
   --bh: 28px; position: relative; isolation: isolate; height: var(--bh);
   display: inline-flex; align-items: center; justify-content: center;
@@ -1285,7 +1286,7 @@
 .pc98-embed .sw-candy.sw-hud .sw-vtile b { max-width: 100%; font-size: 11px; line-height: 1.12; }
 .pc98-embed .sw-candy.sw-hud .sw-vtile small { font-size: 10px; line-height: 1.15; }
 .pc98-embed .sw-candy.sw-hud .sw-vhearts { font-size: 10px; line-height: 1; }
-.pc98-embed .sw-candy.sw-hud .sw-vbtn { padding: 5px 8px; font-size: 10.5px; }
+.pc98-embed .sw-candy.sw-hud .sw-vbtn { padding: 6px 11px; font-size: 12px; }
 .pc98-embed .sw-candy.sw-hud .sw-vlist, .pc98-embed .sw-candy.sw-hud .sw-qlist { gap: 5px; }
 .pc98-embed .sw-candy.sw-hud .sw-qrow, .pc98-embed .sw-candy.sw-hud .sw-evspin { gap: 8px; padding: 6px 8px; border-radius: 12px; }
 .pc98-embed .sw-candy.sw-hud .sw-qinfo b, .pc98-embed .sw-candy.sw-hud .sw-evspin b { font-size: 11.5px; line-height: 1.15; }
@@ -1481,16 +1482,19 @@
   box-sizing: border-box; margin: 10px auto 0; padding: 0; position: relative; z-index: 2;
 }
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-mini-strip { display: none !important; }
+/* no room for both: the bar says how far, so the word goes and only "×2" stays */
+.pc98-embed .sw-mini-strip { container: ministrip / inline-size; }
+@container ministrip (max-width: 240px) { .pc98-embed .sw-mini-combo:not([data-state="full"]) .sw-mc-lbl { display: none; } }
 .pc98-embed .sw-mini-combo {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: 99px;
+  padding: 6px 12px; border-radius: 99px;
   background: linear-gradient(180deg, rgba(255, 250, 240, .94), rgba(255, 234, 212, .94));
   border: 1.5px solid #F2B58A; box-shadow: 0 2px 4px rgba(100, 26, 54, .2);
 }
-.pc98-embed .sw-mini-combo i { font-style: normal; font-size: 12px; line-height: 1; }
+.pc98-embed .sw-mini-combo i { font-style: normal; font-size: 17px; line-height: 1; filter: drop-shadow(0 0 .5px #8A3206) drop-shadow(0 1px 0 #B4530F); }
 .pc98-embed .sw-mc-track {
-  flex: 1 1 auto; height: 8px; border-radius: 99px; overflow: hidden;
-  background: rgba(160, 80, 48, .18); box-shadow: inset 0 1px 2px rgba(100, 40, 18, .25);
+  flex: 1 1 auto; height: 13px; border-radius: 99px; overflow: hidden;
+  background: rgba(160, 80, 48, .26); box-shadow: inset 0 1px 2px rgba(100, 40, 18, .25);
 }
 .pc98-embed .sw-mc-fill {
   display: block; height: 100%; width: 0%; border-radius: 99px;
@@ -1498,17 +1502,17 @@
   transition: width .22s cubic-bezier(.22, 1, .36, 1);
 }
 .pc98-embed .sw-mc-lbl {
-  font-style: normal; font: 900 10px/1 'Allo', Inter, sans-serif; color: #8A3206; white-space: nowrap;
+  font-style: normal; font: 900 13px/1 'Allo', Inter, sans-serif; color: #8A3206; white-space: nowrap;
 }
 .pc98-embed .sw-mini-combo[data-state="full"] {
   border-color: #FFD238; box-shadow: 0 0 10px rgba(255, 200, 40, .72);
   background: linear-gradient(180deg, #FFFCE0, #FFE07A);
 }
 .pc98-embed .sw-mini-chest {
-  flex: none; width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer;
+  flex: none; width: 46px; height: 46px; margin-block: -4px; padding: 0; border: 0; background: none; cursor: pointer;
   display: grid; place-items: center;
 }
-.pc98-embed .sw-mini-chest img { width: 28px; height: 28px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(80, 20, 36, .3)); }
+.pc98-embed .sw-mini-chest img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(80, 20, 36, .3)); }
 .pc98-embed .sw-mini-chest[data-state="ready"] img { animation: swChestReady 1.05s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 206, 48, .9)); }
 .pc98-embed .sw-mini-chest.is-shake img { animation: swChestShake .36s ease-in-out; }
 
@@ -1834,7 +1838,7 @@
   filter: drop-shadow(0 4px 5px rgba(110, 42, 0, .34));
 }
 .pc98-embed .sw-wb-ribbon span {
-  font: 800 10.5px/1.1 'Allo', Inter, sans-serif; letter-spacing: .12em; color: #FFF0F6;
+  font: 800 12.5px/1.1 'Allo', Inter, sans-serif; letter-spacing: .06em; color: #FFF;
   text-shadow: 0 1px 2px rgba(100, 10, 48, .65);
 }
 .pc98-embed .sw-wb-ribbon b {
@@ -2234,7 +2238,7 @@
 }
 .pc98-embed .sw-intro-pal-tag img { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 2px rgba(72, 16, 36, .28)); }
 .pc98-embed .sw-intro-pal-sub {
-  font-style: normal; font: 800 9.5px/1.1 'Allo', Inter, sans-serif; color: #9C3A62;
+  font-style: normal; font: 800 11px/1.1 'Allo', Inter, sans-serif; color: #9C3A62;
   text-shadow: 0 1px 0 rgba(255, 255, 255, .85);
 }
 @container (max-width: 560px) {
@@ -2363,11 +2367,11 @@
 .pc98-embed .sw-candy.sw-hud .sw-shop-item.is-eq { border-color: #46B838; background: linear-gradient(180deg, #F4FFE8, #D8F8C4); box-shadow: 0 2px 0 #389428; }
 .pc98-embed .sw-candy.sw-hud .sw-shop-item.is-pack { border-color: #F272A8; background: linear-gradient(180deg, #FFF8FC, #FFE0EE); }
 .pc98-embed .sw-candy.sw-hud .sw-shop-item img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(72, 16, 36, .24)); }
-.pc98-embed .sw-candy.sw-hud .sw-shop-item span { font: 800 9.5px/1.15 'Allo', Inter, sans-serif; color: #6B113C; }
+.pc98-embed .sw-candy.sw-hud .sw-shop-item span { font: 800 11px/1.15 'Allo', Inter, sans-serif; color: #6B113C; }
 .pc98-embed .sw-candy.sw-hud .sw-shop-item em {
   font-style: normal; display: inline-flex; align-items: center; gap: 2px;
   padding: 2px 6px; border-radius: 99px; background: rgba(255, 206, 76, .35);
-  font: 900 9.5px/1 'Allo', Inter, sans-serif; color: #783404; white-space: nowrap;
+  font: 900 11.5px/1 'Allo', Inter, sans-serif; color: #783404; white-space: nowrap;
 }
 .pc98-embed .sw-candy.sw-hud .sw-shop-item.is-eq em { background: #087b52; color: #fff; }
 
@@ -2773,9 +2777,10 @@
 .pc98-embed .sw-candy.sw-hud .sw-card:not(.sw-door) :is(.sw-go,.sw-vbtn,.sw-wb-map,.sw-chipb,.sw-who,.sw-ib,.sw-bp-close):not(:disabled),
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-mapgo,
 .pc98-embed .sw-candy.sw-hud :is(.cw-cta,.cw-ci-cta,.cw-back) {
- background:var(--candy-face,#136fc3);border:0;border-radius:99px;color:#fff;
- box-shadow:0 2px 6px #51182d24;
- text-shadow:none;font-family:var(--round);font-weight:850;box-sizing:border-box
+ /* one glazed sweet for every button: light on the top half, its own darker edge below */
+ background:linear-gradient(#ffffff52,#ffffff14 47%,#ffffff00 48%,#00000026) var(--candy-face,#136fc3);border:0;border-radius:99px;color:#fff;
+ box-shadow:inset 0 1.5px 1px #ffffff8c,0 2.5px 0 color-mix(in srgb,var(--candy-face,#136fc3) 66%,#1c0010),0 4px 7px #51182d3d;
+ text-shadow:0 1px 1px #0000004d;font-family:var(--round);font-weight:850;box-sizing:border-box
 }
 .pc98-embed .sw-candy.sw-hud .sw-card:not(.sw-door) :is(.sw-ib,.sw-go,.sw-wb-map,.sw-vbtn,.sw-chipb,.sw-who):not(:disabled)::before,
 .pc98-embed .sw-candy.sw-hud.is-sidehud .sw-mapgo::before {display:none}
@@ -2801,6 +2806,7 @@
 .pc98-embed .sw-candy.sw-hud :is(.sw-vhero,.sw-qrow,.sw-evspin,.sw-prow,.sw-shop-item,.sw-islands button) {border-radius:16px}
 .pc98-embed .sw-candy.sw-hud .sw-saga-body .sw-subpane {background:linear-gradient(#fff3f6,#ffe1ed);padding-bottom:18px}
 .pc98-embed .sw-candy.sw-hud .sw-islands button {border:0;box-shadow:0 3px 8px #8e396026}
+.pc98-embed .sw-candy.sw-hud .sw-islands button b:is(*,#_) {color:#fff;text-shadow:0 1px 2px #101630,0 0 8px #101630}
 .pc98-embed .sw-candy.sw-hud .sw-islands {gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-face {width:100%;grid-template-columns:minmax(0,1fr)}
 .pc98-embed .sw-candy.sw-hud .sw-card .sw-face span {min-width:0}
@@ -2818,6 +2824,7 @@
 .pc98-embed .sw-candy.sw-hud .cw-ci-cta.is-go:empty::after {content:"Spēlēt";font:900 clamp(14px,4cqw,22px)/1 var(--round);color:white}
 .pc98-embed .sw-candy.sw-hud {
   .cw-wcard.is-coffee .cw-cta{--candy-face:#136fc3}
+  .cw-wcard .cw-cta {outline:2px solid #ffd778;outline-offset:-1px}
   .cw-ci-cta, .cw-cta, .cw-back {padding:0 6px;min-height:32px;-webkit-text-stroke:0;filter:none}
   .cw-prof-btn {background:#fffaf2;border:0;border-radius:20px;box-shadow:0 3px 9px #49133220;color:#831348}
   .sw-card.sw-wide .sw-cardtools:has([data-x="back"]) {left:10px;right:auto}
@@ -2928,7 +2935,7 @@
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-vtile {
     display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     /* Reserve the hat's overhang above the pet, even at the largest stage size. */
-    --pet-size:clamp(62px,13cqh,112px);
+    --pet-size:clamp(56px,9.5cqh,112px);
     padding:calc(10px + var(--pet-size) * .26) 5px 10px; gap:3px; text-align:center;
   }
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-vtile .sw-vstage {width:var(--pet-size);height:var(--pet-size);margin-top:0;flex:none}
@@ -2945,11 +2952,14 @@
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-vtile > b, .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-vhero > div > b {font-size:17px}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud :is(.sw-shop-item span,.sw-shop-item em,.sw-vhero small,.sw-evspin small,.sw-qrow small) {font-size:14px;line-height:1.25}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-shop-box {padding:8px;text-align:center}
-  .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-shop-item img {width:clamp(36px,8cqh,68px);height:clamp(36px,8cqh,68px)}
+  .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-shop-item img {width:clamp(34px,6.5cqh,68px);height:clamp(34px,6.5cqh,68px)}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-islands {grid-template-columns:repeat(4,minmax(0,1fr))}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-islands button {height:clamp(104px,20cqh,168px);padding:10px 13px}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-islands button b {font:900 clamp(14px,1.9cqw,18px)/1.2 Allo, sans-serif}
   .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-islands button span {font-size:14px}
+  .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-evspin b {font-size:16px}
+  .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-evspin .sw-vbtn {font-size:15px;min-height:36px;padding:0 18px}
+  .mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .sw-recs .sw-chipb {font-size:16px;min-height:42px}
 }
 
 
@@ -3028,7 +3038,11 @@
 .pc98-embed .sw-recs .sw-standings:has(.sw-bnone) .sw-rank-head {display:none}
 .pc98-embed .sw-candy.sw-hud .sw-recs .sw-board li.sw-bnone {
   display:grid; grid-template-columns:1fr; grid-template-areas:none; place-items:center;
-  box-sizing:border-box; padding:16px; text-align:center;
+  box-sizing:border-box; padding:26px 16px 30px; gap:14px; text-align:center; font-size:18px;
+}
+/* an empty board shows the prize that is still free */
+.pc98-embed .sw-candy.sw-hud .sw-recs .sw-board li.sw-bnone::before {
+  content:""; width:clamp(96px,24cqh,190px); aspect-ratio:1; background:url("../../assets/candy/ui/crown-gold.webp?v=1") center/contain no-repeat;
 }
 .pc98-embed .sw-candy.sw-hud .sw-recs .sw-board li {
   border-radius:0; color:#591636; font:700 15px/1.2 'Google Sans',sans-serif; min-height:46px;
@@ -3345,13 +3359,17 @@
   .sw-saga-nav {bottom:clamp(12px,3.8cqh,40px);left:50%;translate:-50% 0}
   .sw-saga-body,.sw-map-shell {display:block;width:100%;height:100%;background:none}
   .sw-map-shell .sw-ep-bar {
-    top:clamp(6px,1cqh,12px);left:50%;translate:-50% 0;right:auto;bottom:auto;
-    width:max-content;max-width:32%;min-width:24%;gap:2px;padding:0 1.65cqw 0 .65cqw;
+    /* the whole region name always shows: --n is its length; a long one moves right, clear of the coins and stars */
+    --f:clamp(16px,2.38cqw,41px);--claim:0px;
+    top:clamp(6px,1cqh,12px);left:max(50cqw,calc(35.5cqw + (var(--n) * .57 * var(--f) + 10cqw + var(--claim)) / 2));translate:-50% 0;right:auto;bottom:auto;
+    width:max-content;max-width:none;min-width:24%;gap:2px;padding:0 1.65cqw 0 .65cqw;
     border-radius:999px;border-width:3px;
   }
+  .sw-map-shell .sw-ep-bar:has(.sw-ep-claim) {--claim:9.5cqw}
+  .sw-map-shell .sw-ep-bar .sw-ep-claim {margin-left:clamp(4px,.7cqw,12px);font-size:clamp(12px,1.25cqw,22px);min-height:clamp(28px,2.6cqw,44px);padding-inline:clamp(9px,1.1cqw,20px)}
   .sw-ep-bar .sw-ep-ico {display:block;width:clamp(46px,6.2cqw,102px);height:auto;margin:-.72cqw 0;filter:drop-shadow(0 2px 2px #91261250)}
   .sw-ep-mid {gap:3px;padding:.18em 0 .28em;justify-items:stretch}
-  .sw-ep-mid b {text-align:center;color:#c30b34;font:900 clamp(16px,2.38cqw,41px)/1.1 var(--round);text-shadow:0 1px #fff,0 2px #db703d3d}
+  .sw-ep-mid b {text-align:center;color:#c30b34;font:900 var(--f)/1.1 var(--round);text-shadow:0 1px #fff,0 2px #db703d3d}
   .sw-ep-track {background:#edc8af;height:clamp(14px,1.6cqw,26px);box-shadow:inset 0 2px 4px #77291f55,0 1px white}
   .sw-ep-track i {background:linear-gradient(#ffca54,#ffa634);box-shadow:inset 0 2px 2px #f27b20}
   .sw-ep-track em {color:#541b0a;font-size:clamp(11px,1.24cqw,21px);text-shadow:0 1px #fffc}
@@ -3426,7 +3444,7 @@
 @container saga (max-width:899px) {
   .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga.is-route {
     .sw-saga-top {max-width:calc(100% - var(--wctl));gap:5px}
-    .sw-map-shell .sw-ep-bar {top:50px;max-width:76%;min-width:min(55%,275px);padding:0 15px 0 6px;border-width:2px}
+    .sw-map-shell .sw-ep-bar {top:50px;left:50%;max-width:80%;min-width:min(55%,275px);padding:0 15px 0 6px;border-width:2px}
     .sw-ep-bar .sw-ep-ico {margin:-5px 0}
     .sw-map-shell .sw-float-acts {top:48px;right:9px}
     .sw-saga-nav {bottom:13px}
@@ -3439,7 +3457,7 @@
     .sw-saga-top .sw-sstat {padding:0 6px 0 4px;gap:2px;font-size:11px}
     .sw-player-slot {width:var(--diameter);flex:none}
     &.is-route .sw-saga-top .sw-sstat:not(.is-who) {font-size:11px}
-    &.is-route .sw-map-shell .sw-ep-bar {left:8px;translate:none;max-width:calc(100% - 68px);width:100%;gap:1px}
+    &.is-route .sw-map-shell .sw-ep-bar {--f:clamp(12px,calc((100cqw - 215px) / (var(--n) * .57)),16px);left:8px;translate:none;max-width:calc(100% - 68px);width:100%;gap:1px}
     .sw-saga-nav {gap:2px;padding:0 4px 3px;grid-template-columns:1fr 1fr 1.26fr 1fr}
     .sw-saga-nav .sw-stab b {font-size:clamp(10px,3.35cqw,12px);width:100%}
     .sw-saga-nav .sw-stico img {width:37px}
@@ -3514,10 +3532,6 @@
   --sw-mv:calc(112px * var(--k));
   .sw-side {
     --pw:var(--rw);--ph:calc(var(--pw) * .68);--pr:var(--rx);
-    background:
-      radial-gradient(ellipse var(--lw) 23% at calc(var(--lx) + var(--lw)/2) 85%,#ffecd3a6,transparent 71%),
-      radial-gradient(ellipse var(--lw) 56% at calc(var(--lx) + var(--lw)/2) 40%,#fff5e9f5 0%,#ffe8dfc9 33%,transparent 77%),
-      radial-gradient(ellipse var(--rw) 50% at calc(100% - var(--rx) - var(--rw)/2) 50%,#fff0de9c,transparent 77%);
   }
   .sw-moves {top:calc(18px * var(--k))}
   .sw-moves:not(.is-low) :is(b,small) {color:var(--cocoa)}
@@ -3565,7 +3579,7 @@
   }
   .sw-combo-pips i:not(.on) {background:url("../../assets/candy/syrup/hud-star.svg") center/contain no-repeat}
   .sw-combo-pips i:not(.on) img {visibility:hidden}
-  .sw-mascot {width:min(98%,36cqh)}
+  .sw-mascot {width:min(98%,30cqh,calc(96px * var(--k)))}
   .sw-mascot::before,.sw-rfloor::before {
     content:"";position:absolute;inset:83% 0 -2%;pointer-events:none;
     background:radial-gradient(ellipse,#68132973,transparent 71%);
@@ -3598,8 +3612,8 @@
   .sw-side .sw-goals .sw-chip.ks-layers:only-child img {width:calc(var(--ph)*.19);height:calc(var(--ph)*.19)}
   .sw-mapgo {
     --bh:calc(39px * var(--k));top:calc(var(--pt) + var(--ph) + 10px * var(--k));
-    background:linear-gradient(#67eaff,#0ec5e7 44%,#00a8cb);border:1px solid #fff9da;
-    box-shadow:inset 0 2px 2px #ffffff80,0 3px #067fa9,0 5px 7px #68232b42;
+    background:linear-gradient(#3cc4ec,#0c93c6 44%,#0778aa);border:1px solid #fff9da;
+    box-shadow:inset 0 2px 2px #ffffff80,0 3px #055a80,0 5px 7px #68232b42;
     font:900 calc(20px * var(--k))/1 var(--round);text-shadow:none;
   }
   .sw-mapgo b {font:inherit;text-shadow:none}
@@ -3763,7 +3777,7 @@
   border:none;box-shadow:none;background:none;filter:none;padding:2px;gap:3px;
 }
 .pc98-embed .sw-candy.sw-hud .sw-card.is-win .sw-wb-acts button.sw-wb-map {
-  background:linear-gradient(#3dcbe5,#0989b9);border-radius:24px;
+  background:linear-gradient(#27a9d3,#0873a6);border-radius:24px;
   box-shadow:inset 0 2px 2px #fff8,0 3px #12567a,0 4px 6px #9d514433;
 }
 .pc98-embed .sw-candy.sw-hud .sw-card.is-win .sw-wb-acts .sw-go.sw-wb-next {
@@ -3845,3 +3859,150 @@
   67% {translate:0 3%;scale:1.04;opacity:1}
   to {translate:0 0;scale:1;opacity:1}
 }
+
+/* Game lettering, like the numbers of a platform game: a white face, a thin dark edge and a thick coloured side to the lower
+   right. --side and --edge are its two colours. Only titles, buttons and counts; reading text stays plain. */
+@font-face {font-family:'RG Toy';src:url(../../assets/fonts/rg-toy/rg-toy.woff2) format('woff2');font-display:swap}
+.pc98-embed .sw-candy.sw-hud :is(.sw-go,.sw-wb-map,.sw-vbtn,.sw-vgift,.sw-ib,.sw-mapgo b,.sw-chipb,.sw-node,.sw-starttag,.sw-stab b,.sw-islands button b,.sw-bosslbl,
+  .sw-lvpill :is(small,b),.sw-goals b,.sw-ep-mid b,.sw-vhero>div>b,.sw-evspin b,.sw-shop-box section>b,.sw-vtile>b,.sw-side-score,.sw-prog span b,.sw-moves :is(b,small),.sw-kchip em,.sw-mc-lbl,.sw-lb-head,.sw-sstat,
+  .cw-ws-name,.cw-ws-lvl,.cw-prof-btn span,.sw-wb-score b,.sw-bnone):is(*,#_),
+.pc98-embed .sw-candy.sw-hud .cw-cta:empty:is(*,#_)::after, .pc98-embed .sw-candy.sw-hud .sw-side-score:is(*,#_)::before,
+.pc98-embed .sw-candy.sw-hud .sw-wb-ribbon.sw-curved :is(text,textPath):is(*,#_), .pc98-embed .sw-candy.sw-hud .cw-rib-txt:is(*,#_), .pc98-embed .sw-candy.sw-hud .cw-rib-txt *:is(*,#_),
+.pc98-embed .sw-candy.sw-hud :is(.sw-vgift,.sw-wb-map,.sw-wb-next,.sw-ib,.cw-cta) :is(span,b):is(*,#_) {font-family:'RG Toy','Allo',system-ui,sans-serif !important;font-weight:400;letter-spacing:.02em}
+.pc98-embed .sw-candy.sw-hud :is(.sw-go,.sw-wb-map,.sw-vbtn:not(:disabled,.is-on),.sw-vgift:not(:disabled),.sw-ib,.sw-mapgo b,.sw-chipb.is-on,.sw-node.is-now,.sw-starttag,.sw-stab.is-on b,.sw-islands button b,.sw-bosslbl,
+  .sw-lvpill :is(small,b),.sw-ep-mid b,.sw-vhero>div>b,.sw-side-score,.sw-moves b,.sw-kchip em,.cw-ws-name):is(*,#_),
+.pc98-embed .sw-candy.sw-hud .cw-cta:empty:is(*,#_)::after {
+  color:#fdfef8;-webkit-text-stroke:.085em var(--edge,#5b0a2c);paint-order:stroke fill;
+  text-shadow:0 .035em var(--side,#a3164f),0 .07em var(--side,#a3164f),0 .1em var(--side,#a3164f),0 .135em var(--edge,#5b0a2c) !important;   /* also on a weak PC: these letters stand still */
+}
+.pc98-embed .sw-candy.sw-hud {
+  :is(.sw-ep-mid b,.sw-vhero>div>b,.sw-side-score,.sw-moves b,.sw-kchip em,.sw-lb-head,.sw-lvpill small,.sw-lvpill b,.cw-ws-name,.sw-islands button b):is(*,#_) {--side:#35a7ad;--edge:#103c4a}
+  .sw-moves.is-low b:is(*,#_) {--side:#f0476b;--edge:#5b0a2c}
+  :is(.sw-mapgo b,.sw-wb-map,.cw-wcard.is-coffee .cw-cta,.sw-vbtn[data-x^="pickpet:"]):is(*,#_) {--side:#0a5a94;--edge:#062e55}
+  :is(.sw-wb-next,.sw-starttag):is(*,#_) {--side:#2f7407;--edge:#173f05}
+  :is(.sw-vgift,.sw-ep-claim):is(*,#_) {--side:#045a3a;--edge:#02301f}
+  .sw-vhero>div>b {font-size:clamp(18px,1.8cqw,26px)}
+}
+.pc98-embed .sw-wb-ribbon.sw-curved text:is(*,#_), .pc98-embed .cw-rib-txt:is(*,#_) {
+  --side:#35a7ad;--edge:#103c4a;stroke:var(--edge);stroke-width:.085em;stroke-linejoin:round;paint-order:stroke fill;-webkit-text-stroke:0;text-shadow:none;
+  filter:drop-shadow(0 .035em 0 var(--side)) drop-shadow(0 .035em 0 var(--side)) drop-shadow(0 .03em 0 var(--side)) drop-shadow(0 .035em 0 var(--edge));
+}
+.pc98-embed .cw-rib-svg.is-coffee .cw-rib-txt:is(*,#_) {--side:#f0982a;--edge:#4a1c04}
+
+/* Light and colour of each level (data-look, set with the theme). The sky is mixed into the picture once, when it is painted. */
+.pc98-embed .sw-candy.sw-hud {
+  &[data-theme="classic"] {--world:url("../../assets/candy/coffee/ws-bg-wide.webp?v=2")} &[data-theme="soda"] {--world:url("../../assets/candy/world-soda.webp?v=10")} &[data-theme="mint"] {--world:url("../../assets/candy/world-mint.webp?v=10")}
+  &[data-theme="ice"] {--world:url("../../assets/candy/world-ice.webp?v=10")} &[data-theme="frozen"] {--world:url("../../assets/candy/world-frozen.webp?v=1")}
+  &[data-theme="berry"] {--world:url("../../assets/candy/world-berry.webp?v=10")} &[data-theme="devil"] {--world:url("../../assets/candy/world-devil.webp?v=10")}
+  &[data-look="noon"] {--sun:#fff6d0b0;--sky:#0a55d8;--ground:#2f9a4a;--fa:#fff8d8;--fb:#fb416e;--fc:#e73558}
+  &[data-look="lagoon"] {--sun:#fff2b8c0;--sky:#0593b8;--ground:#067a6a;--fa:#fffbe2;--fb:#18b3a8;--fc:#0b7f80}
+  &[data-look="sunset"] {--sun:#ffd27ae0;--sky:#3a2fb0;--ground:#c2356a;--fa:#ffe9b0;--fb:#ff8a3c;--fc:#e0552a}
+  &[data-look="gold"] {--sun:#ffe9a0e8;--sky:#d9701a;--ground:#8a3d10;--fa:#fff3c0;--fb:#e9a62e;--fc:#b8701a}
+  &[data-look="grove"] {--sun:#f4ffb8c0;--sky:#1f7fc0;--ground:#1f7a35;--fa:#fbffdc;--fb:#5fbf4a;--fc:#2f8f3a}
+  &:is([data-look="night"],[data-look="aurora"]) {--sun:#a8dcff80;--sky:#0c1a78;--ground:#0d3f86;--fa:#eaf6ff;--fb:#4b83e6;--fc:#2a57b8}
+  &[data-look="aurora"] {--sun:#a8ffd8a0;--ground:#0a7d86;--fb:#35b9b9;--fc:#1a8490}
+  &[data-look="ice"] {--sun:#fffbe4b0;--sky:#1a7fe0;--ground:#2a86d8;--fa:#fff;--fb:#58b8f2;--fc:#2b87d0}
+  &[data-look="lava"] {--sun:#ff9a3cb0;--sky:#5a0a10;--ground:#7a1c08;--fa:#ffd98a;--fb:#e2462a;--fc:#a81f18}
+  &[data-look="ash"] {--sun:#ff7a2a90;--sky:#16203c;--ground:#2a1a20;--fa:#e6ecf5;--fb:#7d8aa6;--fc:#4d5871}
+  &[data-look]:is([data-theme="classic"],[data-theme="soda"],[data-theme="mint"],[data-theme="ice"],[data-theme="frozen"],[data-theme="berry"],[data-theme="devil"]) {
+    background-image:
+      linear-gradient(112deg,transparent 14%,#fff6cf40 17%,transparent 25%,transparent 33%,#fff6cf2e 36%,transparent 47%,transparent 60%,#fff6cf24 63%,transparent 71%),
+      radial-gradient(ellipse 70% 46% at 50% 36%,var(--sun),transparent 100%),
+      linear-gradient(var(--sky),transparent 52%),linear-gradient(transparent 46%,var(--ground)),var(--world);
+    background-size:cover;background-position:center;background-repeat:no-repeat;
+    background-blend-mode:screen,soft-light,multiply,soft-light,normal;
+  }
+  &[data-look] .sw-frame {
+    background:repeating-linear-gradient(135deg,var(--fa) 0 7px,var(--fb) 7px 11px,var(--fc) 14px);
+    box-shadow:0 0 0 2px #ffd876,0 0 0 3.5px #8f4d10,0 7px 16px #1a0a3090,inset 0 1px 2px #fff,inset 0 -2px 2px #0005;
+  }
+}
+/* The kit: pointed gold plates (a ruby in each end of a main button), gold frames with cut corners, a crystal wall behind.
+   Drawn by scripts/build-game-plates.py. #_ only lifts these rules above the older sheets. */
+.pc98-embed .sw-candy.sw-hud {
+  :is(.sw-vgift,.sw-ib-go,.sw-wb-next,.sw-wb-map,.sw-vbtn,.sw-chipb,.cw-cta,.cw-ci-cta,.sw-sstat,.sw-mapgo,.sw-go,.cw-prof-btn):is(*,#_) {
+    --p:url("../../assets/candy/kit/plate-ruby.svg?v=1");--e:.82em;
+    background:none;border:0 solid transparent;border-radius:0;box-shadow:none;outline:0;opacity:1;min-height:2.5em;padding-block:0 .14em;
+    border-image:var(--p) 0 48 0 48 fill / 0 calc(var(--e)*2.2) / 0 stretch;color:#fff;box-sizing:border-box;
+    &::before {display:none}
+  }
+  :is(.sw-vgift,.sw-ib-go,.sw-wb-next,.cw-cta,.cw-ci-cta):is(*,#_) {--p:url("../../assets/candy/kit/gem-ruby.svg?v=1");padding-inline:2.2em}
+  .cw-cta:is(*,#_) {--e:clamp(14px,2.2cqw,18px)}
+  :is(.sw-vgift,.sw-wb-next,.sw-ib-go):not(:disabled):is(*,#_) {--p:url("../../assets/candy/kit/gem-green.svg?v=1")}
+  .cw-wcard.is-coffee .cw-cta:is(*,#_) {--p:url("../../assets/candy/kit/gem-blue.svg?v=1")}
+  :is(.sw-wb-map,.sw-mapgo,.sw-vbtn[data-x^="pickpet:"]):is(*,#_) {--p:url("../../assets/candy/kit/plate-blue.svg?v=1")}
+  .sw-ep-claim:is(*,#_) {--p:url("../../assets/candy/kit/plate-green.svg?v=1")}
+  :is(.sw-sstat,.sw-chipb:not(.is-on),.sw-vbtn.is-on,.cw-prof-btn,.sw-vgift:disabled):is(*,#_) {--p:url("../../assets/candy/kit/plate-navy.svg?v=1")}
+  :is(.sw-vbtn,.sw-chipb):is(*,#_) {padding-inline:1.15em}
+  :is(.sw-sstat b,.sw-chipb,.cw-prof-btn span,.sw-vbtn.is-on,.sw-saga-nav .sw-stab b,.sw-ep-track em,.sw-ep-streak b,.sw-ep-streak):is(*,#_) {color:#fff;-webkit-text-stroke:.16em #06203f;paint-order:stroke fill;text-shadow:none !important}
+}
+.pc98-embed .sw-candy.sw-hud .sw-card.sw-saga {
+  --wall:url("../../assets/candy/crystal.svg?v=1") center/cover no-repeat;--band:clamp(8px,1cqw,15px);
+  background:#0f4f8d var(--wall);
+  .sw-saga-body .sw-subpane:is(*,#_) {background:none}
+  /* every tab has the same bar with a carved gold band under it; the map starts below it */
+  .sw-saga-top:is(*,#_) {background:linear-gradient(#2a86c0,#0d4581);padding-bottom:calc(9px + var(--band));position:relative}
+  .sw-saga-top::after {content:"";position:absolute;inset:auto 0 0;height:var(--band);background:url("../../assets/candy/gold-band.svg?v=1") left center/auto 100% repeat-x;pointer-events:none}
+  .sw-saga-top .sw-sstat:is(*,#_) {padding:0 .95em .1em .8em;gap:.3em;height:2.1em;min-height:0;text-shadow:none}
+  .sw-saga-top .sw-sstat.is-who .sw-ava {background:none}
+  .sw-saga-body :is(.sw-vtile,.sw-qrow,.sw-evspin,.sw-shop-box,.sw-standings):is(*,#_) {
+    background:none;box-shadow:none;border:0 solid transparent;border-radius:0;border-image:url("../../assets/candy/kit/frame-paper.svg?v=1") 28 fill / 20px / 0 stretch;padding-inline:16px;
+  }
+  .sw-saga-body :is(.sw-qrow,.sw-evspin):is(*,#_) {padding-block:12px}
+  .sw-saga-body .sw-shop-box:is(*,#_) {padding-block:14px}
+  .sw-saga-body .sw-shop-item:is(*,#_) {background:none}
+  .sw-saga-body .sw-shop-item:is(.is-on,.is-worn):is(*,#_) {background:#dff3e4}
+  .sw-saga-body .sw-vhero:is(*,#_) {background:none;box-shadow:none;border:0 solid transparent;border-radius:0;color:#fff;padding:12px 18px;border-image:url("../../assets/candy/kit/frame-crystal.svg?v=1") 28 fill / 20px / 0 stretch}
+  .sw-vhero small:is(*,#_), .sw-vhero small :is(b,span):is(*,#_) {color:#fff}
+  .sw-islands button:is(*,#_) {border:0;border-radius:0;box-shadow:none;position:relative;overflow:visible;padding:12px 18px 13px}
+  .sw-islands button::after {content:"";position:absolute;inset:0;pointer-events:none;border:0 solid transparent;border-image:url("../../assets/candy/kit/frame.svg?v=1") 28 / 20px / 0 stretch}
+  /* whatever stands straight on the crystal wall or the blue bar is white, never the ink of the cream cards */
+  :is(.sw-saga-gtitle,.sw-rank-rule,.sw-rank-info small,.sw-challenge-filter small,.sw-qnext):is(*,#_) {color:#fff;text-shadow:0 1px 2px #06285a,0 0 5px #06285a !important;opacity:1}
+  .sw-saga-gtitle:is(*,#_) {font:400 clamp(17px,2cqw,30px)/1.15 'RG Toy','Allo',system-ui,sans-serif !important;-webkit-text-stroke:.16em #06203f;paint-order:stroke fill;letter-spacing:.02em}
+  .sw-node.is-done.is-magic:not(.is-now):is(*,#_) {color:#6b2b08}
+  .sw-saga-nav:is(*,#_) {background:none;border:0 solid transparent;border-radius:0;box-shadow:none;border-image:url("../../assets/candy/kit/plate-navy.svg?v=1") 0 48 0 48 fill / 0 3.4em / 0 stretch;padding:0 2.6em .35em;font-size:clamp(12px,1.5cqw,25px)}
+  .sw-saga-nav .sw-stab b:is(*,#_) {font-size:1.06em}
+  .sw-saga-nav .sw-stab:hover b {background:none}
+  .sw-saga-nav .sw-stab.is-on b:is(*,#_) {background:none;box-shadow:none;color:#ffe27a}
+  .sw-saga-nav .sw-stab.is-on .sw-stico img {filter:drop-shadow(0 0 .4em #ffd65c) drop-shadow(0 3px 2px #06203f)}
+}
+.pc98-embed .sw-candy.sw-hud .sw-card.sw-saga.is-route {
+  :is(.sw-saga-top,.sw-map-shell) {--hd:clamp(66px,6.9cqw,122px);--wheel:clamp(44px,5.2cqw,88px)}
+  .sw-saga-top:is(*,#_) {position:absolute;inset:0 0 auto;height:var(--hd);max-width:none;box-sizing:border-box;align-items:center;padding:0 66% var(--band) clamp(7px,1.55cqw,26px)}
+  .sw-map {position:absolute;inset:var(--hd) 0 0;height:auto;scroll-padding:8cqh 0 23cqh}
+  .sw-map .sw-world:first-child .sw-wname {top:clamp(14px,3cqh,30px)}
+  .sw-map-shell .sw-ep-bar:is(*,#_) {
+    --f:clamp(16px,2.1cqw,36px);z-index:7;top:0;left:36cqw;right:calc(var(--wctl) + var(--wheel) + 3cqw);bottom:auto;height:calc(var(--hd) - var(--band));translate:none;
+    width:auto;min-width:0;max-width:none;padding:0;gap:clamp(8px,1cqw,18px);background:none;border:0;border-radius:0;box-shadow:none;align-items:center
+  }
+  .sw-ep-bar .sw-ep-ico:is(*,#_) {width:auto;height:88%;margin:0}
+  .sw-ep-mid {padding:0;gap:.28em}
+  .sw-ep-mid b:is(*,#_) {text-align:left;font-size:var(--f);line-height:1.12;overflow:visible}
+  .sw-ep-track:is(*,#_) {background:#06264c;border:2px solid #f0b440;box-shadow:0 0 0 1px #4a2205;height:clamp(15px,1.45cqw,24px);box-sizing:border-box}
+  .sw-ep-track em:is(*,#_) {color:#fff;text-shadow:0 0 2px #06203f,0 1px 1px #06203f}
+  .sw-ep-streak:is(*,#_) {background:none;border:0;box-shadow:none;padding:0;height:auto;gap:.2em;color:#fff;font-size:clamp(15px,1.6cqw,27px);text-shadow:0 .08em 0 #06203f,0 0 .12em #06203f}
+  .sw-ep-streak img {width:1.6em;height:1.6em}
+  .sw-map-shell .sw-ep-bar .sw-ep-claim:is(*,#_) {margin:0;font-size:clamp(14px,1.35cqw,23px);min-height:2.4em;height:2.4em}
+  .sw-map-shell .sw-float-acts:is(*,#_) {z-index:7;top:0;right:calc(var(--wctl) + 1cqw);height:calc(var(--hd) - var(--band));place-content:center}
+  .sw-float-acts .sw-float-btn img:is(*,#_) {width:var(--wheel);height:var(--wheel)}
+}
+@container saga (max-width:899px) {
+  .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga.is-route {
+    :is(.sw-saga-top,.sw-map-shell) {--hd:112px;--wheel:46px}
+    .sw-saga-top:is(*,#_) {align-items:flex-start;padding:8px var(--wctl) 0 8px}
+    .sw-map-shell .sw-ep-bar:is(*,#_) {--f:18px;top:50px;left:10px;right:66px;height:50px}
+    .sw-map-shell .sw-float-acts:is(*,#_) {top:50px;right:10px;height:50px}
+  }
+}
+@container saga (max-width:450px) {
+  .pc98-embed .sw-candy.sw-hud .sw-card.sw-saga.is-route .sw-map-shell .sw-ep-bar:is(*,#_) {--f:clamp(12px,calc((100cqw - 230px) / (var(--n) * .53)),17px);left:6px;gap:6px}
+}
+/* start screen: the two picture cards in gold frames, the player's plate on every card */
+.pc98-embed .sw-candy.sw-hud .sw-card .sw-who:is(*,#_) {background:none;border:0 solid transparent;border-radius:0;box-shadow:none;border-image:url("../../assets/candy/kit/plate-navy.svg?v=1") 0 48 0 48 fill / 0 1.7em / 0 stretch;padding:0 1.3em 0 1em}
+.mk-cl-game.is-big .pc98-embed .sw-candy.sw-hud .cw-prof-btn:has(.cw-scene):is(*,#_) {
+  border-image:url("../../assets/candy/kit/frame-paper.svg?v=1") 28 fill / 20px / 0 stretch;padding:8px 8px 14px;
+  .cw-scene {border-radius:0}
+  span {color:#8b1445;-webkit-text-stroke:0;font-size:1.1em}
+}
+/* the workshop's score plates are paper: plain dark letters there */
+.pc98-embed .sw-candy.sw-hud.has-room-side :is(.sw-moves b,.sw-side-score,.sw-side-score::before,.sw-kchip em,.sw-lvpill small,.sw-lvpill b):is(*,#_) {color:#7a1444;-webkit-text-stroke:0;text-shadow:none !important}
