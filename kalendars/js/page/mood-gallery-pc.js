@@ -879,12 +879,12 @@
       var cwReady = window.__mkCwReady || (window.__mkCwReady = Promise.all([
         new Promise(function (ok) {
           if (document.querySelector('link[href*="coffee-world.css"]')) { ok(); return; }
-          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261222kitK'; ln.onload = ok; ln.onerror = ok;
+          var ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = 'css/page/coffee-world.css?v=20261222kitL'; ln.onload = ok; ln.onerror = ok;
           document.head.appendChild(ln);
         }),
         new Promise(function (ok) {
           if (window.MinkaCoffeeWorld) { ok(); return; }
-          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261222kitK'; sc.onload = ok; sc.onerror = ok;
+          var sc = document.createElement('script'); sc.src = 'js/page/coffee-world.js?v=20261222kitL'; sc.onload = ok; sc.onerror = ok;
           document.head.appendChild(sc);
         })
       ]));
@@ -1070,7 +1070,7 @@
       var hoverScales = new Map();
       var syrup = null, spotlight = null;
       if (SW && !SIM && !RM) {
-        import('./candy-impact.js?v=20261222kitK').then(function(m){
+        import('./candy-impact.js?v=20261222kitL').then(function(m){
           spotlight = new m.CandyImpact();
         }).catch(function(){ /* Offline: keep the original wave and particles. */ });
       }
@@ -6534,7 +6534,7 @@
             continue;
           }
           if (hinted) { var hw0 = Math.sin(now / 110) * 0.08; px += (x === hint[0] && y === hint[1] ? hint[2] - hint[0] : hint[0] - hint[2]) * hw0; py += (x === hint[0] && y === hint[1] ? hint[3] - hint[1] : hint[1] - hint[3]) * hw0; }
-          // Draw the selected piece last, above its inset rim.
+          // Draw the selected piece last, above its neighbours.
           if (SW && sel && !swapOff && x === sel[0] && y === sel[1]) { selDraw = [c, px * CELL, py * CELL]; continue; }
           var zoom = SW && !busy && !swapOff && hoverScales.size && hoverScales.get(y * NX + x);
           if (zoom && !fixed(c) && c.t >= 0 && c.s !== 'w') {
@@ -6547,20 +6547,9 @@
         }
         if (selDraw) {
           var sc0 = selDraw[0], spx = selDraw[1], spy = selDraw[2];
-          {
-            g.save();
-            g.lineWidth = Math.max(1.5, CELL * .038);
-            var inset = .8 + g.lineWidth / 2;
-            g.strokeStyle = armed === 'hand' ? '#ffd548' : '#ffe59a';
-            g.beginPath();
-            g.roundRect(spx + inset, spy + inset, CELL - 2 * inset, CELL - 2 * inset,
-              Math.max(0, Math.min(CELL * .17, 8.5) - g.lineWidth / 2));
-            g.stroke();
-            g.restore();
-          }
           var elapsed = Math.max(0, now - idleAt);
           var pulse = RM || elapsed >= 240 ? 0 : .04 * Math.sin(elapsed * Math.PI / 120) * (1 - elapsed / 240);
-          var baseScale = RM || sc0.s === 'w' || sc0.t < 0 ? 1 : 1.07;
+          var baseScale = sc0.t < 0 ? 1 : 1.12;   // chosen: the sweet comes up over its tinted cell (drawTint), no frame
           var sx = baseScale + pulse, sy = baseScale - pulse;
           g.save();
           g.translate(spx + CELL * 0.5, spy + CELL * 0.5);
