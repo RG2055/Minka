@@ -16,8 +16,14 @@ const fixture=fs.readFileSync(path.join(project,'scripts/local-audit-server.mjs'
  .replace(/const names=.*?;/,'const names='+JSON.stringify(names)+';')
  .replace(/const schedule=.*?;/,'const schedule='+JSON.stringify(schedule)+';')
  .replace(/const skinState=.*?;\n/,'const skinState='+JSON.stringify(skins)+';\n')
+ .replace('let body={};',`let body={};
+ if(url.pathname==='/api/radio')return Response.json({ok:true,days:[]});
+ if(url.pathname==='/api/news')return Response.json({ok:true,items:[{title:'RG local example',link:'https://example.org/',source:'LSM',time:'14:02'}]});
+ if(url.pathname==='/api/feedback/month')return Response.json({ok:true,days:{},month:url.searchParams.get('month')});
+ if(url.pathname.startsWith('/daily-image/'))return realFetch('/kalendars/assets/mood-glass-premium.webp');`)
+ .replace('body={ok:true,counts:{},details:{},totals:{}}','body={ok:true,month:url.searchParams.get("month"),days:{},counts:{},details:{},totals:{}}')
  .replace('delete Navigator.prototype.serviceWorker;','')
- .replace("if(url.pathname.includes('/api/schedule'))body=schedule;",`window.calls.push(url.pathname);if(url.pathname==='/api/fatigue'){await new Promise(r=>setTimeout(r,80));body=${JSON.stringify(pre)}}else if(url.pathname.includes('/api/schedule')){await new Promise(r=>setTimeout(r,120));body=schedule;}`)
+ .replace("if(url.pathname.includes('/api/schedule'))body=schedule;",`window.calls.push(url.pathname+url.search.replace(/([?&])(?:t|ts|_)=\\d+/g,''));if(url.pathname==='/api/fatigue'){await new Promise(r=>setTimeout(r,80));body=${JSON.stringify(pre)}}else if(url.pathname.includes('/api/schedule')){await new Promise(r=>setTimeout(r,120));body=schedule;}`)
  + "window.calls=[];sessionStorage.setItem('rgFlowSeen','1');})();"
 const mime={html:'text/html',woff2:'font/woff2',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',webm:'video/webm',mp4:'video/mp4',wasm:'application/wasm',mp3:'audio/mpeg',aac:'audio/aac',avif:'image/avif'}
 export async function lab(){
@@ -27,6 +33,7 @@ export async function lab(){
  if(req.headers.host!==server.address().address+':'+server.address().port||req.method!=='GET')throw 0
  const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/\/$/,'/index.html')
  if(u.includes('/.')||u.includes('..'))throw 0
+ if(u==="/lab.mp3"&&process.env.CLIP){res.setHeader("Content-Type","audio/mpeg");return res.end(fs.readFileSync(process.env.CLIP))}
  const f=fs.realpathSync(root+u)
  if(!f.startsWith(root+'/')||!fs.statSync(f).isFile())throw 0
  const type=path.extname(f).slice(1)
