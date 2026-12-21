@@ -240,18 +240,21 @@
     setProp(list, '--cor-end', end.toFixed(0) + 'px');
     walls.forEach(function (wall) {
       var cards = wall.cards, s = wall.s, label = wall.label, rows = wall.rows, cols = wall.cols, size = wall.size, span = wall.span, start = wall.start;
+      // A flat wall's cards stand on the screen's own pixels: between two of them every line and letter was drawn soft.
+      var dp = window.devicePixelRatio || 1, flat = !ANGLE && !TILT && !(l && l.scatter), px = function (v) { return flat ? Math.round(v * dp) / dp : v; }, dec = flat ? 4 : 1;
+      if (flat) size = Math.floor(size * dp / 2) * 2 / dp;   // even, so its centre is on a pixel too
       cards.forEach(function (card, i) {
         // a new day's cards stand in place at once: switching days has no motion
         if (!card.style.getPropertyValue('--cs')) { card.classList.add('mk-cor-fresh'); fresh.push(card); }
         var row = Math.floor(i / cols), col = i % cols;   // column 0 stands next to the mood card
         var along = col * (size + GAP) + size / 2;
-        setProp(card, '--cs', size.toFixed(1) + 'px');
+        setProp(card, '--cs', size.toFixed(dec) + 'px');
         // smaller than a card is drawn for: laid out at 140 px and scaled down as one piece (corridor.css),
         // so its face, names, coffee pill and decorations shrink together and nothing sticks out
         if (size < NAT) { setProp(card, '--cs-nat', NAT + 'px'); setProp(card, '--csk', (size / NAT).toFixed(4)); }
         else { remProp(card, '--cs-nat'); remProp(card, '--csk'); }
         var x = s * (start + along * cos);
-        setProp(card, '--cyo', (wallTop + LABEL + row * (size + GAP) + size / 2 - cy).toFixed(1) + 'px');
+        setProp(card, '--cyo', px(wallTop + LABEL + row * (size + GAP) + size / 2 - cy).toFixed(dec) + 'px');
         setProp(card, '--cz', ((along - span + size / 2) * sin).toFixed(1) + 'px');
         setProp(card, '--cry', (-s * ANGLE) + 'deg');
         if (TILT) setProp(card, '--crx', TILT + 'deg'); else remProp(card, '--crx');
@@ -263,7 +266,7 @@
           setProp(card, '--crz', (h - 5) * 1.2 + 'deg');
           x = s * (start + along * cos - size * 0.05 - (h * 13) % 9);
         } else remProp(card, '--crz');
-        var cxText = x.toFixed(1), cx = Number(cxText);
+        var cxText = px(x).toFixed(dec), cx = Number(cxText);
         setProp(card, '--cor-x', cxText + 'px');
         // Pointed at it turns to face you and comes forward a little: no more than the gap between
         // cards (it never covers a neighbour), and it stays within its own wall's band, between the
@@ -329,9 +332,14 @@
     snapT = 1;
     MkFrame.measure(function () {   // js/mk-frame.js: read where the layout is already clean, written in the same frame
       snapT = 0;
+      if (!root.classList.contains('mk-corridor')) return;
+      // the point the cards are placed from, on a whole pixel as well
+      var dp = window.devicePixelRatio || 1, at = list.getBoundingClientRect(), off = function (v) { return (Math.round(v * dp) / dp - v).toFixed(4) + 'px'; };
+      var kx = off(at.left + at.width / 2), ky = off(at.top + (parseFloat(list.style.getPropertyValue('--cor-cy')) || 0));
+      MkFrame.mutate(function () { setProp(list, '--cor-kx', kx); setProp(list, '--cor-ky', ky); });
       var mood = list.querySelector('.rg-feedback-card');
-      if (!mood || !root.classList.contains('mk-corridor')) return;
-      var dp = window.devicePixelRatio || 1, q = mood.getBoundingClientRect();
+      if (!mood) return;
+      var q = mood.getBoundingClientRect();
       var now = parseFloat(list.style.getPropertyValue('--cor-mx')) || 0, bare = q.left - now, fx = bare - Math.round(bare * dp) / dp;   // (to the screen's own pixel)
       var mx = Math.abs(fx) > 0.01 ? -fx : 0;
       // the same down the page (--cor-my): the list itself may start between two pixels of the screen (125 % scaling)

@@ -39,7 +39,7 @@ html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-
 }
 
 html.mk-corridor body #grafiks-app #grafiks-list#grafiks-list.grid-view:not(.mk-skin-preview-list) .card.mk-mid-card:not(.rg-feedback-card) {
-  position: absolute !important; top: var(--cor-cy, 50%) !important; left: calc(50% + var(--cor-mx, 0px)) !important;
+  position: absolute !important; top: calc(var(--cor-cy, 50%) + var(--cor-ky, 0px)) !important; left: calc(50% + var(--cor-kx, 0px)) !important;
   /* --cs-nat / --csk (corridor.js): a card smaller than 140 px is laid out at 140 and scaled down whole */
   width: var(--cs-nat, var(--cs, 180px)) !important; height: var(--cs-nat, var(--cs, 180px)) !important;
   min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 1 / 1 !important;
