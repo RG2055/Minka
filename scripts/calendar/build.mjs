@@ -21,19 +21,39 @@ function scoped(s){
     .replace(/@media\s*(\(\s*(?:min-|max-)?(?:width|height)\b[^{}]*)\{/g,(m,c)=>/\b(?:pointer|hover|orientation|prefers-|screen)\b|,/.test(c)?m:'@container schedule '+c+'{')
   )
 }
+// Chromium resolves registered custom properties in the document registry.
+// Keep selectors scoped, and register only the calendar's typed definitions.
+// The source stylesheets are also used by the standalone fallback.
+const properties=new Map()
 function css(s,dir){
+  s=s.replace(/@property\s+(--[\w-]+)\s*\{[^{}]*\}/g,(rule,name)=>{
+    if(properties.has(name)&&properties.get(name)!==rule)throw Error('Conflicting calendar property '+name)
+    properties.set(name,rule)
+    return ''
+  })
   return scoped(s).replace(/url\(\s*(['"]?)([^'")\s]+)\1\s*\)/g,(_,q,u)=>'url('+q+local(u,dir)+q+')')
 }
 const fonts=new Set(), assets={}
 const scripts=[],deferred=[]
 const resolveJs=s=>s.replace(/(["'`(=])(?!\/)(assets|data|css|js|games|vendor)\//g,'$1/kalendars/$2/')
   .replace(/(["'`(=])\.\.\/(assets|css|js|data|vendor)\//g,'$1/$2/')
+// The merged module has no individual script elements for the settings panel.
+const scriptVersions={}
 const text=cal.replace(/<noscript>[\s\S]*?<\/noscript>/gi,'')
 .replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi,(_,attrs,body)=>{
   const src=attrs.match(/\bsrc="([^"?]+)/)?.[1]
   const file=src?local(src).slice(1):null
+  if(file==='kalendars/js/calendar.js'||file==='kalendars/js/card-faces.js'){
+    const tag=attrs.match(/\bsrc="[^"]*?[?&]v=([\w.-]+)/)?.[1]
+    if(tag)scriptVersions[path.posix.basename(file)]=tag
+  }
   if(file==='js/mk-motion.js'||file==='js/dither-core.js'||file==='kalendars/js/daybook-model.js'||file==='js/image-palette.js')return ''
   let code=file?raw(file):body
+  if(file==='kalendars/js/theme.js'){
+    const lookup='const scriptBuild = name => {'
+    if(!code.includes(lookup))throw Error('Settings version lookup changed')
+    code=code.replace(lookup,lookup+' if(calendarBuildTags[name])return calendarBuildTags[name];')
+  }
   if(file==='js/radio-ambience.js')code=code
     .replace(/    if \(radio && frame[\s\S]*?\n    \}/,'')
     .replace(/    if \(radio && event.source[\s\S]*?else if \(embedded/, '    if (embedded')
@@ -85,7 +105,7 @@ function calendarCode(s){
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.client([XY])\b/g,'window.pointer$2($1.client$2)')
  .replaceAll('window.frameElement', 'document.host')
 }
-const prefix='const rgShell=globalThis, parent=rgShell, self=window, location=calendarURL, fetch=(...args)=>window.fetch(...args);\n'
+const prefix='const calendarBuildTags='+JSON.stringify(scriptVersions)+', rgShell=globalThis, parent=rgShell, self=window, location=calendarURL, fetch=(...args)=>window.fetch(...args);\n'
 for (const {code} of [...scripts,...deferred])for(const m of code.matchAll(/\b(?:Minka|Mk|RG)[A-Z][a-zA-Z0-9_]+/g))globals.add(m[0])
 const defs=Object.fromEntries([...globals].filter(k=>!['window','document','location','parent','self','fetch','top','globalThis','name','open','close','closed','onload','event','history'].includes(k)).map(k=>[k,'window.'+k]))
 function compile(code,file){
@@ -194,12 +214,12 @@ for(const name of ['app-update','media-profile','radio-daybook','bolus','dither-
 for(const k of ['index.html','mobile.html']){
  let host=shell(read(k),k)
  for(const [name,v] of hostFiles)host=host.replaceAll(new RegExp("(['\"])"+name.replace('.','\\.')+"(?:\\?v=[\\w.-]*)?(['\"])","g"),'$1'+v+'$2')
- host=host.replace('<head>',()=>'<head><script>'+hostCode+'</script><style>#rgSchedule{container:schedule / size;contain:strict;overflow:hidden}'+[...fonts].join('')+'</style>')
+ host=host.replace('<head>',()=>'<head><script>'+hostCode+'</script><style>#rgSchedule{container:schedule / size;contain:strict;overflow:hidden}'+[...properties.values(),...fonts].join('')+'</style>')
  if(k==='mobile.html')host=host.replace('</head>',shared+'</head>')
  if(!host.includes('<section id="rgSchedule"') || !host.includes('window.RGCalendar.mount(') || host.includes('calIframe'))throw Error('Invalid calendar shell '+k)
  write(k,host)
 }
-const revision=hash(['index.html','mobile.html','sw.js'].map(read).join('')+entry+hostCode+[...hostFiles.values()].join(''))
+const revision=hash(['index.html','mobile.html','sw.js'].map(read).join('')+[...properties.values()].join('')+entry+hostCode+[...hostFiles.values()].join(''))
 const font=[...fonts].join('').match(/kalendars\/assets\/fluentmoji\/colrv1\/chunk-012\.woff2[^')"]*/)?.[0]
 const loader=raw('js/dither-loader.js').match(/data\/loader-shapes\.gif[^'"]*/)?.[0]
 const extras=[font,loader].filter(Boolean).map(u=>'appUrl('+JSON.stringify(u)+'),').join('\n')
@@ -212,3 +232,16 @@ write('sw.js',read('sw.js').replace(/const CACHE = '([^']+)';/,"const CACHE = '$
         }
 ${line}`))
 console.log(entry,functions.size,globals.size)
+
+// A fast rebuild can accidentally combine one dist's entry points with
+// another dist's assets. Reject it locally before the SW serves a 503.
+const checked=new Map()
+for(const name of ['index.html','mobile.html','sw.js']){
+ const built=fs.readFileSync(path.join(out,name),'utf8')
+ for(const [,file,expected] of built.matchAll(/['"`(]\.?(?:\/)?([\w./-]+)\?v=[\w-]+\.([a-f0-9]{8})['"`)]/g)){
+  if(file.includes('..')||file.startsWith('/'))continue
+  if(!checked.has(file))checked.set(file,hash(fs.readFileSync(path.join(out,file))))
+  if(checked.get(file)!==expected)throw Error('Version mismatch in '+name+' for '+file+'. Rebuild from a single dist without FAST.')
+ }
+}
+console.log('Verified entry point assets',checked.size)

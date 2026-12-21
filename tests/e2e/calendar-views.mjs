@@ -29,7 +29,13 @@ for(const [id,site] of Object.entries(sites)){
      await d.fonts.ready
      const w=f?.contentWindow||RGCalendar.api
      const list=[d.documentElement,d.body,d.querySelector('#grafiks-app'),d.querySelector('#radiographers-duty'),...d.querySelectorAll('#grafiks-list .card')]
-     return {frame:!!f,width:w.innerWidth,height:w.innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,
+     const names=[...d.querySelectorAll('#radiographers-duty .sf-id b,#radiologists-duty .sf-id b')].map(e=>{
+      const r=d.createRange()
+      r.selectNodeContents(e)
+      const width=f?r.getBoundingClientRect().width:w.rect(r).width
+      return [e.textContent,width,parseFloat(getComputedStyle(e).fontSize)]
+     }).filter(([,width])=>width>0)
+     return {names,frame:!!f,width:w.innerWidth,height:w.innerHeight,overflow:document.documentElement.scrollWidth-innerWidth,
       boxes:list.map(el=>{if(!el)return [];const b=f?el.getBoundingClientRect():w.rect(el);return [b.x,b.y,b.width,b.height].map(Math.round)})}
     })
     const png=await p.screenshot({path:tag+'-'+id+'-'+key+'.png'})
@@ -38,8 +44,19 @@ for(const [id,site] of Object.entries(sites)){
     const diff=pixelmatch(PNG.sync.read(ref.png).data,PNG.sync.read(png).data,null,width,height,{threshold:0.1})
     assert.ok(!info.missing && !info.frame && ref.info.frame)
     const delta=info.boxes.flat().map((v,i)=>Math.abs(v-ref.info.boxes.flat()[i]))
-    console.log(JSON.stringify({key,width,height,percent:+(100*diff/(width*height)).toFixed(4),maxShift:Math.max(...delta),cards:info.boxes.length-4,overflow:info.overflow,errors,...(Math.max(...delta)>2?{B:ref.info,C:info}:{})}))
+    const names=info.names.map(([name,width,size],i)=>{
+     const [text,old,fs]=ref.info.names[i]||[]
+     return text===name?[Math.abs(width-old),Math.abs(size-fs)]:[]
+    })
+    const textDelta=+Math.max(0,...names.flat()).toFixed(2)
+    console.log(JSON.stringify({key,width,height,textDelta,textPairs:names.filter(n=>n.length).length,percent:+(100*diff/(width*height)).toFixed(4),maxShift:Math.max(...delta),cards:info.boxes.length-4,overflow:info.overflow,errors,...(Math.max(...delta)>2?{B:ref.info,C:info}:{})}))
     assert.equal(info.boxes.length,ref.info.boxes.length)
+    assert.equal(info.overflow,0,key+' clipped content')
+    assert.ok(Math.max(...delta)<=2,key+' displaced content')
+    if(width>=2560){
+     assert.ok(names.length>0&&names.every(n=>n.length),key+' missing names')
+     assert.ok(textDelta<=2,key+' mismatched text '+JSON.stringify([ref.info.names,info.names]))
+    }
     assert.deepEqual(errors,[])
    }
    await ctx.close()

@@ -1,6 +1,6 @@
 import {lab} from './engine-lab.mjs'
 import assert from 'node:assert/strict'
-process.env.SITE='module-dist'
+process.env.SITE||='module-dist'
 const a=await lab()
 try{
  for(let [world,width,height] of [['coffee',1366,768],['sweet',1920,1080]]){

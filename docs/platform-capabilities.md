@@ -1,12 +1,12 @@
 # RG platforma un resursu īpašnieki
 
-Bāze ir 569fc0c3 ar platā ekrāna labojumiem. Kandidāts ir rg-engine-b8-b10. Viena dokumenta laboratorija ir atsevišķā zarā rg-engine-experiment. Skatīt [mērījumus](performance-baseline.md) un [funkciju matricu](chrome-roadmap.md).
+B9 turpina 95b69d23. Pilnais kalendārs tiek būvēts ar node scripts/calendar/build.mjs mapē module-dist. Atsevišķa B būve ar iframe saglabāta rezerves variantam. Skatīt [B9 matricu](b9-readiness.md).
 
 ## Dokumentu robežas
 
 | Daļa | Īpašnieks un lēmums |
 |---|---|
-| Desktop un mobile calIframe | Saglabāt. Viena pastāvīga kalendāra instance ar saviem stiliem, maiņu modeli, pašreizējo dienu un indeksiem. Vecāks pieprasa atlasīto dienu un statistiku. Autorizācijas un loga notikumiem jāpārbauda avots un izcelsme. Kalendāra maiņa nedrīkst pārbūvēt radio. |
+| Desktop un mobile #rgSchedule | Shadow DOM, kalendāra ES modulis un RGCalendar API. Viens kalendārs dokumentā. Rezerves B ir atsevišķa būve. |
 | RG Music abos izkārtojumos | Ārējs atskaņotājs. Turēt dzīvu, kamēr atskaņo. Atskaņošanas stāvokli nodod īpašniekam. Svešā dokumenta taimeri nav pieejami. |
 | Lācītis, plānotājs, rgpool, Pusdienas | Atsevišķi skati pēc pieprasījuma. Lācītis un plānotājs izmanto arī navigāciju uz about:blank. Pusdienas saglabā ielādi atkārtotai atvēršanai. Pusdienu aizvēršanai tagad vajag precīzu sūtītāju. Pēc atgriešanās 10 minūšu intervālā nevaicā atkārtoti veiksmīgu piedāvājumu skaitu. Pārslēgšanās uz citiem ārējiem servisiem prasa to pašu avota līgumu pārbaudi. |
 | Konfektes un Kafijas sīrups | Kopīgs slinki ielādēts logs kalendārā. Galvenā spēle izmanto Canvas2D. Izejot saglabā stāvokli un aizver spēles audio, ja to nelieto mūzikas logs. Izvēlnes tēlu taimeri tagad pieder ekrānam un apstājas paslēpjot, nomainot karti vai aizverot logu. |
@@ -19,7 +19,7 @@ Jaunais piemērs ir kalendars/games/wellpop/src/lifetime.js. Inicializācija not
 
 Atkārtoti lietotajiem kalendāra un radio moduļiem ir esošās ielādes un redzamības funkcijas. Tiem nav uzspiests otrs globāls dzīves cikls. Pārveidot visus vēsturiskos moduļus par ES moduļiem paliek atsevišķs darbs. Ārēja iframe paslēpšana pati par sevi neaptur tā JavaScript.
 
-## Viena dokumenta eksperiments
+## Vēsturiskais prototips pirms B8D
 
 Uz eksperimentālā zara pēc standarta būves palaist `node scripts/lab-integrated.mjs`. Lietot tikai lokālo lab-dist ar testa datiem. Parastā dist un atsevišķs kalendārs paliek neskarti. Kalendāra kodols ir ES modulis ar mount un to pašu datu modeli, vecajam kodam ir globālās funkciju saskarnes. Prototips apvieno galvenes un izņem liekos motion, dither un fonta stilu pieslēgumus. Iegūtie globālie CSS un relatīvie resursu ceļi nav pilnīgi izolēti. Iepriekšējo ziņojumu ciklu novērsa tiešs glass funkcijas izsaukums. Atlikušās atšķirības skar redzamās maiņu kartītes, fona toni un izmērus. Nepublicēt lab-dist vai tā ceļu aizstājējus.
 

@@ -32,7 +32,7 @@ try{
  await alt.goto(a.origin+'/')
  assert.equal(await alt.evaluate(()=>window.RGPlatform.capabilities.mini),false)
  assert.equal(await alt.evaluate(()=>window.RGPlatform.openMini(()=>{})),null)
- await alt.waitForFunction(()=>document.querySelector('#calIframe')?.contentDocument?.querySelector('#grafiks-list .card'))
+ await alt.waitForFunction(()=>(window.RGCalendar?.root||document.querySelector('#calIframe')?.contentDocument)?.querySelector('#grafiks-list .card'))
  assert.deepEqual(errors,[])
  console.log('fallback loaded')
 }finally{await a.close()}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const raw=fs.readFileSync('kalendars/js/page/minka-skins.js','utf8')
 const grads=[...raw.split('var GRADS = [')[1].split('];')[0].matchAll(/id:\s*'([^']+)'/g)].map(m=>m[1])
 const builds=[]
-for(const root of [process.env.B||'dist','module-dist']){
+for(const root of [process.env.B||'dist',process.env.C||'module-dist']){
  process.env.SITE=root
  const a=await lab()
  try{

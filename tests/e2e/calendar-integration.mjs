@@ -7,6 +7,19 @@ const {p,ctx,start,errors}=await a.open(1,{serviceWorkers:'allow'})
 p.setDefaultTimeout(4500)
 p.on('pageerror',e=>console.log('error',e.stack.slice(0,320)))
 p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('ERR_NAME'))console.log('console',m.text().slice(0,168))})
+const brokenAssets=[]
+p.on('requestfailed',request=>{
+ const url=new URL(request.url()),reason=request.failure()?.errorText
+ if(!/^https?:$/.test(url.protocol))return
+ const own=url.origin===a.origin
+ const label=own?url.pathname:url.hostname
+ console.log('requestfailed',label,reason)
+ if(own&&reason!=='net::ERR_ABORTED'&&url.searchParams.has('v'))brokenAssets.push([reason,label])
+})
+p.on('response',r=>{
+ const url=new URL(r.url())
+ if(url.origin===a.origin && r.status()>=400 && url.searchParams.has('v'))brokenAssets.push([r.status(),url.pathname])
+})
 p.on('response',r=>{if(r.status()>=400 && !r.url().includes('api/'))console.log(r.status(),r.url())})
 const show=async sel=>p.locator(sel).first().waitFor({state:'visible'})
 const gone=async sel=>p.locator(sel).first().waitFor({state:'hidden'})
@@ -98,6 +111,7 @@ try {
  await login.p.locator('#minka-btn').click()
  await login.p.locator('#grafiks-list .card').first().waitFor({state:'visible',timeout:6000})
  assert.deepEqual(login.errors,[])
+ assert.deepEqual(brokenAssets,[],'Versioned asset errors '+JSON.stringify(brokenAssets))
  console.log('login')
 } catch(e){await capture('fail');throw e}
 finally{await a.close()}

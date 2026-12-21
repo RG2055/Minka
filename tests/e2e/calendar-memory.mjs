@@ -21,7 +21,7 @@ try{
    return {id,type,rss}
   })
   const info=await p.evaluate(async()=>{
-    const d=[document,window.RGCalendar?.root].filter(Boolean)
+    const d=[document,window.RGCalendar?.root,...Array.from(document.querySelectorAll('iframe'),f=>f.contentDocument)].filter(Boolean)
     const find=s=>d.flatMap(x=>[...x.querySelectorAll(s)])
     const canvas=find('canvas'),img=find('img'),unique=new Map(img.map(i=>[i.currentSrc||i.src,i]))
     const urls=performance.getEntriesByType('resource').map(e=>[new URL(e.name).pathname,e.initiatorType,e.decodedBodySize])
@@ -62,5 +62,16 @@ try{
    await p.waitForFunction(()=>document.querySelector('#mk-app-loader')?.style.display==='none')
    await p.waitForTimeout(9500)
    await measure(mode)
+ }
+ if(process.env.CLIP){
+   await p.evaluate(()=>document.getElementById('radioIdleBtn').click())
+   await p.waitForFunction(()=>typeof window.play==='function')
+   await p.waitForTimeout(1800)
+   await p.evaluate(()=>window.play(location.origin+'/lab.mp3','Lab'))
+   await p.waitForFunction('!audio.paused && audio.currentTime>0.1')
+   await p.evaluate("audio.loop=true;setVizStyle(24)")
+   await p.waitForTimeout(3500)
+   await measure('audio')
+   if(await p.evaluate('audio.paused'))throw Error('No active audio')
  }
 }finally{await a.close()}

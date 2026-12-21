@@ -4,7 +4,8 @@ import {lab} from './engine-lab.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 const pairMode=process.env.PAIR==='1'
-const sites=pairMode?{C:process.env.C||'../originalC',D:'module-dist'}:{A:process.env.A,B:process.env.B||'dist',C:process.env.C||'module-dist'}
+const audit=process.env.B9==='1'
+const sites=audit?{A:process.env.A,...(process.env.D?{D:process.env.D}:{}),F:process.env.F||'module-dist'}:pairMode?{C:process.env.C||'../originalC',D:'module-dist'}:{A:process.env.A,B:process.env.B||'dist',C:process.env.C||'module-dist'}
 assert(pairMode||sites.A,'Set A to the original build directory')
 const labs=[]
 const rate=Number(process.env.RATE||4),runs=Number(process.env.RUNS||20)
@@ -70,7 +71,7 @@ async function measure([id,a],i){
    await c.send('Tracing.end')
    await done
    assert.equal(stamps.count,7)
-   assert.equal(stamps.module,id==='C'||id==='D')
+   assert.equal(stamps.module,id==='C'||id==='D'||id==='F')
    if(mode==='warm')assert.ok(stamps.sw)
    const mem=await gc()
    const {processInfo}=await bc.send('SystemInfo.getProcessInfo')
@@ -83,6 +84,11 @@ async function measure([id,a],i){
      main:round(delta('TaskDuration')*1000),style:delta('RecalcStyleCount'),styleMs:round(delta('RecalcStyleDuration')*1000),
      layouts:delta('LayoutCount'),layoutMs:round(delta('LayoutDuration')*1000),paintMs:round(paint)})
    if(mode==='cold')await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  }
+  if(process.env.STARTUP_ONLY==='1'){
+   assert.deepEqual(errors,[])
+   for(const row of rows)console.log(JSON.stringify(row))
+   return
   }
   async function phase(fn){
    const b=await metrics()
@@ -147,7 +153,7 @@ try{
  for(const [id,root] of Object.entries(sites)){process.env.SITE=root;labs.push([id,await lab()])}
  for(let i=Number(process.env.START||0);i<runs;i++){
   const order=[...labs]
-  if(!pairMode)order.push(...order.splice(0,Math.floor(i/2)%3))
+  if(order.length>2)order.push(...order.splice(0,Math.floor(i/2)%order.length))
   if(i%2)order.reverse()
   for(const pair of order)await measure(pair,i)
  }

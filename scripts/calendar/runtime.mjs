@@ -108,7 +108,10 @@ async function initializeCalendar(options) {
     pointerY:y=>(y-scales.top)/scales.y,
     rect(el){
       const b=el.getBoundingClientRect()
-      if (el===node || el.getRootNode?.()!==root) return b
+      // Range has no getRootNode. Its text bounds use the same outer CSS
+      // zoom as element bounds. Failing to undo it shrinks names on 4K.
+      const owner=el.commonAncestorContainer || el
+      if (owner===node || owner.getRootNode?.()!==root) return b
       return new DOMRect((b.left-scales.left)/scales.x,(b.top-scales.top)/scales.y,b.width/scales.x,b.height/scales.y)
     }
   })

@@ -1136,12 +1136,21 @@
       }).observe(plot);
     }
     if (typeof ResizeObserver === 'function') {
-      scape.ro = new ResizeObserver(function () {
+      scape.ro = new ResizeObserver(function (entries) {
         var first = !plot.__mxSize;
-        plot.__mxSize = { W: plot.clientWidth, H: plot.clientHeight };   // layout is fresh here: no forced layout
+        // The plot has zero padding. Earlier observers may already have dirtied layout.
+        var box = entries[0].contentRect;
+        plot.__mxSize = { W: Math.round(box.width), H: Math.round(box.height) };
         clearTimeout(scape.roT);
         // the first size paints at once (the scape waited for it); later resizes settle first
-        if (first) { if (plot.isConnected) paint(plot.closest('.rg-feedback-card')); return; }
+        if (first) {
+          var initial = function () { if (plot.isConnected) paint(plot.closest('.rg-feedback-card')); };
+          if (window.MkFrame && M3) {
+            window.MkFrame.measure(todayInk);
+            window.MkFrame.mutate(initial);
+          } else initial();
+          return;
+        }
         scape.roT = setTimeout(function () { if (plot.isConnected) paint(plot.closest('.rg-feedback-card')); }, 100);
       });
       scape.ro.observe(plot);

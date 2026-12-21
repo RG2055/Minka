@@ -1354,7 +1354,10 @@
       if (!mxSizeRo) mxSizeRo = new ResizeObserver(function (entries) {
         var moved = false;
         entries.forEach(function (e) {
-          var t = e.target, v = t.classList.contains('rg-mood-glass-lens') ? t.offsetWidth : t.clientWidth;
+          var t = e.target, lens = t.classList.contains('rg-mood-glass-lens');
+          var border = e.borderBoxSize && e.borderBoxSize[0];
+          // The stage has no horizontal padding. The glass includes its border.
+          var v = lens ? (border ? Math.round(border.inlineSize) : t.offsetWidth) : Math.round(e.contentRect.width);
           if (t.__mxSize !== v) { t.__mxSize = v; moved = true; }
         });
         if (moved && mxRing && mxRing.isConnected) placeMoodStaffMx(mxRing);

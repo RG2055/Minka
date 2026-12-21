@@ -521,9 +521,13 @@
     var mood = list.querySelector('.rg-feedback-card');
     // without a mood card on the page (hidden by the layout) the pill keeps its last place
     var off = root.classList.contains('host-radio-open');
-    var M = !off && mood && mood.getBoundingClientRect();
-    if (!off && (!M || !M.width)) { var L0 = list.getBoundingClientRect(); M = { left: L0.left + L0.width / 2, right: L0.left + L0.width / 2, width: 0.01, top: L0.bottom, bottom: L0.bottom, height: 0 }; mood = null; }
-    if (mood && !off) M = centreRect(M);   // the game, larger than the mood card
+    // The mood row is the dock's own flex container. Only floating controls
+    // and overlaid games/widgets use viewport coordinates.
+    var dockOnly = !off && M3DOCK && mood && current().mood !== false &&
+      centerNow() === 'mood' && mood.querySelector('.rg-pulse-taps');
+    var M = !off && !dockOnly && mood && mood.getBoundingClientRect();
+    if (!off && !dockOnly && (!M || !M.width)) { var L0 = list.getBoundingClientRect(); M = { left: L0.left + L0.width / 2, right: L0.left + L0.width / 2, width: 0.01, top: L0.bottom, bottom: L0.bottom, height: 0 }; mood = null; }
+    if (mood && !off && !dockOnly) M = centreRect(M);   // the game, larger than the mood card
     // The first of a few places that covers no card, the mood card's rating row nor the header and
     // stays above the dock: under the mood card's left part (the pet waits under its right end,
     // daily-cat.js), over it, beside its rating row, the roster's bottom corner.
@@ -531,7 +535,7 @@
     if (off) key = 'off';
     // The rating row owns the dock position. Measuring every other card for a
     // floating position is redundant here, even when the game needs its bounds.
-    else if (M3DOCK && mood && current().mood !== false && M && M.width) {
+    else if (dockOnly || (M3DOCK && mood && current().mood !== false && M && M.width)) {
       if (!bar.classList.contains('is-docked')) { bar.classList.add('is-docked'); placed = ''; }
       bar.classList.remove('in-rail', 'is-compact');
       key = 'dock,';

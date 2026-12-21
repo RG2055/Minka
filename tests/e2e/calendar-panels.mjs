@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
 import pixelmatch from 'pixelmatch'
 const pics=new Map()
-for(const [id,site] of Object.entries({B:process.env.B||'dist',C:'module-dist'})){
+for(const [id,site] of Object.entries({B:process.env.B||'dist',C:process.env.C||'module-dist'})){
  process.env.SITE=site
  const a=await lab()
  try{
@@ -32,6 +32,11 @@ for(const [id,site] of Object.entries({B:process.env.B||'dist',C:'module-dist'})
   for(const [fn,name] of [['openStatsFromDock','stats'],['toggleNsFromParent','night'],['openMonthCalFromDock','month'],['openSettingsFromDock','settings']]){
    await p.evaluate(k=>window[k](),fn)
    await capture(name)
+   if(name==='settings'){
+    const version=await f.locator('#tkVerSub').innerText()
+    assert.match(version,/^Kalendārs \d{2}\.\d{2}\.\d{4}, kartītes \d{2}\.\d{2}\.\d{4}$/)
+    console.log(id,version)
+   }
    if(name==='settings')await p.keyboard.press('Escape')
    else await p.evaluate(k=>window[k](),fn)
    await p.waitForTimeout(500)

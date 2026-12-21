@@ -89,7 +89,6 @@
     }
     var vis = g.vis, w = g.w, base = g.base, LABEL = g.LABEL;
     var cy = base + vis / 2;
-    setProp(list, '--cor-cy', cy.toFixed(1) + 'px');
     // The mood card keeps its own size (scaling it upsets its own layout of the pills and the
     // orbit); a card taller than the strip starts at the strip's top instead of being centred.
     // the mood card is taller on a day still to come (its "rate it later" note): its height as last
@@ -101,6 +100,7 @@
     var kind = day && day[3] + '-' + day[2] + '-' + day[1] > live ? 'note' : 'plain';
     // the height its ResizeObserver last reported (offsetHeight here forced the page's layout mid-switch)
     if (g.moods[kind] == null) g.moods[kind] = mood ? (mood === moodSeen && moodH0 ? Math.round(moodH0) : mood.offsetHeight) : 0;
+    setProp(list, '--cor-cy', cy.toFixed(1) + 'px');
     if (moodRO && mood && mood !== moodSeen) { if (moodSeen) moodRO.unobserve(moodSeen); moodRO.observe(mood); moodSeen = mood; moodH0 = 0; }
     // a chosen layout may draw the mood card larger or smaller (one scale), or not at all: the walls
     // then come closer to the middle (card-layout.js)
@@ -299,7 +299,21 @@
     }); });
     window.dispatchEvent(new Event('mk-corridor-placed'));   // card-layout.js: the middle's box follows the walls
   }
-  function schedule() { if (!frame) frame = requestAnimationFrame(place); }
+  function schedule() {
+    if (frame) return;
+    frame = requestAnimationFrame(function () {
+      // Only during the hidden first layout. Let Blink resolve the incoming
+      // cards before measuring, and preserve synchronous subsequent switches.
+      if (window.MkFrame && root.classList.contains('mk-schedule-booting') && active()) {
+        if (!root.classList.contains('mk-corridor')) {
+          root.classList.add('mk-corridor');
+          if (window.__minkaScheduleMoodSectionLayout) window.__minkaScheduleMoodSectionLayout();
+        }
+        var pending = frame;
+        window.MkFrame.fit(function () { if (frame === pending) place(); }, 1);
+      } else place();
+    });
+  }
   // After a day switch the cards were placed from the last measurements. Measuring again in that
   // same frame forced a whole extra layout before the new day could be painted; once the browser has
   // laid the frame out (js/mk-frame.js) measuring costs nothing. Only a size that really changed places

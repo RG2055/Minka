@@ -467,6 +467,8 @@ function revealGrafiksApp() {
       .then(() => { try { if (F && F.apply) F.apply(); } catch (_e) {} });
   };
   const show = () => requestAnimationFrame(() => {
+    // Never reveal an unplaced first roster when its pictures are already cached.
+    if (document.host) window.MkFrame?.now();
     root.classList.remove('mk-schedule-booting');
     document.dispatchEvent(new Event('minka:calendar-revealed'));
   });
@@ -4935,17 +4937,11 @@ function filterFullList(btn) {
       if (rulerWidth && pillWidth) { rNow._mkTxt = pillText; rNow._mkRW = rulerWidth; rNow._mkWAt = nowT; }
     }
     if (!rulerWidth || !pillWidth) return false;
-    if (rNow._mkW !== pillWidth) { rNow._mkW = pillWidth; rNow.style.width = pillWidth + 'px'; }
-
     // Keep the pill inside the ruler, clear of the card edge by a few px, even
     // at 08:00 and in the last minutes of the shift.
     var EDGE = 6;
     var center = rulerWidth * Math.max(0, Math.min(100, scrubPct)) / 100;
     var left = Math.max(EDGE, Math.min(rulerWidth - pillWidth - EDGE, center - pillWidth / 2));
-    var leftPx = left.toFixed(1) + 'px';   // (written only when it differs: a write restyles the header)
-    if (rNow.style.left !== leftPx) rNow.style.left = leftPx;
-    if (rNow.style.transform !== 'none') rNow.style.transform = 'none';
-
     // The percentage is a caption of the elapsed fill, so it is pinned to the
     // fill's end in pixels: inside the fill while it fits, and just after it
     // (as plain text, not a box) while the fill is still narrower than the
@@ -4958,10 +4954,6 @@ function filterFullList(btn) {
       var pctWidth = pctEl.offsetWidth || 0;
       var inside = fillWidth >= pctWidth + 12;
       var pctLeft = inside ? fillWidth - pctWidth - 6 : Math.min(rulerWidth - pctWidth, fillWidth + 6);
-      pctEl.classList.toggle('sl-ruler-pct-out', !inside);
-      if (pctEl.style.right !== 'auto') pctEl.style.right = 'auto';
-      var pctPx = pctLeft.toFixed(1) + 'px';
-      if (pctEl.style.left !== pctPx) pctEl.style.left = pctPx;
       pctBox = { left: pctLeft, right: pctLeft + pctWidth, top: pctEl.offsetTop, bottom: pctEl.offsetTop + pctEl.offsetHeight };
     }
     var pillBox = { left: left, right: left + pillWidth, top: rNow.offsetTop, bottom: rNow.offsetTop + rNow.offsetHeight };
@@ -4989,6 +4981,19 @@ function filterFullList(btn) {
     function hits(a, b, gap) {
       return !!b && a.right > b.left - gap && a.left < b.right + gap && a.bottom > b.top && a.top < b.bottom;
     }
+    // Commit horizontal positions only after measuring all vertical bounds.
+    if (rNow._mkW !== pillWidth) { rNow._mkW = pillWidth; rNow.style.width = pillWidth + 'px'; }
+
+    var leftPx = left.toFixed(1) + 'px';   // (written only when it differs: a write restyles the header)
+    if (rNow.style.left !== leftPx) rNow.style.left = leftPx;
+    if (rNow.style.transform !== 'none') rNow.style.transform = 'none';
+
+    if (pctEl) {
+      pctEl.classList.toggle('sl-ruler-pct-out', !inside);
+      if (pctEl.style.right !== 'auto') pctEl.style.right = 'auto';
+      var pctPx = pctLeft.toFixed(1) + 'px';
+      if (pctEl.style.left !== pctPx) pctEl.style.left = pctPx;
+    }
     metrics.forEach(function(m) {
       m.tick.classList.toggle('sl-rtick-hidden', hits(m, pillBox, 5) || hits(m, pctBox, 6));
     });
@@ -5013,7 +5018,7 @@ function filterFullList(btn) {
       ruler._mkInstantT = setTimeout(function() { ruler.classList.remove('sl-ruler-instant'); }, 120);
     }
     function place() {
-      if (Date.now() - born < 2500) instant();
+      if (Date.now() - born < 2500 && !ruler.classList.contains('sl-ruler-instant')) instant();
       if (!_layoutCompactRulerNow(wrap, rNow, ruler._mkScrubPct)) return false;
       if (ruler.classList.contains('sl-ruler-pending')) {
         ruler.classList.remove('sl-ruler-pending');
@@ -5026,6 +5031,7 @@ function filterFullList(btn) {
     // Avoid measuring an incomplete, hidden header in the parsing task.
     const waitForLayout = typeof ResizeObserver === 'function' &&
       document.documentElement.classList.contains('mk-schedule-booting');
+    if (waitForLayout) instant();
     if (waitForLayout || !place()) ruler.classList.add('sl-ruler-pending');
     else if (isFirst) _playRulerEnter(ruler);
     // Pixel positions follow every width change at once, instead of waiting
@@ -5034,12 +5040,15 @@ function filterFullList(btn) {
     if (typeof ResizeObserver !== 'function') return;
     wrap._mkRulerRO = new ResizeObserver(function() {
       if (!ruler.isConnected) { wrap._mkRulerRO.disconnect(); return; }
-      place();
+      // Other observers in this delivery may have resized the header.
+      // Measure once Blink has processed those writes, before paint.
+      if (window.MkFrame) MkFrame.fit(() => { if (ruler.isConnected) place(); }, 0);
+      else place();
     });
     wrap._mkRulerRO.observe(ruler);
     wrap._mkRulerRO.observe(rNow);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() {
-      if (!ruler.isConnected) return;
+      if (!ruler.isConnected || (waitForLayout && !ruler._mkSig)) return;
       if (window.MkFrame) MkFrame.fit(() => { if (ruler.isConnected) place(); });
       else place();
     });
