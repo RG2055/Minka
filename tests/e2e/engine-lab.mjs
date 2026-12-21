@@ -1,0 +1,68 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import {chromium} from 'playwright'
+import {precomputeFatigue} from '../../cloudflare/minka-api/src/fatigue.js'
+import {fileURLToPath} from 'node:url'
+const project=fileURLToPath(new URL('../..',import.meta.url))
+const names=Array.from({length:56},(_,i)=>'TEST '+String(i+1).padStart(3,'0'))
+const habit=Object.fromEntries(names.map(n=>[n,[4,3,2,1]]))
+const skins=Object.fromEntries(names.map((n,i)=>[n,['grad:menta','img:pix-water-drops','img:cat-02','img:lv-mezs'][i%4]+';txt:255,255,255;num:233,246,255']))
+const days=(start,size,n)=>Array.from({length:31},(_,i)=>({date:String(i+1).padStart(2,'0')+'.12.2026',workers:Array.from({length:n+(i%3===0?1:0)},(_,j)=>({name:names[start+(i*n+j)%size],shift:j===n?'12':'24',type:j===n?'day':'24h',startTime:'08:00',endTime:j===n?'20:00':'08:00'}))}))
+const schedule={knownCarryovers:{},radiographers:{'DECEMBRIS 2026':days(0,32,4)},radiologists:{'DECEMBRIS 2026':days(32,24,2)}}
+export const now=Date.parse('2026-12-21T18:08:00+02:00')
+const pre=precomputeFatigue({schedule,deptDays:{},plans:{},habit,now})
+const fixture=fs.readFileSync(path.join(project,'scripts/local-audit-server.mjs'),'utf8').split('const fixture=String.raw`')[1].split(" document.addEventListener('DOMContentLoaded'")[0]
+ .replace(/const names=.*?;/,'const names='+JSON.stringify(names)+';')
+ .replace(/const schedule=.*?;/,'const schedule='+JSON.stringify(schedule)+';')
+ .replace(/const skinState=.*?;\n/,'const skinState='+JSON.stringify(skins)+';\n')
+ .replace('delete Navigator.prototype.serviceWorker;','')
+ .replace("if(url.pathname.includes('/api/schedule'))body=schedule;",`window.calls.push(url.pathname);if(url.pathname==='/api/fatigue'){await new Promise(r=>setTimeout(r,80));body=${JSON.stringify(pre)}}else if(url.pathname.includes('/api/schedule')){await new Promise(r=>setTimeout(r,120));body=schedule;}`)
+ + "window.calls=[];sessionStorage.setItem('rgFlowSeen','1');})();"
+const mime={html:'text/html',woff2:'font/woff2',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',webm:'video/webm',mp4:'video/mp4',wasm:'application/wasm',mp3:'audio/mpeg',aac:'audio/aac',avif:'image/avif'}
+export async function lab(){
+ const root=fs.realpathSync(process.env.SITE||path.join(project,'dist'))
+ const server=http.createServer((req,res)=>{
+ try{
+ if(req.headers.host!==server.address().address+':'+server.address().port||req.method!=='GET')throw 0
+ const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/\/$/,'/index.html')
+ if(u.includes('/.')||u.includes('..'))throw 0
+ const f=fs.realpathSync(root+u)
+ if(!f.startsWith(root+'/')||!fs.statSync(f).isFile())throw 0
+ const type=path.extname(f).slice(1)
+ res.setHeader('Cache-Control',type==='html'||u==='/sw.js'?'no-store':'public,max-age=3600')
+ res.setHeader('Content-Type',mime[type]||'application/octet-stream')
+ let body=fs.readFileSync(f)
+ if(u==='/sw.js'&&server.revision)body=body.toString().replace("const CACHE = '","const CACHE = 'revision-")
+ res.end(body)
+ }catch{res.writeHead(404).end()}
+ })
+ await new Promise(r=>server.listen(0,'127.0.0.1',r))
+ const origin='http://127.0.0.1:'+server.address().port
+ const args=['--mute-audio','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
+ if(process.env.SOFT)args.push('--disable-gpu')
+ if(process.env.DETACH)args.push('--'+(process.env.DETACH==='on'?'enable':'disable')+'-blink-features=OmitSubframeDetachmentEventsOnRemoval')
+ const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args})
+ async function open(rate,options={}){
+ const ctx=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Europe/Riga',serviceWorkers:'block',...options})
+ await ctx.addInitScript({content:`if(location.origin===${JSON.stringify(origin)}&&/^(\\/|\\/index.html|\\/kalendars\\/index.html|\\/mobile.html)$/.test(location.pathname)){${fixture}
+ window.lt=[];window.ev=[];window.cls=0;
+ new PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(e.duration))).observe({type:'longtask',buffered:true})
+ new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(e.interactionId)ev.push([e.interactionId,e.duration])})).observe({type:'event',buffered:true,durationThreshold:16})
+ new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)cls+=e.value})).observe({type:'layout-shift',buffered:true})}`})
+ const p=await ctx.newPage(),c=await ctx.newCDPSession(p),errors=[]
+ p.on('pageerror',e=>errors.push(e.message.slice(0,120)))
+ await p.clock.setFixedTime(new Date(now))
+ await c.send('Performance.enable');await c.send('Network.enable');await c.send('Emulation.setCPUThrottlingRate',{rate})
+ const metrics=async()=>Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]))
+ const frame=()=>p.frames().find(f=>f.url().includes('kalendars/index'))||p.mainFrame()
+ async function start(url=process.env.URL_PATH||'/'){
+ const t=Date.now()
+ await p.goto(origin+url,{waitUntil:'domcontentloaded'})
+ await p.waitForFunction(()=> (document.querySelector('#calIframe')?.contentDocument||document).querySelectorAll('#grafiks-list .card').length>=4,null,{timeout:15000})
+ return Date.now()-t
+ }
+ return {ctx,p,c,errors,frame,start,metrics}
+ }
+ return {browser,origin,server,open,close:async()=>{await browser.close();server.close()}}
+}
