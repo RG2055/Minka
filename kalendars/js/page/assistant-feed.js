@@ -46,6 +46,8 @@
     'shower rain':'lietusgāzes',
     'haze':'dūmaka'
   };
+  const NEWS_INTERVAL = 10 * 60 * 1000;
+  let newsSavedAt = 0, newsTimer, retryAfter = 0;
   let newsCache = loadStoredNews();
   window.__minkaNewsCache = newsCache.slice();
   let newsIdx = 0;
@@ -76,15 +78,19 @@
     try {
       const saved = JSON.parse(localStorage.getItem(NEWS_STORAGE_KEY) || 'null');
       if (!saved || !Array.isArray(saved.items) || !saved.savedAt) return [];
-      if ((Date.now() - Number(saved.savedAt)) > NEWS_STORAGE_MAX_AGE) return [];
-      return saved.items.filter(it => it && typeof it.text === 'string' && it.text.length > 8).slice(0, NEWS_MAX);
+      const at = Number(saved.savedAt), age = Date.now() - at;
+      if (!Number.isFinite(age) || age < 0 || age > NEWS_STORAGE_MAX_AGE) return [];
+      const items = saved.items.filter(it => it && typeof it.text === 'string' && it.text.length > 8).slice(0, NEWS_MAX);
+      if (items.length) newsSavedAt = at;
+      return items;
     } catch (_e) {
       return [];
     }
   }
   function storeNews(items){
+    newsSavedAt = Date.now();
     try {
-      localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), items: items.slice(0, NEWS_MAX) }));
+      localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify({ savedAt: newsSavedAt, items: items.slice(0, NEWS_MAX) }));
     } catch (_e) {}
   }
   function newsIdentity(item){
@@ -119,15 +125,17 @@
     } else {
       const api = window.MinkaApi;
       if (!api || typeof api.apiFetch !== 'function' || !(api.getToken && api.getToken())) throw new Error('Nav pieteicies');
-      const r = await Promise.race([
-        api.apiFetch(NEWS_PATH),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 9000))
-      ]);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      data = await r.json();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const r = await api.apiFetch(NEWS_PATH, {signal: controller.signal});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        data = await r.json();
+      } finally { clearTimeout(timer); }
     }
     return (data && Array.isArray(data.items) ? data.items : [])
       .map(it => ({
+        image: String(it?.image || ''),
         sig: String((it && it.src) || '') + '|' + String((it && it.link) || ''),
         link: String((it && it.link) || '').trim(),
         pub: Number(it && it.pub) || 0,
@@ -348,8 +356,8 @@ function getTauriInvoke(){
       try { localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify(window.__mkBarWeatherData)); } catch(_s) {}
       try { window.dispatchEvent(new CustomEvent('minka:weather', { detail: window.__mkBarWeatherData })); } catch(_ev) {}
       if (typeof window.mkBarRefresh === 'function') window.mkBarRefresh();
-      // Rebuild ticker with updated weather prepended (pass current newsCache)
-      if (typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
+      // The tiled header has its own weather card.
+      if (!document.documentElement.classList.contains('mk-hx') && typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
     } catch(_e) {}
     weatherBusy = false;
   }
@@ -363,8 +371,26 @@ function getTauriInvoke(){
   }
 
 
+function nextPoll() {
+  clearTimeout(newsTimer);
+  if (document.hidden || newsBusy) return;
+  const due = Math.max(retryAfter, newsCache.length ? newsSavedAt + NEWS_INTERVAL : 0);
+  newsTimer = setTimeout(refreshNews, Math.max(600, due - Date.now()));
+}
+
 async function refreshNews(){
-  if (newsBusy) return;
+  if (newsBusy || document.hidden) return;
+  // Reuse a fresh feed, including one saved by another open RG window.
+  const stored = loadStoredNews();
+  if (stored.length && Date.now() - newsSavedAt < NEWS_INTERVAL) {
+    newsCache = stored;
+    window.__minkaNewsCache = stored;
+    window.mkTickerFeed?.(stored);
+    nextPoll();
+    return;
+  }
+  if (Date.now() < retryAfter) { nextPoll(); return; }
+  retryAfter = Date.now() + 60000;
   newsBusy = true;
   try {
     const invoke = getTauriInvoke();
@@ -379,10 +405,9 @@ async function refreshNews(){
         }))
         .filter(it => it.text && it.text.length > 8);
       newsIdx = 0;
-      if (!newsCache.length) console.warn('[Minka] Tauri news cache empty');
+      if (newsCache.length) newsSavedAt = Date.now();
       window.__minkaNewsCache = newsCache.slice();
       if (typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
-      newsBusy = false;
       return;
     }
 
@@ -393,7 +418,6 @@ async function refreshNews(){
       storeNews(newsCache);
       window.__minkaNewsCache = newsCache.slice();
       if (typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
-      newsBusy = false;
       return;
     }
 
@@ -440,8 +464,10 @@ async function refreshNews(){
     if (typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
   } catch(e) {
     console.warn('[Minka] refreshNews failed', e);
+  } finally {
+    newsBusy = false;
+    nextPoll();
   }
-  newsBusy = false;
 }
 
 function nextNews(){
@@ -597,21 +623,19 @@ function nextNews(){
   function startDataLoop(){
     if (dataLoopStarted) return;
     dataLoopStarted = true;
-    // Paint the last successful LSM result immediately, then refresh it.
-    if (newsCache.length && typeof window.mkTickerFeed === 'function') window.mkTickerFeed(newsCache);
-    setTimeout(refreshNews, 600);
+    // The ticker already paints the saved list. Schedule only the missing refresh.
+    nextPoll();
     setTimeout(refreshWeather, 900);
     setTimeout(() => { announceSelectedDay('weather'); }, 1500);
     schedule(11000);
     // While the app is hidden a poll is only marked as due; it runs the moment
     // the app is visible again, so nobody sees data older than the interval.
-    let newsDue = false, weatherDue = false;
-    // Tikpat bieži, cik serveris ziņas atjauno (10 min kešs).
-    setInterval(() => { if (document.hidden) newsDue = true; else refreshNews(); }, 10 * 60 * 1000);
+    let weatherDue = false;
+
     setInterval(() => { if (document.hidden) weatherDue = true; else refreshWeather(); }, 20 * 60 * 1000);
     document.addEventListener('visibilitychange', () => {
+      nextPoll();
       if (document.hidden) return;
-      if (newsDue) { newsDue = false; refreshNews(); }
       if (weatherDue) { weatherDue = false; refreshWeather(); }
     });
   }
@@ -890,7 +914,57 @@ function nextNews(){
 	      return /^(?:https?):$/.test(parsed.protocol) ? parsed.href : '';
 	    } catch (_e) { return ''; }
 	  }
-	  function renderTickerItem(d) {
+  // The feed and local storage are both untrusted. Only request a published small rendition.
+  function thumbUrl(url) {
+    return /^https:\/\/(?:static\.lsm\.lv\/media\/\d{4}\/\d{2}\/thumbnail|aslimnica\.lv\/wp-content\/uploads)\/[\w/-]+\.(?:jpe?g|webp|png)$/i.test(url) ? url : '';
+  }
+  // The text is already in the link. Only a genuinely clipped headline
+  // needs a full-width reading surface, outside the header's overflow clip.
+  function setupStoryPreview(track) {
+    let tip;
+    // The calendar is also embedded. Hover alone keeps keyboard focus in
+    // the host page. Listen there only while a clipped story is expanded.
+    let host;
+    try { if (window.parent !== window) host = window.parent?.document; } catch (_) {}
+    function close() {
+      if (!tip) return;
+      tip.remove();
+      tip = null;
+      document.removeEventListener('keydown', onKey, true);
+      host?.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', close);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function show() {
+      close();
+      const h = track.querySelector('.mk-news-headline');
+      if (!h || !h.closest('#minkaBarWrap.hx-rg .hx-row-feed') ||
+          (h.scrollHeight <= h.clientHeight + 2 && h.scrollWidth <= h.clientWidth + 1)) return;
+      const rect = h.closest('.hx-row-feed').getBoundingClientRect();
+      tip = document.createElement('div');
+      tip.className = 'mk-story-full';
+      tip.setAttribute('aria-hidden', 'true');
+      tip.textContent = h.textContent;
+      document.body.appendChild(tip);
+      tip.style.left = Math.max(6, Math.min(rect.left, window.innerWidth - tip.offsetWidth - 6)) + 'px';
+      tip.style.top = rect.bottom + 5 + 'px';
+      document.addEventListener('keydown', onKey, true);
+      host?.addEventListener('keydown', onKey, true);
+      window.addEventListener('resize', close);
+    }
+    track.addEventListener('mouseenter', show);
+    track.addEventListener('focusin', show);
+    track.addEventListener('mouseleave', close);
+    track.addEventListener('focusout', close);
+    track._closeStory = close;
+  }
+  function storyImage(d) {
+    if (!d.image || window.MINKA_APP === 'rad' || window.navigator?.connection?.saveData ||
+        !document.documentElement.classList.contains('mk-hx') ||
+        document.documentElement.classList.contains('mk-mobile-shell')) return '';
+    return '<img class="mk-story-image" alt="" hidden loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" src="' + tickerEsc(d.image) + '">';
+  }
+  function renderTickerItem(d) {
 	    // Galvene X, nothing arrived yet: the header's loading bars (css/page/mk-header-x.css .hx-loading), not a made-up headline
 	    if (d.loading) return '<span class="mk-news-item hx-loading" role="progressbar" aria-label="Ielādē ziņas"></span>';
 	    var href = safeTickerUrl(d.link);
@@ -904,8 +978,8 @@ function nextNews(){
     var badge = d.cat ? '<span class="mk-ticker-cat ' + catClass(d.cat) + '">' + catText + '</span>' : '';
 	    var meta = (time || badge) ? '<span class="mk-news-meta">' + time + badge + '</span>' : '';
 	    // a short headline is set larger in RG's header (css/page/mk-header-x.css .is-short): three lines of it at most
-	    var text = '<span class="mk-news-headline' + (String(d.text || '').length <= 60 ? ' is-short' : '') + '">' + tickerEsc(d.text) + '</span>';
-	    return open + meta + text + '</' + tag + '>';
+	    var text = '<span class="mk-news-headline' + (String(d.text || '').length <= 60 ? ' is-short' : d.text.length > 90 ? ' is-long' : '') + '">' + tickerEsc(d.text) + '</span>';
+	    return open + storyImage(d) + meta + text + '</' + tag + '>';
 	  }
 
   /* Static fallback shown until live data arrives */
@@ -944,7 +1018,7 @@ function nextNews(){
       var cat = colon > 0 ? raw.slice(0, colon) : '';
       var headline = colon > 0 ? raw.slice(colon + 2) : raw;
       headline = headline.replace(/^[•●◦\s\-–]+/, '').trim();
-      if (headline) items.push({ cat: cat, text: headline, link: d.link || '', time: fmtPub(d.pub) });
+      if (headline) items.push({ cat: cat, text: headline, link: d.link || '', image: thumbUrl(d.image), pub: d.pub });
     });
 
     /* If nothing loaded yet, keep fallback visible */
@@ -970,15 +1044,10 @@ function nextNews(){
         e.preventDefault();
         openExternalLink(href);
       });
-      track.addEventListener('mouseenter', function() { track._mkHeld = true; }, { passive:true });
-      track.addEventListener('mouseleave', function() { track._mkHeld = false; }, { passive:true });
-      track.addEventListener('focusin', function() { track._mkHeld = true; });
-      track.addEventListener('focusout', function() { track._mkHeld = false; });
+      setupStoryPreview(track);
+      setupRotation(track);
     }
 
-    /* One calm presentation for every device: only one headline exists in the
-       DOM. It stays readable for 18 seconds, fades out, is replaced, and fades
-       back in. There is no marquee, wide promoted layer or animation loop. */
     var newsFirst = items.filter(function(item) { return item.cat !== 'Laiks'; });
     var weatherItems = items.filter(function(item) { return item.cat === 'Laiks'; });
     /* Keep current Riga weather regular in the calm rotation: after every
@@ -994,55 +1063,85 @@ function nextNews(){
     if (weatherItems.length && (newsFirst.length < 2 || newsFirst.length % 2 !== 0)) {
       nextItems = nextItems.concat(weatherItems);
     }
-    var currentKey = track._mkActiveKey || '';
-    var currentIndex = nextItems.findIndex(function(item) {
-      return [item.cat, item.text, item.link].join('|') === currentKey;
-    });
+    const keyOf = item => [item.cat, item.text, item.link].join('|');
+    const current = nextItems.findIndex(item => keyOf(item) === track._mkActiveKey);
     track._mkItems = nextItems;
-    track._mkIndex = currentIndex >= 0 ? currentIndex : Math.min(Number(track._mkIndex) || 0, Math.max(0, nextItems.length - 1));
-    track.style.transform = 'none';
-
-    track._mkPaint = function() {
-      var list = track._mkItems || [];
-      if (!list.length) {
-        track._mkActiveKey = '';
-        track.innerHTML = '';
-        return;
-      }
-      track._mkIndex = (Number(track._mkIndex) || 0) % list.length;
-      var active = list[track._mkIndex];
-      track._mkActiveKey = [active.cat, active.text, active.link].join('|');
-      track.innerHTML = renderTickerItem(active);
-    };
-
-    track._mkSchedule = function(delay) {
-      clearTimeout(track._mkSwapTimer);
-      track._mkSwapTimer = setTimeout(function swapHeadline() {
-        var bar = document.getElementById('minkaBar');
-        var searchOpen = !!(bar && (bar.classList.contains('focused') || bar.classList.contains('has-text') || bar.classList.contains('search-open')));
-        var userReading = track._mkHeld
-          || (track.matches && track.matches(':hover'))
-          || track.contains(document.activeElement);
-        if (document.hidden || userReading || searchOpen) {
-          track._mkSchedule(1200);
-          return;
-        }
-        track.classList.add('is-changing');
-        clearTimeout(track._mkFadeTimer);
-        track._mkFadeTimer = setTimeout(function() {
-          var list = track._mkItems || [];
-          if (list.length) track._mkIndex = ((Number(track._mkIndex) || 0) + 1) % list.length;
-          track._mkPaint();
-          requestAnimationFrame(function() { track.classList.remove('is-changing'); });
-          track._mkSchedule(18000);
-        }, 320);
-      }, Math.max(600, Number(delay) || 18000));
-    };
-
+    track._mkIndex = current < 0 ? 0 : current;
     track._mkPaint();
-    track._mkSchedule(18000);
-
+    track._mkResume();
   };
+
+  function setupRotation(track) {
+    const duration = 18000;
+    let visible = !('IntersectionObserver' in window), hovering = false, focused = false;
+    let timer, fadeTimer, deadline, remaining = duration, painted = '';
+    const bar = document.getElementById('minkaBar');
+    const canRun = () => visible && !document.hidden && !hovering && !focused &&
+      !bar?.matches('.focused,.has-text,.search-open') && !document.getElementById('hxTop')?.classList.contains('is-searching');
+    const stop = () => {
+      if (timer != null) remaining = Math.max(100, deadline - performance.now());
+      clearTimeout(timer);
+      timer = null;
+      if (fadeTimer != null) {
+        clearTimeout(fadeTimer);
+        fadeTimer = null;
+        track.classList.remove('is-changing');
+      }
+    };
+    const resume = () => {
+      if (!canRun() || track._mkItems.length < 2) { stop(); return; }
+      if (timer != null || fadeTimer != null) return;
+      deadline = performance.now() + remaining;
+      timer = setTimeout(() => {
+        timer = null;
+        if (!canRun()) { stop(); return; }
+        // Preserve the original crossfade. A pause mid-fade restores the current headline.
+        remaining = duration;
+        track.classList.add('is-changing');
+        fadeTimer = setTimeout(() => {
+          fadeTimer = null;
+          if (canRun()) {
+            track._mkIndex = (track._mkIndex + 1) % track._mkItems.length;
+            track._mkPaint();
+          }
+          track.classList.remove('is-changing');
+          resume();
+        }, 320);
+      }, remaining);
+    };
+    track._mkResume = resume;
+    track._mkPaint = () => {
+      const item = track._mkItems[track._mkIndex];
+      if (!item) return;
+      item.time = item.pub ? fmtPub(item.pub) : item.time;
+      track._mkActiveKey = [item.cat, item.text, item.link].join('|');
+      const sig = [track._mkActiveKey, item.time, item.image, item.loading].join('|');
+      if (sig === painted) return;
+      stop();
+      remaining = duration;
+      painted = sig;
+      track._closeStory();
+      track.innerHTML = renderTickerItem(item);
+      const story = track.querySelector('.mk-news-item');
+      if (story?.closest('#minkaBarWrap.hx-rg .hx-row-feed')) story.removeAttribute('title');
+      const photo = item.image && track.querySelector('.mk-story-image');
+      if (photo) photo.addEventListener('error', () => photo.remove(), {once:true});
+    };
+    track.addEventListener('mouseenter', () => { hovering = true; stop(); });
+    track.addEventListener('mouseleave', () => { hovering = false; resume(); });
+    track.addEventListener('focusin', () => { focused = true; stop(); });
+    track.addEventListener('focusout', () => { focused = false; resume(); });
+    document.addEventListener('visibilitychange', resume);
+    if (!visible) new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); }).observe(track);
+    const observeSearch = () => {
+      const observer = new MutationObserver(resume);
+      for (const el of [bar, document.getElementById('hxTop')]) {
+        if (el) observer.observe(el, {attributes:true, attributeFilter:['class']});
+      }
+    };
+    if (document.readyState === 'complete') observeSearch();
+    else window.addEventListener('load', observeSearch, {once:true});
+  }
 
   /* Seed ticker immediately so it's never blank on load */
   window.mkTickerFeed(Array.isArray(window.__minkaNewsCache) ? window.__minkaNewsCache : []);
@@ -1062,11 +1161,9 @@ function nextNews(){
 	    window.mkBarRefresh();
 	    var ds = window.__activeDateStr || window.__g_todayStr || '';
 	    window.mkBarNameday(ds);
-	    window.mkTickerFeed(Array.isArray(window.__minkaNewsCache) ? window.__minkaNewsCache : []);
 	  }, 2000);
 	  setTimeout(function() {
 	    window.mkBarRefresh();
 	    window.mkBarNameday(window.__activeDateStr || window.__g_todayStr || '');
-	    window.mkTickerFeed(Array.isArray(window.__minkaNewsCache) ? window.__minkaNewsCache : []);
 	  }, 4500);
 	})();

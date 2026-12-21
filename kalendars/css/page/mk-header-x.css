@@ -2206,32 +2206,40 @@
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-loading::before, #minkaBarWrap .hx-loading::after { animation: none; } }
 :root[data-motion="reduced"] #minkaBarWrap .hx-loading::before, :root[data-motion="reduced"] #minkaBarWrap .hx-loading::after { animation: none; }
 
-/* Who is on duty, count first (the look the user chose of three, mockups/header-2026-12/tiles.png, "1 Skaitlis").
-   The same tile in the same place saying the same things; inside it the number of people is the large figure on
-   the left that is read from across the room, the title a quiet line, and each shift one text: its time, then
-   the names, a step larger than they were. No icons, no badge. The surface is unchanged (as opaque as before).
-   "safe center": content that is too tall overflows downward only, where fitWing's height check sees it (plain
-   centring cut the title off at the top unseen); rows of max-content, so the title's row cannot be squeezed
-   to make things "fit". Steps when a day is busy: 14 px, .is-mid (13 px), then the dense
-   steps as before with a smaller figure, so the names get the room. */
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: max-content max-content; align-content: safe center; column-gap: 11px; row-gap: 1px; padding: 8px 12px 8px 13px; }
+/* Keep both role headings on the same baseline. Only the roster is
+   centred. The last track takes up spare space below short lists and
+   collapses first. Keep the roster minimum so fitWing detects overflow. */
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: 16px minmax(max-content, 1fr) minmax(0, .35fr);
+  align-content: start;
+  gap: 2px 9px;
+  padding: 8px 14px;
   .hx-wing-head { display: contents; }
   .hx-wing-icon { display: none; }
-  .hx-wing-title, .hx-crew { grid-column: 2; }
-  .hx-wing-title { font-size: 13px; font-weight: 600; line-height: 17px; letter-spacing: 0; color: var(--hxt-2); }
-  .hx-count { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: auto; margin: 0; }
-  .hx-count b { min-width: 24px; height: auto; padding: 0; border-radius: 0; background: none; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .hx-wing-title {
+    grid-area: 1 / 2;
+    color: var(--hx-num);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 720;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+  }
+  .hx-crew { grid-area: 2 / 2; align-self: center; gap: 0; }
+  .hx-crew-row { grid-template-columns: minmax(0, 1fr); font-size: 18px; line-height: 21px; }
+  /* Centre the count 30px from the tile edge, independently of text packing.
+     Reserve the icon row even when zero workers means no SVG. */
+  .hx-count {
+    position: absolute;
+    inset: 0 auto 0 3px;
+    margin: auto 0;
+    width: 54px;
+    height: 61px;
+  }
+  .hx-count b { grid-row: 2; width: 100%; height: auto; padding: 0; border-radius: 0; background: none; font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense { column-gap: 9px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-count b { min-width: 18px; font-size: 30px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-wing-title { font-size: 12px; line-height: 15px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew { gap: 0; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-row { grid-template-columns: minmax(0, 1fr); font-size: 14px; line-height: 18px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-mid { padding-block: 6px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-mid .hx-wing-title { line-height: 16px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-mid .hx-crew-row { font-size: 13px; line-height: 16px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-dense .hx-crew-row { font-size: 12px; line-height: 14px; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-ic { display: none; }
 :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew-names { font-weight: 650; }
 /* each crew's figure and its people in the theme's figure colour (the user's mockup: one colour system) */
@@ -2240,9 +2248,8 @@
 /* who the figure counts (mk-header-x.js crowd): as many people as the number says, over it, sized here (an unsized
    inline svg fills the screen for a frame on a slow PC) */
 #minkaBarWrap .hx-crowd { display: none; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crowd { display: block; flex: none; height: 16px; width: auto; }
-:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing.is-dense .hx-crowd { height: 13px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-count:not([hidden]) { display: grid; grid-template-rows: 16px 42px; justify-items: center; gap: 3px; }
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crowd { display: block; height: 16px; width: 34px; }
 #minkaBarWrap.hx-rg #hxTop .hx-crowd-back { fill: var(--hx-num-2); }   /* the lighter neighbour: mixed with the dark surface the radiologists' coral went brown */
 #minkaBarWrap.hx-rg #hxTop .hx-crowd-front { fill: var(--hx-num); opacity: .9; }
 /* who comes ("+2 17:00") and who leaves ("−3 17:00"): the sign and the number as one bold figure before the time */
@@ -2504,3 +2511,177 @@
 @media (prefers-reduced-motion: reduce) { #minkaBarWrap .hx-flow, #minkaBarWrap .hx-flow :is(i, b), #minkaBarWrap #shift-progress-wrap { transition: none !important; } }
 :root[data-motion="reduced"] #minkaBarWrap .hx-flow, :root[data-motion="reduced"] #minkaBarWrap .hx-flow :is(i, b), :root[data-motion="reduced"] #minkaBarWrap #shift-progress-wrap { transition: none !important; }
 
+
+/* RG desktop. Keep the visual hierarchy stable as fitWing packs busier
+   shifts. Reclaim the gutters before reducing name text. */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop {
+  .hx-wing {
+    .hx-crew-label {
+      color: #d7dceb;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hx-crew-label:has(.hx-crew-sign) {
+      display: inline-block;
+      min-width: 4.7em;
+      .hx-crew-sign { display: inline-block; min-width: 1.35em; }
+    }
+    .hx-crew-sign.is-plus { color: #96efd3; }
+    .hx-crew-sign.is-minus { color: #ffc2b4; }
+    .hx-crew-names { font-weight: 630; letter-spacing: -.015em; }
+    .hx-crew:not(.is-dense) > .is-full:only-child .hx-crew-text:has(.hx-crew-label) {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      .hx-crew-names { text-wrap: balance; min-width: 0; }
+    }
+    &.is-mid, &.is-dense {
+      padding-bottom: 0;
+      .hx-crew-label { margin-right: 4px; }
+    }
+    .hx-crew.is-mid .hx-crew-row { font-size: 16px; line-height: 17px; }
+    .hx-crew.is-dense .hx-crew-row { font-size: 15px; line-height: 17px; }
+    .hx-crew.is-roomy .hx-crew-row { font-size: 14px; line-height: 14px; }
+    .hx-crew.is-tight {
+      .hx-crew-row { font-size: 13px; line-height: 14px; }
+      .hx-crew-text { display: block; overflow: visible; }
+    }
+  }
+  /* Keep the visible comma inside the button so it cannot start a line. */
+  .hx-name:has(+ .hx-sep)::after { content: ","; color: #c5cbdd; }
+  .hx-sep { font-size: 0; line-height: 0; vertical-align: top; word-spacing: 4px; }
+}
+
+/* RG desktop. Give each service a stable hue and dim it on the night shift.
+   Existing shift and feed state drive the colours without any extra polling. */
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg #hxTop {
+    .hx-wing-rg {
+      --hx-num: #a4e1ff !important;
+      --hx-num-2: #d3efff !important;
+      --hx-start: #19486b;
+      --hx-end: #1b304a;
+    }
+    .hx-wing-rd {
+      --hx-num: #9af4d3 !important;
+      --hx-num-2: #c8fff3 !important;
+      --hx-start: #12514a;
+      --hx-end: #15323e;
+    }
+    .hx-row-feed {
+      --hx-start: #294459;
+      --hx-end: #1b2b35;
+      --hx-num: #c2e6ff !important;
+      padding-inline: 11px !important;
+      &:has(.mk-cat-veseliba) { --hx-start: #214d41; --hx-end: #193632; --hx-num: #9af4d3 !important; }
+      &:has(.mk-cat-aslimnica) { --hx-start: #21525c; --hx-end: #1a3340; --hx-num: #a8f4ee !important; }
+    }
+    :is(.hx-wing, .hx-row-feed) {
+      background: linear-gradient(115deg, var(--hx-start), var(--hx-end)) !important;
+    }
+  }
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg[data-hx-now="night"] #hxTop :is(.hx-wing, .hx-row-feed) {
+    background: linear-gradient(115deg, color-mix(in srgb, var(--hx-start) 68%, #101521), color-mix(in srgb, var(--hx-end) 55%, #101521)) !important;
+  }
+}
+
+/* Small optional image, metadata beside the time. Narrow tiles give the
+   headline priority. Hide the image on other layouts via its hidden attr. */
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack {
+    .mk-news-item:not(.hx-loading) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: center !important;
+      gap: 3px 9px !important;
+      height: 84px !important;
+      position: relative;
+    }
+    .mk-news-meta {
+      width: 100%;
+      justify-content: flex-start !important;
+      gap: 9px !important;
+      .mk-ticker-cat.mk-ticker-cat {
+        color: var(--hx-num) !important;
+        font-weight: 720 !important;
+        text-transform: uppercase !important;
+        letter-spacing: .045em !important;
+        font-size: 11px !important;
+      }
+      .mk-tick-time { border: 0 !important; padding: 0 !important; font-variant-numeric: tabular-nums; color: #ece5de !important; }
+    }
+    .mk-news-headline,.mk-news-headline.is-short {
+      min-height: 0 !important;
+      font-size: 13px !important;
+      line-height: 16px !important;
+      -webkit-line-clamp: 4 !important;
+      text-wrap: pretty;
+    }
+    @container hxnews (min-width: 215px) {
+      .mk-news-item:has(.mk-story-image) { grid-template-columns: 42px minmax(0,1fr); }
+      .mk-story-image {
+        display: block !important;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 10px;
+        grid-row: 1 / 3;
+        align-self: center;
+      }
+      a.mk-news-item {
+        padding-right: 14px !important;
+        &::after {
+          content: '';
+          position: absolute;
+          right: 3px;
+          top: calc(50% - 4px);
+          width: 7px;
+          height: 7px;
+          border: solid var(--hx-num);
+          border-width: 2px 2px 0 0;
+          transform: rotate(45deg);
+        }
+      }
+    }
+    @container hxnews (215px <= width < 260px) {
+      .mk-news-item:has(.mk-story-image) { grid-template-columns: 35px minmax(0,1fr); gap: 3px 7px !important; }
+    }
+    @container hxnews (min-width: 260px) {
+      .mk-news-headline,.mk-news-headline.is-short { font-size: 14px !important; }
+    }
+    @container hxnews (max-width: 299px) {
+      .mk-news-item:has(.is-long) {
+        grid-template-columns: minmax(0, 1fr);
+        .mk-story-image { display: none !important; }
+      }
+    }
+    @container hxnews (min-width: 345px) {
+      .mk-news-item:has(.mk-story-image) { grid-template-columns: 52px minmax(0,1fr); }
+      .mk-news-headline,.mk-news-headline.is-short { font-size: 15px !important; line-height: 19px !important; -webkit-line-clamp: 3 !important; }
+    }
+  }
+}
+
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop #mkTickerTrack a.mk-news-item:is(:hover, :focus-visible) .mk-news-headline {
+    text-decoration: underline !important;
+    text-decoration-color: var(--hx-num) !important;
+    text-underline-offset: 1px !important;
+    text-decoration-thickness: 1px !important;
+  }
+}
+.mk-story-full {
+  position: fixed;
+  z-index: 10000;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(390px, 95vw);
+  padding: 12px 16px;
+  background: #192125;
+  color: #fff;
+  border-radius: 14px;
+  font: 600 15px/1.35 var(--font-ui, system-ui);
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 16px #0004;
+  pointer-events: none;
+}

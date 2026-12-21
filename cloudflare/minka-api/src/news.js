@@ -8,7 +8,7 @@ export const NEWS_SOURCES = [
   { id: "lsm", cat: "Ziņas", kind: "rss", url: "https://www.lsm.lv/rss/?lang=lv&catid=14", take: 8, maxAgeHours: 36 },
   { id: "lsm-veseliba", cat: "Veselība", kind: "rss", url: "https://www.lsm.lv/rss/?lang=lv&catid=51", take: 5, maxAgeHours: 7 * 24 },
   // Slimnīcas jaunumi iznāk retāk (dažreiz reizi nedēļā), tāpēc tie drīkst būt vecāki.
-  { id: "aslimnica", cat: "aslimnica", kind: "wp", url: "https://aslimnica.lv/wp-json/wp/v2/posts?per_page=6&_fields=date_gmt,link,title", take: 3, maxAgeHours: 14 * 24 }
+  { id: "aslimnica", cat: "aslimnica", kind: "wp", url: "https://aslimnica.lv/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia&_fields=date_gmt,link,title,_links,_embedded", take: 3, maxAgeHours: 14 * 24 }
 ];
 
 const MAX_LSM = 10;
@@ -52,13 +52,25 @@ function tag(block, name) {
   return m ? m[1] : "";
 }
 
+// Keep the small published rendition only. Never fetch the article or full photo.
+function lsmImage(block) {
+  const match = /<enclosure\b[^>]*?\surl=["'](https:\/\/static\.lsm\.lv\/media\/\d{4}\/\d{2}\/large\/[\w/-]+\.(?:jpe?g|png|webp))["']/i.exec(block);
+  return match ? match[1].replace("/large/", "/thumbnail/") : "";
+}
+
+function hospitalImage(post) {
+  const thumb = post?._embedded?.["wp:featuredmedia"]?.[0]?.media_details?.sizes?.thumbnail;
+  return thumb?.width <= 320 && thumb.height <= 320 && /^https:\/\/aslimnica\.lv\/wp-content\/uploads\/[\w/-]+\.(?:jpe?g|png|webp)$/i.test(thumb.source_url)
+    ? thumb.source_url : "";
+}
+
 export function parseRss(xml) {
   const items = [];
   const re = /<item[\s>][\s\S]*?<\/item>/gi;
   let m;
   while ((m = re.exec(String(xml || ""))) && items.length < 40) {
     const block = m[0];
-    items.push({ title: cleanTitle(tag(block, "title")), link: cleanLink(tag(block, "link")), pub: Date.parse(cleanTitle(tag(block, "pubDate"))) || 0 });
+    items.push({ image: lsmImage(block), title: cleanTitle(tag(block, "title")), link: cleanLink(tag(block, "link")), pub: Date.parse(cleanTitle(tag(block, "pubDate"))) || 0 });
   }
   return items;
 }
@@ -67,6 +79,7 @@ export function parseWp(data) {
   return (Array.isArray(data) ? data : []).slice(0, 40).map((post) => ({
     title: cleanTitle(post && post.title && post.title.rendered),
     link: cleanLink(post && post.link),
+    image: hospitalImage(post),
     // date_gmt ir bez laika joslas, bet UTC.
     pub: Date.parse(String((post && post.date_gmt) || "") + "Z") || 0
   }));
@@ -99,7 +112,7 @@ export async function collectNews(fetchImpl = fetch, now = Date.now(), timeoutMs
         .filter((it) => it.title.length > 8 && it.link && (!it.pub || now - it.pub < source.maxAgeHours * 3600000) && it.pub <= now + 3600000)
         .sort((a, b) => b.pub - a.pub)
         .slice(0, source.take)
-        .map((it) => ({ cat: source.cat, src: source.id, title: it.title, link: it.link, pub: it.pub }));
+        .map((it) => ({ cat: source.cat, src: source.id, title: it.title, link: it.link, pub: it.pub, image: it.image }));
     } catch (error) {
       status[source.id] = String((error && error.message) || error).slice(0, 80);
       return [];
