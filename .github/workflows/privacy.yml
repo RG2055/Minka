@@ -25,3 +25,5 @@ jobs:
         run: npm ci --ignore-scripts --prefix scripts/pack
       - name: Build dist and check every referenced file exists
         run: node scripts/build-pages.mjs
+      - name: Build the published version with the calendar as a module
+        run: node scripts/calendar/build.mjs

@@ -214,7 +214,9 @@
     st.energy = energy;
     // A data refresh can repeat before the next animation tick. Only a
     // changed value, canvas, resolution or restored context needs a redraw.
-    if (!st.shells) draw();
+    // Drawing resolves the canvas's style, so behind the launch screen it waits for the first layout.
+    if (!st.shells && document.host && document.documentElement.classList.contains('mk-schedule-booting')) MkFrame.mutate(function () { if (!st.shells) draw(); });
+    else if (!st.shells) draw();
     listen();
   }
   window.MkBlob = { sync: sync, setAlbum: setAlbum, state: st };

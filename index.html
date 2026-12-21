@@ -748,7 +748,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
 <link rel="stylesheet" href="css/radio-source.css?v=20261206rd2">
 <link rel="stylesheet" href="css/radio-equalizer.css?v=20260919pixel2">
 <link rel="stylesheet" href="css/radio-pixel.css?v=20261206rd4">
-<link rel="stylesheet" href="css/radio-deck-v1.css?v=20261206rd4">
+<link rel="stylesheet" href="css/radio-deck-v1.css?v=20261221engine3">
 <!-- Dither/Amp/Pioneer stili ielādējas fonā jau lapas sākumā (nebloķē), lai aukstā
      radio atvēršanā uz mirkli nerādās parastais radio rāmis pirms skata stila. -->
 <link rel="stylesheet" href="css/radio-amp-layout.css?v=20261206rd4" media="print" onload="this.media='all'">
@@ -1725,7 +1725,7 @@ function radioBatch(loadAny) {
     loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
     loadAny(['js/radio-pixel.js?v=20260919pixel5']),
     loadAny(['js/radio-wheel.js?v=20261220air7c']),
-    loadAny(['js/radio.js?v=20261220air10']),
+    loadAny(['js/radio.js?v=20261221engine3']),
     loadAny(['js/radio-max.js?v=20261221engine1']),
     loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
     loadAny(['js/radio-motion.js?v=20261130nd1']),
@@ -2175,9 +2175,15 @@ function radioIdleClick() {
 }
 
 // Keep calendar area synced to the actual radio height
-let _syncRaf = 0;
+let _syncRaf = 0, _syncQueued = false;
 let _lastShellLayout = null;
 function syncShellLayout() {
+  // With the calendar in this document its frame queue reads the dock after the browser's own layout.
+  const frame = window.RGCalendar?.api?.MkFrame;
+  if (frame) {
+    if (!_syncQueued) { _syncQueued = true; frame.fit(() => { _syncQueued = false; _doSync(); }, 0); }
+    return;
+  }
   cancelAnimationFrame(_syncRaf);
   _syncRaf = requestAnimationFrame(_doSync);
 }
@@ -4286,7 +4292,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 <script src="kalendars/js/daybook-model.js?v=20261203pf6" defer></script>
 <script src="js/radio-daybook.js?v=20261201cf1" defer></script>
 <script src="js/media-profile.js?v=20261220air7c" defer></script>
-<script src="js/radio-source.js?v=20261112nowa" defer></script>
+<script src="js/radio-source.js?v=20261221engine3" defer></script>
 
 <div id="mobileQrModal" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:171000;background:rgba(2,4,8,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:20px;">
   <div id="mobileQrBackdrop" onclick="closeMobileQrModal()" style="position:absolute;inset:0;"></div>

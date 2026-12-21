@@ -3109,7 +3109,7 @@ function filterFullList(btn) {
     e.preventDefault();
     e.stopPropagation();
     // the window grows out of the whole card: one motion
-    showWorkerSchedule(card.dataset.worker, card.dataset.shift, { fatigueRange: 'day', origin: card });
+    window.showWorkerSchedule(card.dataset.worker, card.dataset.shift, { fatigueRange: 'day', origin: card });
   });
 
   // Name click → scroll that person's card into view with a short highlight
@@ -7353,7 +7353,7 @@ function filterFullList(btn) {
         if (w.type) card.setAttribute('data-type', w.type);
         // RG Engine keeps a card that stays on the next day and only updates it: every handler reads
         // the card it is on, as it is now, never the build it came from.
-        card.onclick = (e) => { e.stopPropagation(); const c = e.currentTarget; showWorkerSchedule(c.dataset.worker || w.name, c.dataset.shift || w.shift); };
+        card.onclick = (e) => { e.stopPropagation(); const c = e.currentTarget; window.showWorkerSchedule(c.dataset.worker || w.name, c.dataset.shift || w.shift); };
         const roleClass = isRd ? ' mk-mid-card-rd' : ' mk-mid-card-rg';
         // the same level __refreshFatigueBars writes, so the card is built in its final look (no second pass)
         const fatKey = hasFatigueScore && window.__fatigue && window.__fatigue.getPresentation ? window.__fatigue.getPresentation(fatigueScore).key : '';
@@ -7477,7 +7477,7 @@ function filterFullList(btn) {
         row.className = 'list-row' + (isRd ? ' list-row-rd' : '');
         row.setAttribute('data-worker', w.name);
         row.setAttribute('data-shift', w.shift);
-        row.onclick = (e) => { e.stopPropagation(); const c = e.currentTarget; showWorkerSchedule(c.dataset.worker || w.name, c.dataset.shift || w.shift); };
+        row.onclick = (e) => { e.stopPropagation(); const c = e.currentTarget; window.showWorkerSchedule(c.dataset.worker || w.name, c.dataset.shift || w.shift); };
         row.innerHTML = `<b style="font-size:16px;">${isRd?'<span style="color:#ff6b6b;font-size:10px;margin-right:4px;">RD</span>':''}${escapeHtml(firstName)} ${escapeHtml(surname)}</b><span style="font-weight:900;color:${isRd?'#ff6b6b':'var(--accent)'};font-size:18px;">${escapeHtml(w.shift)}</span>`;
         return row;
       }
@@ -8180,7 +8180,7 @@ document.addEventListener('focusin', warmWorkerWindow, true);
 document.addEventListener('minka:calendar-revealed', wmCss, { once: true });
 setTimeout(() => (window.requestIdleCallback || setTimeout)(wmCss, { timeout: 6000 }), 3500);
 function showWorkerSchedule(workerName, currentShift, opts) {
-  if (!wmCssReady) { wmCss().then(() => showWorkerSchedule(workerName, currentShift, opts)); return; }
+  if (!wmCssReady) { wmCss().then(() => window.showWorkerSchedule(workerName, currentShift, opts)); return; }
   // The fatigue curve opens on the month, or on the shift day when the
   // window was opened from a side card's fatigue (see below).
   try { if (window.__fatigue && window.__fatigue.setCurveRange) window.__fatigue.setCurveRange(opts && opts.fatigueRange || 'month'); } catch (_e) {}

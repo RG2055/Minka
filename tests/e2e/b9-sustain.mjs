@@ -129,17 +129,18 @@ try{
  await phase('hover',async i=>{await p.mouse.move(box.x+(i%2?box.width*0.5:-4),box.y+box.height/2);await wait(110)})
  await p.mouse.move(1,1)
  if(wants('game')||wants('game-active')||wants('after')){
-  const toggle=()=>p.evaluate(()=>RGCalendar.root.querySelector('.mk-cl-candy').click())
+  const g=frame()   // the iframe in A, the page itself in B9
+  const toggle=()=>g.evaluate(()=>(window.RGCalendar?.root||document).querySelector('.mk-cl-candy').click())
   await toggle()
-  await p.locator('.sw-face').first().click()
-  await p.locator('.cw-wcard[data-a="sweet"]').first().click()
+  await g.locator('.sw-face').first().click()
+  await g.locator('.cw-wcard[data-a="sweet"]').first().click()
   await wait(2400)
   await p.screenshot({path:process.env.TAG+'-game.png'})
   if(process.env.ACTIVE_GAME){
-   const go=p.locator('.sw-ib-go').first()
+   const go=g.locator('.sw-ib-go').first()
    await go.click()
    await go.waitFor({state:'hidden',timeout:4500})
-   const board=p.locator('.sw-candy .pc98-board').first()
+   const board=g.locator('.sw-candy .pc98-board').first()
    await board.waitFor({state:'visible'})
    await wait(1400)
    await p.screenshot({path:process.env.TAG+'-active.png'})
@@ -157,7 +158,7 @@ try{
    await p.screenshot({path:process.env.TAG+'-end.png'})
   }else await phase('game')
   await toggle()
-  await p.locator('.sw-candy').first().waitFor({state:'hidden'})
+  await g.locator('.sw-candy').first().waitFor({state:'hidden'})
   await phase('after')
  }
  if(!only||only.some(s=>s.startsWith('radio'))){

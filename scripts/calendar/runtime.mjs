@@ -195,7 +195,13 @@ async function initializeCalendar(options) {
   }
   const syncMotion=()=>{html.dataset.motion=host.MinkaMotion.level()}
   if(host.MinkaMotion){syncMotion();host.MinkaMotion.onChange(syncMotion)}
+  // Reading document.fonts.ready lays the page out. The scripts that ask for it while they start get it right after,
+  // so that layout is not added to the longest task of the launch.
+  let started=false
+  const early=new Promise(resolve=>host.setTimeout(resolve,0)).then(()=>doc.fonts.ready)
+  Object.defineProperty(original,'fontsReady',{get:()=>started?doc.fonts.ready:early})
   initialize(api,root,url)
+  started=true
   if(host.MinkaDither?.mode() && host.MinkaDither.mode()!=='off')host.MinkaDither._apply(host.MinkaDither.mode())
   await yieldTask()
   root.readyState='interactive'

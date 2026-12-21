@@ -6,7 +6,11 @@ const {transformSync}=createRequire(new URL('../pack/compact.mjs',import.meta.ur
 const base=path.resolve(process.env.INPUT||'dist')
 const out=path.resolve(process.env.OUTPUT||'module-dist')
 if(base===out || base.startsWith(out+'/') || out.startsWith(base+'/'))throw Error('Use separate output directory')
-if (!process.env.FAST) fs.cpSync(base,out,{recursive:true})
+if (!process.env.FAST) {
+  // Files dropped since the last build must not stay behind (a folder named by OUTPUT is left to its owner).
+  if (!process.env.OUTPUT) fs.rmSync(out,{recursive:true,force:true})
+  fs.cpSync(base,out,{recursive:true})
+}
 const read=k=>fs.readFileSync(path.join(base,k),'utf8')
 const write=(k,s)=>{fs.mkdirSync(path.dirname(path.join(out,k)),{recursive:true});fs.writeFileSync(path.join(out,k),s)}
 const hash=s=>createHash('sha1').update(s).digest('hex').slice(0,8)
@@ -89,6 +93,13 @@ for(const {code} of [...scripts,...deferred]){
  for(const m of code.matchAll(/^(?:async )?function (\w+)\(/gm))functions.add(m[1])
  for(const m of code.matchAll(/\bwindow\.([\w$]+)\s*=(?!=)/g))globals.add(m[1])
 }
+// A script that wraps a global (window.f = wrapped) also catches plain f() calls in the iframe version. Inside the
+// one module those calls would keep the first f, and the wrapper would be skipped without an error.
+const code=[...scripts,...deferred].map(x=>x.code).join('\n')
+for(const f of functions){
+ const wrapped=new RegExp('\\bwindow\\.'+f+'\\s*=(?!=)(?!\\s*'+f+'\\b)').test(code)
+ if(wrapped && new RegExp('(?<![.\\w$])(?<!function )'+f+'\\(').test(code))throw Error('Call window.'+f+'(), it is wrapped by another script')
+}
 function calendarCode(s){
  // Static styles that are constructed in JS use the same local viewport.
  s=s.replace(/@media\s*\(\s*((?:min|max)-(?:width|height)\s*:\s*[\d.]+px)\s*\)\s*\{/g,'@container schedule ($1){')
@@ -104,6 +115,7 @@ function calendarCode(s){
  .replace(/(?<![.\w$])inner(Width|Height)\b(?!\s*:)/g,'window.inner$1')
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.client([XY])\b/g,'window.pointer$2($1.client$2)')
  .replaceAll('window.frameElement', 'document.host')
+ .replaceAll('document.fonts.ready', 'window.fontsReady')
 }
 const prefix='const calendarBuildTags='+JSON.stringify(scriptVersions)+', rgShell=globalThis, parent=rgShell, self=window, location=calendarURL, fetch=(...args)=>window.fetch(...args);\n'
 for (const {code} of [...scripts,...deferred])for(const m of code.matchAll(/\b(?:Minka|Mk|RG)[A-Z][a-zA-Z0-9_]+/g))globals.add(m[0])

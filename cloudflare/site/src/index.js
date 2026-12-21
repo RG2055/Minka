@@ -1,4 +1,4 @@
-// rgapp.page: serves dist/ (built by scripts/build-pages.mjs) and sets how
+// rgapp.page: serves module-dist/ (built by scripts/build-pages.mjs, then scripts/calendar/build.mjs) and sets how
 // long browsers may keep each answer, plus the safety headers (CSP among
 // them), /.well-known/security.txt and the CSP report endpoint.
 //

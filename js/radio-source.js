@@ -47,7 +47,9 @@
     let frame = 0;
     const resync = () => {
       if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; window.__syncRadioSourcePill(); });
+      const sync = () => { frame = 0; window.__syncRadioSourcePill(); };
+      const queue = window.RGCalendar?.api?.MkFrame;   // reads the bar after the browser's own layout
+      if (queue) { frame = 1; queue.fit(sync, 0); } else frame = requestAnimationFrame(sync);
     };
     const sizes = new ResizeObserver(resync);
     const watchAll = () => bar.querySelectorAll(':scope > *:not(.radio-source-pill)').forEach((el) => sizes.observe(el));

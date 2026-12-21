@@ -3,7 +3,7 @@
 
   var mounted = false;
   var dutyObserver = null;
-  var headerResizeObserver = null;
+  var headerResizeObserver = null, bootFrame = 0;
 
   function ensureWingLayer(wrap) {
     var layer = document.getElementById('mkDutyWingLayer');
@@ -158,7 +158,10 @@
         var b = e.borderBoxSize && e.borderBoxSize[0];
         box.set(e.target, b ? [b.inlineSize, b.blockSize] : [e.contentRect.width, e.contentRect.height]);
       });
-      syncGeometry();
+      // Behind the launch screen: with the next frame's restyle, not a second whole layout in this one.
+      if (document.host && document.documentElement.classList.contains('mk-schedule-booting')) {
+        if (!bootFrame) bootFrame = requestAnimationFrame(function () { bootFrame = 0; syncGeometry(); });
+      } else syncGeometry();
     });
     [wrap, app, app.querySelector(':scope > .left-panel'), app.querySelector(':scope > .right-panel')]
       .concat([].slice.call(wrap.querySelectorAll('.mk-duty-wing-slot')))

@@ -1,12 +1,14 @@
 {
   // Static site on Cloudflare (parallel to GitHub Pages). Publishes ONLY
-  // dist/, built by scripts/build-pages.mjs — never the repository root.
+  // module-dist/, built by scripts/build-pages.mjs and then
+  // scripts/calendar/build.mjs — never the repository root.
+  // Backup with the calendar in an iframe: wrangler deploy --assets ../../dist
   "name": "rg-minka",
   "compatibility_date": "2026-09-25",
   "account_id": "a678c2143bd64a6ef4b783aac9953e94",
   "main": "src/index.js",
   "assets": {
-    "directory": "../../dist",
+    "directory": "../../module-dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Serve index.html, mobile.html, kalendars/index.html as they are named,

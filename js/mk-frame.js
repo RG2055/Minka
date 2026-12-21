@@ -53,14 +53,14 @@
     ro.observe(gate);
   }
   // the gate's round: what its observers wrote is laid out before the next round, where the run is delivered
-  var spreadFirstLayout = true;
+  var spread = 2;
   function open() {
     if (ro) ro.disconnect();
-    // Only the first heavy roster layout behind the launch screen. Avoid
-    // doing the initial fonts, card fitting and graphics in a single frame.
-    if (spreadFirstLayout && document.host && document.documentElement.classList.contains('mk-schedule-booting') &&
+    // Only behind the launch screen: the first roster layout, the whole-page restyle that
+    // follows it (corridor, header sizes) and the fitting each get a frame of their own.
+    if (spread && document.host && document.documentElement.classList.contains('mk-schedule-booting') &&
         document.querySelector('#grafiks-list .card')) {
-      spreadFirstLayout = false;
+      spread--;
       ro = null;
       requestAnimationFrame(observe);
       return;

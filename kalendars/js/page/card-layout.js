@@ -597,7 +597,8 @@
       var dockHost = (!centerEl.hidden && (centerEl.querySelector('.mk-cl-moodrow .rg-pulse-taps') || centerEl.querySelector('.mk-cl-moodrow'))) || (mood && mood.querySelector('.rg-pulse-taps'));
       if (dockHost && bar.parentNode !== dockHost) dockHost.appendChild(bar);
       upgradeDockIcons(dockHost || document);
-      dockInd();
+      // its boxes are read after this very write: behind the launch screen that waits for the next frame's layout
+      if (document.host && root.classList.contains('mk-schedule-booting')) MkFrame.fit(dockInd, 2); else dockInd();
     }
     if (key === placed && !off === !bar.hidden) return;
     bar.hidden = off;

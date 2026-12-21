@@ -128,8 +128,9 @@
     var wrap = $('minkaBarWrap');
     if (!wrap || $('hxTop')) return !!$('hxTop');
     if (!IS_RAD) wrap.classList.add('hx-rg');   // RG's own look (the light mark, the count-led wings): /rad keeps its header
-    // the bar and the selected day as one shape: its own late file, after the first paint
-    if (!IS_RAD) (window.requestIdleCallback || setTimeout)(function () { var js = doc.createElement('script'); js.src = 'js/page/mk-header-flow.js?v=20261210wk1'; doc.head.appendChild(js); });
+    // the bar and the selected day as one shape: its own late file, after the first paint. As a module the calendar
+    // is still behind the launch screen here: asked for at once, or the day changes shape after the reveal.
+    if (!IS_RAD) (doc.host ? function (fn) { fn(); } : window.requestIdleCallback || setTimeout)(function () { var js = doc.createElement('script'); js.src = 'js/page/mk-header-flow.js?v=20261210wk1'; doc.head.appendChild(js); });
     var beatEnd = function (e) { if (e.animationName === 'hx-beat') wrap.classList.remove('hx-beat'); };
     wrap.addEventListener('animationend', beatEnd); wrap.addEventListener('animationcancel', beatEnd);
     top = doc.createElement('div');

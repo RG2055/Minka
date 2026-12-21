@@ -13,6 +13,10 @@ node scripts/build-pages.mjs
 node scripts/calendar/build.mjs
 ```
 
+CI būvē abas mapes. `cloudflare/site/wrangler.jsonc` publicē `module-dist`, tāpēc pirms publicēšanas vienmēr jāizpilda abas būves komandas. Rezerves versija ar iframe paliek mapē `dist` un publicējama ar `wrangler deploy --assets ../../dist`. GitHub Pages rāda pirmkodu, tātad iframe versiju.
+
+Ja skripts ietin globālu funkciju (`window.f = …`), to vienmēr izsauc kā `window.f()`. Vienā modulī parasts `f()` ietinumu apietu bez kļūdas. Būve tādu gadījumu aptur, un `calendar-tabs` salīdzina katra loga un cilnes saturu ar A.
+
 Ja dist ir atsevišķā kokā, izmanto `INPUT=/ceļš/uz/aktīvo/dist`. Izmanto tikai tās pašas revīzijas statiskos resursus. Pilna būve kopē statiskos resursus, FAST to izlaiž. B9 salīdzina abās čaulās un SW tieši minētās versiju kontrolsummas ar izvades failiem. Atsevišķs integrācijas tests konstatē arī vietējo versēto resursu HTTP kļūdas. Kādreiz tikai `pageerror` novērošana tās palaida garām.
 
 `node tests/e2e/calendar-preview.mjs` atver lokālu demonstrāciju ar testa datiem bez SW. Pārbaudēm ar īstu SW izmanto engine-lab, kas katram eksperimentam izveido savu serveri un izolētu profilu. Nepieciešams Chrome, Playwright un vietējais MP3. Straumēšanas un datu API atbildes ir lokālas. Neizmanto reālus kontus.
@@ -27,7 +31,7 @@ export A=../A/dist D=../D/module-dist F=module-dist SITE=module-dist
 export B="$A" C="$F"
 export CLIP=/ceļš/uz/testa-ierakstu.mp3
 node tests/e2e/b9-svg.mjs
-for script in b9-states b9-tiles calendar-skins calendar-views calendar-panels calendar-lifecycle calendar-integration calendar-worlds b9-radio engine-platform engine-cube; do
+for script in b9-states b9-tiles calendar-tabs calendar-skins calendar-views calendar-panels calendar-lifecycle calendar-integration calendar-worlds b9-radio engine-platform engine-cube; do
   TAG=../audit/$script node tests/e2e/$script.mjs >../audit/$script.log || exit 1
 done
 node tests/e2e/b9-diff.mjs ../audit/calendar-views
