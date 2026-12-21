@@ -470,7 +470,10 @@ function revealGrafiksApp() {
     root.classList.remove('mk-schedule-booting');
     document.dispatchEvent(new Event('minka:calendar-revealed'));
   });
-  parsed.then(sheetsLoaded).then(fontsReady).then(effectsReady).then(emojiFramesReady).then(picturesReady).then(show, show);
+  // Wait for the final pictures and effects together once the emoji frames
+  // have been applied. Both still have to settle before the reveal.
+  parsed.then(sheetsLoaded).then(fontsReady).then(emojiFramesReady)
+    .then(() => Promise.all([picturesReady(), effectsReady()])).then(show, show);
 }
 
 function notifyHostAppReady() {
@@ -493,6 +496,9 @@ function notifyHostAppReady() {
     // …and not while the calendar is still hidden for its first, finished paint.
     const revealed = !document.documentElement.classList.contains('mk-schedule-booting');
     if ((hasTitle && hasCards && hasMonth && decorationsReady && revealed) || attempts >= 80) {
+      if (revealed && decorationsReady && hasCards && hasMonth && hasTitle) {
+        try { window.parent.__rgCalendarPainted?.(window); } catch (_e) {}
+      }
       try { window.parent && window.parent.postMessage({ type: 'minka:appReady' }, window.location.origin); } catch(_e) {}
       return;
     }
@@ -1824,9 +1830,14 @@ function filterFullList(btn) {
     const tFontDone = phaseMark();
     // Only returning to today needs a fresh live strip. Browsing any other
     // date skips the roster scan and ruler/chart work entirely.
-    if (date === g_todayStr && prevDate !== date) requestAnimationFrame(() => {
-      if (activeDateStr === date) g_updateLive(true);
-    });
+    if (date === g_todayStr && prevDate !== date) {
+      // The first roster already paints the live strip synchronously. Keep
+      // the fallback for a throttled refresh or a manual return to today.
+      const paint = __minkaLastLiveHeavyPaint;
+      requestAnimationFrame(() => {
+        if (activeDateStr === date && __minkaLastLiveHeavyPaint === paint) g_updateLive(true);
+      });
+    }
     // once, after the frame: coffee (notifyCoffeeChanged) and fatigue (rg:patched) post their own changes; the
     // 40 ms one of three polls ran before the day's frame on a slow PC
     setTimeout(() => { try { window.__minkaPostAssistantState && window.__minkaPostAssistantState(); } catch(e) {} }, 280);

@@ -201,13 +201,21 @@
     var p = parts(now), wall = Date.UTC(p.year, p.month - 1, p.day + (p.hour >= 8 ? 1 : 0), 8), z = parts(wall);
     return wall - (Date.UTC(z.year, z.month - 1, z.day, z.hour, z.minute, z.second) - wall);
   }
-  var expiryTimer = 0;
+  var expiryTimer = 0, expiresAt = 0;
   function deviceSaved() {
     try {
-      var v = JSON.parse(localStorage.getItem(DEVICE) || 'null');
-      if (!v || !(v.until > Date.now())) return null;
-      clearTimeout(expiryTimer);   // one timer to the handover: then the default comes back by itself
-      expiryTimer = setTimeout(apply, Math.min(v.until - Date.now() + 1000, 2147483000));
+      var raw = localStorage.getItem(DEVICE);
+      var v = raw && JSON.parse(raw), now = Date.now();
+      var until = v && v.until > now ? v.until : 0;
+      if (expiresAt !== until) {
+        clearTimeout(expiryTimer);
+        expiresAt = until;
+        if (until) expiryTimer = setTimeout(function () {
+          expiresAt = 0;
+          apply();
+        }, Math.min(until - now + 1000, 2147483000));
+      }
+      if (!until) return null;
       return parse(v.layout);
     } catch (_e) { return null; }
   }
@@ -648,6 +656,7 @@
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Skats un centrs');
   panel.hidden = true;
+  document.body.appendChild(panel);
   var activeTab = 'center';
   function range(name, label, min, max, step) {
     return '<label class="mk-cl-range"><span>' + label + '</span><output data-out="' + name + '"></output>' +
@@ -673,46 +682,54 @@
       '<i class="mk-cl-tic">' + geIcon(c.id) + '</i>' +
       '<span>' + c.name + '</span></button>';
   }
-  var sceneCenters = CENTERS.filter(function (c) { return c.group === 'scene' && c.inMenu !== false; });
-  var toolCenters = CENTERS.filter(function (c) { return c.group === 'tool' && c.inMenu !== false; });
-  panel.innerHTML =
-    '<section class="mk-cl-sheet mk-cl-unified" aria-label="Iestatījumi">' +
-      '<div class="mk-cl-tabs" role="tablist" aria-label="Sadaļas">' +
-        '<button type="button" class="mk-cl-tab" role="tab" data-tab="center" aria-selected="true">' + geIcon('tab-center') + '<span>Centrs</span></button>' +
-        '<button type="button" class="mk-cl-tab" role="tab" data-tab="layout" aria-selected="false">' + geIcon('tab-layout') + '<span>Skats</span></button>' +
-      '</div>' +
-      '<div class="mk-cl-pane" data-pane="center">' +
-        '<div data-candy-settings hidden><div class="mk-cl-sec">Konfektes</div>' +
-          '<label class="mk-cl-switch"><input type="checkbox" role="switch" data-candy-hints><span>Gājienu mājieni</span></label></div>' +
-        '<div class="mk-cl-sec">Gaisma</div>' +
-        '<div class="mk-cl-centers">' + sceneCenters.map(sceneTile).join('') + '</div>' +
-        '<div class="mk-cl-sec">Rīki</div>' +
-        '<div class="mk-cl-tools">' + toolCenters.map(toolTile).join('') + '</div>' +
-        '<div class="mk-cl-cshow" role="group" aria-label="Rādīt">' +
-          '<label class="mk-cl-switch" title="Maiņas nogurums"><input type="checkbox" role="switch" data-chip-on="fatigue"><span>' + BOLT + 'Nogurums</span></label>' +
-          '<label class="mk-cl-switch" title="Dežūras kafija"><input type="checkbox" role="switch" data-chip-on="coffee"><span>' + CUP + 'Kafija</span></label>' +
+  // Keep the dialog shell for theme variables and delegated events. Its
+  // controls are needed only on first open, never for a saved layout.
+  var ownBox;
+  function ensureControls() {
+    if (ownBox) return;
+    var sceneCenters = CENTERS.filter(function (c) { return c.group === 'scene' && c.inMenu !== false; });
+    var toolCenters = CENTERS.filter(function (c) { return c.group === 'tool' && c.inMenu !== false; });
+    panel.innerHTML =
+      '<section class="mk-cl-sheet mk-cl-unified" aria-label="Iestatījumi">' +
+        '<div class="mk-cl-tabs" role="tablist" aria-label="Sadaļas">' +
+          '<button type="button" class="mk-cl-tab" role="tab" data-tab="center" aria-selected="true">' + geIcon('tab-center') + '<span>Centrs</span></button>' +
+          '<button type="button" class="mk-cl-tab" role="tab" data-tab="layout" aria-selected="false">' + geIcon('tab-layout') + '<span>Skats</span></button>' +
         '</div>' +
-      '</div>' +
-      '<div class="mk-cl-pane" data-pane="layout" hidden>' +
-        '<div class="mk-cl-grid">' + LAYOUTS.map(function (l, i) {
-          return '<button type="button" class="mk-cl-opt" data-layout="' + l.id + '" aria-pressed="false" title="' + l.note + '" style="--i:' + i + '">' +
-            picture(l) + '<span class="mk-cl-name">' + l.name + '</span>' +
-            '<i class="mk-cl-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>';
-        }).join('') + '</div>' +
-        '<button type="button" class="mk-cl-own-btn" data-layout="savs" aria-pressed="false" aria-expanded="false">' + geIcon('sliders') + '<span>Pielāgot</span></button>' +
-        '<section class="mk-cl-own" hidden>' +
-          range('max', 'Izmērs', 100, 340, 10) + range('angle', 'Leņķis', 0, 40, 1) + range('moodScale', 'Centrs', 0.7, 1.3, 0.05) +
-          '<label class="mk-cl-switch"><input type="checkbox" role="switch" data-own="mood"><span>Rādīt centru</span></label>' +
-        '</section>' +
-      '</div>' +
-      '<footer class="mk-cl-foot">' +
-        '<button type="button" class="mk-cl-cancel">Atcelt</button>' +
-        '<button type="button" class="mk-cl-account" title="Saglabā tavā kontā"></button>' +
-        '<button type="button" class="mk-cl-save" title="Saglabā līdz 08:00">Gatavs</button>' +
-      '</footer>' +
-    '</section>';
-  document.body.appendChild(panel);
-  var ownBox = panel.querySelector('.mk-cl-own');
+        '<div class="mk-cl-pane" data-pane="center">' +
+          '<div data-candy-settings hidden><div class="mk-cl-sec">Konfektes</div>' +
+            '<label class="mk-cl-switch"><input type="checkbox" role="switch" data-candy-hints><span>Gājienu mājieni</span></label></div>' +
+          '<div class="mk-cl-sec">Gaisma</div>' +
+          '<div class="mk-cl-centers">' + sceneCenters.map(sceneTile).join('') + '</div>' +
+          '<div class="mk-cl-sec">Rīki</div>' +
+          '<div class="mk-cl-tools">' + toolCenters.map(toolTile).join('') + '</div>' +
+          '<div class="mk-cl-cshow" role="group" aria-label="Rādīt">' +
+            '<label class="mk-cl-switch" title="Maiņas nogurums"><input type="checkbox" role="switch" data-chip-on="fatigue"><span>' + BOLT + 'Nogurums</span></label>' +
+            '<label class="mk-cl-switch" title="Dežūras kafija"><input type="checkbox" role="switch" data-chip-on="coffee"><span>' + CUP + 'Kafija</span></label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mk-cl-pane" data-pane="layout" hidden>' +
+          '<div class="mk-cl-grid">' + LAYOUTS.map(function (l, i) {
+            return '<button type="button" class="mk-cl-opt" data-layout="' + l.id + '" aria-pressed="false" title="' + l.note + '" style="--i:' + i + '">' +
+              picture(l) + '<span class="mk-cl-name">' + l.name + '</span>' +
+              '<i class="mk-cl-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>';
+          }).join('') + '</div>' +
+          '<button type="button" class="mk-cl-own-btn" data-layout="savs" aria-pressed="false" aria-expanded="false">' + geIcon('sliders') + '<span>Pielāgot</span></button>' +
+          '<section class="mk-cl-own" hidden>' +
+            range('max', 'Izmērs', 100, 340, 10) + range('angle', 'Leņķis', 0, 40, 1) + range('moodScale', 'Centrs', 0.7, 1.3, 0.05) +
+            '<label class="mk-cl-switch"><input type="checkbox" role="switch" data-own="mood"><span>Rādīt centru</span></label>' +
+          '</section>' +
+        '</div>' +
+        '<footer class="mk-cl-foot">' +
+          '<button type="button" class="mk-cl-cancel">Atcelt</button>' +
+          '<button type="button" class="mk-cl-account" title="Saglabā tavā kontā"></button>' +
+          '<button type="button" class="mk-cl-save" title="Saglabā līdz 08:00">Gatavs</button>' +
+        '</footer>' +
+      '</section>';
+    ownBox = panel.querySelector('.mk-cl-own');
+    panel.querySelector('[data-candy-hints]').addEventListener('change',function(){
+      window.__mkCandyCmd?.hints?.(this.checked);
+    });
+  }
 
   var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5Z"/></svg>';
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -735,9 +752,6 @@
       pn.hidden = pn.dataset.pane !== activeTab;
     });
   }
-  panel.querySelector('[data-candy-hints]').addEventListener('change',function(){
-    window.__mkCandyCmd?.hints?.(this.checked);
-  });
   function paint() {
     var game=window.__mkCandyCmd;
     panel.querySelector('[data-candy-settings]').hidden=!game?.hints;
@@ -787,6 +801,7 @@
   var MM = window.MinkaMotion, isOpen = false;
   function open() {
     if (isOpen) return;
+    ensureControls();
     isOpen = true;
     preview = null;
     var l = current();

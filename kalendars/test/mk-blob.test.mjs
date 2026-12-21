@@ -107,3 +107,18 @@ test('dancing borrows the album light, then restores even a mood changed mid-son
   assert.equal(st.shells.length, 4);
   assert.equal(w.ticks.length, 1);
 });
+
+test('identical updates reuse the frame, resizing and energy changes still draw', () => {
+  const w = world('reduced'), cv = w.canvas();
+  const options = { color:'#42d991', energy:55, dpr:1 };
+  w.blob.sync(cv, options);
+  w.drawn.images = 0;
+  w.blob.sync(cv, options);
+  assert.equal(w.drawn.images, 0);
+  w.blob.sync(cv, { ...options, energy:60 });
+  assert.ok(w.drawn.images > 0);
+  w.drawn.images = 0;
+  w.blob.sync(cv, { ...options, energy:60, dpr:2 });
+  assert.ok(w.drawn.images > 0);
+  assert.equal(w.ticks.length, 0);
+});

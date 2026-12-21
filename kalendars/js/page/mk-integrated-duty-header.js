@@ -117,12 +117,20 @@
   function revealActiveDay() {
     if (revealPending) return;
     revealPending = true;
-    requestAnimationFrame(function () {
+    // The main calendar already handles the selected pill in its fit pass.
+    // Avoid a forced layout during mount and preserve standalone fallback.
+    var reveal = function () {
       revealPending = false;
       var wrap = document.getElementById('minkaBarWrap');
       var active = wrap && wrap.querySelector('.scroll-row .scroller .pill.active');
-      if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
+      if (!active) return;
+      var row = active.parentElement.getBoundingClientRect();
+      var rect = active.getBoundingClientRect();
+      if (rect.left < row.left || rect.right > row.right)
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    if (window.MkFrame) MkFrame.fit(reveal, 0);
+    else requestAnimationFrame(reveal);
   }
 
   function mount() {

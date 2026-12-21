@@ -212,7 +212,9 @@
     var key = color + energy + (st.album ? ':music' : '');
     if (st.drawn !== key) { st.drawn = key; st.shells = null; st.ticks = 0; }
     st.energy = energy;
-    draw();
+    // A data refresh can repeat before the next animation tick. Only a
+    // changed value, canvas, resolution or restored context needs a redraw.
+    if (!st.shells) draw();
     listen();
   }
   window.MkBlob = { sync: sync, setAlbum: setAlbum, state: st };

@@ -341,16 +341,17 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
     }
   }
 
+  function openCalendar() {
+    var f = document.getElementById('calIframe');
+    if (!f || !getToken()) return;
+    var next = withCalendarBuild(f.getAttribute('data-base-src') || 'kalendars/index.html');
+    if (f.src !== new URL(next, window.location.href).href) f.setAttribute('src', next);
+    return f;
+  }
+
   function notifyIframeAuth() {
-    setTimeout(function() {
-      var f = document.getElementById('calIframe');
-      if (!f) return;
-      var base = withCalendarBuild(f.getAttribute('data-base-src') || 'kalendars/index.html');
-      var next = base;
-      var nextAbsolute = new URL(next, window.location.href).href;
-      if (f.src !== nextAbsolute) f.setAttribute('src', next);
-      if (f.contentWindow) f.contentWindow.postMessage({ type: 'minka_auth_ok', token: getToken() }, window.location.origin);
-    }, 0);
+    var f = openCalendar();
+    if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'minka_auth_ok', token: getToken() }, window.location.origin);
   }
 
   function showGate() {
@@ -658,10 +659,15 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
   });
 
   if (!getToken()) showGate();
-  else document.addEventListener('DOMContentLoaded', function() {
-    document.dispatchEvent(new CustomEvent('minka:auth-ok'));
-    notifyIframeAuth();
-  }, { once: true });
+  else {
+    // Start the authenticated navigation before other DOM-ready work, in
+    // this same task. Starting mid-parse competes with the shell's scripts.
+    document.addEventListener('DOMContentLoaded', function() {
+      if (!getToken()) return;
+      openCalendar();
+      document.dispatchEvent(new CustomEvent('minka:auth-ok'));
+    }, { once: true });
+  }
 })();
 </script>
 <script>
@@ -1103,7 +1109,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
     if(hidden) return;
     var delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
     hidden = true;
-    setTimeout(function(){
+    function fadeLoader(){
       if (paintTimer) clearInterval(paintTimer);
       if(!loader) return;
       // /rad: the monitor plays its own exit (js/rad-loader.js).
@@ -1113,7 +1119,9 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
       }
       loader.style.opacity = '0';
       setTimeout(function(){ loader.style.display = 'none'; }, 180);
-    }, delay);
+    }
+    if (delay) setTimeout(fadeLoader, delay);
+    else fadeLoader();
   }
   function calendarHasPainted(){
     var frame = document.getElementById('calIframe');
@@ -1169,6 +1177,11 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
   // an older cached script can never create an empty interval between screens.
   var readyFrame = document.getElementById('calIframe');
   if (readyFrame) readyFrame.addEventListener('load', checkPaint);
+  // Same-origin ready handoff during the reveal frame. Keep postMessage
+  // for older calendars, login, mobile and the radio's idle warm-up.
+  window.__rgCalendarPainted = function(source) {
+    if (!hidden && readyFrame && readyFrame.contentWindow === source) checkPaint();
+  };
   if (window.__minkaHasApiAuth && window.__minkaHasApiAuth()) {
     startPaintWatch();
   } else {
@@ -1700,6 +1713,24 @@ async function loadAny(urls) {
   for (const u of urls) { try { await loadScript(u); return true; } catch(e) {} }
   return false;
 }
+// Share the build-stamped URLs between the PWA cache and the ordered loader.
+function radioBatch(loadAny) {
+  return [
+    loadAny(['js/radio-engine.js?v=20261217sources1c']),
+    loadAny(['js/radio-metadata.js?v=20261217sources1c']),
+    loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
+    loadAny(['js/radio-amp-layout.js?v=20261221engine1']),
+    loadAny(['js/radio-listening.js?v=20260919pixel2']),
+    loadAny(['js/radio-equalizer.js?v=20261220air7c']),
+    loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
+    loadAny(['js/radio-pixel.js?v=20260919pixel5']),
+    loadAny(['js/radio-wheel.js?v=20261220air7c']),
+    loadAny(['js/radio.js?v=20261220air10']),
+    loadAny(['js/radio-max.js?v=20261221engine1']),
+    loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
+    loadAny(['js/radio-motion.js?v=20261130nd1']),
+  ];
+}
 async function loadRadioScripts() {
   if (_radioScriptsLoaded) return true;
   if (_radioScriptsLoading) return _radioScriptsLoading;
@@ -1720,21 +1751,7 @@ async function loadRadioScripts() {
   // All classic scripts are inserted with async=false. The browser can
   // fetch them together and still executes them in insertion order. A click
   // racing the idle warm-up waits for the very same set of scripts.
-  _radioScriptsLoading = Promise.all([
-    loadAny(['js/radio-engine.js?v=20261217sources1c']),
-    loadAny(['js/radio-metadata.js?v=20261217sources1c']),
-    loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
-    loadAny(['js/radio-amp-layout.js?v=20261221engine1']),
-    loadAny(['js/radio-listening.js?v=20260919pixel2']),
-    loadAny(['js/radio-equalizer.js?v=20261220air7c']),
-    loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
-    loadAny(['js/radio-pixel.js?v=20260919pixel5']),
-    loadAny(['js/radio-wheel.js?v=20261220air7c']),
-    loadAny(['js/radio.js?v=20261220air10']),
-    loadAny(['js/radio-max.js?v=20261221engine1']),
-    loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
-    loadAny(['js/radio-motion.js?v=20261130nd1']),
-  ]).then(() => {
+  _radioScriptsLoading = Promise.all(radioBatch(loadAny)).then(() => {
     _radioScriptsLoaded = true;
     return true;
   }).finally(() => { _radioScriptsLoading = null; });
@@ -2036,38 +2053,47 @@ const mkRadioReveal = (function () {
 })();
 window.__mkRadioReveal = mkRadioReveal;
 
-// Pre-warm: once the schedule has painted and the machine is idle, put the
-// (still invisible) radio window into layout and load its scripts, so the
-// first open is the same 300 ms reveal as every later one instead of a
-// script-parse stall. Nothing plays until the user presses the button.
+// A calendar-only session does not need the radio window in layout or
+// 13 scripts executing. Keep the PWA files available for first use offline.
 (function () {
   let done = false;
   function prewarm() {
-    if (done) return;
+    if (done || window.isRadioMobileView?.()) return;
     done = true;
-    document.removeEventListener('pointerover', intent, true);
-    document.removeEventListener('focusin', intent, true);
-    if (window.isRadioMobileView?.()) return;
+    for (const type of ['pointerover','pointerdown','focusin','beforetoggle']) {
+      document.removeEventListener(type, intent, true);
+    }
+    document.removeEventListener('media-profile-change', profile);
     const rw = document.getElementById('radioWindow');
     if (rw && document.body.classList.contains('radio-idle')) rw.style.display = '';
     loadRadioScripts().catch(function () {});
   }
-  // Keep the first interactions clear of radio compilation. Pointer or
-  // keyboard intent starts the same ordered batch immediately.
+  function prepare() {
+    if (done || _radioScriptsLoaded || _radioScriptsLoading || window.isRadioMobileView?.()) return;
+    if (window.__mkUnifiedMedia?.getSession?.() || location.hash === '#radio') return prewarm();
+    if (navigator.serviceWorker?.controller && navigator.onLine) {
+      radioBatch(([url]) => fetch(url, {priority:'low'}).catch(function () {}));
+    }
+  }
   let queued = false;
   function schedule() {
     if (queued || done) return;
     queued = true;
     setTimeout(function () {
-      if ('requestIdleCallback' in window) requestIdleCallback(prewarm, { timeout: 5000 });
-      else prewarm();
+      if ('requestIdleCallback' in window) requestIdleCallback(prepare, { timeout: 5000 });
+      else prepare();
     }, 900);
   }
-  function intent(e) {
-    if (e.target.closest?.('#radioIdleBtn, #radioToggle')) prewarm();
+  function profile(e) {
+    if (e.detail?.session) prewarm();
   }
-  document.addEventListener('pointerover', intent, true);
-  document.addEventListener('focusin', intent, true);
+  function intent(e) {
+    if (e.target.closest?.('#radioIdleBtn, #radioToggle, #mediaProfileButton, #mediaProfile')) prewarm();
+  }
+  for (const type of ['pointerover','pointerdown','focusin','beforetoggle']) {
+    document.addEventListener(type, intent, true);
+  }
+  document.addEventListener('media-profile-change', profile);
   window.addEventListener('message', function (e) {
     const frame = document.getElementById('calIframe');
     if (e.origin === window.location.origin && frame && e.source === frame.contentWindow && e.data && e.data.type === 'minka:appReady') schedule();

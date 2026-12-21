@@ -52,7 +52,7 @@ export async function lab(){
  if(process.env.SOFT)args.push('--disable-gpu')
  if(process.env.DETACH)args.push('--'+(process.env.DETACH==='on'?'enable':'disable')+'-blink-features=OmitSubframeDetachmentEventsOnRemoval')
  const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args})
- async function open(rate,options={}){
+ async function open(rate,options={},nativeTiming=false){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Europe/Riga',serviceWorkers:'block',...options})
  await ctx.addInitScript({content:`if(location.origin===${JSON.stringify(origin)}&&/^(\\/|\\/index.html|\\/kalendars\\/index.html|\\/mobile.html)$/.test(location.pathname)){${fixture}
  window.lt=[];window.ev=[];window.cls=0;
@@ -61,7 +61,17 @@ export async function lab(){
  new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)cls+=e.value})).observe({type:'layout-shift',buffered:true})}`})
  const p=await ctx.newPage(),c=await ctx.newCDPSession(p),errors=[]
  p.on('pageerror',e=>errors.push(e.message.slice(0,120)))
- await p.clock.setFixedTime(new Date(now))
+ // Playwright's clock replaces performance.timeOrigin across navigations.
+ // For phase measurements only, fix the fixture date and keep native timings.
+ if (nativeTiming) await ctx.addInitScript(fixed=>{
+   const NativeDate = Date
+   window.Date = new Proxy(NativeDate,{
+     apply:()=>new NativeDate(fixed).toString(),
+     construct:(ctor,args,target)=>Reflect.construct(ctor,args.length?args:[fixed],target),
+     get:(ctor,key)=>key==='now'?()=>fixed:ctor[key]
+   })
+ },now)
+ else await p.clock.setFixedTime(new Date(now))
  await c.send('Performance.enable');await c.send('Network.enable');await c.send('Emulation.setCPUThrottlingRate',{rate})
  const metrics=async()=>Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]))
  const frame=()=>p.frames().find(f=>f.url().includes('kalendars/index'))||p.mainFrame()
