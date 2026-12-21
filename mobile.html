@@ -691,7 +691,10 @@ html.mk-low-spec #calendarEmbed {
   function syncShellLayout() {
     cancelAnimationFrame(_syncRaf);
     _syncRaf = requestAnimationFrame(function() {
-      document.documentElement.style.setProperty('--dock-h', Math.max(50, Math.round(document.getElementById('dockShelf').getBoundingClientRect().height || 54)) + 'px');
+      const shelf = document.getElementById('dockShelf').getBoundingClientRect().height;
+      const height = Math.max(50, Math.round(shelf || 54)) + 'px';
+      const style = document.documentElement.style;
+      if (style.getPropertyValue('--dock-h') !== height) style.setProperty('--dock-h', height);
       const iframe = document.getElementById('calIframe');
       if (iframe && iframe.contentWindow) {
         try {
@@ -699,8 +702,8 @@ html.mk-low-spec #calendarEmbed {
             type: 'hostLayoutChanged',
             radioVisible: false,
             radioHeight: 0,
-            buttonBarHeight: Math.round(document.getElementById('dockShelf').getBoundingClientRect().height || 76)
-          }, '*');
+            buttonBarHeight: Math.round(shelf || 76)
+          }, location.origin);
         } catch (_e) {}
       }
     });
@@ -735,7 +738,7 @@ html.mk-low-spec #calendarEmbed {
     _nsToggleAt = nowT;
     _nsOpen = !_nsOpen;
     const iframe = document.getElementById('calIframe');
-    if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'toggleNs', open: _nsOpen }, '*');
+    if (iframe && iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'toggleNs', open: _nsOpen }, location.origin);
     document.getElementById('nsToggleBtnParent').classList.toggle('is-active', _nsOpen);
   }
 
@@ -746,7 +749,7 @@ html.mk-low-spec #calendarEmbed {
   }
 
   window.addEventListener('message', function(e) {
-    if (!e.data) return;
+    if (!e.data || !e.source || e.origin !== location.origin || e.source !== document.getElementById('calIframe')?.contentWindow) return;
     if (e.data.type === 'mk_stats_closed') document.getElementById('statsDocBtn').classList.remove('is-active');
     if (e.data.type === 'mk_stats_opened') document.getElementById('statsDocBtn').classList.add('is-active');
     if (e.data.type === 'nsClosed') {

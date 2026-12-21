@@ -3178,6 +3178,22 @@
       }
       // "Kas spēlē?" at the door: today's radiographers on duty as faces to tap; under them the last player's name (when it
       // is someone else), the anonymous play and the whole list (search)
+      // A detached door used to retain the whole game until its last hop timer fired.
+      var doorJobs = new Set();
+      function runDoorJob(job) {
+        if (document.hidden || job.due != null) return;
+        job.due = performance.now() + job.delay;
+        job.timer = setTimeout(function () { doorJobs.delete(job); job.fn(); }, job.delay);
+      }
+      function doorAfter(fn, delay) {
+        var job = {fn:fn, delay:delay};
+        doorJobs.add(job);
+        runDoorJob(job);
+      }
+      function clearDoor() {
+        doorJobs.forEach(function (job) { clearTimeout(job.timer); });
+        doorJobs.clear();
+      }
       function whoSheet() {
         closeCube();
         if (syrup) window.MinkaCoffeeWorld.closeAll(w.el.querySelector('.sw-candy.sw-hud'));
@@ -3271,7 +3287,7 @@
             el.classList.add('is-peek');
             el.setAttribute('data-st', 'play');
             snd('pop', 2 + (idx % 4), 0.55);
-            setTimeout(function () {
+            doorAfter(function () {
               if (!stage.isConnected) return;
               busy = false;
               if (def.mode === 'peek') { el.setAttribute('data-st', 'peek'); el.classList.remove('is-peek'); el.classList.add('is-hide'); }
@@ -3285,10 +3301,10 @@
               if (def.mode === 'hop') {
                 busy = true;
                 el.setAttribute('data-st', 'jump'); el.classList.add('is-jump');
-                setTimeout(function () {
+                doorAfter(function () {
                   if (!stage.isConnected) return;
                   el.classList.remove('is-jump'); el.setAttribute('data-st', 'land'); el.classList.add('is-dust');
-                  setTimeout(function () {
+                  doorAfter(function () {
                     if (!stage.isConnected) return;
                     el.setAttribute('data-st', 'idle'); el.classList.remove('is-dust'); busy = false;
                   }, 220);
@@ -3296,15 +3312,15 @@
               } else {
                 busy = true;
                 el.setAttribute('data-st', 'peek'); el.classList.remove('is-hide'); el.classList.add('is-peek');
-                setTimeout(function () {
+                doorAfter(function () {
                   if (!stage.isConnected) return;
                   el.classList.remove('is-peek'); el.classList.add('is-hide'); busy = false;
                 }, 2400);
               }
             }
-            setTimeout(tick, 3400 + Math.random() * 4800);
+            doorAfter(tick, 3400 + Math.random() * 4800);
           }
-          setTimeout(tick, 700 + idx * 950 + Math.random() * 1400);
+          doorAfter(tick, 700 + idx * 950 + Math.random() * 1400);
         });
         if (sc0 && window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(sc0);
         loadBoard();
@@ -5311,6 +5327,7 @@
         document.fonts.ready.then(function(){if(ribbon.isConnected)layout();});
       }
       function sheet(html, onClick, keepOnAct) {
+        clearDoor();
         if(ribbonObserver){ribbonObserver.disconnect();ribbonObserver=null;}
         var old = w.el.querySelector('.sw-over'); if (old) old.remove();
         // one card for another (Rekordi, Karte from the door): no fade in, the game was seen through it for a moment
@@ -5851,7 +5868,7 @@
       }
       function fxActive() { return fx.chunks.length || fx.cracks.length || fx.fly.length || fx.stamp || fx.pix.length || fx.parts.length || fx.floats.length || fx.beams.length || fx.rings.length || fx.bubbles.length || fx.blooms.length || (spotlight && spotlight.current) || fx.flash > 0 || fx.shake > 0.01 || fx.word || hint || Math.abs(sodaVis - (G.soda || 0)) > 0.01 || sodaWave > 0.01; }
       function kick() {
-        if (SIM || wins.candy !== w) return;
+        if (SIM || document.hidden || wins.candy !== w) return;
         // A pointer event can arrive between the last paint and the idle check.
         if (idlePending) { cancelAnimationFrame(raf); idlePending = false; raf = 0; }
         clearTimeout(idleT);
@@ -7782,6 +7799,7 @@
       cv.addEventListener('contextlost', lostBoard);
       cv.addEventListener('contextrestored', restoreBoard);
       w.onClose = function () {
+        clearDoor();
         closeCube();
         if (window.MinkaCoffeeWorld) window.MinkaCoffeeWorld.closeAll(w.el.querySelector('.sw-candy.sw-hud'));
         if (repaintCandy === repair) repaintCandy = null;
@@ -7792,7 +7810,21 @@
         if (actx && !wins.music) { try { actx.close(); } catch (_e) {} actx = null; tuneGain = null; candyBus = null; candyNoise = null; }   // an open context keeps the audio thread awake; the music window shares it
       };
       // the page closed or hidden (the PC shut, another tab): what is in motion is finished and the game saved as it stands
-      var onHide = function (e) { if (e.type === 'pagehide' || document.visibilityState === 'hidden') { finishNow(); saveRun(); } };
+      var onHide = function (e) {
+        if (e.type === 'pagehide' || document.visibilityState === 'hidden') {
+          finishNow(); saveRun();
+          clearTimeout(idleT); cancelAnimationFrame(raf); raf = 0; idlePending = false;
+          doorJobs.forEach(function (job) {
+            clearTimeout(job.timer);
+            if (job.due != null) job.delay = Math.max(0, job.due - performance.now());
+            job.due = null;
+          });
+        } else {
+          doorJobs.forEach(runDoorJob);
+          last = 0;
+          if (G.board && !cubeFrame) kick();
+        }
+      };
       window.addEventListener('pagehide', onHide); document.addEventListener('visibilitychange', onHide); window.addEventListener('online', sendOut);
       if (SW && !SIM && !window.__candyTest) {
         choosing = true;   // the door first: zero board layout, zero Candy sprites decoded until Saldumu pasaule is actually entered!

@@ -440,7 +440,7 @@
   if(visBins)visBins=null;
  }
  function startVis(){
-  if(!els.vis)return;
+  if(!els.vis||document.hidden||!ampShown())return;
   tuneAnalyser();
   const box=els.vis.parentElement,dpr=Math.min(window.devicePixelRatio||1,2);
   const rw=box.clientWidth||300,rh=box.clientHeight||124;

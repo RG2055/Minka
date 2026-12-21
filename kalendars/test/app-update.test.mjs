@@ -165,3 +165,27 @@ test('a press on the button always ends in a reload, even if no worker takes ove
   p.timeout(8000);
   assert.equal(p.log.reloads, 1, 'after 8 s the page reloads anyway');
 });
+
+test('silent games and editors hold updates and new input cancels a stale button timeout', () => {
+  for (const selector of ['.sw-candy','.mk-skin-editor','textarea:focus']) {
+    const p = page();
+    p.document.querySelector = s => s.includes(selector) ? {} : null;
+    p.api.watch(p.reg);
+    p.newVersion();
+    p.hide();
+    assert.equal(p.log.skip,0);
+    p.api.reloadWhenSafe();
+    assert.equal(p.log.reloads,0);
+    p.document.querySelector = () => null;
+    p.reg.waiting = null;
+    p.tick(60000);
+    assert.equal(p.log.reloads,1);
+  }
+  const p = page();
+  p.api.watch(p.reg);
+  p.advance(9000); p.input(); p.newVersion();
+  p.toast().children[1].listeners.click();
+  p.input();
+  p.timeout(8000);
+  assert.equal(p.log.reloads,0);
+});

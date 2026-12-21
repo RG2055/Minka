@@ -17,7 +17,11 @@
   var reg = null, pending = false, asked = false, reloadWanted = false, toast = null;
 
   var touched = false, retryTimer = 0, button = null, reloading = false;
-  function input() { touched = true; lastInput = Date.now(); }
+  function input() {
+    touched = true;
+    lastInput = Date.now();
+    if (asked) deferred();
+  }
   function quiet() {
     return document.visibilityState === 'hidden' || Date.now() - lastInput > IDLE ||
       (!touched && Date.now() - started < FRESH);

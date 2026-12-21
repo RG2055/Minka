@@ -510,9 +510,10 @@
   var M3DOCK = document.documentElement.classList.contains('mk-m3');
   var placed = '', header = document.getElementById('minkaBarWrap');
   function placeBtn() {
-    var mood = list.querySelector('.rg-feedback-card'), M = mood && mood.getBoundingClientRect();
+    var mood = list.querySelector('.rg-feedback-card');
     // without a mood card on the page (hidden by the layout) the pill keeps its last place
     var off = root.classList.contains('host-radio-open');
+    var M = !off && mood && mood.getBoundingClientRect();
     if (!off && (!M || !M.width)) { var L0 = list.getBoundingClientRect(); M = { left: L0.left + L0.width / 2, right: L0.left + L0.width / 2, width: 0.01, top: L0.bottom, bottom: L0.bottom, height: 0 }; mood = null; }
     if (mood && !off) M = centreRect(M);   // the game, larger than the mood card
     // The first of a few places that covers no card, the mood card's rating row nor the header and
@@ -520,11 +521,18 @@
     // daily-cat.js), over it, beside its rating row, the roster's bottom corner.
     var key = placed;
     if (off) key = 'off';
-    else if (M && M.width) {
+    // The rating row owns the dock position. Measuring every other card for a
+    // floating position is redundant here, even when the game needs its bounds.
+    else if (M3DOCK && mood && current().mood !== false && M && M.width) {
+      if (!bar.classList.contains('is-docked')) { bar.classList.add('is-docked'); placed = ''; }
+      bar.classList.remove('in-rail', 'is-compact');
+      key = 'dock,';
+    } else if (M && M.width) {
       var Hb = header && header.getBoundingClientRect(), under = Hb && Hb.height ? Hb.bottom : 0;
       var wide = bar.classList.contains('is-compact') || bar.classList.contains('is-docked');   // (its own width then is not the whole switch's)
-      var full = wide ? (bar.__fullW || 260) : (bar.offsetWidth || 260);
-      if (!wide && bar.offsetWidth) bar.__fullW = bar.offsetWidth;
+      var measured = !wide && bar.offsetWidth;
+      if (measured) bar.__fullW = measured;
+      var full = wide ? (bar.__fullW || 260) : (measured || 260);
       var w = full, h = 40, ih = window.innerHeight, iw = window.innerWidth;
       // the rating row on screen: the middle's own copy while a picture or game covers the mood card
       // (the card's row is hidden under it, wherever the card now stands)
@@ -550,19 +558,8 @@
         [M.left + M.width / 2 - w / 2, M.top - h - 8], [M.right + 12, ty], [M.left - w - 12, ty],
         [L.right - w - 12, Math.min(L.bottom, ih) - h - 8], [L.left + 12, Math.min(L.bottom, ih) - h - 8], bottomMid]);
       var pick = function () { return spots.filter(function (p) { return p && free(p[0], p[1]); })[0]; };
-      // M3 (mk-mood-m3.css): one block of buttons (the user: join them): the switch stands right under the rating
-      // row as its second row, as wide as it, when nothing is in the way there; otherwise it floats as before
-      var spot = null, compact = false;
-      // M3: the switch is the rating row's second row, wherever that row is: in the mood card, or in the game's own
-      // copy of the row while a game or picture covers the card (the user: the game showed the old look)
-      // (Which row it goes into is settled below, after the middle is built or hidden: dockBar.)
-      var docked = M3DOCK && !!mood && current().mood !== false;
-      if (bar.classList.contains('is-docked') !== docked) { bar.classList.toggle('is-docked', docked); placed = ''; }
-      if (docked) {   // one element with the ratings (the user): in the row's own box, so it moves with it and needs no place of its own
-        bar.classList.remove('in-rail', 'is-compact');
-        spot = ['', ''];
-      }
-      if (!spot) spot = pick();
+      if (bar.classList.contains('is-docked')) { bar.classList.remove('is-docked'); placed = ''; }
+      var spot = pick(), compact = false;
       // no room for the whole switch (a short window, many people): only "⋯", in a gap
       if (!spot) {
         compact = true; w = 92;   // "⋯" and the sweet
@@ -574,10 +571,10 @@
       // nowhere free at all: "⋯" waits in the day rail, by the month and the calendar
       var rail = !spot && document.querySelector('#minkaBarWrap .mk-date-controls');
       if (rail) { if (bar.parentNode !== rail) rail.insertBefore(bar, rail.firstChild); bar.classList.add('in-rail'); spot = [0, 0]; }
-      else if (!docked && bar.parentNode !== document.body) { document.body.appendChild(bar); bar.classList.remove('in-rail'); }
+      else if (bar.parentNode !== document.body) { document.body.appendChild(bar); bar.classList.remove('in-rail'); }
       if (!spot) spot = [M.right - 40, Math.min(M.bottom + 8, ih - 46)];
       if (bar.classList.contains('is-compact') !== compact) { bar.classList.toggle('is-compact', compact); placed = ''; }
-      key = docked ? 'dock,' : Math.round(spot[0]) + ',' + Math.round(spot[1]);
+      key = Math.round(spot[0]) + ',' + Math.round(spot[1]);
     }
     placeCenter(off ? null : M);
     // In the rating row's own box: the game's copy of the row while a game or picture covers the card, else the
