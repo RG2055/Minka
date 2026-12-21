@@ -2685,3 +2685,27 @@
   box-shadow: 0 4px 16px #0004;
   pointer-events: none;
 }
+
+/* Center the ink of the digits, independent of OS font leading. Keep
+   the existing horizontal transform and the fade when labels collide. */
+@layer mk-hx {
+  :root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #grafiks-app > #minkaBarWrap.hx-rg > #shift-progress-wrap .sl-ruler :is(.sl-rtick, .sl-ruler-pct) {
+    font-family: "Geist Sans", system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums lining-nums !important;
+    @supports (text-box: trim-both cap alphabetic) {
+      display: block !important;
+      text-box: trim-both cap alphabetic;
+      top: 0 !important;
+      bottom: 0 !important;
+      height: fit-content !important;
+      margin-block: auto !important;
+    }
+  }
+}
+
+/* Six lines can remain after the duty groups have been merged. Only
+   compact the last-resort layout, keeping the title and count anchored. */
+:root[data-header-layout="tiles"].mk-hx:not(.mk-mobile-shell) #minkaBarWrap.hx-rg #hxTop .hx-wing .hx-crew.is-tight {
+  .hx-crew-row, .hx-crew-label { font-size: 12px; line-height: 14px; }
+  .hx-crew-text { margin-right: -6px; }
+}

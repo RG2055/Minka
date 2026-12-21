@@ -482,7 +482,12 @@
     // The whole bar as it stands closed: offsets ignore the translate, so this holds mid-animation too.
     function measure() {
       if (window.isRadioMobileView && window.isRadioMobileView()) return null;
-      const B = bar.getBoundingClientRect(), L = shown(LEFT), R = shown(RIGHT);
+      // The radio is positioned in viewport pixels. Keep the two moving halves
+      // in dock-local pixels, just like offsetLeft and offsetWidth.
+      const bounds = bar.getBoundingClientRect(), L = shown(LEFT), R = shown(RIGHT);
+      const zoom = bar.currentCSSZoom || parseFloat(getComputedStyle(bar).zoom) || 1;
+      const B = { left: bounds.left / zoom, right: bounds.right / zoom,
+        width: bounds.width / zoom, height: bounds.height / zoom, bottom: bounds.bottom };
       if (L.length < 4 || R.length < 4 || !B.width) return null;
       // offsetLeft counts from inside the bar's border: the keys' screen x and the pills' edges include it.
       const bw = parseFloat(getComputedStyle(bar).borderLeftWidth) || 0;
@@ -493,9 +498,9 @@
       // Both halves as wide as the wider one, their keys centred in it: the same margin at both screen edges and the
       // same gap on both sides of the radio.
       const M = Math.max(lw, rw2);
-      const V = window.innerWidth, w = Math.floor(Math.min(MAX_W, V - 2 * (EDGE + GAP + M)));
+      const V = window.innerWidth, w = Math.floor(Math.min(MAX_W, V - 2 * (EDGE + GAP + M * zoom)));
       if (w < MIN_W) return null;
-      const left = Math.round((V - w) / 2), lLeft = left - GAP - M, rLeft = left + w + GAP;
+      const left = Math.round((V - w) / 2), lLeft = (left - GAP) / zoom - M, rLeft = (left + w + GAP) / zoom;
       let cum = 0;
       const rStart = rLeft + (M - rw2) / 2;
       const dR = R.map((b) => { const d = rStart + pad + cum - x(b); cum += b.offsetWidth + gap; return d; });
