@@ -1020,7 +1020,7 @@
       var hoverScales = new Map();
       var syrup = null, spotlight = null;
       if (SW && !SIM && !RM) {
-        import('./candy-impact.js?v=20261220spark1').then(function(m){
+        import('./candy-impact.js?v=20261221engine1').then(function(m){
           spotlight = new m.CandyImpact();
         }).catch(function(){ /* Offline: keep the original wave and particles. */ });
       }
@@ -4757,7 +4757,7 @@
         frame.allow='autoplay';
         var label=run.bonus?leg(run.bonus)+' / '+ISLAND_SIZE:run.level;
         var src=new URL('../../games/wellpop/index.html',SELF);
-        src.search='?embed=1&candy=1&v=20261220spark1';
+        src.search='?embed=1&candy=1&v=20261221engine1';
         function send(type,data){
           if(frame.contentWindow)frame.contentWindow.postMessage(Object.assign({type:type},data),location.origin);
         }
@@ -4848,7 +4848,11 @@
           observer.disconnect();
           uncover();
           window.removeEventListener('message',receive);
-          send('wellpop:close');
+          // Removal can discard queued messages. Drain WebGL and media first.
+          try {
+            var api=frame.contentWindow && frame.contentWindow.__rgCube;
+            if(api)api.destroy();else send('wellpop:close');
+          } catch (_e) { /* navigation or an incomplete load */ }
           cover.remove();
           armed=null;
         }};

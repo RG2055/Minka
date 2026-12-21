@@ -249,10 +249,21 @@ export class FruitSliceBonus {
       this._render();
       this.rafId = requestAnimationFrame(tick);
     };
+    this.tick=tick;
     this.rafId = requestAnimationFrame(tick);
   }
 
+  suspend(){
+    cancelAnimationFrame(this.rafId);
+    this.rafId=0;
+  }
+  resume(){
+    if(!this.active||this.rafId||!this.tick)return;
+    this.lastTs=performance.now();
+    this.rafId=requestAnimationFrame(this.tick);
+  }
   stop() {
+    this.tick=null;
     this.active = false;
     this.finishing = false;
     if (this.rafId) {

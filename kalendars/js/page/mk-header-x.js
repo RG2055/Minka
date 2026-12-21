@@ -2300,7 +2300,9 @@
     if (IS_RAD || !box || !window.MINKA_API_BASE) return;
     if (!day) { var t = new Date(); if (t.getHours() < 8) t.setDate(t.getDate() - 1); day = pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '.' + t.getFullYear(); }
     var show = function (url, fallback) {
-      if (box.__photoUrl === url) return;
+      if (box.__photoUrl === url) { box.__photoRequest = null; return; }
+      if (box.__photoRequest?.url === url) return;
+      var request = box.__photoRequest = {url: url};
       var mica = '', credit = '';
       // (fetch, not an <img>: the colours are in a header; the file becomes a blob, so it is asked for once)
       fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
@@ -2309,6 +2311,7 @@
         credit = r.headers.get('x-credit') || '';
         return r.blob();
       }).then(function (blob) {
+        if (box.__photoRequest !== request) return;
         var old = box.__photo;
         box.__photoUrl = url; box.__photo = URL.createObjectURL(blob);
         box.style.setProperty('--hx-photo', 'url("' + box.__photo + '")');
@@ -2319,7 +2322,8 @@
         if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 1000);
         micaApply(mica);
         try { localStorage.setItem('mk-day-photo', url); if (mica) localStorage.setItem('mk-day-mica', mica); } catch (_e) {}
-      }).catch(function () { var last = ''; try { last = localStorage.getItem('mk-day-photo') || ''; } catch (_e) {} if (fallback && !box.__photo && last && last !== url) show(last, false); });
+      }).catch(function () { if (box.__photoRequest !== request) return; var last = ''; try { last = localStorage.getItem('mk-day-photo') || ''; } catch (_e) {} if (fallback && !box.__photo && last && last !== url) show(last, false); })
+        .finally(function () { if (box.__photoRequest === request) box.__photoRequest = null; });
     };
     show(String(window.MINKA_API_BASE).replace(/\/+$/, '') + '/daily-image/' + day.split('.').reverse().join('-'), true);
   }

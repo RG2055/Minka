@@ -427,7 +427,9 @@ export class CubeBoard3D {
       addSoftbox(0x523678, 1.2, [0, -9, 3], [14, 10]);
 
       const rt = pmrem.fromScene(envScene, 0.04);
+      this.environmentTarget = rt;
       this.scene.environment = rt.texture;
+      envScene.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});
       pmrem.dispose();
     } catch {}
   }
@@ -600,8 +602,10 @@ export class CubeBoard3D {
     };
     syncSize();
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(syncSize).observe(this.viewportEl);
+      this.sizeObserver = new ResizeObserver(syncSize);
+      this.sizeObserver.observe(this.viewportEl);
     }
+    this.syncSize = syncSize;
     window.addEventListener('resize', syncSize);
     this._syncSize = syncSize;
   }

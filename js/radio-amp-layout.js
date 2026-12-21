@@ -449,9 +449,9 @@
   if(!visRaf)visRaf=requestAnimationFrame(visFrame);
  }
  function stopVis(){if(visRaf)cancelAnimationFrame(visRaf);visRaf=0;}
- document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden)startVis();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVis();else if(active&&ampShown())startVis();});
  // Shown again after being minimized: pick the loop back up.
- new MutationObserver(()=>{if(active&&ampShown()&&!visRaf)startVis();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(!active||document.hidden||!ampShown())stopVis();else if(!visRaf)startVis();}).observe(document.body,{attributes:true,attributeFilter:['class']});
  // ---------- apply ----------
  function apply(rw,settings={}){
   const enabled=rw.dataset.radioLayout==='amp';

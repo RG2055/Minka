@@ -1,13 +1,14 @@
+import {boardLifetime,releaseScenes} from './lifetime.js';
 import {menuAt,MENUS,clues} from './flavors.js';
 import { collect, faceSeed } from './recipe.js';
 import { getShapeMask, CANDY_TYPES, FRUIT_BY_ID, FACES_PER_CUBE, getCubeLevelConfig, setActiveFruitPalette } from './constants.js';
 import { PopAudio } from './audio.js';
 import { Match3Engine } from './match3-engine.js';
-import { WellPopStage3D } from './cat-stage-3d.js?v=20261220mix1';
+import { WellPopStage3D } from './cat-stage-3d.js?v=20261221engine1';
 import { CubeBoard3D } from './cube-board-3d.js';
 import { ScreenJuiceFX } from './screen-juice-fx.js';
 import { CocktailShowcase3D } from './cocktail-showcase-3d.js';
-import { FruitSliceBonus } from './fruit-slice-bonus.js';
+import { FruitSliceBonus } from './fruit-slice-bonus.js?v=20261221engine1';
 
 const $ = id => document.getElementById(id);
 
@@ -1460,6 +1461,49 @@ function enterCandy(d) {
   candy.catWaitUntil = performance.now() + 700; // A failed clip must not block play.
 }
 
+let sizeObserver,painted=0,lastTs=performance.now(),resumeCocktail=false
+const lifetime=boardLifetime({
+  tick:loop,
+  pause(){
+    stage.pauseCat()
+    audio.ctx?.suspend().catch(()=>{})
+    resumeCocktail=!!cocktail3D?.active
+    cocktail3D?.stop()
+    sliceBonus.suspend()
+  },
+  resume(){
+    lastTs=performance.now()
+    stage.resumeCat()
+    if(!audio.muted)audio.ctx?.resume().catch(()=>{})
+    if(resumeCocktail)cocktail3D?.start()
+    sliceBonus.resume()
+    cubeBoard.invalidate()
+  },
+  release(){
+    cancelAnimationFrame(painted)
+    modalObserver.disconnect()
+    sizeObserver?.disconnect()
+    cubeBoard.sizeObserver?.disconnect()
+    if(cubeBoard.syncSize)window.removeEventListener('resize',cubeBoard.syncSize)
+    sliceBonus.stop()
+    cocktail3D?.stop()
+    for(const el of [...Object.values(stage.catVideos||{}),audio.bgmEl,audio.voiceWell,audio.voiceFullLoop]){
+      if(el){el.pause();el.removeAttribute('src');el.load()}
+    }
+    audio.ctx?.close().catch(()=>{})
+    releaseScenes(stage,cubeBoard,cocktail3D)
+    delete window.__rgCube
+  }
+})
+if(candyHost) window.__rgCube={destroy:lifetime.destroy}
+for(const view of [stage,cubeBoard]){
+  view.renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    for(const tex of (view.fruitTex||view.fruitTextures)?.values()||[])if(tex.image)tex.needsUpdate=true
+    if(view===stage)stage.pendingCatTexture=Object.values(stage.videoTexMap).find(t=>t.image===stage.catVideo)
+    cubeBoard.invalidate()
+  },{signal:lifetime.signal})
+}
+
 // ===== MINKA HOST <-> IFRAME BRIDGE =====
 if (IS_EMBED) {
   window.addEventListener('message', ev => {
@@ -1472,15 +1516,8 @@ if (IS_EMBED) {
       syncInventory(d);
     } else if(candy && d.type==='candy:pause'){
       candy.paused=d.paused;
-      if(d.paused){
-        setArmedBoost(null);
-        stage.pauseCat();
-        audio.ctx?.suspend().catch(()=>{});
-      }else if(!document.hidden){
-        stage.resumeCat();
-        if(!audio.muted)audio.ctx?.resume().catch(()=>{});
-        cubeBoard.invalidate();
-      }
+      if(d.paused)setArmedBoost(null);
+      lifetime.setCovered(!!d.paused);
     } else if (d.type === 'wellpop:toggle-sound') {
       toggleMuteState();
     } else if (d.type === 'wellpop:boost') {
@@ -1499,21 +1536,18 @@ if (IS_EMBED) {
       if (doorModal.classList.contains('open')) renderDoor();
       if (findModal.classList.contains('open')) renderFindList();
     } else if (d.type === 'wellpop:close') {
-      audio.setMuted(true);
-      stage.setMuted(true);
-      try { if (stage.catVideoIntro) stage.catVideoIntro.pause(); } catch {}
-      try { if (stage.catVideoSpeak) stage.catVideoSpeak.pause(); } catch {}
-      try { if (audio.bgmEl) audio.bgmEl.pause(); } catch {}
+      lifetime.destroy();
     }
-  });
+  },{signal:lifetime.signal});
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
+    sizeObserver = new ResizeObserver(() => {
       document.body.classList.toggle('is-mini', window.innerWidth < 680);
       stage.resize();
       cubeBoard.resize();
       juiceFx.resize();
       spotlight?.reset();
-    }).observe(document.body);
+    });
+    sizeObserver.observe(document.body);
   }
   if(candyHost)hostEvent('ready');
   else try { window.parent.postMessage({ type: 'wellpop:request-roster' }, location.origin); } catch {}
@@ -1524,7 +1558,7 @@ window.addEventListener('resize', () => {
   cubeBoard.resize();
   juiceFx.resize();
   spotlight?.reset();
-});
+},{signal:lifetime.signal});
 
 // ===== BOOT: PREP 3D CUBE FACE 1 BEHIND KONFEKTES "KAS SPĒLĒ?" DOOR =====
 stage.setWorldTheme(cubeCfg.world);
@@ -1541,21 +1575,11 @@ updateBowlUI(faceCfg.themeHex);
 updateHUD();
 syncHostHud();
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || candy?.paused) {
-    stage.pauseCat();
-    audio.ctx?.suspend().catch(()=>{});
-  } else {
-    stage.resumeCat();
-    if (!audio.muted) audio.ctx?.resume().catch(()=>{});
-    cubeBoard.invalidate();
-  }
-});
 let stageTime = 0;
-let lastTs = performance.now();
+
 let nextIdleGlance = 10.5;
 function loop(now) {
-  requestAnimationFrame(loop);
+
   const dt = Math.min(0.05, (now - lastTs) / 1000);
   lastTs = now;
 
@@ -1596,10 +1620,10 @@ function loop(now) {
   if (candy?.waitingForBoard && (stage.catUniforms.uVideoReady.value >= 0 || now >= candy.catWaitUntil) &&
       faceCfg.fruits.every(id => cubeBoard.fruitTex.get(id)?.image)) {
     candy.waitingForBoard = false;
-    requestAnimationFrame(() => {
+    painted=requestAnimationFrame(() => {
       hostEvent('playing');
       checkpoint();
     });
   }
 }
-requestAnimationFrame(loop);
+lifetime.mount();

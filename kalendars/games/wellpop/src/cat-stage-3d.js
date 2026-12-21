@@ -594,7 +594,9 @@ export class WellPopStage3D {
       addBox(0x8ec5ff, 1.8, [-10, 5, 4], [10, 10]);
       addBox(0xffcf88, 2.2, [10, 2, 5], [8, 12]);
       const rt = pmrem.fromScene(envScene, 0.04);
+      this.environmentTarget = rt;
       this.scene.environment = rt.texture;
+      envScene.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});
       pmrem.dispose();
     } catch {}
   }

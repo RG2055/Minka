@@ -427,6 +427,11 @@
       if (!wait) { raf = requestAnimationFrame(frame); return; }
       wake = setTimeout(() => { wake = 0; if (!raf) raf = requestAnimationFrame(frame); }, wait);
     }
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(wake);
+      raf = wake = 0;
+    }
     function frame(ts) {
       raf = 0;
       if (!running()) return;
@@ -436,12 +441,13 @@
     return {
       // Colours and size once per change, then the loop runs only while it plays and shows (one still frame otherwise).
       update() {
+        if (document.hidden || (typeof radioVisualsInactive === 'function' && radioVisualsInactive())) return stop();
         if (!wave && window.__mkWavy) wave = window.__mkWavy({ long: 54, short: 32, radio: true });
         if (!wave) return;
         ink = getComputedStyle(cv).color;
         size();
         if (running()) { if (!raf && !wake) raf = requestAnimationFrame(frame); }
-        else if (shown()) { wave.read(null, performance.now()); draw(); }
+        else { stop(); if (shown()) { wave.read(null, performance.now()); draw(); } }
       }
     };
   })();
