@@ -13,10 +13,12 @@ const schedule={knownCarryovers:{},radiographers:{'DECEMBRIS 2026':days(0,32,4)}
 export const now=Date.parse('2026-12-21T18:08:00+02:00')
 const pre=precomputeFatigue({schedule,deptDays:{},plans:{},habit,now})
 const fixture=fs.readFileSync(path.join(project,'scripts/local-audit-server.mjs'),'utf8').split('const fixture=String.raw`')[1].split(" document.addEventListener('DOMContentLoaded'")[0]
+ .replace("sessionStorage.setItem('minka_api_token_v1'", "if(!q.has('gate'))sessionStorage.setItem('minka_api_token_v1'")
  .replace(/const names=.*?;/,'const names='+JSON.stringify(names)+';')
  .replace(/const schedule=.*?;/,'const schedule='+JSON.stringify(schedule)+';')
  .replace(/const skinState=.*?;\n/,'const skinState='+JSON.stringify(skins)+';\n')
  .replace('let body={};',`let body={};
+ if(url.pathname==='/api/login')return Response.json({token:'local-fixture-only'});
  if(url.pathname==='/api/radio')return Response.json({ok:true,days:[]});
  if(url.pathname==='/api/news')return Response.json({ok:true,items:[{title:'RG local example',link:'https://example.org/',source:'LSM',time:'14:02'}]});
  if(url.pathname==='/api/feedback/month')return Response.json({ok:true,days:{},month:url.searchParams.get('month')});
@@ -33,7 +35,7 @@ export async function lab(){
  if(req.headers.host!==server.address().address+':'+server.address().port||req.method!=='GET')throw 0
  const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/\/$/,'/index.html')
  if(u.includes('/.')||u.includes('..'))throw 0
- if(u==="/lab.mp3"&&process.env.CLIP){res.setHeader("Content-Type","audio/mpeg");return res.end(fs.readFileSync(process.env.CLIP))}
+ if((u==="/lab.mp3"||u==="/lab.aac")&&process.env.CLIP){res.setHeader("Content-Type",u.endsWith(".aac")?"audio/aac":"audio/mpeg");return res.end(fs.readFileSync(process.env.CLIP))}
  const f=fs.realpathSync(root+u)
  if(!f.startsWith(root+'/')||!fs.statSync(f).isFile())throw 0
  const type=path.extname(f).slice(1)
