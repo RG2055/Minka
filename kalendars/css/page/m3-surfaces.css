@@ -5,6 +5,12 @@
    open geometry, so the motion always measures the real target. Loaded last
    in kalendars/index.html. */
 
+/* The idle warm-up needs layout, but must not composite a transparent
+   full-screen surface over the side columns. Keep the closing fade visible. */
+#nsOverlay:not(.open):not(.ns-closing) {
+  visibility: hidden !important;
+}
+
 /* Night split panel */
 :root[data-motion]:not(.mk-no-motion) #nsOverlay,
 :root[data-motion]:not(.mk-no-motion) #nsOverlay.open,

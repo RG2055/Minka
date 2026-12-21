@@ -39,3 +39,4 @@ dist/
 .radio-candidates.json
 
 /scripts/pack/node_modules/
+/module-dist/

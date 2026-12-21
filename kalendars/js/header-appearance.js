@@ -423,7 +423,8 @@
       scroller.querySelectorAll('.pill').forEach((pill, i) => {
         put(pill, 'role', 'button');
         const tab = pill === active || (!active && i === 0) ? 0 : -1;
-        if (pill.tabIndex !== tab) pill.tabIndex = tab;
+        // A div without a tabindex attribute reports -1, but focus() still fails.
+        if (!pill.hasAttribute('tabindex') || pill.tabIndex !== tab) pill.tabIndex = tab;
         put(pill, 'aria-pressed', String(pill === active));
         const date = pill.id.replace(/^p-/, '').replace(/-/g, '.');
         const parts = date.split('.').map(Number);

@@ -12,7 +12,7 @@ const days=(start,size,n)=>Array.from({length:31},(_,i)=>({date:String(i+1).padS
 const schedule={knownCarryovers:{},radiographers:{'DECEMBRIS 2026':days(0,32,4)},radiologists:{'DECEMBRIS 2026':days(32,24,2)}}
 export const now=Date.parse('2026-12-21T18:08:00+02:00')
 const pre=precomputeFatigue({schedule,deptDays:{},plans:{},habit,now})
-const fixture=fs.readFileSync(path.join(project,'scripts/local-audit-server.mjs'),'utf8').split('const fixture=String.raw`')[1].split(" document.addEventListener('DOMContentLoaded'")[0]
+export const fixture=fs.readFileSync(path.join(project,'scripts/local-audit-server.mjs'),'utf8').split('const fixture=String.raw`')[1].split(" document.addEventListener('DOMContentLoaded'")[0]
  .replace("sessionStorage.setItem('minka_api_token_v1'", "if(!q.has('gate'))sessionStorage.setItem('minka_api_token_v1'")
  .replace(/const names=.*?;/,'const names='+JSON.stringify(names)+';')
  .replace(/const schedule=.*?;/,'const schedule='+JSON.stringify(schedule)+';')
@@ -78,7 +78,7 @@ export async function lab(){
  async function start(url=process.env.URL_PATH||'/'){
  const t=Date.now()
  await p.goto(origin+url,{waitUntil:'domcontentloaded'})
- await p.waitForFunction(()=> (document.querySelector('#calIframe')?.contentDocument||document).querySelectorAll('#grafiks-list .card').length>=4,null,{timeout:15000})
+ await p.waitForFunction(()=> (window.RGCalendar?.root||document.querySelector('#calIframe')?.contentDocument||document).querySelectorAll('#grafiks-list .card').length>=4,null,{timeout:15000})
  return Date.now()-t
  }
  return {ctx,p,c,errors,frame,start,metrics}
