@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
-  <rect width="44" height="44" rx="10" fill="#152731"/>
-  <g stroke="#a4cedd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m13 13 19-5M11 17a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3Z"/>
-    <circle cx="18" cy="25" r="3.5"/>
-    <path d="M25 22h4m-4 5h4M15 18h14"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-8 -8 80 80">
+  <defs><linearGradient id="rg-radio" x1="0" y1=".1" x2="1" y2=".9"><stop stop-color="#46C5DB"/><stop offset=".58" stop-color="#58CEE3"/><stop offset="1" stop-color="#90C6F8"/></linearGradient><symbol id="rg-icon-radio" viewBox="0 0 64 64"><path d="M28 28V20H36V12H44V4H52V12H44V20H36V28Z" fill="url(#rg-radio)"/><rect x="4" y="26" width="56" height="34" rx="12" fill="url(#rg-radio)"/><path d="M12 42C16 40 18 48 23 48S29 42 32 42S38 48 43 48S48 40 52 42" fill="none" stroke="#F5FFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs>
+  <rect x="-8" y="-8" width="80" height="80" fill="#19272E"/>
+  <use href="#rg-icon-radio" width="64" height="64"/>
 </svg>

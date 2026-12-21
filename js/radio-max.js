@@ -403,7 +403,7 @@
     const analyser = () => (window.__mkRadioAnalyser ? window.__mkRadioAnalyser() : null);
     // Size and visibility are measured on a resize or a change (update), never in a frame.
     const shown = () => seen && !(typeof radioVisualsInactive === 'function' && radioVisualsInactive());
-    const running = () => mx.classList.contains('rmx-playing') && shown() && !!analyser();
+    const running = () => mx.classList.contains('rmx-playing') && !document.body.classList.contains('radio-viz-off') && shown() && !!analyser();
     function size() {
       d = Math.min(2, window.devicePixelRatio || 1);
       W = Math.round(cv.clientWidth * d); H = Math.round(cv.clientHeight * d); seen = !!(W && H);

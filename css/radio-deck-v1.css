@@ -464,14 +464,8 @@ html body #radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio
 @media (min-width: 900px) {
   html body #radioWindow#radioWindow:is([data-radio-layout="classic"], [data-radio-layout="clean"], [data-radio-layout="pixel"]) #npCover:is(:not([src]), [src=""], [src$="radio-default.svg"]) {
     display: block !important; opacity: 1 !important;
-    object-position: -9999px 0 !important; /* vispārējā radio ikona netiek zīmēta, redzama plate */
-    /* vinila plate albuma krāsā: etiķete, rievas tikai uz diska, tonēts fons */
-    --mk-vinyl-bg: color-mix(in srgb, var(--radio-accent, #64d2ff) 34%, #0b0d12);
-    background:
-      radial-gradient(circle at 50% 50%, #0b0d12 0 2.2%, color-mix(in srgb, var(--radio-accent, #64d2ff) 85%, #fff) 2.6% 15%, #0b0d12 15.4% 17%, transparent 17.4%),
-      radial-gradient(circle at 50% 50%, transparent 0 41%, var(--mk-vinyl-bg) 41.5%),
-      repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .06) 0 1px, transparent 1px 4px),
-      radial-gradient(circle at 50% 50%, #121417 0 41%, var(--mk-vinyl-bg) 41.5%) !important;
+    object-position: -9999px 0 !important;
+    background: #19272e url("../data/radio-default.svg") center / contain no-repeat !important;
   }
   /* Jauns: skaļums nepārsniedz labo malu */
   html body #radioWindow#radioWindow[data-radio-layout="clean"] .control-panel { min-width: 0 !important; overflow: visible; }

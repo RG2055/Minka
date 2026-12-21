@@ -57,6 +57,8 @@ self.addEventListener('install', event => {
       // The first calendar navigation predates SW control. Without this
       // HTML the offline iframe has no entry point until a second visit.
       appUrl('kalendars/index.html'),
+      appUrl('data/radio-default.svg'),
+      appUrl('data/radio-default.png'),
       appUrl('kalendars/data/radiograferi.svg'),
       appUrl('kalendars/data/radiologi.svg'),
       appUrl('kalendars/data/rezidenti.svg'),

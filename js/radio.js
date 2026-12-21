@@ -267,11 +267,12 @@ function setNowUI(artist = "", title = "", coverUrl = ""){
     if (!cover._mkErrBound) {
         cover._mkErrBound = true;
         cover.addEventListener('error', () => {
-            const fallback = cover._mkStationLogo || MK_COVER_BUDDY;
-            if (cover.getAttribute('src') === MK_COVER_BUDDY) return;
-            cover.src = cover.getAttribute('src') === fallback ? MK_COVER_BUDDY : fallback;
+            const fallback = cover._mkStationLogo || LACITIS_RADIO_FALLBACK;
+            if (cover.getAttribute('src') === LACITIS_RADIO_FALLBACK) return;
+            cover.src = cover.getAttribute('src') === fallback ? LACITIS_RADIO_FALLBACK : fallback;
             cover.style.display = "block";
             cover.style.opacity = "0.92";
+            window.rgListening?.metadata();
         });
     }
     cover.removeAttribute("crossorigin");
@@ -280,7 +281,7 @@ function setNowUI(artist = "", title = "", coverUrl = ""){
     // (/local/templates/.../DefaultTrack_600.png): against this app it is a
     // 404 and a broken cover first. The station logo stands in instead.
     if (!/^https?:\/\//i.test(coverUrl)) coverUrl = "";
-    const nextSrc = coverUrl || npStationLogo || MK_COVER_BUDDY;
+    const nextSrc = coverUrl || npStationLogo || LACITIS_RADIO_FALLBACK;
     if (cover.getAttribute('src') !== nextSrc) cover.src = nextSrc;
     cover.style.display = "block";
     cover.style.opacity = "0.92";
@@ -289,8 +290,14 @@ function setNowUI(artist = "", title = "", coverUrl = ""){
     }));
 }
 
-// Static pixel buddy shown when a station has no cover or the art fails to load.
-const MK_COVER_BUDDY = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230a140d'/%3E%3Crect x='6' y='4' width='4' height='1' fill='%237dffc0'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%2300ff88'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%2300ff88'/%3E%3Crect x='7' y='6' width='2' height='1' fill='%2300ff88'/%3E%3Crect x='11' y='6' width='1' height='1' fill='%2300ff88'/%3E%3Crect x='4' y='7' width='8' height='3' fill='%2300ff88'/%3E%3Crect x='4' y='10' width='1' height='1' fill='%2300ff88'/%3E%3Crect x='6' y='10' width='1' height='1' fill='%2300ff88'/%3E%3Crect x='9' y='10' width='1' height='1' fill='%2300ff88'/%3E%3Crect x='11' y='10' width='1' height='1' fill='%2300ff88'/%3E%3C/svg%3E";
+// Native media controls apply their own mask. Keep the dock artwork inside a safe square.
+function radioArtwork() {
+    const cover = npEl('npCover');
+    if (!cover?.getAttribute('src') || /\/radio-default\.svg(?:[?#]|$)/.test(cover.src)) {
+        return [{src:new URL('data/radio-default.png', document.baseURI).href, sizes:'512x512', type:'image/png'}];
+    }
+    return [{src:cover.src}];
+}
 
 // Re-fit Now Playing text when the window / radio panel changes size (debounced).
 window.addEventListener("resize", () => {
@@ -4676,7 +4683,7 @@ window.MinkaShiftRadio?.attach(audio);
     volumeKey:'minka:radio-volume:v1',
     play:()=>document.getElementById('playBtn').click(),
     pause:()=>{ ++radioPlayAttempt; radioSession?.pause(); audio.pause(); }, next:playNext, previous:playPrev,
-    metadata:()=>({title:npEl('npTitle')?.textContent || npEl('curStation')?.textContent || 'Radio', artist:npEl('npArtist')?.textContent || '', album:npEl('curStation')?.textContent || 'RG Radio', artwork:npEl('npCover')?.src ? [{src:npEl('npCover').src}] : []}),
+    metadata:()=>({title:npEl('npTitle')?.textContent || npEl('curStation')?.textContent || 'Radio', artist:npEl('npArtist')?.textContent || '', album:npEl('curStation')?.textContent || 'RG Radio', artwork:radioArtwork()}),
     render(value){
       if (shell.dataset.playback !== value.state) shell.dataset.playback=value.state;
       const volume=document.getElementById('vol');volume.value=String(value.volume);volume.setAttribute('aria-valuetext',Math.round(value.volume*100)+'%');
