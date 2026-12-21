@@ -1624,14 +1624,13 @@ function filterFullList(btn) {
      page is idle (their cards built apart, their pictures fetched and decoded, nothing shown), and the
      list is morphed in place (js/rg-engine.js): a prepared day, or one already shown complete in this
      session, is drawn at once in the frame of the click. Only a day that was not prepared (a jump in
-     the mini calendar) is held: the old day stays on screen (a View Transition on the calendar
-     element where the browser has it, else on the document, with no animation) until the new day's
-     card effects, decorations and emoji pictures are ready, at most DAY_HOLD_MS.
+     the mini calendar) waits: the old day stays on screen until the new day's pictures are decoded,
+     at most DAY_HOLD_MS. No View Transition: without element snapshots the browser faded the whole app.
      Only for days a person picks (a day pill, the mini calendar); data refreshes and the automatic
      step at a shift's end call g_selectDay() directly, as before, because their next lines read the
      new day at once. */
   const DAY_HOLD_MS = 300;
-  let g_dayVT = null;
+  let g_dayToken = 0;
   // Something on the new day's cards still on its way: an effect or lens not
   // set yet, a decoration's effect, a picture not loaded, an emoji still frame.
   const DAY_FX = /\bmk-fx-(dither|pic|xray|focus|split|poster|mosaic|bricks|lines|led|pixelate|cmyk|riso|pointillism|heatmap|threshold|outline|posterize|halftone|duotone|ascii)\b/;
@@ -1652,24 +1651,6 @@ function filterFullList(btn) {
       }
     }
     return false;
-  }
-  function g_dayReady() {
-    const D = window.MinkaDither;
-    // No animation frames run while the switch is held: do the frame-batched
-    // work (card effects, decorations, emoji still frames) right now.
-    try { if (D && D.flush) D.flush(); } catch (_e) {}
-    try { if (window.MinkaEmojiFilm && window.MinkaEmojiFilm.apply) window.MinkaEmojiFilm.apply(); } catch (_e) {}
-    // Usually everything is there already: show the new day at once.
-    if (!g_dayMissing()) return Promise.resolve();
-    const until = performance.now() + DAY_HOLD_MS;
-    return new Promise(resolve => {
-      const check = () => {
-        try { if (D && D.flush) D.flush(); } catch (_e) {}
-        if (!g_dayMissing() || performance.now() >= until) resolve();
-        else setTimeout(check, 12);
-      };
-      setTimeout(check, 12);
-    });
   }
   // Days already shown complete in this session (at this window width): their
   // pictures are all in memory, so they switch at once, with no hold at all.
@@ -1714,7 +1695,7 @@ function filterFullList(btn) {
     frag.querySelectorAll('img[src]').forEach(img => urls.add(img.getAttribute('src')));
     frag.querySelectorAll('[style*="url("]').forEach(el => { for (const m of el.getAttribute('style').matchAll(/url\((['"]?)(.*?)\1\)/g)) urls.add(m[2]); });
     if (F && F.staticSrc) frag.querySelectorAll('.mk-emoji-side, .mk-mid-person-emoji, .mk-mid-meta-emoji-fly').forEach(el => { const u = F.staticSrc((el.textContent || '').trim()); if (u) urls.add(u); });
-    Promise.all(RGEngine.decode([...urls])).then(() => rememberDay(g_dayPrepared, key));
+    return Promise.all(RGEngine.decode([...urls])).then(() => rememberDay(g_dayPrepared, key));
   }
   let g_prepareToken = 0;
   function g_prepareAround(date) {
@@ -1727,6 +1708,10 @@ function filterFullList(btn) {
       RGEngine.idle(() => { if (token === g_prepareToken && !document.hidden) g_prepareDay(ds); }, 3000);
     });
   }
+  // The first switch after a start finds its neighbours prepared too.
+  document.addEventListener('minka:calendar-revealed', () => {
+    if (!document.documentElement.classList.contains('mk-mobile-shell')) g_prepareAround(activeDateStr);
+  }, { once: true });
   // What the frame-batched modules would do in the next frame, done now: the new day's first frame
   // already has its card effects, decorations and emoji still frames.
   function g_dayFxNow() {
@@ -1740,41 +1725,22 @@ function filterFullList(btn) {
     // cards are worked out, and before a hold takes its picture (it kept the old day's selector up: the user).
     const pillNow = document.getElementById('p-' + String(normalizeDateStr(date) || '').replace(/\./g, '-')), pillWas = document.querySelector('.pill.active');
     if (pillNow && pillWas !== pillNow) { if (pillWas) pillWas.classList.remove('active'); pillNow.classList.add('active'); if (window.mkHxFlow && window.mkHxFlow.now) window.mkHxFlow.now(); }
-    // Phones switch at once: the hold kept the old day's snapshot (and the old
-    // pill highlight) on screen while pictures came over the mobile network, so
-    // a tap looked ignored, and full-screen snapshots are heavy for a phone GPU.
-    const app = document.getElementById('grafiks-app');
-    const vtHost = app && typeof app.startViewTransition === 'function' ? app : (typeof document.startViewTransition === 'function' ? document : null);
-    if (!vtHost || document.hidden || root.classList.contains('mk-schedule-booting')
-      || root.classList.contains('mk-mobile-shell') || g_dayComplete.has(key) || g_dayPrepared.has(key)) {
-      if (g_dayVT) { try { g_dayVT.skipTransition(); } catch (_e) {} }
+    // A newer pick, or a direct g_selectDay(), cancels a wait.
+    const token = ++g_dayToken;
+    const go = () => {
+      if (token !== g_dayToken) return;
       g_selectDay(date);
       g_dayFxNow();
       g_noteDayComplete(date);
       g_prepareAround(date);
-      return;
-    }
-    // A newer click wins: the previous hold ends at once.
-    if (g_dayVT) { try { g_dayVT.skipTransition(); } catch (_e) {} }
-    root.classList.add('mk-day-vt');
-    const vt = g_dayVT = vtHost.startViewTransition(() => { g_selectDay(date); return g_dayReady(); });
-    // skipTransition rejects ready even when the update and finished succeed.
-    // A newer selection or the timeout may cancel this snapshot normally.
-    vt.ready.catch(error => { if (error.name !== 'AbortError') throw error; });
-    // A held switch must never outlive its hold: while the transition lives, its
-    // layer takes every touch, so a stuck one reads as a frozen app. Past the
-    // hold plus a generous margin it is cut and the new day shows at once.
-    const vtGuard = setTimeout(() => { try { vt.skipTransition(); } catch (_e) {} }, DAY_HOLD_MS + 1200);
-    vt.finished.catch(() => {}).then(() => {
-      clearTimeout(vtGuard);
-      if (g_dayVT !== vt) return;
-      g_dayVT = null;
-      root.classList.remove('mk-day-vt');
-      g_noteDayComplete(date);
-      g_prepareAround(date);
-    });
+    };
+    // Phones switch at once: with pictures coming over the mobile network a held tap looked ignored.
+    if (document.hidden || root.classList.contains('mk-schedule-booting')
+      || root.classList.contains('mk-mobile-shell') || g_dayComplete.has(key) || g_dayPrepared.has(key)) return go();
+    Promise.race([g_prepareDay(date), new Promise(resolve => setTimeout(resolve, DAY_HOLD_MS))]).then(go);
   }
   function g_selectDay(date) {
+    g_dayToken++;
     const dayPerfStartedAt = (window.__minkaMeasureDaySwitches || G_DAY_PERF_ENABLED)
       ? performance.now()
       : 0;

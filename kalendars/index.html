@@ -916,8 +916,8 @@ function _mkToast(msg, type) {
 <script src="js/card-face-model.js?v=20261215look10"></script>
 <script src="js/card-materials.js?v=20260912faces21"></script>
 <!-- Before the first card render: cards painted from the cached schedule get their picture effect at once. -->
-<script src="../js/dither-core.js?v=20261215look7"></script>
-<script src="js/card-faces.js?v=20261215tone1"></script>
+<script src="../js/dither-core.js?v=20261221engine4"></script>
+<script src="js/card-faces.js?v=20261221engine4"></script>
 <!-- Saved worker skins must be ready before the cached roster is rendered. -->
 <script src="js/card-contrast.js?v=20261215look2" defer></script>
 <script src="js/page/minka-skins.js?v=20261215brew1"></script>
@@ -927,7 +927,7 @@ function _mkToast(msg, type) {
 <script src="js/page/mk-side-faces.js?v=20261221engine3"></script>
 <script src="js/rg-engine.js?v=20261126lv1"></script>
 <script src="js/store-build.js?v=20261206fp1"></script>
-<script src="js/calendar.js?v=20261221engine2"></script>
+<script src="js/calendar.js?v=20261221engine4"></script>
 <script src="js/page/coffee-fx.js?v=20261215mug1" defer></script>
 <script src="js/page/coffee-gold.js?v=20261116gc1" defer></script>
 <script src="js/depth-cards.js?v=20261022hv1" defer></script>
@@ -946,18 +946,6 @@ function _mkToast(msg, type) {
 <script src="js/minka.sync.config.js?v=20261215perf1" defer></script>
 <script src="js/emoji.js?v=20261221engine3" defer></script>
 <script src="js/page/card-pictures-warm.js?v=20261001pw5" defer></script>
-<style>
-/* Day switch (calendar.js g_selectDayHeld): a day RG Engine did not prepare is
-   held until it is ready (a View Transition on #grafiks-app, or the document),
-   then swapped in one frame. No animation for this transition only;
-   other view transitions in the app keep theirs. */
-:root.mk-day-vt::view-transition-group(*),
-:root.mk-day-vt::view-transition-old(*),
-:root.mk-day-vt::view-transition-new(*),
-:root.mk-day-vt #grafiks-app::view-transition-group(*),
-:root.mk-day-vt #grafiks-app::view-transition-old(*),
-:root.mk-day-vt #grafiks-app::view-transition-new(*) { animation: none !important; }
-</style>
 <link rel="stylesheet" href="css/daybook.css?v=20261207dc1">
 <script src="js/daybook-model.js?v=20261203pf6" defer></script>
 <script src="js/daybook.js?v=20261215c14" defer></script>
@@ -1751,7 +1739,7 @@ window.addEventListener('message', function(e) {
 <script src="js/page/mk-blob.js?v=20261221engine2"></script>
 <script src="js/feedback-reads.js?v=20261215c14"></script>
 <script src="js/page/mood-feedback.js?v=20261221engine3"></script>
-<script src="js/page/mood-trend.js?v=20261221engine3" defer></script>
+<script src="js/page/mood-trend.js?v=20261221engine4" defer></script>
 
 <link rel="stylesheet" id="mk-mid-card-focus-v1" href="css/page/mk-mid-card-focus-v1.css?v=20261207ml1">
 
@@ -2079,7 +2067,7 @@ html:root body #grafiks-app #minkaBarWrap #shift-progress-wrap[hidden] {
 <link rel="stylesheet" href="css/page/card-layout.css?v=20261217ask1">
 <link rel="stylesheet" href="css/page/face-headneck.css?v=20261201hn5">
 <script src="js/page/game-records.js?v=20261215g3" defer></script>
-<script src="js/page/card-layout.js?v=20261221engine2" defer></script>
+<script src="js/page/card-layout.js?v=20261221engine4" defer></script>
 <script src="js/page/corridor.js?v=20261221engine3" defer></script>
 </body>
 </html>

@@ -93,6 +93,11 @@ for(const {code} of [...scripts,...deferred]){
  for(const m of code.matchAll(/^(?:async )?function (\w+)\(/gm))functions.add(m[1])
  for(const m of code.matchAll(/\bwindow\.([\w$]+)\s*=(?!=)/g))globals.add(m[1])
 }
+// In the module an element's ownerDocument is the whole app's page, not the calendar: styles, ids and window looked up
+// through it are the wrong ones. Use document or getRootNode().
+for(const file of [...fs.readdirSync(path.join(base,'kalendars/js'),{recursive:true}).filter(f=>/\.js$/.test(f)).map(f=>'kalendars/js/'+f),'js/radio-dancers.js']){
+ if(/\.ownerDocument(?!\.(?:createElement|adoptNode|body)\b)/.test(raw(file)))throw Error('ownerDocument is not the calendar in '+file)
+}
 // A script that wraps a global (window.f = wrapped) also catches plain f() calls in the iframe version. Inside the
 // one module those calls would keep the first f, and the wrapper would be skipped without an error.
 const code=[...scripts,...deferred].map(x=>x.code).join('\n')
@@ -116,6 +121,8 @@ function calendarCode(s){
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.client([XY])\b/g,'window.pointer$2($1.client$2)')
  .replaceAll('window.frameElement', 'document.host')
  .replaceAll('document.fonts.ready', 'window.fontsReady')
+ // every address of a srcset, not only its first: the 2x one is what a sharp screen loads
+ .replace(/\bsrcset="([^"]+)"/g,(_,set)=>'srcset="'+set.split(/,\s+/).map(one=>{const [url,size]=one.trim().split(/\s+/);return local(url)+(size?' '+size:'')}).join(', ')+'"')
 }
 const prefix='const calendarBuildTags='+JSON.stringify(scriptVersions)+', rgShell=globalThis, parent=rgShell, self=window, location=calendarURL, fetch=(...args)=>window.fetch(...args);\n'
 for (const {code} of [...scripts,...deferred])for(const m of code.matchAll(/\b(?:Minka|Mk|RG)[A-Z][a-zA-Z0-9_]+/g))globals.add(m[0])

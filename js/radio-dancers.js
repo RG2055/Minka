@@ -331,7 +331,7 @@
   function place() {
     var lens = bubble();
     if (!lens) return false;
-    hook(lens.ownerDocument);
+    hook(lens.getRootNode());   // the calendar's own root: a document in the iframe, a shadow root in the module
     var wrap = lens.parentNode;
     if (bowl.parentNode !== wrap) {
       if (wrapNow && wrapNow !== wrap) wrapNow.classList.remove('mk-dancing');
@@ -341,7 +341,8 @@
     }
     // koro in the middle and in front; the other two a little smaller, a quarter of the bowl out to either
     // side and a little higher (further back), well inside the glass (the user: they were half behind the rim)
-    var D = Math.round(lens.offsetWidth * 0.8), ar = FRAME[0] / FRAME[1], dpr = Math.min(2, window.devicePixelRatio || 1);   // the glass's clear inside, inside its rim
+    var D = Math.round(lens.offsetWidth * 0.8), ar = FRAME[0] / FRAME[1], cw = lens.getRootNode().defaultView,
+      dpr = Math.min(2, (cw.devicePixelRatio || 1) * (cw.__mkMoodScale || 1));   // the glass's clear inside, inside its rim; the calendar's own zoom and the mood's size count too
     bowl.style.width = bowl.style.height = D + 'px';
     var fit = function (cv, w, h) {   // a canvas with as many pixels as the screen shows of it
       var bw = Math.max(1, Math.round(w * dpr)), bh = Math.max(1, Math.round(h * dpr));
@@ -419,7 +420,7 @@
       if (rgb) wrapNow.style.setProperty('--mb-album-rgb', rgb); else wrapNow.style.removeProperty('--mb-album-rgb');
     }
     if (wrapNow) {
-      var blob = wrapNow.ownerDocument.defaultView?.MkBlob;
+      var blob = wrapNow.getRootNode().defaultView?.MkBlob;
       if (blob?.setAlbum) blob.setAlbum(wrapNow.querySelector('.mb-blob'), rgb);
       if (!on) wrapNow.style.removeProperty('--mb-album-rgb');
     }

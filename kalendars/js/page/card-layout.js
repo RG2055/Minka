@@ -225,7 +225,15 @@
   // On a wide window the cards grow with the room while the mood card, one fixed size, was left small among them
   // (the user, on the work PC's 1920 px monitor, where he had set 130 % by hand). A layout that names no size for
   // it takes one from the window's width: 100 % up to 1470 px, 130 % from about 1900. One's own layout keeps its own.
-  function moodScaleOf(l) { return l.mood === false ? 1 : l.moodScale || Math.max(1, Math.min(1.25, Math.round(window.innerWidth / 1470 * 8) / 8)); }
+  // The window's own enlargement (index.html --rg-screen) counts in: an uneven total goes to the nearest
+  // quarter. At 1.16 x 1.125 the thin lines and small faces fell between pixels: soft and dull on a 1920 px monitor.
+  function moodScaleOf(l) {
+    if (l.mood === false) return 1;
+    if (l.moodScale) return l.moodScale;
+    var s = Math.max(1, Math.min(1.25, Math.round(window.innerWidth / 1470 * 8) / 8)), dpr = window.devicePixelRatio || 1;
+    var px = s * dpr * 8;
+    return s === 1 || Math.abs(px - Math.round(px)) < .01 ? s : Math.round(px / 2) / 4 / dpr;
+  }
   function apply() {
     var l = current(), s = moodScaleOf(l), key = keyOf(l) + '|' + s;
     if (key === shownKey) return;

@@ -1323,16 +1323,12 @@
   host.MinkaDither = {
     bayer8: BAYER8, image: image, url: url, atkinson: atkinson,
     mode: function () { return mode; }, setMode: setMode, skin: skin, decor: requestDecor, ready: ready, trim: trim, settled: settled, _apply: apply, _cache: cache,
-    // The queued cards now, not in the next frame: a day switch held in a View
-    // Transition gets no animation frames until it is shown (calendar.js). With
-    // js/mk-frame.js an ordinary switch needs nothing here: the queue runs after
-    // this frame's layout and before its paint (done now, it forced that layout).
+    // The queued cards now, not in the next frame. With js/mk-frame.js nothing is needed here: the queue runs
+    // after this frame's layout and before its paint (done now, it forced that layout).
     flush: function () {
-      var mf = host.MkFrame;
-      if (mf && !doc.documentElement.classList.contains('mk-day-vt')) return;
+      if (host.MkFrame) return;
       if (pendingSkins.size) flushSkins();
       if (decorFrame) { var list = Array.from(decorCards); decorCards.clear(); list.forEach(function (c) { if (c.isConnected) decor(c); }); }
-      if (mf) mf.now();
     },
     _stored: stored, _storedReady: storedReady, _stats: stats
   };

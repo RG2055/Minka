@@ -15,7 +15,7 @@ node scripts/calendar/build.mjs
 
 CI būvē abas mapes. `cloudflare/site/wrangler.jsonc` publicē `module-dist`, tāpēc pirms publicēšanas vienmēr jāizpilda abas būves komandas. Rezerves versija ar iframe paliek mapē `dist` un publicējama ar `wrangler deploy --assets ../../dist`. GitHub Pages rāda pirmkodu, tātad iframe versiju.
 
-Ja skripts ietin globālu funkciju (`window.f = …`), to vienmēr izsauc kā `window.f()`. Vienā modulī parasts `f()` ietinumu apietu bez kļūdas. Būve tādu gadījumu aptur, un `calendar-tabs` salīdzina katra loga un cilnes saturu ar A.
+Ja skripts ietin globālu funkciju (`window.f = …`), to vienmēr izsauc kā `window.f()`. Vienā modulī parasts `f()` ietinumu apietu bez kļūdas. Būve tādu gadījumu aptur, un `calendar-tabs`, `calendar-switch` salīdzina katra loga un cilnes saturu ar A.
 
 Ja dist ir atsevišķā kokā, izmanto `INPUT=/ceļš/uz/aktīvo/dist`. Izmanto tikai tās pašas revīzijas statiskos resursus. Pilna būve kopē statiskos resursus, FAST to izlaiž. B9 salīdzina abās čaulās un SW tieši minētās versiju kontrolsummas ar izvades failiem. Atsevišķs integrācijas tests konstatē arī vietējo versēto resursu HTTP kļūdas. Kādreiz tikai `pageerror` novērošana tās palaida garām.
 

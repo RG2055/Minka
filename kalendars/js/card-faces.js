@@ -1614,7 +1614,7 @@
        selected and is drawn once (nothing animates), so an old PC does not feel it. */
     var NS='http://www.w3.org/2000/svg',contourOn={hov:null,sel:null};
     function contourFilter(kind){
-      var doc=preview.ownerDocument,id='mk-contour-'+kind,f=doc.getElementById(id);
+      var doc=document,id='mk-contour-'+kind,f=doc.getElementById(id);
       if(f)return f;
       var svg=doc.getElementById('mk-contour-defs');
       if(!svg){svg=doc.createElementNS(NS,'svg');svg.id='mk-contour-defs';svg.setAttribute('aria-hidden','true');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden';doc.body.append(svg);}
