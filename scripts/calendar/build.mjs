@@ -234,9 +234,12 @@ for(const name of ['app-update','media-profile','radio-daybook','bolus','dither-
 }
 for(const k of ['index.html','mobile.html']){
  let host=shell(read(k),k)
+ // a phone draws its own emoji, as kalendars/index.html has it (mk-mobile-shell): iOS left some of the Fluent font's blank
+ const shellFonts=[...fonts].filter(f=>k!=='mobile.html'||!f.includes('Fluent Emoji Color'))
  for(const [name,v] of hostFiles)host=host.replaceAll(new RegExp("(['\"])"+name.replace('.','\\.')+"(?:\\?v=[\\w.-]*)?(['\"])","g"),'$1'+v+'$2')
- host=host.replace('<head>',()=>'<head><script>'+hostCode+'</script><style>#rgSchedule{container:schedule / size;contain:strict;overflow:hidden}'+[...properties.values(),...fonts].join('')+'</style>')
+ host=host.replace('<head>',()=>'<head><script>'+hostCode+'</script><style>#rgSchedule{container:schedule / size;contain:strict;overflow:hidden}'+[...properties.values(),...shellFonts].join('')+'</style>')
  if(k==='mobile.html')host=host.replace('</head>',shared+'</head>')
+ if(host.includes('fluentmoji/')===(k==='mobile.html'))throw Error('Wrong emoji font in '+k)
  if(!host.includes('<section id="rgSchedule"') || !host.includes('window.RGCalendar.mount(') || host.includes('calIframe'))throw Error('Invalid calendar shell '+k)
  write(k,host)
 }
