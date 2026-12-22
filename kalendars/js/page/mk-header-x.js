@@ -2618,7 +2618,9 @@
   // header windows too, the same as a click anywhere else in the calendar.
   try {
     var shellDoc = shell() && shell().document;
-    if (shellDoc) shellDoc.addEventListener('pointerdown', function () {
+    if (shellDoc) shellDoc.addEventListener('pointerdown', function (e) {
+      // Without the frame (the calendar module) clicks inside the calendar arrive here too: doc's own listeners judge those.
+      if (e.composedPath().includes(doc)) return;
       if (pop && !pop.hidden && !pop.__closing) closePop();
       closeSearch(false);
       closePhones();
