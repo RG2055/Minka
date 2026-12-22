@@ -8,7 +8,7 @@ const riga = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Riga', 
 const today = riga(Date.now()), old = '2026-01-05';
 function site() {
   const w = localWorker({});
-  for (const m of ['0015_pool', '0016_pool_path']) w.db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
+  for (const m of ['0015_pool', '0016_pool_path', '0017_pool_stats']) w.db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const events = [];
   w.env.BOLUS_LIVE = {getByName: name => ({changed: topic => events.push([name, topic])})};
   const post = async (body) => { const {res, done} = await w.request('pool/players', {name: 'Anonīmais gulbis', mode: 'daily', day: today, score: 1000, won: 1, run: 3, ...body}); await done; return res.status; };
@@ -27,12 +27,12 @@ test('a game is counted once and the day keeps its best', async () => {
   assert.equal(d.day, today);
   assert.deepEqual(d.today, [{name: 'Anonīmā pūce', score: 1500}, {name: 'Anonīmais gulbis', score: 1000}]);
   assert.deepEqual(d.week, d.today);
-  assert.deepEqual(d.players, [{name: 'Anonīmais gulbis', points: 11100, games: 4, wins: 1, run: 5}, {name: 'Anonīmā pūce', points: 1500, games: 1, wins: 0, run: 3}]);
+  assert.deepEqual(d.players.map(({name, points, games, wins, run}) => ({name, points, games, wins, run})), [{name: 'Anonīmais gulbis', points: 11100, games: 4, wins: 1, run: 5}, {name: 'Anonīmā pūce', points: 1500, games: 1, wins: 0, run: 3}]);
   assert.deepEqual(s.events[0], ['games', 'pool']);
 });
 test('refuses what no game can give', async () => {
   const s = site();
-  for (const bad of [{id: 'x'}, {id: 'game-0001', name: ' '}, {id: 'game-0001', score: -1}, {id: 'game-0001', score: 10001}, {id: 'game-0001', score: 'lots'}, {id: 'game-0001', run: 16}, {id: 'game-0001', mode: 'path'}, {id: 'game-0001', mode: 'path', lvl: 2, stars: 4}, {id: 'game-0001', mode: 'free'}]) assert.equal(await s.post(bad), 400, JSON.stringify(bad));
+  for (const bad of [{id: 'x'}, {id: 'game-0001', name: ' '}, {id: 'game-0001', score: -1}, {id: 'game-0001', score: 10001}, {id: 'game-0001', score: 'lots'}, {id: 'game-0001', run: 16}, {id: 'game-0001', mode: 'path'}, {id: 'game-0001', mode: 'path', lvl: 2, stars: 4}, {id: 'game-0001', mode: 'free'}, {id: 'game-0001', mode: 'cpu', vs: 'x'}, {id: 'game-0001', mode: 'duo', vs: '3'}, {id: 'game-0001', mode: 'duo', vs: 'Anonīmais gulbis'}, {id: 'game-0001', shots: 3, hits: 4}, {id: 'game-0001', shots: -1}, {id: 'game-0001', pots: 16}]) assert.equal(await s.post(bad), 400, JSON.stringify(bad));
   assert.deepEqual((await s.get()).players, []);
   assert.equal((await s.request('pool/players', undefined, 'wrong')).res.status, 401);
 });
@@ -42,4 +42,13 @@ test('the journey keeps the best stars of each level', async () => {
   const d = await s.get();
   assert.deepEqual(d.path, [{name: 'Anonīmais gulbis', stars: 5, levels: '302'}]);
   assert.equal(d.players[0].points, 400); assert.equal(d.players[0].wins, 0); assert.deepEqual(d.today, []);
+});
+test('games won and lost are kept for each opponent, with the row of wins', async () => {
+  const s = site(), g = (n, body) => s.post({id: 'stat-000' + n, mode: 'cpu', vs: '1', shots: 10, hits: 6, pots: 8, fouls: 1, ...body});
+  for (const [n, body] of [[1, {}], [1, {}], [2, {}], [3, {won: 0, score: 0}], [4, {mode: 'duo', vs: 'Anonīmā pūce'}], [5, {vs: '2'}], [6, {mode: 'daily', vs: undefined}]]) assert.equal(await g(n, body), 200);
+  assert.equal(await s.post({id: 'stat-0007', name: 'Anonīmā pūce', mode: 'duo', vs: 'Anonīmais gulbis', won: 0}), 200);
+  const p = (await s.get()).players, me = p.find((x) => x.name === 'Anonīmais gulbis'), owl = p.find((x) => x.name === 'Anonīmā pūce');
+  assert.deepEqual(me.vs, {1: [2, 1], 2: [1, 0], 'Anonīmā pūce': [1, 0]});
+  assert.deepEqual([me.shots, me.hits, me.pots, me.fouls, me.streak, me.best], [60, 36, 48, 6, 2, 2]);
+  assert.deepEqual(owl.vs, {'Anonīmais gulbis': [0, 1]}); assert.equal(owl.streak, 0);
 });

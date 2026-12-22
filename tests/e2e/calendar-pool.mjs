@@ -74,13 +74,17 @@ try{
  // the clock: when it runs out the other one shoots, the white in hand
  await table([{id:0,x:1.2,y:.72},{id:3,x:.5,y:.3},{id:8,x:1.7,y:.86},{id:12,x:1,y:.3}],[2,1]);await p.evaluate(()=>pool.test.clock(.3));await until(()=>pool.test.get().state==='cpu',5000);assert.equal((await t()).turn,1,'time is up')
  await table([{id:0,x:1.2,y:.72},{id:3,x:.5,y:.3},{id:8,x:1.7,y:.86}],[2,1])
- const m=await p.evaluate(()=>{const b=cw.MinkaPool.sim,s=b.shots([{id:0,x:1.2,y:.72},{id:8,x:1.7,y:.86}],8)[0];posts.length=0;pool.test.fire({a:s.a,p:.45});return s.k});assert.equal(m,5)
+ const m=await p.evaluate(()=>{const b=cw.MinkaPool.sim,s=b.shots([{id:0,x:1.2,y:.72},{id:8,x:1.7,y:.86}],8)[0];posts.length=0;localStorage.removeItem('minkaPoolStatV1');pool.test.fire({a:s.a,p:.45});return s.k});assert.equal(m,5)
  await p.waitForTimeout(800);await pic('nine');await until(()=>cal.querySelector('.p9-end'));await p.waitForTimeout(600);await pic('end')
  const sent=await p.evaluate(()=>posts);assert.equal(sent.length,1,'one result');assert.equal(sent[0][0],'pool');assert.equal(sent[0][1].won,1);assert.ok(Number.isInteger(sent[0][1].score)&&sent[0][1].score<=10000)
  await click('[data-x="replay"]');await p.waitForTimeout(300);await until(()=>cal.querySelector('.p9-end'));assert.equal((await p.evaluate(()=>posts)).length,1,'the replay sends nothing')
- await click('[data-x="board"]');await p.waitForTimeout(500);await pic('board')
+ await click('.p9-end [data-x="stats"]');await p.waitForTimeout(200);await click('[data-x="board"]');await p.waitForTimeout(500);await pic('board')
+ // the statistics: this win is there, against this opponent
+ assert.equal(sent[0][1].vs,'0');assert.ok(sent[0][1].shots>=1&&sent[0][1].hits===1);await click('[data-tab="2"]');assert.equal(await p.evaluate(()=>cal.querySelectorAll('.p9-board li.is-me').length),1,'among those who beat the computer')
+ assert.equal(sent[0][1].won,1);await p.evaluate(()=>cal.querySelector('.p9-board li').click());await p.waitForTimeout(300);await pic('stats');assert.match(await p.evaluate(()=>cal.querySelector('.p9-vs div').textContent.replace(/\s/g,'')),/Iesācējs1:0$/);assert.equal(await p.evaluate(()=>cal.querySelector('.p9-tiles b').textContent),'1')
+ const fits=await p.evaluate(()=>{const b=cal.querySelector('.p9').getBoundingClientRect();return ['menu','map','stats'].map(x=>{cal.querySelector('.p9-nav [data-x="'+x+'"]').click();const c=cal.querySelector('.p9-body');return [x,c.scrollWidth-c.clientWidth,x==='stats'?0:c.scrollHeight-c.clientHeight]})});for(const [x,dx,dy] of fits)assert.ok(dx<=1&&dy<=1,x+' fits its window '+[dx,dy])
  // the journey: the first level by its own advice, three stars, sent once, the next one opens
- await click('.p9-over [data-x="end"]');await click('.p9-over [data-x="menu"]');await click('.p9-over [data-x="map"]');await p.waitForTimeout(500);await pic('map');assert.equal(await p.evaluate(()=>[...cal.querySelectorAll('.p9-lvl')].filter(b=>!b.disabled).length),1,'one level open')
+ await click('.p9-over [data-x="menu"]');await pic('lobby');await click('.p9-over [data-x="map"]');await p.waitForTimeout(500);await pic('map');assert.equal(await p.evaluate(()=>[...cal.querySelectorAll('.p9-lvl')].filter(b=>!b.disabled).length),1,'one level open')
  await click('.p9-lvl');await until(()=>pool.test.get().state==='aim');await p.waitForTimeout(500);await pic('level');await p.evaluate(()=>{posts.length=0;const l=cw.MinkaPool.sim.LEVELS[0].sol[0];pool.test.fire({a:l[0],p:l[1],sy:l[2]})})
  await until(()=>cal.querySelector('.p9-stars'));await p.waitForTimeout(700);await pic('stars');const w1=await p.evaluate(()=>[posts,cal.querySelectorAll('.p9-stars b').length]);assert.equal(w1[1],3);assert.equal(w1[0].length,1);assert.equal(w1[0][0][1].mode,'path');assert.equal(w1[0][0][1].stars,3)
  await click('[data-x="next"]');assert.equal(await p.evaluate(()=>pool.test.get().game.lvl),1)

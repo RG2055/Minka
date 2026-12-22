@@ -1674,25 +1674,30 @@ async function route(request, env, ctx) {
     }
 
     // Biljards' records: GET today's shared table, this Riga week (each day's best added up), the journey's stars (levels:
-    // a digit for each) and everyone's totals; POST { id, name, mode, day, score, won, run, lvl, stars } after a game. The id counts a game once whatever the retries.
+    // a digit for each) and everyone's totals with their statistics (vs: { opponent: [won, lost] }); POST { id, name, mode, day,
+    // score, won, run, lvl, stars, vs, shots, hits, pots, fouls } after a game. The id counts a game once whatever the retries.
     if (url.pathname === "/api/pool/players" && (method === "GET" || method === "POST")) {
       if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
       const shift = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
       if (method === "GET") {
         const monday = shift(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
-        const [day, week, all, way] = await env.DB.batch([
+        const [day, week, all, way, duel, stat] = await env.DB.batch([
           env.DB.prepare("SELECT name, score FROM pool_days WHERE day = ?1 ORDER BY score DESC, updated_at ASC LIMIT 100").bind(today),
           env.DB.prepare("SELECT name, SUM(score) AS score FROM pool_days WHERE day >= ?1 AND day <= ?2 GROUP BY name ORDER BY SUM(score) DESC LIMIT 100").bind(monday, today),
           env.DB.prepare("SELECT name, points, games, wins, run FROM pool_players ORDER BY points DESC, updated_at ASC LIMIT 200"),
-          env.DB.prepare("SELECT name, lvl, stars FROM pool_path ORDER BY name LIMIT 20000")
+          env.DB.prepare("SELECT name, lvl, stars FROM pool_path ORDER BY name LIMIT 20000"),
+          env.DB.prepare("SELECT name, vs, won, lost FROM pool_vs ORDER BY name, vs LIMIT 20000"),
+          env.DB.prepare("SELECT name, shots, hits, pots, fouls, streak, best FROM pool_stats LIMIT 1000")
         ]);
-        const path = new Map();
+        const path = new Map(), players = new Map((all.results || []).map((p) => [p.name, { ...p, vs: {} }]));
+        for (const { name: n, ...r } of stat.results || []) if (players.has(n)) Object.assign(players.get(n), r);
+        for (const r of duel.results || []) if (players.has(r.name)) players.get(r.name).vs[r.vs] = [r.won, r.lost];
         for (const r of way.results || []) { const p = path.get(r.name) || { name: r.name, stars: 0, levels: [] }; p.stars += r.stars; while (p.levels.length < r.lvl) p.levels.push(0); p.levels[r.lvl] = r.stars; path.set(r.name, p); }
-        return json(request, { ok: true, day: today, today: day.results || [], week: week.results || [], players: all.results || [], path: [...path.values()].map((p) => ({ ...p, levels: Array.from(p.levels, (n) => n || 0).join("") })).sort((a, b) => b.stars - a.stars) });
+        return json(request, { ok: true, day: today, today: day.results || [], week: week.results || [], players: [...players.values()], path: [...path.values()].map((p) => ({ ...p, levels: Array.from(p.levels, (n) => n || 0).join("") })).sort((a, b) => b.stars - a.stars) });
       }
       const body = await readJson(request);
-      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const clean = (v) => String(v || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40), name = clean(body?.name);
       const id = String(body?.id || ""), score = Number(body?.score), run = Number(body?.run), won = body?.won ? 1 : 0, now = Date.now();
       if (!name) return json(request, { ok: false, error: "name required" }, 400);
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json(request, { ok: false, error: "bad play" }, 400);
@@ -1701,11 +1706,20 @@ async function route(request, env, ctx) {
       if (!Number.isInteger(score) || score < 0 || score > 10000 || !Number.isInteger(run) || run < 0 || run > 15) return json(request, { ok: false, error: "bad score" }, 400);
       const lvl = Number(body?.lvl), stars = Number(body?.stars);
       if (body.mode === "path" && (!Number.isInteger(lvl) || lvl < 0 || lvl > 99 || !Number.isInteger(stars) || stars < 1 || stars > 3)) return json(request, { ok: false, error: "bad level" }, 400);
+      // an older page sends no statistics: the game still counts
+      const count = ["shots", "hits", "pots", "fouls"].map((k) => Number(body?.[k] ?? 0)), vs = body.mode === "cpu" || body.mode === "duo" ? clean(body?.vs) : "";
+      if (count.some((n) => !Number.isInteger(n) || n < 0 || n > 500) || count[1] > count[0] || count[2] > 15 || (vs && (body.mode === "cpu" ? !/^[0-9]$/.test(vs) : /^\d*$/.test(vs) || vs === name))) return json(request, { ok: false, error: "bad statistics" }, 400);
       const fresh = "NOT EXISTS (SELECT 1 FROM pool_plays WHERE id = ?1)", work = [
         env.DB.prepare(`INSERT INTO pool_players (name, points, games, wins, run, updated_at) SELECT ?2, ?3, 1, ?4, ?5, ?6 WHERE ${fresh}
           ON CONFLICT(name) DO UPDATE SET points = pool_players.points + excluded.points, games = pool_players.games + 1, wins = pool_players.wins + excluded.wins,
           run = MAX(pool_players.run, excluded.run), updated_at = excluded.updated_at`).bind(id, name, score, body.mode === "cpu" ? won : 0, run, now)
       ];
+      if (body.mode !== "path") work.push(env.DB.prepare(`INSERT INTO pool_stats (name, shots, hits, pots, fouls, streak, best) SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${fresh}
+          ON CONFLICT(name) DO UPDATE SET shots = pool_stats.shots + excluded.shots, hits = pool_stats.hits + excluded.hits, pots = pool_stats.pots + excluded.pots, fouls = pool_stats.fouls + excluded.fouls,
+          streak = CASE ?8 WHEN 0 THEN pool_stats.streak ELSE (pool_stats.streak + 1) * excluded.streak END,
+          best = MAX(pool_stats.best, CASE ?8 WHEN 0 THEN 0 ELSE (pool_stats.streak + 1) * excluded.streak END)`).bind(id, name, ...count, vs ? won : 0, vs ? 1 : 0));
+      if (vs) work.push(env.DB.prepare(`INSERT INTO pool_vs (name, vs, won, lost) SELECT ?2, ?3, ?4, ?5 WHERE ${fresh}
+          ON CONFLICT(name, vs) DO UPDATE SET won = pool_vs.won + excluded.won, lost = pool_vs.lost + excluded.lost`).bind(id, name, vs, won, 1 - won));
       // the shared table is one day's: today's, or yesterday's sent late (a night shift, a lost network)
       if (body.mode === "daily" && (body.day === today || body.day === shift(today, -1))) work.push(
         env.DB.prepare(`INSERT INTO pool_days (day, name, score, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, name) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at
