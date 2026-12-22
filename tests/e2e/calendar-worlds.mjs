@@ -22,7 +22,7 @@ try{
    return {text:d.querySelector('.sw-candy').innerText.slice(0,125),toolbar:r.width,
     overflow:Array.from(el.querySelectorAll('button')).filter(b=>b.offsetWidth&&(b.getBoundingClientRect().left<r.left-1||b.getBoundingClientRect().right>r.right+1)).length,
     teal:getComputedStyle(d.querySelector('.sw-candy').closest('.pc98-root')).backgroundColor,
-    svg:getComputedStyle(el,'::before').borderImageSource.includes("href='%23p'")}
+    svg:getComputedStyle(el,'::before').backgroundImage.includes("href='%23p'")}
   })
   console.log(world,width,JSON.stringify(result),errors)
   assert.equal(result.svg,true)

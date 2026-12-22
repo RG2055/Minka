@@ -618,7 +618,7 @@
     var $ = function (s) { return box.querySelector(s); }, view = $('.p9-view'), tc = $('.p9-t'), dc = $('.p9-d'), g = dc.getContext('2d'), lens = $('.p9-lens'), lg = lens.getContext('2d'), panel = $('.p9-panel'), spinEl = $('.p9-spin'), powEl = $('.p9-pow'), tipEl = $('.p9-tip'), trayEl = $('.p9-tray'), toastEl = $('.p9-toast'), hintBtn = $('.p9-hint');
     var closed = false, raf = 0, last = 0, cw = 0, ch = 0, Q = 1, S = 300, ox = 0, oy = 0, side = false, cueIm = null, SH, GL, slow = 0, seen = 0, quality = 1, lensPx = 110;
     var who = '', who2 = '', game = null, w = null, state = 'idle', acc = 0, speed = 1, fin = null, shot = null, pre = null, replaying = false;
-    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, held = false, rest = [], moved = 0, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, sheet = null, sheetD = 0, DK = null, themeNo = -1;
+    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, held = false, trip = null, rest = [], moved = 0, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, sheet = null, sheetD = 0, DK = null, themeNo = -1;
     var later = function (f, ms) { var t = setTimeout(function () { if (!closed) f(); }, ms); timers.push(t); return t; };
     var X = function (v) { return ox + v * S; }, Y = function (v) { return oy + v * S; };
 
@@ -676,7 +676,6 @@
         if (drag && (drag.k === 'pull' || drag.k === 'pow')) t = aim.p > 0.03 ? 'Atlaid, lai sistu' : 'Velc jebkurā virzienā';
         else if (hand && !tips) t = 'Balto vari pārvilkt, kur gribi';
         else if (pv && pv.bad) t = pv.boom ? 'Tur ir mīna!' : game.mode === 'path' ? 'Vispirms jātrāpa ' + low(w.b) : 'Tev jāsit ' + (yours(game.turn) || 'jebkura, tikai ne 8');
-        else if (held && !touch) t = 'Leņķis nofiksēts. Velc spēku vai klikšķini, lai atlaistu';
         else if (tips < 4) t = touch ? 'Velc pa galdu, lai mērķētu. Spēks ir joslā pa kreisi' : 'Mērķē ar peli, nospied un velc jebkurā virzienā';
         else t = game.mode === 'path' ? goal(LEVELS[game.lvl]) : game.mode === 'daily' ? 'Notīri galdu, 8 pēdējā' : yours(game.turn) ? 'Tev jāsit ' + yours(game.turn) : 'Pirmā iesistā izšķir: pilnās vai strīpainās';
       } else if (state === 'cpu') t = player(1) + ' domā'; else if (state === 'roll' && !replaying) t = speed > 1 ? '' : 'Klikšķis paātrina';
@@ -1135,7 +1134,7 @@ if (!s.pts && solo) return;
       if (again !== true) news(el, function () { statistics(statWho, true); });
     }
     function help() {
-      cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', who ? 'menu' : 'door', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Leņķis velkot stāv uz vietas. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Klikšķis uz galda leņķi nofiksē, vēl viens atlaiž. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p></div>');
+      cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', who ? 'menu' : 'door', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Leņķis velkot stāv uz vietas. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p></div>');
     }
     var boardTab = 0;
     function records() {
@@ -1160,7 +1159,7 @@ if (!s.pts && solo) return;
       if (board && window.MinkaRecords && window.MinkaRecords.mark) window.MinkaRecords.mark(res.querySelector('ol'), 'pool' + ['0', '1', 'w', '2', '3'][k], rows, k > 1 ? '' : b.day || '');
     }
     function play8(i) { var l = LEVELS[i]; worldNo = l.w; if (l.boss) begin('cpu', l.boss, i); else begin('path', 0, i); }
-    function advise(s) { hintShot = s; held = true; freeze = ptr && { x: ptr.x, y: ptr.y }; aim.a = s.a; aim.sy = s.sy || 0; aim.sx = 0; powEl.style.setProperty('--h', s.p); powEl.classList.add('has-h'); paintSpin(); pv = null; toast('Tēmē šādi, spēks ' + Math.round(s.p * 100) + ' %', false, 2600); dirty(); }
+    function advise(s) { hintShot = s; keepAim(); freeze = ptr && { x: ptr.x, y: ptr.y }; aim.a = s.a; aim.sy = s.sy || 0; aim.sx = 0; powEl.style.setProperty('--h', s.p); powEl.classList.add('has-h'); paintSpin(); pv = null; toast('Tēmē šādi, spēks ' + Math.round(s.p * 100) + ' %', false, 2600); dirty(); }
     function hint() {
       if (state !== 'aim' || thinking || game.brk || hintShot) return; var l = level(), s = game.s[game.turn]; s.hint++;
       if (l && l.sol && (l.one || !game.shots)) { var q = l.sol[0]; advise({ a: q[0], p: q[1], sx: 0, sy: q[2] }); return; }
@@ -1183,8 +1182,15 @@ if (!s.pts && solo) return;
     function cursor() { dc.classList.toggle('is-wait', state !== 'aim'); }
     function setPow(p) { aim.p = p; powEl.style.setProperty('--p', p); powEl.lastChild.textContent = p > 0.02 ? Math.round(p * 100) : ''; tip(); dirty(); }
     function shoot() { var p = aim.p; if (p <= 0.03) { setPow(0); toast('Nospied un velc jebkurā virzienā', false, 1700, 'Jo tālāk, jo stiprāk'); return; } store(TIPS, (store(TIPS) || 0) + 1); if (!pv) preview(); fire({ a: pv.hit ? trueAim(w.b.filter(function (b) { return b.on; }), aim.a, p, aim.sx, aim.sy, pv.dir, pv.hit) : aim.a, p: p, sx: aim.sx, sy: aim.sy }); aim.p = 0; powEl.style.setProperty('--p', 0); powEl.lastChild.textContent = ''; }
-    function cancel() { if (drag && drag.k !== 'hand') { held = held || drag.k !== 'turn'; drag = null; setPow(0); } }
-    function hold(on) { held = on; toast(on ? 'Leņķis nofiksēts' : 'Leņķis atlaists', false, 1100, on ? 'Klikšķis uz galda to atlaiž' : ''); tip(); }
+    function cancel() { if (drag && drag.k !== 'hand') { if (drag.k !== 'turn') keepAim(drag.k === 'pull'); drag = null; setPow(0); } }
+    // the aim set by the advice, the spin ball or a pull taken back stays while the mouse comes back to the table; as soon as
+    // the mouse has rested there and moves again, or keeps moving, it aims as always. Nothing holds the aim for good.
+    function keepAim(here) { held = true; trip = here && ptr ? { x: ptr.x, y: ptr.y, on: 0, rest: false } : null; if (trip) moved = performance.now(); }   // here: the mouse is on the table already
+    function stillHeld(p, t, gap) {
+      if (!trip) trip = { x: p.x, y: p.y, on: 0, rest: false }; else if (gap > 300) { trip.rest = true; trip.x = p.x; trip.y = p.y; } else trip.on += gap;
+      if (trip.on < 1200 && !(trip.rest && Math.hypot(p.x - trip.x, p.y - trip.y) > 14)) return true;
+      held = false; trip = null; return false;
+    }
     function over(p) { return p.x > X(-0.14) && p.x < X(L + 0.14) && p.y > Y(-0.14) && p.y < Y(W + 0.14); }
     function steady() {   // the mouse left for the power bar or the panel: the aim goes back to where it last stood still
       // the last real stop; when there was none, the longest pause
@@ -1203,21 +1209,23 @@ if (!s.pts && solo) return;
     });
     dc.addEventListener('pointermove', function (e) {
       if (state !== 'aim') return; var p = ptr = at(e), c = w.b[0];
+      if (drag && lost(e)) { if (drag.k === 'hand') up(e); else cancel(); }
       if (!drag) {
         if (p.touch) return; var near = Math.hypot(p.x - X(c.x), p.y - Y(c.y)); dc.classList.toggle('is-hand', hand && near < Math.max(18, R * S * 1.8));
-        if (held) return; var gap = e.timeStamp - moved; moved = e.timeStamp; if (gap > 90) rest = rest.filter(function (o) { return moved - o.t < 5000; }).concat({ a: aim.a, t: moved, gap: gap });   // where the mouse stood still, and how long
+        var gap = e.timeStamp - moved; moved = e.timeStamp; if (held && stillHeld(p, moved, gap)) return; if (gap > 90) rest = rest.filter(function (o) { return moved - o.t < 5000; }).concat({ a: aim.a, t: moved, gap: gap });   // where the mouse stood still, and how long
         if (freeze) { if (Math.hypot(p.x - freeze.x, p.y - freeze.y) < 14) return; freeze = null; }
-        if (near > R * S * 3 && over(p)) setAim(angTo(p));   // over the table only: the way to the panel does not spoil the aim
+        if (near > R * S * 2 && over(p)) setAim(angTo(p));   // over the table only: the way to the panel does not spoil the aim
       } else if (e.pointerId !== drag.id) return;
       else if (drag.k === 'hand') { var x = Math.max(R, Math.min(handKitchen ? L / 4 : L - R, (p.x - ox) / S)), y = Math.max(R, Math.min(W - R, (p.y - oy) / S)), f = freeNear(after(w), x, y, 0, handKitchen ? L / 4 : L); c.x = f[0]; c.y = f[1]; pv = null; dirty(); }
       else if (drag.k === 'turn') { var a = angTo(p), d = Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a)); drag.a = a; setAim(aim.a + d); }
       else { drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); setPow(Math.max(0, Math.min(1, (Math.hypot(p.x - drag.x, p.y - drag.y) - 6) / Math.max(110, S * 0.42)))); }   // any way at all: the aim stands, only the distance counts
     });
+    function lost(e) { return e.pointerType === 'mouse' && e.pointerId === drag.id && !e.buttons; }   // the button was let go where nobody told us
     function up(e) {
       if (!drag || e.pointerId !== drag.id) return; var k = drag.k, far = drag.far; drag = null; if (state !== 'aim') return;
       if (e.type === 'pointercancel') { setPow(0); return; }
-      if (k === 'pull' && aim.p <= 0.03) { setPow(0); if (far < 12) hold(!held); else held = true; }   // a bare click holds the aim or lets it go; pulled and taken back: it stays
-      else if (k === 'pull' || k === 'pow') { if (aim.p <= 0.03) held = true; shoot(); } else if (k === 'hand') { var c = w.b[0], t = game.brk ? { x: L * 0.72, y: W / 2 } : w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; aim.a = Math.atan2(t.y - c.y, t.x - c.x); hintShot = null; held = false; powEl.classList.remove('has-h'); pv = null; keep(); }
+      if (k === 'pull' && aim.p <= 0.03) { setPow(0); if (far >= 12) keepAim(true); else { held = false; freeze = null; var q = at(e); if (over(q) && Math.hypot(q.x - X(w.b[0].x), q.y - Y(w.b[0].y)) > R * S * 2) setAim(angTo(q)); } }   // a bare click aims there; pulled and taken back: the aim stays
+      else if (k === 'pull' || k === 'pow') { if (aim.p <= 0.03) keepAim(); shoot(); } else if (k === 'hand') { var c = w.b[0], t = game.brk ? { x: L * 0.72, y: W / 2 } : w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; aim.a = Math.atan2(t.y - c.y, t.x - c.x); hintShot = null; held = false; powEl.classList.remove('has-h'); pv = null; keep(); }
       tip(); dirty();
     }
     dc.addEventListener('pointerup', up); dc.addEventListener('pointercancel', up); powEl.addEventListener('pointerup', up); powEl.addEventListener('pointercancel', up);
@@ -1226,9 +1234,9 @@ if (!s.pts && solo) return;
     function fine(d) { freeze = ptr ? { x: ptr.x, y: ptr.y } : null; aim.a += d; pv = null; dirty(); }
     function pow(e) { var r = powEl.getBoundingClientRect(); setPow(Math.max(0, Math.min(1, (e.clientY - drag.y) / (r.height * 0.6)))); }   // from where it was taken, so a bare touch does not shoot
     powEl.addEventListener('pointerdown', function (e) { if (state !== 'aim' || drag || e.button) return; e.preventDefault(); audio(); try { powEl.setPointerCapture(e.pointerId); } catch (_e) {} drag = { k: 'pow', id: e.pointerId, y: e.clientY }; pow(e); });
-    powEl.addEventListener('pointermove', function (e) { if (drag && drag.k === 'pow' && drag.id === e.pointerId) pow(e); });
+    powEl.addEventListener('pointermove', function (e) { if (drag && drag.k === 'pow' && drag.id === e.pointerId) { if (lost(e)) cancel(); else pow(e); } });
     function paintSpin() { spinEl.style.setProperty('--x', aim.sx / 0.5); spinEl.style.setProperty('--y', aim.sy / 0.5); }
-    function spinAt(e) { if (state !== 'aim') return; held = true; var r = spinEl.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2, d = Math.hypot(x, y); if (d < 0.14) x = y = 0; else if (d > 0.7) { x *= 0.7 / d; y *= 0.7 / d; } aim.sx = x / 0.7 * 0.5; aim.sy = y / 0.7 * 0.5; paintSpin(); pv = null; dirty(); }
+    function spinAt(e) { if (state !== 'aim') return; keepAim(); var r = spinEl.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2, d = Math.hypot(x, y); if (d < 0.14) x = y = 0; else if (d > 0.7) { x *= 0.7 / d; y *= 0.7 / d; } aim.sx = x / 0.7 * 0.5; aim.sy = y / 0.7 * 0.5; paintSpin(); pv = null; dirty(); }
     spinEl.addEventListener('pointerdown', function (e) { e.preventDefault(); try { spinEl.setPointerCapture(e.pointerId); } catch (_e) {} spinAt(e); }); spinEl.addEventListener('pointermove', function (e) { if (e.buttons) spinAt(e); }); spinEl.addEventListener('dblclick', function () { aim.sx = aim.sy = 0; paintSpin(); pv = null; dirty(); });
     box.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.dataset.who) { e.preventDefault(); statistics(e.target.dataset.who); return; }

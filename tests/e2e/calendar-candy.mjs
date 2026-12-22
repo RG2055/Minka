@@ -12,13 +12,13 @@ try {
  await p.waitForTimeout(800)
  const res=await p.evaluate(async()=>{
   const d=RGCalendar.root, tray=d.querySelector('.mk-cl-game[data-c="candy"] .mk-gtool')
-  const base=getComputedStyle(tray,'::before').borderImageSource
+  const base=getComputedStyle(tray,'::before').backgroundImage.match(/url\("data:[^"]*"\)/g)[2]
   const image=new Image()
   image.src=base.slice(5,-2)
   await image.decode()
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
   ctx.drawImage(image,0,0)
-  return {base:base.includes('/%23'),alpha:ctx.getImageData(50,28,1,1).data[3],
+  return {base:base.includes('/%23'),alpha:ctx.getImageData(20,28,1,1).data[3],
     bg:getComputedStyle(d.querySelector('.sw-candy').closest('.pc98-root')).backgroundColor}
  })
  console.log(res)
