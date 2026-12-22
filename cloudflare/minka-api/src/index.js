@@ -1673,29 +1673,34 @@ async function route(request, env, ctx) {
       return json(request, { ok: true });
     }
 
-    // Biljards 9's records: GET today's shared table, this Riga week (each day's best added up) and everyone's totals;
-    // POST { id, name, mode, day, score, won, run } after a game. The id counts a game once whatever the retries.
+    // Biljards' records: GET today's shared table, this Riga week (each day's best added up), the journey's stars (levels:
+    // a digit for each) and everyone's totals; POST { id, name, mode, day, score, won, run, lvl, stars } after a game. The id counts a game once whatever the retries.
     if (url.pathname === "/api/pool/players" && (method === "GET" || method === "POST")) {
       if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
       const shift = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
       if (method === "GET") {
         const monday = shift(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
-        const [day, week, all] = await env.DB.batch([
+        const [day, week, all, way] = await env.DB.batch([
           env.DB.prepare("SELECT name, score FROM pool_days WHERE day = ?1 ORDER BY score DESC, updated_at ASC LIMIT 100").bind(today),
           env.DB.prepare("SELECT name, SUM(score) AS score FROM pool_days WHERE day >= ?1 AND day <= ?2 GROUP BY name ORDER BY SUM(score) DESC LIMIT 100").bind(monday, today),
-          env.DB.prepare("SELECT name, points, games, wins, run FROM pool_players ORDER BY points DESC, updated_at ASC LIMIT 200")
+          env.DB.prepare("SELECT name, points, games, wins, run FROM pool_players ORDER BY points DESC, updated_at ASC LIMIT 200"),
+          env.DB.prepare("SELECT name, lvl, stars FROM pool_path ORDER BY name LIMIT 20000")
         ]);
-        return json(request, { ok: true, day: today, today: day.results || [], week: week.results || [], players: all.results || [] });
+        const path = new Map();
+        for (const r of way.results || []) { const p = path.get(r.name) || { name: r.name, stars: 0, levels: [] }; p.stars += r.stars; while (p.levels.length < r.lvl) p.levels.push(0); p.levels[r.lvl] = r.stars; path.set(r.name, p); }
+        return json(request, { ok: true, day: today, today: day.results || [], week: week.results || [], players: all.results || [], path: [...path.values()].map((p) => ({ ...p, levels: Array.from(p.levels, (n) => n || 0).join("") })).sort((a, b) => b.stars - a.stars) });
       }
       const body = await readJson(request);
       const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
       const id = String(body?.id || ""), score = Number(body?.score), run = Number(body?.run), won = body?.won ? 1 : 0, now = Date.now();
       if (!name) return json(request, { ok: false, error: "name required" }, 400);
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json(request, { ok: false, error: "bad play" }, 400);
-      if (!["daily", "cpu", "duo"].includes(body?.mode)) return json(request, { ok: false, error: "bad mode" }, 400);
-      // nine balls at their highest and every bonus stay under 10 000; the run is nine balls at most
-      if (!Number.isInteger(score) || score < 0 || score > 10000 || !Number.isInteger(run) || run < 0 || run > 9) return json(request, { ok: false, error: "bad score" }, 400);
+      if (!["daily", "cpu", "duo", "path"].includes(body?.mode)) return json(request, { ok: false, error: "bad mode" }, 400);
+      // the client stops at 10 000; a run is fifteen balls at most
+      if (!Number.isInteger(score) || score < 0 || score > 10000 || !Number.isInteger(run) || run < 0 || run > 15) return json(request, { ok: false, error: "bad score" }, 400);
+      const lvl = Number(body?.lvl), stars = Number(body?.stars);
+      if (body.mode === "path" && (!Number.isInteger(lvl) || lvl < 0 || lvl > 99 || !Number.isInteger(stars) || stars < 1 || stars > 3)) return json(request, { ok: false, error: "bad level" }, 400);
       const fresh = "NOT EXISTS (SELECT 1 FROM pool_plays WHERE id = ?1)", work = [
         env.DB.prepare(`INSERT INTO pool_players (name, points, games, wins, run, updated_at) SELECT ?2, ?3, 1, ?4, ?5, ?6 WHERE ${fresh}
           ON CONFLICT(name) DO UPDATE SET points = pool_players.points + excluded.points, games = pool_players.games + 1, wins = pool_players.wins + excluded.wins,
@@ -1705,6 +1710,7 @@ async function route(request, env, ctx) {
       if (body.mode === "daily" && (body.day === today || body.day === shift(today, -1))) work.push(
         env.DB.prepare(`INSERT INTO pool_days (day, name, score, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, name) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at
           WHERE excluded.score > pool_days.score`).bind(body.day, name, score, now));
+      if (body.mode === "path") work.push(env.DB.prepare("INSERT INTO pool_path (name, lvl, stars, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(name, lvl) DO UPDATE SET stars = MAX(pool_path.stars, excluded.stars), updated_at = excluded.updated_at").bind(name, lvl, stars, now));
       work.push(env.DB.prepare("INSERT INTO pool_plays (id, created_at) VALUES (?1, ?2) ON CONFLICT(id) DO NOTHING").bind(id, now));
       await env.DB.batch(work);
       hint(env, ctx, "pool", "games");

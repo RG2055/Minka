@@ -147,7 +147,7 @@
     { id: 'candy', name: 'Konfektes', note: 'Konfektes 98', game: 'candy', inMenu: false },
     { id: 'runner', name: 'Saldumu Burbuļi', note: 'Saldumu Burbuļi', game: 'runner', inMenu: false },
     { id: 'catnap', name: 'Kaķu miegs', note: 'Kaķu miegs', game: 'catnap', inMenu: false },
-    { id: 'pool', name: 'Biljards 9', note: 'Biljards 9', game: 'pool', inMenu: false }
+    { id: 'pool', name: 'Biljards', note: 'Biljards', game: 'pool', inMenu: false }
   ];
   function clampOwn(o) {
     o = o || {};
@@ -385,7 +385,7 @@
   var CANDY_ICON = gameIconWrap('assets/candy/ui/ico-candy.webp?v=5', 'mk-cl-candy-img');
   var RUN_ICON = gameIconWrap('assets/candy/ui/ico-bubble.webp?v=3', '');
   var NAP_ICON = gameIconWrap('assets/candy/ui/ico-catnap.webp?v=3', '');
-  var POOL_ICON = gameIconWrap('assets/candy/ui/ico-pool.webp?v=1', '');
+  var POOL_ICON = gameIconWrap('assets/candy/ui/ico-pool.webp?v=2', '');
 
   var OPT_ICON = '<span class="mk-ge-dock-tile is-opt">' + geSvgOptions() + '</span>';
   var bar = document.createElement('div');
@@ -396,7 +396,7 @@
     '<button type="button" class="mk-cl-candy" aria-pressed="false" aria-label="Konfektes: spēle noskaņas vietā" title="Konfektes">' + CANDY_ICON + '</button>' +
     '<button type="button" class="mk-cl-run" aria-pressed="false" aria-label="Saldumu Burbuļi: spēle noskaņas vietā" title="Saldumu Burbuļi">' + RUN_ICON + '</button>' +
     '<button type="button" class="mk-cl-run mk-cl-nap" aria-pressed="false" aria-label="Kaķu miegs: spēle noskaņas vietā" title="Kaķu miegs">' + NAP_ICON + '</button>' +
-    '<button type="button" class="mk-cl-run mk-cl-pool" aria-pressed="false" aria-label="Biljards 9: spēle noskaņas vietā" title="Biljards 9">' + POOL_ICON + '</button>' +
+    '<button type="button" class="mk-cl-run mk-cl-pool" aria-pressed="false" aria-label="Biljards: spēle noskaņas vietā" title="Biljards">' + POOL_ICON + '</button>' +
     '<button type="button" class="mk-cl-more" aria-haspopup="dialog" aria-expanded="false" aria-label="Opcijas un izkārtojums" title="Opcijas">' + OPT_ICON + '</button>';
 
   // Upgrade the Draw (.mx-draw-tap) and Chat (.rg-pulse-write--comment) dock tiles to Google 2026 layered SVGs
@@ -469,7 +469,7 @@
   newsBadge('catnap', napBtn, 'Kaķu miegs: spēle noskaņas vietā', null, 'minkaCatNapSeenV1', '/api/catnap/players', 'minkaCatNapPlayed', function (r) { return +r.level || 0; });
   var poolBtn = bar.querySelector('.mk-cl-pool');
   poolBtn.addEventListener('click', function () { setCenter(centerNow() === 'pool' ? 'mood' : 'pool'); });
-  newsBadge('pool', poolBtn, 'Biljards 9: spēle noskaņas vietā', null, 'minkaPoolSeenV1', '/api/pool/players', 'minkaPoolPlayed', function (r) { return +r.points || 0; });
+  newsBadge('pool', poolBtn, 'Biljards: spēle noskaņas vietā', null, 'minkaPoolSeenV1', '/api/pool/players', 'minkaPoolPlayed', function (r) { return +r.points || 0; });
   window.__mkOpenClub = function () { setCenter('candy'); };
   // The sweet twinkles now and then, not all the time (running without end it cost more than the whole mood card
   // while the app idled): three breaths when the bar appears, when another day is opened and under the pointer;
@@ -1119,7 +1119,7 @@
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'candy' ? ' is-on' : '') + '" data-gt="game:candy" title="Konfektes" aria-label="Konfektes">' + gameIconWrap('assets/candy/ui/ico-candy.webp?v=5', '') + gtNews('candy') + '</button>'
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'runner' ? ' is-on' : '') + '" data-gt="game:runner" title="Saldumu Burbuļi" aria-label="Saldumu Burbuļi">' + gameIconWrap('assets/candy/ui/ico-bubble.webp?v=3', '') + gtNews('runner') + '</button>'
       + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'catnap' ? ' is-on' : '') + '" data-gt="game:catnap" title="Kaķu miegs" aria-label="Kaķu miegs">' + gameIconWrap('assets/candy/ui/ico-catnap.webp?v=3', '') + gtNews('catnap') + '</button>'
-      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'pool' ? ' is-on' : '') + '" data-gt="game:pool" title="Biljards 9" aria-label="Biljards 9">' + POOL_ICON + gtNews('pool') + '</button>'
+      + '<button type="button" class="mk-gtb mk-gtb-ios mk-gtb-g' + (id === 'pool' ? ' is-on' : '') + '" data-gt="game:pool" title="Biljards" aria-label="Biljards">' + POOL_ICON + gtNews('pool') + '</button>'
       + '</div>'
       + '<div class="mk-gt-grp is-right">'
       + '<button type="button" class="mk-gtb-ico is-vol" data-gt="sound" title="Skaņa" aria-label="Skaņa" aria-pressed="true"></button>'
@@ -1376,7 +1376,7 @@
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261222kitL', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261222kitL', napLoad = null;
-  var POOL_SRC = 'js/page/mk-pool.js?v=20261222pool1', poolLoad = null;
+  var POOL_SRC = 'js/page/mk-pool.js?v=20261222pool2', poolLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
     if (app === 'pool') {   // its own file, no pictures

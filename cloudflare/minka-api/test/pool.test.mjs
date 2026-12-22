@@ -1,4 +1,4 @@
-// Biljards 9's shared records: each game counted once, the day's table by its best, only sane numbers.
+// Biljards' shared records: each game counted once, the day's table by its best, only sane numbers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +8,7 @@ const riga = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Riga', 
 const today = riga(Date.now()), old = '2026-01-05';
 function site() {
   const w = localWorker({});
-  w.db.exec(readFileSync(new URL('../migrations/0015_pool.sql', import.meta.url), 'utf8'));
+  for (const m of ['0015_pool', '0016_pool_path']) w.db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const events = [];
   w.env.BOLUS_LIVE = {getByName: name => ({changed: topic => events.push([name, topic])})};
   const post = async (body) => { const {res, done} = await w.request('pool/players', {name: 'Anonīmais gulbis', mode: 'daily', day: today, score: 1000, won: 1, run: 3, ...body}); await done; return res.status; };
@@ -32,7 +32,14 @@ test('a game is counted once and the day keeps its best', async () => {
 });
 test('refuses what no game can give', async () => {
   const s = site();
-  for (const bad of [{id: 'x'}, {id: 'game-0001', name: ' '}, {id: 'game-0001', score: -1}, {id: 'game-0001', score: 10001}, {id: 'game-0001', score: 'lots'}, {id: 'game-0001', run: 10}, {id: 'game-0001', mode: 'free'}]) assert.equal(await s.post(bad), 400, JSON.stringify(bad));
+  for (const bad of [{id: 'x'}, {id: 'game-0001', name: ' '}, {id: 'game-0001', score: -1}, {id: 'game-0001', score: 10001}, {id: 'game-0001', score: 'lots'}, {id: 'game-0001', run: 16}, {id: 'game-0001', mode: 'path'}, {id: 'game-0001', mode: 'path', lvl: 2, stars: 4}, {id: 'game-0001', mode: 'free'}]) assert.equal(await s.post(bad), 400, JSON.stringify(bad));
   assert.deepEqual((await s.get()).players, []);
   assert.equal((await s.request('pool/players', undefined, 'wrong')).res.status, 401);
+});
+test('the journey keeps the best stars of each level', async () => {
+  const s = site();
+  for (const [id, lvl, stars] of [['way-00001', 0, 3], ['way-00002', 2, 1], ['way-00003', 2, 2], ['way-00004', 2, 1]]) assert.equal(await s.post({id, mode: 'path', lvl, stars, score: 100, won: 0}), 200);
+  const d = await s.get();
+  assert.deepEqual(d.path, [{name: 'Anonīmais gulbis', stars: 5, levels: '302'}]);
+  assert.equal(d.players[0].points, 400); assert.equal(d.players[0].wins, 0); assert.deepEqual(d.today, []);
 });

@@ -1,5 +1,5 @@
-// Biljards 9 in the calendar's middle: opened by its button, aimed and shot with a real mouse, the computer answers, a
-// won game shows its result and sends it once, the game follows its box from small to large, and at rest nothing runs.
+// Biljards in the calendar's middle: opened by its button, aimed and shot with a real mouse pulled any way, eight-ball's
+// sides and clock, the computer answers, a won game shows its result and sends it once, a level gives its stars, the game follows its box from small to large, and at rest nothing runs.
 // SITE=dist or module-dist; SHOT=<prefix> keeps pictures.
 import assert from 'node:assert/strict'
 import {lab} from './engine-lab.mjs'
@@ -19,7 +19,7 @@ try{
  const click=s=>p.evaluate(s=>cal.querySelector(s).click(),s), t=()=>p.evaluate(()=>{const g=pool.test.get();return {state:g.state,turn:g.game?.turn,brk:g.game?.brk,raf:!!g.raf,hand:g.hand,pts:g.game?.s[0].pts,a:g.aim.a,p:g.aim.p,balls:g.w.b.filter(b=>b.on).map(b=>[b.id,b.x,b.y]),hint:g.hint&&{a:g.hint.a,p:g.hint.p}}})
  const until=(f,ms=30000)=>p.waitForFunction(f,null,{timeout:ms})
  const bar=await p.evaluate(()=>[...cal.querySelectorAll('.mk-cl-bar .mk-cl-run')].map(b=>[b.title,b.getBoundingClientRect().left]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]))
- assert.deepEqual(bar.slice(-2),['Kaķu miegs','Biljards 9'],'the button stands after the cat')
+ assert.deepEqual(bar.slice(-2),['Kaķu miegs','Biljards'],'the button stands after the cat')
  await click('.mk-cl-pool');await until(()=>cal.querySelector('.p9-door,.p9-over'))
  await p.evaluate(()=>{const P=cw.MinkaPool,o=P.open;P.open=x=>window.pool=o(x)})
  await click('.mk-cl-pool');await p.waitForTimeout(300);await click('.mk-cl-pool');await until(()=>window.pool&&cal.querySelector('.p9-over'))
@@ -29,33 +29,45 @@ try{
  // a point of the table on the screen, whatever the zoom and the frame
  const at=(x,y)=>p.evaluate(([x,y])=>{const g=pool.test.get(),c=cal.querySelector('.p9-d'),b=c.getBoundingClientRect(),k=b.width/c.offsetWidth,f=window.RGCalendar?.root?null:document.getElementById('calIframe'),q=f?f.getBoundingClientRect():{x:0,y:0,width:1},z=f?q.width/f.contentWindow.innerWidth:1;return [q.x+(b.x+(g.ox+x*g.S)*k)*z,q.y+(b.y+(g.oy+y*g.S)*k)*z]},[x,y])
  // a click without a pull does not shoot
- const one=s.balls.find(b=>b[0]===1);let [mx,my]=await at(one[1],one[2]);await p.mouse.move(mx,my);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(100);assert.equal((await t()).state,'aim','a bare click is no shot')
+ const one=s.balls[1];let [mx,my]=await at(one[1],one[2]);await p.mouse.move(mx,my);await p.mouse.down();await p.mouse.up();await p.waitForTimeout(100);assert.equal((await t()).state,'aim','a bare click is no shot')
  // the white moved by hand behind the line, never past it
  let c=await at(...s.balls[0].slice(1)),to=await at(1.2,0.3);await p.mouse.move(...c);await p.mouse.down();await p.mouse.move(...to,{steps:5});await p.mouse.up();s=await t()
  assert.ok(s.balls[0][1]<=0.496&&Math.abs(s.balls[0][2]-0.3)<0.02,'the white in hand stays in its quarter '+s.balls[0])
- const pull=async(x,y,far)=>{const [ax,ay]=await at(x,y),b=(await t()).balls[0],[bx,by]=await at(b[1],b[2]),l=Math.hypot(ax-bx,ay-by);await p.mouse.move(ax,ay);await p.mouse.down();await p.mouse.move(ax-(ax-bx)/l*far,ay-(ay-by)/l*far,{steps:6})}
- await pull(one[1],one[2],400);await p.waitForTimeout(80);await pic('pull');assert.ok((await t()).p>0.9,'pulled back: full power')
+ const pull=async(x,y,dx,dy)=>{const [ax,ay]=await at(x,y);await p.mouse.move(ax,ay);const a=(await t()).a;await p.mouse.down();await p.mouse.move(ax+dx,ay+dy,{steps:6});const e=await t();assert.equal(e.a,a,'the pull leaves the aim alone');return e.p}
+ for(const [dx,dy] of [[-300,0],[300,0],[0,-300],[0,300]]){assert.ok(await pull(one[1],one[2],dx,dy)>.6,'pulled any way: power '+[dx,dy]);await p.keyboard.press('Escape');await p.mouse.up()}
+ // the bar at the side: from where it is taken, down
+ const pw=await p.evaluate(()=>{const b=cal.querySelector('.p9-pow').getBoundingClientRect(),f=window.RGCalendar?.root?null:document.getElementById('calIframe'),q=f?f.getBoundingClientRect():{x:0,y:0,width:1},z=f?q.width/f.contentWindow.innerWidth:1;return [q.x+(b.x+b.width/2)*z,q.y+(b.y+b.height*.2)*z,b.height*z]})
+ await p.mouse.move(pw[0],pw[1]);await p.mouse.down();assert.equal((await t()).p,0,'a touch is no power');await p.mouse.move(pw[0],pw[1]+pw[2]*.3,{steps:4});let q=(await t()).p;assert.ok(q>.4&&q<.6,'half the way, half the power '+q);await p.keyboard.press('Escape');await p.mouse.up();assert.equal((await t()).state,'aim')
+ await pull(one[1],one[2],-400,60);await p.waitForTimeout(80);await pic('pull');assert.ok((await t()).p>0.9,'pulled back: full power')
  await p.keyboard.press('Escape');assert.equal((await t()).p,0,'Escape takes the pull back');await p.mouse.up();assert.equal((await t()).state,'aim')
- await pull(one[1],one[2],400);await p.mouse.up();await p.waitForTimeout(450);await pic('break');assert.equal((await t()).state,'roll')
+ await pull(one[1],one[2],-400,60);await p.mouse.up();await p.waitForTimeout(450);await pic('break');assert.equal((await t()).state,'roll')
  await until(()=>pool.test.get().state!=='roll',40000);await pic('after')
  // the hint: a shot of the master's, aimed and shot with its own numbers
- const table=b=>p.evaluate(b=>{pool.test.begin(pool.test.get().game.p1,'cpu',0);pool.test.get().game.brk=false;pool.test.set(b)},b)
- await table([{id:0,x:.6,y:.5},{id:3,x:1.4,y:.3},{id:9,x:1.0,y:.8}])
+ const table=(b,side)=>p.evaluate(([b,side])=>{pool.test.begin(pool.test.get().game.p1,'cpu',0);const g=pool.test.get().game;g.brk=false;g.side=side||null;pool.test.set(b)},[b,side])
+ await table([{id:0,x:.6,y:.5},{id:3,x:1.4,y:.3},{id:8,x:.3,y:.8},{id:12,x:1.0,y:.8},{id:5,x:1.8,y:.5}])
  await click('[data-x="hint"]');await until(()=>pool.test.get().hint);await pic('hint');const h=(await t()).hint
  await p.evaluate(h=>pool.test.fire(h),h);await until(()=>['aim','over'].includes(pool.test.get().state)&&pool.test.get().game.s[0].pots>0)
- s=await t();assert.ok(!s.balls.some(b=>b[0]===3),'the hinted shot falls');assert.equal(s.turn,0,'a pot keeps the turn')
+ s=await t();assert.ok(s.balls.length<5,'the hinted shot falls');assert.equal(s.turn,0,'a pot keeps the turn')
+ const sd=await p.evaluate(()=>pool.test.get().game.side),full=!s.balls.some(b=>b[0]===3)||!s.balls.some(b=>b[0]===5);assert.deepEqual(sd,full?[1,2]:[2,1],'the first ball potted chooses the sides');assert.ok(await p.evaluate(()=>cal.querySelectorAll('.p9-bs img').length)>=7,'the sides stand under the names')
  // small to large in the middle of a game
  await click('.mk-cl-wb.is-max');await p.waitForTimeout(900);assert.deepEqual((await t()).balls,s.balls);await pic('max')
  // the computer's turn after a miss, then the last ball and the result
  await p.evaluate(()=>pool.test.fire({a:Math.PI,p:.12}));await until(()=>pool.test.get().state==='cpu');await p.waitForTimeout(700);await pic('cpu')
  await until(()=>pool.test.get().state==='aim'||pool.test.get().state==='over')
  await p.waitForTimeout(1500)
- await table([{id:0,x:1.2,y:.72},{id:9,x:1.7,y:.86}])
- const m=await p.evaluate(()=>{const b=cw.MinkaPool.sim,s=b.shots([{id:0,x:1.2,y:.72},{id:9,x:1.7,y:.86}],9)[0];posts.length=0;pool.test.fire({a:s.a,p:.45});return s.k});assert.equal(m,5)
+ // the clock: when it runs out the other one shoots, the white in hand
+ await table([{id:0,x:1.2,y:.72},{id:3,x:.5,y:.3},{id:8,x:1.7,y:.86},{id:12,x:1,y:.3}],[2,1]);await p.evaluate(()=>pool.test.clock(.3));await until(()=>pool.test.get().state==='cpu',5000);assert.equal((await t()).turn,1,'time is up')
+ await table([{id:0,x:1.2,y:.72},{id:3,x:.5,y:.3},{id:8,x:1.7,y:.86}],[2,1])
+ const m=await p.evaluate(()=>{const b=cw.MinkaPool.sim,s=b.shots([{id:0,x:1.2,y:.72},{id:8,x:1.7,y:.86}],8)[0];posts.length=0;pool.test.fire({a:s.a,p:.45});return s.k});assert.equal(m,5)
  await p.waitForTimeout(800);await pic('nine');await until(()=>cal.querySelector('.p9-end'));await p.waitForTimeout(600);await pic('end')
  const sent=await p.evaluate(()=>posts);assert.equal(sent.length,1,'one result');assert.equal(sent[0][0],'pool');assert.equal(sent[0][1].won,1);assert.ok(Number.isInteger(sent[0][1].score)&&sent[0][1].score<=10000)
  await click('[data-x="replay"]');await p.waitForTimeout(300);await until(()=>cal.querySelector('.p9-end'));assert.equal((await p.evaluate(()=>posts)).length,1,'the replay sends nothing')
  await click('[data-x="board"]');await p.waitForTimeout(500);await pic('board')
+ // the journey: the first level by its own advice, three stars, sent once, the next one opens
+ await click('.p9-over [data-x="end"]');await click('.p9-over [data-x="menu"]');await click('.p9-over [data-x="map"]');await p.waitForTimeout(500);await pic('map');assert.equal(await p.evaluate(()=>[...cal.querySelectorAll('.p9-lvl')].filter(b=>!b.disabled).length),1,'one level open')
+ await click('.p9-lvl');await until(()=>pool.test.get().state==='aim');await p.waitForTimeout(500);await pic('level');await p.evaluate(()=>{posts.length=0;const l=cw.MinkaPool.sim.LEVELS[0].sol[0];pool.test.fire({a:l[0],p:l[1],sy:l[2]})})
+ await until(()=>cal.querySelector('.p9-stars'));await p.waitForTimeout(700);await pic('stars');const w1=await p.evaluate(()=>[posts,cal.querySelectorAll('.p9-stars b').length]);assert.equal(w1[1],3);assert.equal(w1[0].length,1);assert.equal(w1[0][0][1].mode,'path');assert.equal(w1[0][0][1].stars,3)
+ await click('[data-x="next"]');assert.equal(await p.evaluate(()=>pool.test.get().game.lvl),1)
  await click('.mk-cl-wb.is-close');await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>!!cal.querySelector('.p9')),false)
  assert.deepEqual(errors,[]);console.log(process.env.SITE,size.join('x'),'ok')
 }finally{await a.close()}

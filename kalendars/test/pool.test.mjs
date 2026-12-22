@@ -1,4 +1,4 @@
-// Biljards 9's own physics and rules (js/page/mk-pool.js), without a page.
+// Biljards' own physics and rules (js/page/mk-pool.js), without a page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,6 +29,34 @@ test('the same shot always ends the same, and the day gives everyone the same ra
   assert.deepEqual(plain(s.rack(s.seedOf('RG9 2026-12-22'))), plain(s.rack(s.seedOf('RG9 2026-12-22'))));
   assert.notDeepEqual(plain(s.rack(s.seedOf('RG9 2026-12-22'))), plain(s.rack(s.seedOf('RG9 2026-12-23'))));
   const ids = plain(r).map((x) => x.id); assert.equal(ids[1], 1); assert.equal(ids[5], 9); assert.deepEqual([...ids].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+test('eight-ball: the first ball potted chooses, each to their own, the black one last', () => {
+  s.rules({eight: 1}); const judge = (t, shot, brk) => plain(s.judge(t, s.run(t, shot), brk)), aim = (t, id) => ({a: s.shots(t, id)[0].a, p: 0.45});
+  const t = [b(0, 1.2, 0.72), b(3, 0.4, 0.3), b(8, 0.5, 0.8), b(11, 1.7, 0.86)];
+  let J = judge(t, aim(t, 11)); assert.equal(J.foul, ''); assert.deepEqual(J.mine.map((p) => p.id), [11]);   // open: any but the 8
+  assert.deepEqual(plain(s.legal(t)), [3, 11]);
+  s.rules({eight: 1, side: 1}); assert.deepEqual(plain(s.legal(t)), [3]); assert.equal(judge(t, aim(t, 11)).foul, 'wrong');   // full balls: a striped one first is a foul
+  s.rules({eight: 1, side: 2}); J = judge(t, aim(t, 11)); assert.equal(J.foul, ''); assert.equal(J.mine.length, 1);
+  const e = [b(0, 1.2, 0.72), b(3, 0.4, 0.3), b(8, 1.7, 0.86)];
+  J = judge(e, aim(e, 8)); assert.equal(J.win, true); assert.equal(J.lose, false);   // stripes all gone: the 8 wins
+  s.rules({eight: 1, side: 1}); J = judge(e, aim(e, 8)); assert.equal(J.lose, true); assert.equal(J.win, false);   // too early: lost
+  const r = plain(s.rack8(4)), ids = r.map((x) => x.id); assert.equal(ids[5], 8); assert.notEqual(s.sideOf(ids[11]), s.sideOf(ids[15])); assert.equal(new Set(ids).size, 16);
+  s.rules();
+});
+test('a rolling ball leaves a cushion slower, and side turns its way', () => {
+  const off = (sx) => { const w = s.world([b(0, 0.12, 0.3)]); s.strike(w, 0.8, 0.4, sx, 0); while (s.step(w) && !w.b[0].rails); return w.b[0]; };
+  const v = off(0); assert.ok(v.vy < 0 && v.vx > 0); assert.ok(off(-0.4).vx > v.vx * 1.3 && off(0.4).vx < v.vx, 'running side opens the angle, check side closes it');
+});
+test('each of the forty levels can be done as its own advice says', () => {
+  assert.equal(s.LEVELS.length, 40);
+  s.LEVELS.forEach((l, i) => {
+    assert.ok(l.n && s.goal(l), 'named'); if (l.boss) { assert.equal(i % 8, 7); return; } if (l.sec) { assert.equal(l.stars.length, 3); return; }
+    s.rules({any: l.any, ice: s.WORLDS[l.w].ice});
+    let st = {b: l.b.map((x) => b(...x)), got: []}, n;
+    for (const [a, p, sy] of l.sol) { n = s.levelShot(l, st, s.run(st.b, {a, p, sx: 0, sy}, l.co, st.got)); assert.equal(n.foul, '', l.n); st = {b: n.b, got: n.got}; }
+    assert.equal(n.done, true, l.n); assert.ok(l.sol.length === l.par && l.max > l.par, l.n);
+  });
+  s.rules();
 });
 test('spin does what the white ball says: up runs on, down comes back', () => {
   const t = [b(0, 0.8, 0.5), b(1, 1.1, 0.5)], x = (sy) => s.run(t, {a: 0, p: 0.4, sy}).b[0].x;
