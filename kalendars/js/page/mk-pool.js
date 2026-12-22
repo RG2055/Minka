@@ -206,9 +206,10 @@
     });
     return out.sort(function (x, y) { return y.ease - x.ease; });
   }
-  var CPU = [{ name: 'Iesācējs', em: '🐣', c: ['#FFE873', '#F09A1A'], cue: 1, aim: 0.021, pw: 0.12, pos: 0, win: 200, guide: 1 }, { name: 'Klubnieks', em: '🎩', c: ['#B58CFF', '#4B2BC0'], cue: 5, aim: 0.0075, pw: 0.06, pos: 0.5, win: 500, guide: 0.5 }, { name: 'Meistars', em: '🤖', c: ['#7FF0FF', '#0F7FB8'], cue: 10, aim: 0.0014, pw: 0.02, pos: 1, win: 1000, guide: 0.25 },
-    { name: 'Pele Pīka', em: '🐭', c: ['#FFC4DC', '#E0508E'], cue: 3, aim: 0.026, pw: 0.14, pos: 0, win: 300, guide: 1 }, { name: 'Pingvīns Pūka', em: '🐧', c: ['#A8E4FF', '#2C74D8'], cue: 8, aim: 0.015, pw: 0.1, pos: 0, win: 400, guide: 0.8 }, { name: 'Klauns Bims', em: '🤡', c: ['#FF9C7A', '#D0202E'], cue: 7, aim: 0.0095, pw: 0.07, pos: 0.5, win: 600, guide: 0.7 },
-    { name: 'Pūce Nakts', em: '🦉', c: ['#9AA4FF', '#2C2A8E'], cue: 9, aim: 0.005, pw: 0.05, pos: 0.7, win: 800, guide: 0.6 }, { name: 'Zelta pūķis', em: '🐉', c: ['#A8F07A', '#1C8A3A'], cue: 11, aim: 0.0011, pw: 0.02, pos: 1, win: 1500, guide: 0.5 }];
+  var CPU = [{ name: 'Iesācējs', c: ['#FFE873', '#F09A1A'], cue: 1, aim: 0.021, pw: 0.12, pos: 0, win: 200, guide: 1 }, { name: 'Dr. Zalupa', c: ['#D59CFF', '#5A1FB0'], cue: 4, aim: 0.001, pw: 0.02, pos: 1, win: 1500, guide: 0.25 }, { name: 'Meistars', c: ['#7FF0FF', '#0F7FB8'], cue: 10, aim: 0.0065, pw: 0.05, pos: 0.5, win: 600, guide: 0.5 },
+    { name: 'Pele Pīka', c: ['#FFC4DC', '#E0508E'], cue: 3, aim: 0.026, pw: 0.14, pos: 0, win: 300, guide: 1 }, { name: 'Pingvīns Pūka', c: ['#A8E4FF', '#2C74D8'], cue: 8, aim: 0.015, pw: 0.1, pos: 0, win: 400, guide: 0.8 }, { name: 'Klauns Bims', c: ['#FF9C7A', '#D0202E'], cue: 7, aim: 0.0095, pw: 0.07, pos: 0.5, win: 600, guide: 0.7 },
+    { name: 'Pūce Nakts', c: ['#9AA4FF', '#2C2A8E'], cue: 9, aim: 0.005, pw: 0.05, pos: 0.7, win: 800, guide: 0.6 }, { name: 'Zelta pūķis', c: ['#A8F07A', '#1C8A3A'], cue: 11, aim: 0.0011, pw: 0.02, pos: 1, win: 1500, guide: 0.5 }];
+  var BOSS = 1, OPPS = [0, 2, 1];   // the last opponent of the journey and of every tournament; the lobby's three, the easiest first
   function after(w) { return w.b.filter(function (b) { return b.on; }).map(function (b) { return { id: b.id, x: b.x, y: b.y }; }); }
   function chances(balls) { var o = []; legal(balls).forEach(function (id) { shots(balls, id).forEach(function (s) { s.id = id; o.push(s); }); }); return o.sort(function (x, y) { return y.ease - x.ease; }); }   // every pot on the table, the easiest first
   function worth(balls, w, pos) {
@@ -259,7 +260,7 @@
     return top;
   }
   // ── the journey: five worlds of eight levels (scripts/calendar/pool-levels.mjs finds the tables and proves each can be done) ──
-  var WORLDS = [{ t: 'Klubs', d: 'Iesildies: taisni sitieni, maki un pirmās viltības' }, { t: 'Ledus', d: 'Bumbas slīd tālāk un ilgāk. Sit maigāk', ice: 1 }, { t: 'Pinbols', d: 'Atsperes atsit bumbas prom. Izmanto tās' }, { t: 'Nakts', d: 'Gaisma ir tikai tur, kur mērķē', dark: 1 }, { t: 'Zelts', d: 'Mīnas neaiztiec! Beigās gaida Zelta pūķis' }];
+  var WORLDS = [{ t: 'Klubs', d: 'Iesildies: taisni sitieni, maki un pirmās viltības' }, { t: 'Ledus', d: 'Bumbas slīd tālāk un ilgāk. Sit maigāk', ice: 1 }, { t: 'Pinbols', d: 'Atsperes atsit bumbas prom. Izmanto tās' }, { t: 'Nakts', d: 'Gaisma ir tikai tur, kur mērķē', dark: 1 }, { t: 'Zelts', d: 'Mīnas neaiztiec! Beigās gaida Dr. Zalupa' }];
   function goal(l) {   // what a level asks, in one sentence
     var n = (l.b || []).map(function (b) { return b[0]; }).filter(function (id) { return id && id < 20; }), t;
     if (l.boss) return 'Uzvar 8 bumbu spēlē';
@@ -312,7 +313,7 @@
     {n:'Sprādziena mala',w:4,any:1,one:1,par:1,b:[[0,0.498,0.487],[2,0.697,0.542],[7,0.927,0.678],[30,1.162,0.296],[31,1.513,0.343]],sol:[[0.1159,0.35,0]],max:6},
     {n:'Zelta zibens',w:4,any:1,sec:60,stars:[4,7,10],b:[[0,0.336,0.454],[1,0.201,0.259],[2,1.51,0.505],[3,0.846,0.825],[4,1.165,0.662],[5,0.858,0.553],[6,0.865,0.213],[20,0.565,0.382],[21,1.591,0.733]]},
     {n:'Meistarstiķis',w:4,one:1,combo:1,par:1,co:[[1.682,0.301]],b:[[0,0.558,0.709],[4,0.481,0.641],[9,0.93,0.463],[30,0.951,0.249],[31,1.382,0.689]],sol:[[-2.4844,0.8,-0.35]],max:6},
-    {n:'Zelta pūķis',w:4,boss:7}
+    {n:'Dr. Zalupa',w:4,boss:1}
   ];
   function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.87; }
 
@@ -605,7 +606,7 @@
   window.MinkaPool = { sim: { rules: rules, levelShot: levelShot, firstMeet: firstMeet, trueAim: trueAim, LEVELS: LEVELS, WORLDS: WORLDS, DAYS: DAYS, goal: goal, chances: chances, legal: legal, rack8: rack8, sideOf: sideOf, RULE: RULE, rng: rng, L: L, W: W, R: R, POCKETS: POCKETS, world: world, strike: strike, step: step, run: run, judge: judge, rack: rack, shots: shots, think: think, after: after, low: low, free: free, freeNear: freeNear, CPU: CPU, gauss: gauss, seedOf: seedOf },
     art: { paintBall: paintBall, axes: axes, blob: blob, table: paintTable, LOOK: LOOK, sprite: sprite, paintCue: paintCue, CUES: CUES, scene: scene, cup: cupPic, cuePic: cuePic } };
   // ── the page's part ──
-  var GAME = 'minkaPoolGameV1|', PLAYER = 'minkaPoolPlayerV1', MUTE = 'minkaPoolMute', TIPS = 'minkaPoolTips', BEST = 'minkaPoolBestV1', PATH = 'minkaPoolPathV1', STAT = 'minkaPoolStatV1', CUE = 'minkaPoolCueV1', CUP = 'minkaPoolCupV1', ROUND = ['Ceturtdaļfināls', 'Pusfināls', 'Fināls'], SHOT = 30, IMG = {}, THUMB = {}, board = null;
+  var GAME = 'minkaPoolGameV1|', PLAYER = 'minkaPoolPlayerV1', MUTE = 'minkaPoolMute', TIPS = 'minkaPoolTips', BEST = 'minkaPoolBestV1', PATH = 'minkaPoolPathV1', STAT = 'minkaPoolStatV1', CUE = 'minkaPoolCueV1', CUP = 'minkaPoolCupV1', HUSH = 'minkaPoolHush', ROUND = ['Ceturtdaļfināls', 'Pusfināls', 'Fināls'], SHOT = 30, IMG = {}, THUMB = {}, board = null;
   var IC = {
     x: 'M6.4 19 5 17.6 10.6 12 5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6z', find: 'M9.5 3a6.5 6.5 0 0 1 5.2 10.4l5.4 5.4-1.4 1.4-5.4-5.4A6.5 6.5 0 1 1 9.5 3m0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9',
     stat: 'M4 13h4v7H4zm6-9h4v16h-4zm6 5h4v11h-4z', map: 'm15 5.1-6-2.1-5.5 1.9a.8.8 0 0 0-.5.7v14.6l6-2.3 6 2.1 5.5-1.9a.8.8 0 0 0 .5-.7V2.8zm-5 .4 4 1.4v11.6l-4-1.4zM5 7.1l3-1v11.7l-3 1.2zm14 9.8-3 1V6.3l3-1.2z', cup: 'M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5 5 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5 5 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7a2 2 0 0 0-2-2M5 8V7h2v3.82C5.84 10.4 5 9.3 5 8m14 0c0 1.3-.84 2.4-2 2.82V7h2z',
@@ -616,7 +617,7 @@
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_e) {} return null; }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nice(n) { n = String(n || '').trim(); return n === n.toLocaleUpperCase('lv') ? n.toLocaleLowerCase('lv').replace(/(^|[\s-])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('lv'); }) : n; }
-  function short(n) { return String(n).replace(/^Anonīm(ā|ais) /, '').split(' ')[0]; }
+  function short(n) { return n === CPU[BOSS].name ? n : String(n).replace(/^Anonīm(ā|ais) /, '').split(' ')[0]; }
   function num(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u202f'); }
   function rigaDay() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now()); }
   function dayNo(d) { return new Date(d + 'T12:00:00Z').getUTCDay(); }
@@ -625,8 +626,9 @@
   function capi() { var a = window.MinkaApi; return a && typeof a.apiFetch === 'function' && a.getToken && a.getToken() ? a : null; }
   function animals() { try { return (window.MinkaAnimals && window.MinkaAnimals()) || []; } catch (_e) { return []; } }
   // a person's own emoji (a 3D one as its picture), an animal's, a computer player's, else initials
+  function botNo(n) { for (var i = 0; i < CPU.length; i++) if (CPU[i].name === n) return i; return -1; }
   function pic(name, raw) {
-    var a = animals().concat(CPU.map(function (c) { return { name: c.name, emoji: c.em }; })).filter(function (x) { return x.name === name; })[0]; if (a) return esc(a.emoji);
+    if (botNo(name) >= 0) return botImg(botNo(name)); var a = animals().filter(function (x) { return x.name === name; })[0]; if (a) return esc(a.emoji);
     var e = ''; try { e = (window.MinkaEmoji && window.MinkaEmoji.get(raw || name)) || ''; } catch (_e) {}
     if (!e && raw) { try { var c = document.querySelector(':is(#radiographers-duty, #radiologists-duty) .mk-side-card[data-worker="' + CSS.escape(raw) + '"] .mk-emoji-side'); if (c) e = c.textContent.trim(); } catch (_e) {} }
     var E3 = window.MinkaEmoji3D, id = null; try { id = e && E3 && E3.decode ? E3.decode(e) : null; } catch (_e) {}
@@ -636,7 +638,68 @@
   }
   var TINT = [['#7FE0FF', '#1E62DC'], ['#FFE27A', '#F08414'], ['#B4F58A', '#189A55'], ['#FFB0D2', '#D22C78'], ['#7DF0D8', '#0F8C94'], ['#FFB38A', '#D43A22']];
   function tint(n) { var c = CPU.filter(function (c) { return c.name === n; })[0], h = 0, i; if (!c) for (i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 997; c = c ? c.c : TINT[h % TINT.length]; return 'style="--a:' + c[0] + ';--b:' + c[1] + '"'; }
-  function por(n) { return '<i class="p9-por" ' + tint(n) + '>' + pic(n) + '</i>'; }   // a face on a burst of its own colour
+  function por(n, mood) { return '<i class="p9-por" ' + tint(n) + '>' + (mood && botNo(n) >= 0 ? botImg(botNo(n), mood) : pic(n)) + '</i>'; }   // a face on a burst of its own colour
+  // ── the computer players: a drawn face for each feeling, and a tongue of their own ──
+  // hd: the head, drawn once in its colours and once more as the blush of anger; bk behind it, md on it, tp over the mouth
+  var BOT = [
+    { sk: ['#FFEE7A', '#F5B51E'], ln: '#A86A00', br: '#A86A00', ex: 14, ey: 48, er: 8, my: 73, mw: 9, hd: '<circle cx="50" cy="53" r="35"/>', bk: '<path d="M8 58q6-10 12-4l-2 14q-8 2-10-10zM92 58q-6-10-12-4l2 14q8 2 10-10z" fill="#F0A818"/>', tp: '<path d="M41 60l9-5 9 5-9 6z" fill="#FF8420" stroke="#B4500A" stroke-width="1.5"/><path d="M17 38Q20 7 50 6q30 1 33 32l-8-7-8 7-8-8-9 8-9-8-8 8-8-7z" fill="#FFF8EA" stroke="#BFA77A" stroke-width="2"/>' },
+    { rest: 'angry', sk: ['#FFD2B4', '#E08E68'], ln: '#7A3A22', br: '#3B2418', bw: 6, ex: 13, ey: 45, er: 7.5, my: 77, mw: 9, hd: '<ellipse cx="50" cy="51" rx="31" ry="37"/>', bk: '<path d="M4 100q4-18 30-20h32q26 2 30 20z" fill="#fff" stroke="#8FA3C4" stroke-width="2"/><path d="M36 82l14 14 14-14" fill="#5FC7C0"/><circle cx="18" cy="53" r="8" fill="#E9A07C"/><circle cx="82" cy="53" r="8" fill="#E9A07C"/><path d="M15 47q-3-14 8-20l3 18zM85 47q3-14-8-20l-3 18z" fill="#9AA0AE"/>', tp: '<ellipse cx="50" cy="57" rx="7" ry="6.5" fill="#E2805E"/><path d="M50 65q-10-7-22 3 11 6 22 0 11 6 22 0-12-10-22-3z" fill="#4A2C1C"/><path d="M20 32q30-14 60 0" fill="none" stroke="#27324E" stroke-width="5"/><circle cx="50" cy="19" r="11.5" fill="#DCE8F6" stroke="#6D809F" stroke-width="3"/><circle cx="50" cy="19" r="3" fill="#27324E"/><path d="M43 16q2-5 7-5" stroke="#fff" stroke-width="2.5" fill="none"/>' },
+    { rest: 'smug', sk: ['#EEF5FF', '#93A9C8'], ln: '#3E506E', br: '#6FF3FF', ew: '#6FF3FF', lid: '#14233F', mk: '#6FF3FF', ex: 13, ey: 48, er: 7.5, my: 68, mw: 11, hd: '<rect x="17" y="24" width="66" height="60" rx="14"/>', bk: '<path d="M50 26V10" stroke="#3E506E" stroke-width="4"/><circle cx="50" cy="9" r="6" fill="#FF4D5E" stroke="#8E1220" stroke-width="2"/><rect x="8" y="44" width="12" height="20" rx="4" fill="#6B7F9F"/><rect x="80" y="44" width="12" height="20" rx="4" fill="#6B7F9F"/>', md: '<rect x="24" y="32" width="52" height="45" rx="9" fill="#14233F"/>' },
+    { sk: ['#E3E6EE', '#949BAE'], ln: '#4C5266', br: '#4C5266', ex: 13, ey: 49, er: 8, my: 76, mw: 8, hd: '<ellipse cx="50" cy="57" rx="33" ry="32"/>', bk: '<g fill="#A9AFC0" stroke="#4C5266" stroke-width="2"><circle cx="21" cy="25" r="18"/><circle cx="79" cy="25" r="18"/></g><g fill="#FFB3CB"><circle cx="22" cy="26" r="11"/><circle cx="78" cy="26" r="11"/></g>', tp: '<path d="M28 64L8 59M28 69L9 73M72 64l20-5M72 69l19 4" stroke="#4C5266" stroke-width="1.8"/><ellipse cx="50" cy="65" rx="6" ry="4.5" fill="#FF6F9C"/>' },
+    { sk: ['#4A5E8C', '#17213C'], ln: '#0A1022', br: '#17213C', ex: 13, ey: 48, er: 7.5, my: 76, mw: 9, hd: '<ellipse cx="50" cy="51" rx="38" ry="41"/>', md: '<g fill="#fff"><ellipse cx="36" cy="51" rx="18" ry="20"/><ellipse cx="64" cy="51" rx="18" ry="20"/><ellipse cx="50" cy="70" rx="25" ry="17"/></g><g fill="#FFB3C7"><circle cx="27" cy="65" r="5"/><circle cx="73" cy="65" r="5"/></g>', tp: '<path d="M40 60l10-5 10 5-10 7z" fill="#FFA21E" stroke="#B4600A" stroke-width="1.5"/>' },
+    { rest: 'joy', sk: ['#FFFFFF', '#EBD6CC'], ln: '#8A4A4A', br: '#2456C8', ex: 14, ey: 46, er: 7.5, my: 74, mw: 11, hd: '<circle cx="50" cy="54" r="34"/>', bk: '<g fill="#FF7A1E" stroke="#B4400A" stroke-width="1.5"><circle cx="17" cy="37" r="13"/><circle cx="12" cy="56" r="12"/><circle cx="83" cy="37" r="13"/><circle cx="88" cy="56" r="12"/></g>', md: '<g fill="#7FD3FF"><path d="M36 30l6 16-6 16-6-16zM64 30l6 16-6 16-6-16z"/></g><ellipse cx="50" cy="75" rx="22" ry="11" fill="#FF6673"/>', tp: '<circle cx="50" cy="60" r="8" fill="#F0142E"/><circle cx="47" cy="57" r="2.5" fill="#fff"/><path d="M36 24L52 0l12 23q-14-6-28 1z" fill="#8B4BE8" stroke="#4B1F96" stroke-width="2"/><circle cx="52" cy="3" r="4" fill="#FFD23C"/>' },
+    { rest: 'smug', sk: ['#B98253', '#5F391C'], ln: '#38200E', br: '#38200E', ex: 16, ey: 47, er: 10, my: 78, mw: 8, hd: '<path d="M12 8q14 2 22 11 16-5 32 0 8-9 22-11 0 18-3 28 4 8 4 20-4 33-39 33T11 56q0-12 4-20-3-10-3-28z"/>', md: '<g fill="#F8E2B8"><circle cx="34" cy="47" r="17"/><circle cx="66" cy="47" r="17"/><ellipse cx="50" cy="76" rx="18" ry="11"/></g>', tp: '<path d="M43 56h14l-7 13z" fill="#FFA21E" stroke="#A8560A" stroke-width="1.5"/>' },
+    { rest: 'smug', sk: ['#8FEB6E', '#23913A'], ln: '#0E4A1E', br: '#0E4A1E', ex: 13, ey: 42, er: 8.5, my: 77, mw: 12, hd: '<path d="M21 44q0-27 29-27t29 27q4 10 1 22-4 24-30 24T20 66q-3-12 1-22z"/>', bk: '<path d="M27 26Q10 20 12 2q6 12 22 15zM73 26Q90 20 88 2q-6 12-22 15z" fill="#FFD23C" stroke="#A86A00" stroke-width="2"/><path d="M12 62L2 52l3 20 12 6zM88 62l10-10-3 20-12 6z" fill="#FFB42E"/>', md: '<ellipse cx="50" cy="72" rx="25" ry="15" fill="#CFF7A8"/>', tp: '<path d="M43 20l7-16 7 16z" fill="#FFD23C" stroke="#A86A00" stroke-width="1.5"/><g fill="#0E4A1E"><ellipse cx="42" cy="63" rx="2.5" ry="2"/><ellipse cx="58" cy="63" rx="2.5" ry="2"/></g>' }
+  ], BOTIM = {};
+  // a feeling: e the eyes, p where they look, b the brows (1 angry, -1 sad), m the mouth, r the blush of anger
+  var MOOD = { calm: { e: 'o', b: 0, m: 'smile' }, smug: { e: 'half', p: [2, 1], b: 0.35, m: 'smirk' }, think: { e: 'o', p: [3, -4], b: 0.2, up: 3, m: 'flat' }, joy: { e: 'arc', b: 0, up: 2, m: 'grin' }, laugh: { e: 'x', m: 'big', tear: 2 }, angry: { e: 'half', b: 1, m: 'teeth', r: 0.25 }, rage: { e: 'half', b: 1.2, m: 'swear', r: 0.6, fume: 1 }, sad: { e: 'o', p: [0, 3], b: -1, m: 'frown', tear: 1 }, shock: { e: 'wide', b: -0.4, up: 5, m: 'o', sweat: 1 } };
+  function botPic(k, mood) {
+    var key = k + mood; if (BOTIM[key]) return BOTIM[key]; var F = BOT[k], M = MOOD[mood], ink = '#20130F', l = F.mk || ink, my = F.my, mw = F.mw, h = '', p = M.p || [0, 0];
+    [-1, 1].forEach(function (s) {
+      var x = 50 + s * F.ex, y = F.ey, r = M.e === 'wide' ? F.er * 1.22 : F.er, t = ' transform="rotate(' + -s * 17 * (M.b || 0) + ' ' + x + ' ' + y + ')"';
+      if (M.e === 'arc') h += '<path d="M' + (x - r) + ' ' + (y + 3) + 'Q' + x + ' ' + (y - r * 1.5) + ' ' + (x + r) + ' ' + (y + 3) + '" fill="none" stroke="' + l + '" stroke-width="4.5"/>';
+      else if (M.e === 'x') h += '<path d="M' + (x + s * r) + ' ' + (y - r * 0.8) + 'L' + (x - s * r * 0.7) + ' ' + y + 'L' + (x + s * r) + ' ' + (y + r * 0.8) + '" fill="none" stroke="' + l + '" stroke-width="4.5"/>';
+      else {
+        h += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (F.ew || '#fff') + '" stroke="' + F.ln + '" stroke-width="1.5"/><circle cx="' + (x + p[0]) + '" cy="' + (y + p[1] + (M.e === 'half' ? 1.5 : 0)) + '" r="' + r * (M.e === 'wide' ? 0.3 : 0.52) + '" fill="' + ink + '"/><circle cx="' + (x + p[0] - r * 0.2) + '" cy="' + (y + p[1] - r * 0.12) + '" r="' + r * 0.17 + '" fill="#fff"/>';
+        if (M.e === 'half') h += '<path' + t + ' d="M' + (x - r - 1) + ' ' + (y - 1) + 'A' + (r + 1) + ' ' + (r + 1) + ' 0 0 1 ' + (x + r + 1) + ' ' + (y - 1) + 'z" fill="' + (F.lid || F.sk[1]) + '" stroke="' + F.ln + '" stroke-width="1.5"/>';
+      }
+      if (M.b != null) h += '<path d="M' + (x - r) + ' ' + (y - r - 3) + 'h' + 2 * r + '" transform="rotate(' + -s * 20 * M.b + ' ' + x + ' ' + (y - r - 3) + ') translate(0 ' + (-(M.up || 0) * (mood === 'think' && s < 0 ? 0 : 1)) + ')" stroke="' + F.br + '" stroke-width="' + (F.bw || 4) + '"/>';
+    });
+    var line = function (d) { return '<path d="' + d + '" fill="none" stroke="' + l + '" stroke-width="3.5"/>'; }, open = function (w, d) { return '<path d="M' + (50 - w) + ' ' + (my - 4) + 'h' + 2 * w + 'q0 ' + d + ' -' + w + ' ' + d + 't-' + w + ' -' + d + 'z" fill="#5E0C1C" stroke="' + l + '" stroke-width="2"/><path d="M' + (50 - w + 2) + ' ' + (my - 3) + 'h' + (2 * w - 4) + 'v3.5h-' + (2 * w - 4) + 'z" fill="#fff"/>'; };
+    h += F.tp || '';
+    h += { smile: function () { return line('M' + (50 - mw) + ' ' + (my - 2) + 'Q50 ' + (my + 6) + ' ' + (50 + mw) + ' ' + (my - 2)); }, smirk: function () { return line('M' + (50 - mw * 0.7) + ' ' + (my + 1) + 'Q' + (50 + mw * 0.6) + ' ' + (my + 5) + ' ' + (50 + mw * 1.3) + ' ' + (my - 5)); }, flat: function () { return line('M' + (50 - mw * 0.7) + ' ' + (my + 1) + 'L' + (50 + mw * 0.8) + ' ' + (my - 1)); }, frown: function () { return line('M' + (50 - mw) + ' ' + (my + 4) + 'Q50 ' + (my - 6) + ' ' + (50 + mw) + ' ' + (my + 4)); },
+      grin: function () { return open(mw + 1, 11); }, big: function () { return open(mw + 5, 17) + '<ellipse cx="50" cy="' + (my + 8) + '" rx="' + mw * 0.55 + '" ry="3.5" fill="#FF6F86"/>'; }, o: function () { return '<ellipse cx="50" cy="' + (my + 2) + '" rx="' + mw * 0.55 + '" ry="7" fill="#5E0C1C" stroke="' + l + '" stroke-width="2"/>'; },
+      teeth: function () { var a = 50 - mw - 1, b = 2 * mw + 2; return '<rect x="' + a + '" y="' + (my - 4) + '" width="' + b + '" height="10" rx="4" fill="#fff" stroke="' + ink + '" stroke-width="2.5"/><path d="M' + a + ' ' + (my + 1) + 'h' + b + 'M' + (a + b / 4) + ' ' + (my - 4) + 'v10M50 ' + (my - 4) + 'v10M' + (a + b * 0.75) + ' ' + (my - 4) + 'v10" stroke="' + ink + '" stroke-width="1.5"/>'; },
+      swear: function () { return '<rect x="22" y="' + (my - 8) + '" width="56" height="18" rx="6" fill="#15101C" stroke="#fff" stroke-width="1.5"/><text x="50" y="' + (my + 6) + '" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#fff">#@%!</text>'; } }[M.m]();
+    if (M.tear) h += [-1, 1].slice(0, M.tear).map(function (s) { var x = 50 + s * (F.ex + F.er), y = F.ey + F.er; return '<path d="M' + x + ' ' + y + 'q-6 9 0 12 6-3 0-12z" fill="#5CC8FF" stroke="#1E7CC8" stroke-width="1.2"/>'; }).join('');
+    if (M.sweat) h += '<path d="M86 14q-8 12 0 16 8-4 0-16z" fill="#5CC8FF" stroke="#1E7CC8" stroke-width="1.5"/>';
+    if (M.fume) h += '<g fill="#fff" stroke="#8a93a8" stroke-width="1.5"><circle cx="7" cy="38" r="6"/><circle cx="3" cy="28" r="4"/><circle cx="93" cy="38" r="6"/><circle cx="97" cy="28" r="4"/></g>' + ['#fff" stroke-width="7.5', '#E0102A" stroke-width="3.5'].map(function (c) { return '<path d="M76 8v8h-8M82 8v8h8M76 30v-8h-8M82 30v-8h8" fill="none" stroke="' + c + '"/>'; }).join('');
+    var g = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linecap="round" stroke-linejoin="round"><radialGradient id="a" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="' + F.sk[0] + '"/><stop offset="1" stop-color="' + F.sk[1] + '"/></radialGradient>' + (F.bk || '') + '<g fill="url(#a)" stroke="' + F.ln + '" stroke-width="2.5">' + F.hd + '</g>' + (F.md || '') + (M.r ? '<g fill="#F01020" opacity="' + M.r + '">' + F.hd + '</g>' : '') + h + '</svg>';
+    return (BOTIM[key] = 'data:image/svg+xml,' + encodeURIComponent(g));
+  }
+  function botImg(k, mood) { return '<img class="p9-bot" alt="" draggable="false" src="' + botPic(k, mood || BOT[k].rest || 'calm') + '">'; }
+  // what they say, by what has just happened: theirs, and what any of them may say (y…: the person did it)
+  var WORDS = {
+    start: 'Nu ko, sākam!|Šodien tevi noslaucīšu.|Tikai bez asarām, labi?', think: 'Klusē, es domāju!|Kur te bija tā luza…|Tūlīt būs smuki.',
+    pot: 'Luzā!|Tā to dara!|Nākamā, lūdzu!|Šito liec rāmītī.', run: 'Es vēl pat neesmu iesilis!|Apsēdies, te būs ilgi.|Skaties un mācies!',
+    miss: 'Kikss! Krīts beidzies!|Galds ir šķībs!|Vējš nopūta!|Tu elpo pārāk skaļi!|Šitā neskaitās!|Vistas zalupa, garām!', foul: 'Ups…|Tiesnesi uz ziepēm!|Šis galds mani ienīst!', white: 'Svojaks… Baltā aizpeldēja.|Baltā pati gribēja!',
+    ypot: 'Ti čiter, čiter!|Paveicās.|Nu nu, profesionālis.|Otrreiz tā nesanāks.|Vistas zalupa, iekrita!', yluck: 'Fuksis! Tīrs fuksis!|Ti čiter! Tā nebija domāts!|Atzīsties, netīšām!|Fuksis skaitās, bet kauns paliek.', yrun: 'Pašol tu…!|Čiters! Atņemiet nūju!|Beidz! Atstāj man arī!|Ti čiter, čiter, ČITER!',
+    ymiss: 'Ha! Vistas zalupa!|Luza ir tur, kur caurums.|Nūju tur aiz otra gala.|Vecmāmiņa sit labāk.|Paldies, tālāk es pats.|Cik smuki garām!', yfoul: 'Sods! Paldies, paldies!|Noteikumus lasīji?|Ne tā bumba! Brilles vajag?', ywhite: 'Svojaks! Paldies par dāvanu!|Baltā nirst, ūdens silts!',
+    wait: 'Sit taču!|Tu tur aizmigi?|Es jau kafiju izdzēru.|Bumbas noveco, sit!', late: 'Laiks! Pamosties!|Nogulēji sitienu!', win: 'Nāc vēl, iemācīšu!|Vistas zalupa, viegli!', lose: 'Revanšu! Tūlīt!|Ti čiter, čiter, čiter!|Es tev ļāvu uzvarēt!'
+  }, OWN = [
+    { start: 'Čiep! Kurš gals jātur?|Čau! Es šodien pirmoreiz!', pot: 'Čiep! Pati iekrita!|Mammu, skaties!', miss: 'Čiep… garām.|Es vēl mācos!', ypot: 'Vau! Kā tu tā?', win: 'Es uzvarēju?! Čiep!', lose: 'Čiep! Pateikšu mammai!' },
+    { start: 'Dr. Zalupa pieņem. Nākamais!|Nu ko, vistas zalupa, sākam procedūru.|Nosūtījums ir? Nav? Tad ciet bez tā!', think: 'Klusē, operēju!|Dziļi ieelpo. Neelpo!|Māsiņ, nūju!', pot: 'Luzā kā klizma!|Diagnoze: tev cauri!|Viena tablete iekšā.|Raksti slimības vēsturē!', run: 'Malā, vistas zalupa, profesors strādā!|Tev jau vajag reanimāciju!|Vēl viena, un tu esi izrakstīts!',
+      miss: 'Pašol tu… bumba tāda!|Johaidī! Kurš te elpoja?!|Vistas zalupas, nevis bumbas!|Kikss, bļin! Kas ziepēja krītu?!|Ēdriķ kociņ! Galds jāamputē!', foul: 'Kas par sū… par galdu?!|Es šito neparakstīšu!|Pašol tu… ar taviem noteikumiem!', white: 'Svojaks! Lai to velns parauj!|Balto uz rentgenu! Tūlīt!',
+      ypot: 'Ti čiter, čiter!|Paveicās, vistas zalupa.|Ko?! Parādi rokas!|Dopinga analīzes! Tūlīt!', yluck: 'Fuksis! Tīrs fuksis, vistas zalupa!|Pašol tu… ar tādu fuksi!|Ti čiter! To pat dators neredzēja!', yrun: 'PAŠOL TU… ar savu sēriju!|Trenējies darba laikā, ko?!|Čiter! Čiter! Zvanu inspekcijai!',
+      ymiss: 'Rokas uz rentgenu! Abas!|Izrakstu brilles un klizmu.|Diagnoze: divas kreisās rokas.|Vistas zalupa, tas bija sitiens?!', yfoul: 'Sods! Un klizma!|Vistas zalupa, ne tā bumba!', ywhite: 'Svojaks! Balto trīs reizes dienā!|Balto norīja. Vajag kontrasvielu.', wait: 'Rinda gaida, vistas zalupa!|Pulss tev vēl ir?|Sit, kamēr nav pusdienlaiks!', late: 'Laiks! Pacients aizmidzis.',
+      win: 'Izrakstīts! Nākamais!|Vistas zalupa, operācija izdevās!', lose: 'PAŠOL TU… REVANŠU!|Čiter! Atņemšu slimības lapu!|Vistas zalupa… labi, uzvarēji.' },
+    { start: 'Sistēma gatava. Tu ne.', think: 'Rēķinu 14 miljonus variantu.|Ielādēju pazemojumu… 99 %', pot: 'Bīp. Luza.|Precizitāte: apvainojoša.', miss: 'Kļūda 404: luza nav atrasta.|Vainīgs atjauninājums!', ypot: 'Aizdomīga darbība. Čiters?', ymiss: 'Cilvēka kļūda. Kā parasti.', win: 'Cilvēks izslēgts. Bīp.', lose: 'Neiespējami. Pārstartējos.' },
+    { start: 'Pīk! Spēlējam uz sieru!', pot: 'Pīk! Alā iekšā!', miss: 'Pīk! Nūja garāka par mani!', ypot: 'Zaglis! Tā bija mana ala!', ymiss: 'Pīk, pīk, pīk! Garām!', win: 'Siers ir mans!', lose: 'Ņem savu sieru un ej!' },
+    { start: 'Te ir par siltu. Sākam!', pot: 'Auksti un precīzi.', miss: 'Paslīdēju!|Spārni slīd!', ypot: 'Čiters! Tev ir pirksti!', ymiss: 'Brr, cik auksts sitiens.', win: 'Peldi mājās!', lose: 'Eju atdzist.' },
+    { start: 'Cirks atvērts! Galvenais numurs: tu.', pot: 'Tadā! Aplausus!', run: 'Cirks aizbrauca, es paliku!', miss: 'Tas bija joks! Tiešām!', ypot: 'Ei! Jokus te taisu es!', ymiss: 'Un klauns te esmu es?!', win: 'Biļešu naudu neatdodam!', lose: 'Nav smieklīgi. Nemaz.' },
+    { start: 'Ū-hū! Nakts maiņa ir mana.', think: 'Ū… neguļu, domāju.', pot: 'Tumsā redzu, luzu arī.', miss: 'Kurš ieslēdza gaismu?!', ypot: 'Ū?! Čiters!', ymiss: 'Ū-hū-hū! Ej pagulēt.', wait: 'Līdz rītam sitīsi?', win: 'Ar labu nakti!', lose: 'Neskaitās! Es te jau 24 stundas!' },
+    { start: 'Rrr! Mans galds, mans zelts!', pot: 'Sadega luzā!', miss: 'Aizsvilās nūja!', ypot: 'Zagļus es apēdu!', ymiss: 'Ha! Pat olu neiesistu!', win: 'Vēl viena pelnu kaudzīte.', lose: 'Rrr! Ņem zeltu un pazūdi!' }
+  ], FEEL = { start: 'smug', think: 'think', pot: 'joy', run: 'laugh', miss: 'angry', foul: 'rage', white: 'shock', ypot: 'angry', yluck: 'shock', yrun: 'rage', ymiss: 'laugh', yfoul: 'joy', ywhite: 'laugh', wait: 'think', late: 'laugh', win: 'laugh', lose: 'sad' };
   function loadBoard() {
     var a = capi(); if (!a) return Promise.resolve(board);
     return a.apiFetch('/api/pool/players').then(function (r) { return r.json(); }).then(function (d) { return (board = d && d.ok ? d : board); }, function () { return board; });
@@ -752,6 +815,9 @@
     + '.p9-me{justify-self:start;max-width:min(100%,230px)}.p9-me>span{min-width:124px}.p9-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.p9 :is(.p9-cupb,.p9-hero,.p9-pick,.p9-gift){border-radius:13px;border:2px solid #0000!important}.p9-body.is-play{grid-auto-flow:dense}.p9-body:is(.is-cues,.is-play){grid-auto-rows:max-content}.p9-two>i{width:32px;height:32px;border-radius:9px;font-size:19px!important;line-height:1!important}.p9-two>span{min-width:0}'
     + '@container (min-width:760px) and (min-height:440px){.p9 :is(.p9-cupb,.p9-hero,.p9-pick){border-width:3px!important;border-radius:15px}.p9-two>i{width:76px;height:76px;border-radius:14px;font-size:48px!important}.p9 .p9-two:not(.is-cue){grid-template-columns:auto minmax(0,1fr)}.p9-body.is-rec .p9-tabs{background:linear-gradient(#17317f,#0a1444);border-radius:13px;align-self:start}}'
     + '@container (max-width:520px){.p9 :is(.p9-cupb,.p9-hero){display:grid;align-content:center;height:70px}:is(.p9-cupb,.p9-hero) b{font-size:15px}}'
+    + '.p9-bot{width:88%;height:88%;object-fit:contain}.p9-pl>i .p9-bot{width:100%;height:100%}.p9-meet .p9-bot{height:min(22cqw,140px)}.p9 .p9-opp>i .p9-bot{height:96%;min-height:0}.p9-opp>i{min-height:0;box-sizing:border-box}.p9-opp.is-boss{--fr:linear-gradient(135deg,#ff5a4a,#ffd23c,#ff5a4a)!important;position:relative}.p9-opp.is-boss::after{content:"BOSS";position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:6px;font:900 clamp(9px,1.5cqw,15px)/1.2 Inter,system-ui;color:#fff;background:linear-gradient(#ff5a4a,#a80f22);box-shadow:0 1px 4px #0008}'
+    + '.p9-say{position:absolute;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:max-content;max-width:min(290px,48cqw);box-sizing:border-box;padding:5px 5px 5px 14px;border-radius:15px;background:#fff;color:#10193f;font:800 15px/1.22 Inter,system-ui;text-wrap:balance;box-shadow:0 6px 20px #000a,0 0 0 2px #10193f;pointer-events:none;transform-origin:calc(100% - 22px) 0;animation:p9-pop .28s cubic-bezier(.2,1.6,.4,1) both}.p9-say::before{content:"";position:absolute;right:18px;top:-9px;border:7px solid #0000;border-top:0;border-bottom:9px solid #fff}.p9-say .p9-por{width:66px;height:66px;border-radius:11px}.p9-say .p9-bot{width:96%;height:96%}.p9.is-cover .p9-say{visibility:hidden}'
+    + '@container (max-width:520px){.p9-say{font-size:12.5px;gap:7px;padding:3px 3px 3px 10px;max-width:50cqw}.p9-say .p9-por{width:46px;height:46px;border-radius:9px}}@media (prefers-reduced-motion:reduce){.p9-say{animation:none}}'
     // the journey: a way from ball to ball, the opponent's portrait at its end
     + '.p9-way{position:absolute;inset:0;width:100%!important;height:100%!important;fill:none!important}.p9-way polyline{fill:none;stroke:#0a1444a6;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.p9-way .on{stroke:#ffd23c;stroke-width:5}.p9 .p9-lvl{width:17%;gap:1px;translate:-50% -36%;filter:none}.p9 .p9-lvl>img{width:62%;filter:drop-shadow(0 4px 4px #0008)}.p9 .p9-lvl>i{position:static;width:58%;aspect-ratio:1;box-sizing:border-box;border-radius:14%;border:2px solid #ffd23c;font-size:clamp(20px,5.4cqw,58px);line-height:1}.p9 .p9-lvl:disabled>img{filter:brightness(.62) saturate(.55)}.p9 .p9-lvl:disabled>i{filter:brightness(.72)}.p9-lvl b{font:800 clamp(8.5px,1.35cqw,14.5px)/1.15 Inter,system-ui;color:#fff;-webkit-text-stroke:3px #06103ad0;paint-order:stroke fill;text-align:center;text-wrap:balance}.p9 .p9-lvl span{font-size:clamp(9px,1.7cqw,17px);-webkit-text-stroke:3px #06103ad0;paint-order:stroke fill}.p9 .p9-lvl span u{color:#93a3c8}'
     + '.p9-lvl em{position:absolute;z-index:1;left:50%;top:-3%;translate:-50% -55%;padding:.3em .7em;border-radius:.6em;font:900 clamp(9px,1.4cqw,15px)/1.1 Inter,system-ui;color:#fff;background:linear-gradient(#a6ea4e,#2f9f1a);box-shadow:inset 0 0 0 1.5px #ffffff80,0 2px 5px #0008;text-shadow:0 1px 2px #0009}.p9-lvl em.is-shut{top:auto;translate:-50% 0;margin-top:0;top:26%;left:74%;padding:0;background:none;box-shadow:none;font-size:clamp(14px,2.6cqw,30px)}.p9 .p9-lvl.is-now img{animation:none;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 3px #ffd23c)}'
@@ -831,8 +897,18 @@
       } else if (state === 'cpu') t = player(1) + ' domā'; else if (state === 'roll' && !replaying) t = speed > 1 ? '' : 'Klikšķis paātrina';
       if (tipEl.textContent !== t) tipEl.textContent = t;
     }
+    // the computer's words: a bubble at its face; the face keeps the feeling a little longer
+    var mood = '', moodT = 0, sayT = 0, said = [];
+    function feel(m, ms) { mood = m; clearTimeout(moodT); var e = $('.p9-bar .p9-bot'); if (e) e.src = botPic(game.lv, m || BOT[game.lv].rest || 'calm'); if (m) moodT = later(function () { if (game && game.mode === 'cpu') feel(''); }, ms); }
+    function hush() { clearTimeout(sayT); var e = $('.p9-say'); if (e) e.remove(); }
+    function talk(ev, odds) {
+      if (closed || replaying || !game || game.mode !== 'cpu') return; feel(FEEL[ev], ev === 'think' ? 1600 : 3600); if (store(HUSH) || Math.random() > (odds || (game.lv === BOSS ? 0.9 : 0.6))) return;
+      var own = (OWN[game.lv][ev] || '').split('|').filter(Boolean), all = game.lv === BOSS && own.length ? own : own.concat(own, WORDS[ev].split('|')), fresh = all.filter(function (t) { return said.indexOf(t) < 0; }), t = (fresh.length ? fresh : all)[(Math.random() * (fresh.length || all.length)) | 0];
+      said = said.concat(t).slice(-12); hush(); var pl = $('.p9-pl.is-r'); if (!pl) return; var B = box.getBoundingClientRect(), P = pl.getBoundingClientRect(), z = box.offsetWidth / B.width, e = document.createElement('div');
+      e.className = 'p9-say'; e.innerHTML = '<span>' + esc(t) + '</span>' + por(game.p2, FEEL[ev]); e.style.right = Math.round((B.right - P.right) * z) + 'px'; e.style.top = Math.round((P.bottom - B.top) * z + 7) + 'px'; box.appendChild(e); sayT = later(hush, 1500 + t.length * 55);
+    }
     function player(i) { return i ? game.p2 : game.p1; }
-    function face(n) { var p = pic(n); return '<i><s' + (/^[A-ZĀ-Ž0-9]{1,2}$/i.test(p) ? ' class="is-tx"' : '') + '>' + p + '</s></i>'; }
+    function face(n) { var p = game.mode === 'cpu' && n === game.p2 ? botImg(game.lv, mood) : pic(n); return '<i><s' + (/^[A-ZĀ-Ž0-9]{1,2}$/i.test(p) ? ' class="is-tx"' : '') + '>' + p + '</s></i>'; }
     function paintBar() {
       var bar = $('.p9-bar'); if (!game) { bar.innerHTML = ''; return; }
       var l = game.lvl != null && game.mode === 'path' ? LEVELS[game.lvl] : null, lead = game.mode === 'daily' && board && board.today && board.today[0];
@@ -840,7 +916,7 @@
         var s = game.side && game.side[i], h = '', k; if (!s) { for (k = 0; k < 7; k++) h += '<u></u>'; return h; } if (yours(i) === 'melnā 8') return '<img alt="8" src="' + ballImg(8) + '"> tikai melnā';
         for (k = s === 1 ? 1 : 9; k < (s === 1 ? 8 : 16); k++) h += '<img alt="' + k + '" src="' + ballImg(k) + '"' + (w.b.some(function (b) { return b.id === k && b.on; }) ? '' : ' class="is-out"') + '>'; return h;
       };
-      var one = function (i, n, pts, row, on) { return '<div class="p9-pl' + (i ? ' is-r' : '') + (on ? ' is-on' : '') + '" title="' + esc(n) + '">' + face(n) + '<div><div class="p9-nm"><span>' + esc(short(n)) + '</span><b>' + pts + '</b></div><div class="p9-bs">' + row + '</div></div></div>'; };
+      var one = function (i, n, pts, row, on) { return '<div class="p9-pl' + (i ? ' is-r' : '') + (on ? ' is-on' : '') + '" title="' + esc(n) + '">' + face(n) + '<div><div class="p9-nm"><span>' + esc(short(n).replace('Dr. ', '')) + '</span><b>' + pts + '</b></div><div class="p9-bs">' + row + '</div></div></div>'; };
       var left = l ? 0 : w.b.filter(function (b) { return b.on && b.id && b.id < 20; }).length, stars = l && starOf(who, game.lvl);
       bar.innerHTML = btn('menu', 'menu', 'Izvēlne') + '<div class="p9-hud">' + one(0, game.p1, l ? (stars ? '★'.repeat(stars) : '') : num(game.s[0].pts), l ? esc(l.n) : game.mode === 'daily' ? esc(DAYS[dayNo(game.day)].t) : balls(0), !game.over && !game.turn)
         + '<div class="p9-mid">' + (l ? l.sec ? '<b>' + l.sec + '</b><small>sekundes</small>' : '<b>' + Math.max(0, l.max - game.shots) + '</b><small>sitieni</small>' : game.mode === 'daily' ? '<b>' + left + '</b><small>bumbas</small>' : '<b>' + SHOT + '</b><small>sek.</small>') + '</div>'
@@ -866,9 +942,9 @@
       var n = performance.now(), dt = Math.min(1, (n - tickAt) / 1000); tickAt = n; if (closed || !game || game.over || replaying || document.visibilityState === 'hidden' || box.classList.contains('is-cover')) return;
       var l = game.mode === 'path' && LEVELS[game.lvl], was = Math.ceil(leftS);
       if (l ? !(l.sec && game.on && state !== 'idle') : game.mode === 'daily' || state !== 'aim') return;
-      leftS -= dt; if (Math.ceil(leftS) < was) paintClock(); if (Math.ceil(leftS) < was && leftS < 5 && leftS > 0) snd('tick');
+      leftS -= dt; if (Math.ceil(leftS) < was) paintClock(); if (Math.ceil(leftS) < was && leftS < 5 && leftS > 0) snd('tick'); if (Math.ceil(leftS) < was && was === 15 && !l) talk('wait');
       if (leftS > 0) return; if (l) { if (state === 'aim') { cancel(); finishLevel(); } return; }
-      cancel(); drag = null; game.s[game.turn].foul++; game.idle = (game.idle || 0) + 1; game.turn = game.turn ? 0 : 1; hand = true; handKitchen = game.brk; snd('bad'); toast('Laiks beidzies. Sit ' + short(player(game.turn)), true, 2200); paintBar();
+      cancel(); drag = null; game.s[game.turn].foul++; game.idle = (game.idle || 0) + 1; game.turn = game.turn ? 0 : 1; hand = true; handKitchen = game.brk; snd('bad'); toast('Laiks beidzies. Sit ' + short(player(game.turn)), true, 2200); paintBar(); talk('late', 1);
       if (game.idle > 1) { game.idle = 0; go(); menu(); } else go();   // nobody at the table: the game waits in its menu
     }
     function cover(html, cls) {
@@ -1064,12 +1140,12 @@
     function setRules() { var l = level(); rules({ any: l && l.any, eight: !l, ice: game.mod.ice, side: game.side ? game.side[game.turn] : 0 }); }
     function begin(mode, lv, lvl, cup) {
       var day = rigaDay(), l = lvl != null ? LEVELS[lvl] : null, D = mode === 'daily' ? DAYS[dayNo(day)] : l ? WORLDS[l.w] : {}, r = rng(seedOf('RG8 ' + day)), list, i;
-      game = { v: 2, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), mode: mode, lv: lv || 0, lvl: l ? lvl : null, day: day, p1: who, p2: mode === 'cpu' ? CPU[lv].name : mode === 'duo' ? who2 : '', turn: 0, s: [fresh(), fresh()], brk: mode !== 'path', over: false, side: null, shots: 0, got: [], mod: { ice: D.ice, dark: D.dark, gold: D.gold }, th: l ? l.w : mode === 'daily' ? D.th : cup ? 5 : mode === 'cpu' && lv === 2 ? 4 : 0 }; if (cup) game.cup = cup;
+      game = { v: 2, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), mode: mode, lv: lv || 0, lvl: l ? lvl : null, day: day, p1: who, p2: mode === 'cpu' ? CPU[lv].name : mode === 'duo' ? who2 : '', turn: 0, s: [fresh(), fresh()], brk: mode !== 'path', over: false, side: null, shots: 0, got: [], mod: { ice: D.ice, dark: D.dark, gold: D.gold }, th: l ? l.w : mode === 'daily' ? D.th : cup ? 5 : mode === 'cpu' && lv === BOSS ? 4 : 0 }; if (cup) game.cup = cup;
       if (mode === 'path') { if (l.co) game.co = l.co; list = l.b.map(function (b) { return { id: b[0], x: b[1], y: b[2] }; }); }
       else { list = rack8(mode === 'daily' ? seedOf('RG8 ' + day) : (Math.random() * 1e9) | 0); if (D.bump) list.push({ id: 20, x: L / 2, y: W * 0.25 }, { id: 21, x: L / 2, y: W * 0.75 }); if (D.co) { game.co = []; for (i = 0; i < 4; i++) game.co.push([0.2 + 0.32 * i + r() * 0.2, i % 2 ? 0.14 + r() * 0.2 : W - 0.14 - r() * 0.2]); } }
       put(list); hand = handKitchen = mode !== 'path'; aim = { a: 0, p: 0, sx: 0, sy: 0 }; leftS = l && l.sec || SHOT;
       uncover(); zoom(null); look(); paintBar(); paintRack(); go();
-      meet(); if (cup) toast('Turnīrs: ' + ROUND[cup - 1], false, 3600, short(who) + ' pret ' + CPU[lv].name); else if (mode === 'path') toast(l.n, false, 2800, goal(l)); else if (l) toast(CPU[lv].name, false, 3000, '8 bumbas. Uzvari, lai atvērtu tālāk');
+      hush(); said = []; mood = ''; clearTimeout(moodT); if (mode === 'cpu') soon(function () { if (!game.on) talk('start', 1); }, CALM ? 600 : 1900); meet(); if (cup) toast('Turnīrs: ' + ROUND[cup - 1], false, 3600, short(who) + ' pret ' + CPU[lv].name); else if (mode === 'path') toast(l.n, false, 2800, goal(l)); else if (l) toast(CPU[lv].name, false, 3000, '8 bumbas. Uzvari, lai atvērtu tālāk');
       else if (mode === 'daily') { loadBoard().then(function () { if (!closed && game && !game.over) paintBar(); }); toast('Dienas galds: ' + D.t, false, 2800, D.d); } else toast('Sasit piramīdu!', false, 2400, 'Pirmā iesistā izšķir: pilnās vai strīpainās');
     }
     function meet() {   // two names meet; a touch of the table and they are gone
@@ -1077,7 +1153,7 @@
       e.innerHTML = [0, 1].map(function (i) { var n = player(i); return '<div class="p9-pan">' + por(n) + '<span>' + esc(short(n)) + '</span></div>'; }).join('<em>VS</em>'); box.appendChild(e); soon(function () { e.remove(); }, 1850);
     }
     function resume(sv) {
-      game = sv.g; put(sv.b); hand = sv.hand; handKitchen = sv.kit; who2 = game.mode === 'duo' ? game.p2 : who2; aim = { a: 0, p: 0, sx: 0, sy: 0 }; uncover(); look(); paintBar(); paintRack(); go(); if (sv.sent) { thinking = null; cueBack = sv.sent.back; fire(sv.sent); }
+      game = sv.g; if (game.mode === 'cpu') game.p2 = CPU[game.lv].name; hush(); mood = ''; put(sv.b); hand = sv.hand; handKitchen = sv.kit; who2 = game.mode === 'duo' ? game.p2 : who2; aim = { a: 0, p: 0, sx: 0, sy: 0 }; uncover(); look(); paintBar(); paintRack(); go(); if (sv.sent) { thinking = null; cueBack = sv.sent.back; fire(sv.sent); }
     }
     function keep(sent) { var l = level(); store(GAME + who, game && !game.over && !(l && l.sec) ? { g: game, b: sent ? pre : after(w), hand: hand, kit: handKitchen, sent: sent } : null); }   // sent: a shot on its way; closing the game does not take it back
     function goldPocket() { return (rng(seedOf(game.day) + game.shots * 31)() * 6) | 0; }
@@ -1087,7 +1163,7 @@
       marks = legal(w.b); to = w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; if (!to) { var i = game.got.length ? [0, 1, 2, 3, 4].filter(function (k) { return !game.got[k]; })[0] : 0, s = (game.co || [])[i] || [L / 2, W / 2]; to = { x: s[0], y: s[1] }; }
       aim.a = Math.atan2(to.y - c.y, to.x - c.x); glow = l && l.k != null ? l.k : game.mod.gold ? goldPocket() : null;
       powEl.firstChild.style.backgroundImage = 'url(' + cuePic(cueNo(game.turn), true) + ')';
-      if (game.mode === 'cpu' && game.turn === 1) { state = 'cpu'; cpuT = 0; shot = null; cueBack = 0.03; cpuFrom = aim.a; thinking = game.brk ? null : think(after(w), game.lv, hand); if (game.brk) { c.x = L / 4; c.y = W / 2 + (Math.random() - 0.5) * 0.4; aim.a = cpuFrom = Math.atan2(W / 2 - c.y, L * 0.72 - c.x); shot = { a: aim.a, p: 0.95, sy: 0 }; } }
+      if (game.mode === 'cpu' && game.turn === 1) { state = 'cpu'; cpuT = 0; shot = null; cueBack = 0.03; cpuFrom = aim.a; thinking = game.brk ? null : think(after(w), game.lv, hand); if (game.brk) { c.x = L / 4; c.y = W / 2 + (Math.random() - 0.5) * 0.4; aim.a = cpuFrom = Math.atan2(W / 2 - c.y, L * 0.72 - c.x); shot = { a: aim.a, p: 0.95, sy: 0 }; } else if (!$('.p9-say')) talk('think', 0.3); }
       else { state = 'aim'; ring = CALM ? 0 : 1.3; }
       hintBtn.disabled = state !== 'aim' || game.brk || !!(l && l.sec); cursor(); tip(); paintClock(); dirty();
     }
@@ -1145,6 +1221,7 @@
       if (J.key && !J.win) spot(8);
       paintRack(); paintBar();
       if (J.win) { finish(t); return; }
+      if (J.foul || !brk) talk(t ? J.foul ? J.foul === 'white' ? 'white' : 'foul' : !mine.length ? 'miss' : me.run > 2 ? 'run' : 'pot' : J.foul ? J.foul === 'white' ? 'ywhite' : 'yfoul' : !mine.length ? 'ymiss' : me.run > 2 ? 'yrun' : mine[0].id !== J.first || mine[0].rails ? 'yluck' : 'ypot');
       soon(go, J.foul ? 500 : 120); kick();
     }
     function spot(id) { var f = freeNear(after(w), L * 0.72, W / 2, id), b = ball(id, f[0], f[1]); b.M = axes(id); b.V = 1; w.b.push(b); w.b.sort(function (a, c) { return a.id - c.id; }); }
@@ -1181,7 +1258,7 @@ if (!s.pts && solo) return;
       });
       if (game.cup) cupDone(!i);
       var lost = game.mode === 'cpu' && i === 1; snd(lost ? 'bad' : 'win'); if (!lost) party(); paintBar();
-      soon(function () { zoom(null); }, 500); soon(ending, lost ? 900 : 1300);
+      soon(function () { zoom(null); }, 500); talk(lost ? 'win' : 'lose', 1); soon(ending, game.mode === 'cpu' && !store(HUSH) ? 2600 : 1300);
     }
     function stars3(n) { var h = ''; for (var i = 0; i < 3; i++) h += i < n ? '<b>★</b>' : '<u>★</u>'; return '<div class="p9-stars" role="img" aria-label="' + n + ' no 3 zvaigznēm">' + h + '</div>'; }
     function hitPc(s) { return s.shots ? Math.round(s.hits / s.shots * 100) + ' %' : '–'; }
@@ -1193,7 +1270,7 @@ if (!s.pts && solo) return;
       else {
         var A = game.s[0], B = game.s[1], a = player(0), o = player(1), v = stats(a).vs[game.mode === 'cpu' ? String(game.lv) : o] || [0, 0], line = function (t, x, y, X, Y) { return '<b' + (x > y ? ' class="on"' : '') + '>' + (X || x) + '</b><span>' + t + '</span><b' + (y > x ? ' class="on"' : '') + '>' + (Y || y) + '</b>'; }, ac = function (s) { return s.shots ? s.hits / s.shots : 0; };
         el = cover((game.cup === 3 && !i ? '<img class="p9-won" alt="" src="' + cupPic() + '">' : '') + '<h3>' + (game.cup === 3 && !i ? 'Turnīra čempions: ' + esc(short(n)) + '!' : lost ? 'Šoreiz uzvar ' + esc(n) : esc(short(n)) + ' uzvar!') + '</h3>' + (game.early ? '<div class="p9-what" style="min-height:0">Melnā 8 iekrita par agru</div>' : '')
-          + '<div class="p9-duel"><div' + (i ? '' : ' class="is-won"') + '>' + por(a) + '<span>' + esc(short(a)) + '</span></div><em title="Visas jūsu partijas">' + v[0] + '<s>:</s>' + v[1] + '<small>kopā partijas</small></em><div' + (i ? ' class="is-won"' : '') + '>' + por(o) + '<span>' + esc(short(o)) + '</span></div></div>'
+          + '<div class="p9-duel"><div' + (i ? '' : ' class="is-won"') + '>' + por(a) + '<span>' + esc(short(a)) + '</span></div><em title="Visas jūsu partijas">' + v[0] + '<s>:</s>' + v[1] + '<small>kopā partijas</small></em><div' + (i ? ' class="is-won"' : '') + '>' + por(o, i ? 'laugh' : 'rage') + '<span>' + esc(short(o)) + '</span></div></div>'
           + (j != null ? stars3(game.st) + '<div class="p9-what">★ uzvara, ★ bez sodiem, ★ četras pēc kārtas</div>' : '')
           + '<div class="p9-cmp">' + line('Iesistas bumbas', A.pots, B.pots) + line('Precizitāte', ac(A), ac(B), hitPc(A), hitPc(B)) + line('Garākā sērija', A.best, B.best) + line('Sodi', -A.foul, -B.foul, String(A.foul), String(B.foul)) + (game.mode === 'cpu' ? line('Punkti', A.pts, 0, '+' + num(A.pts), ' ') : line('Punkti', A.pts, B.pts, '+' + num(A.pts), '+' + num(B.pts))) + '</div>' + tail, 'p9-end');
       }
@@ -1274,7 +1351,7 @@ if (!s.pts && solo) return;
       var was = JSON.stringify(board); loadBoard().then(function () { if (el.isConnected && !closed && JSON.stringify(board) !== was) again(); });
     }
     function mine() { var b = store(BEST); return b && b.day === rigaDay() ? b.by : {}; }
-    function title(g) { return g.cup ? 'Turnīrs, ' + ROUND[g.cup - 1].toLowerCase() : g.mode === 'path' ? LEVELS[g.lvl].n : g.mode === 'daily' ? 'Dienas galds' : short(g.p2); }
+    function title(g) { return g.cup ? 'Turnīrs, ' + ROUND[g.cup - 1].toLowerCase() : g.mode === 'path' ? LEVELS[g.lvl].n : g.mode === 'daily' ? 'Dienas galds' : g.mode === 'cpu' ? CPU[g.lv].name : short(g.p2); }
     function menu(again) {
       if (!who) { door(0); return; }
       var on = game && !game.over, sv = on ? { g: game } : store(GAME + who), best = mine()[who]; if (sv && !on && (sv.g.v !== 2 || sv.g.mode === 'daily' && sv.g.day !== rigaDay())) sv = null; mergePath();
@@ -1282,7 +1359,7 @@ if (!s.pts && solo) return;
       seenCues(who); var C = (store(CUP) || {})[who], live = C && !C.out && C.r < 3;
       var el = shell('menu', (sv ? '<button type="button" class="p9-pill is-go p9-go" data-x="' + (on ? 'back' : 'resume') + '">' + svg('play') + '<span>Turpināt: ' + esc(title(sv.g)) + '</span></button>' : '')
         + '<button type="button" class="p9-cupb" data-x="cup"><img alt="" src="' + cupPic() + '"><span><b>Turnīrs</b><small>' + (live ? ROUND[C.r] + ' pret ' + CPU[C.f[foe(C)]].name : 'Trīs uzvaras, un kauss ir tavs') + '</small><em>🏆 ' + st.cups + '</em><span class="p9-pill is-go">' + svg('play') + (live ? 'Turpināt' : 'Piedalīties') + '</span></span></button>'
-        + '<div class="p9-opps">' + CPU.slice(0, 3).map(function (c, k) { return '<button type="button" class="p9-opp p9-pan" data-lv="' + k + '">' + por(c.name) + '<b>' + c.name + '</b><small role="img" aria-label="Grūtība ' + (k + 1) + ' no 3">' + [0, 1, 2].map(function (j) { return '<u' + (j <= k ? ' class="on"' : '') + '></u>'; }).join('') + '</small>' + score2(st.vs[k]) + '</button>'; }).join('') + '</div>'
+        + '<div class="p9-opps">' + OPPS.map(function (n, k) { var c = CPU[n]; return '<button type="button" class="p9-opp p9-pan' + (n === BOSS ? ' is-boss' : '') + '" data-lv="' + n + '">' + por(c.name) + '<b>' + c.name + '</b><small role="img" aria-label="Grūtība ' + (k + 1) + ' no 3">' + [0, 1, 2].map(function (j) { return '<u' + (j <= k ? ' class="on"' : '') + '></u>'; }).join('') + '</small>' + score2(st.vs[n]) + '</button>'; }).join('') + '</div>'
         + '<button type="button" class="p9-hero" data-l="' + i + '" style="--im:url(' + thumb(now.w, true) + ')"><span><b>Ceļojums</b><small>' + esc(WORLDS[now.w].t + ', ' + (i % 8 + 1) + '. līmenis: ' + now.n) + '</small><em>★ ' + sumStars(who) + ' / ' + LEVELS.length * 3 + '</em></span></button>'
         + '<button type="button" class="p9-two is-day p9-pan" data-x="daily"><i class="p9-por" style="--a:#FFA9D0;--b:#C2226E">🎯</i><span><b>Dienas galds</b><small>' + (best ? 'Tavs: ' + num(best) : D.t) + (top ? '<br>Vadībā ' + esc(short(top.name)) + ', ' + num(top.score) : '') + '</small></span></button>'
         + '<button type="button" class="p9-two is-duo p9-pan" data-x="duo"><i class="p9-por" style="--a:#B4F58A;--b:#189A55">🤝</i><span><b>Divatā</b><small>Pret kolēģi pie viena datora</small></span></button>'
@@ -1312,14 +1389,14 @@ if (!s.pts && solo) return;
     function takeCue(b) { var i = +b.dataset.cue; if (!owned(who, i)) return; keepCue(who, { on: i }); snd('coin'); if (game && powEl.firstChild) powEl.firstChild.style.backgroundImage = 'url(' + cuePic(cueNo(game.turn), true) + ')'; dirty(); if (b.classList.contains('p9-gift')) { b.disabled = true; b.querySelector('small').textContent = '✓ Tava nūja'; } else cues(true); }
 
     // ── the tournament: eight players, three wins to the cup. f: who stands in each of the eight places (-1: the person),
-    // w: the winners' places round by round, r: the round now, out: lost ──
+    // the boss waits in the final. w: the winners' places round by round, r: the round now, out: lost ──
     function newCup() {
-      var r = Math.random, any = function (a) { return a.splice((r() * a.length) | 0, 1)[0]; }, weak = [0, 3, 4], mid = [1, 5, 6], top = [2, 7], f = [-1, any(weak), any(mid), any(weak), any(top), any(mid)], rest = mid.concat(top); f.push(any(rest), rest[0]); var C = { f: f, r: 0, w: [], out: false }, A = store(CUP) || {}; A[who] = C; store(CUP, A); return C;
+      var r = Math.random, any = function (a) { return a.splice((r() * a.length) | 0, 1)[0]; }, weak = [0, 3, 4], mid = [2, 5, 6], f = [-1, any(weak), any(mid), any(weak), BOSS, any(mid)], rest = mid.concat(7); f.push(any(rest), rest[0]); var C = { f: f, r: 0, w: [], out: false }, A = store(CUP) || {}; A[who] = C; store(CUP, A); return C;
     }
     function seats(C, r) { return r ? C.w[r - 1] || [] : [0, 1, 2, 3, 4, 5, 6, 7]; }
     function foe(C) { return seats(C, C.r)[1]; }
     function cupRound(C, won) {   // one round played: the person's match as it went, the others by strength and luck
-      var s = seats(C, C.r), w = []; for (var k = 0; k < s.length; k += 2) { var a = CPU[C.f[s[k]]], b = CPU[C.f[s[k + 1]]]; w.push(!a || !b ? (won === !a ? s[k] : s[k + 1]) : Math.random() < b.aim / (a.aim + b.aim) ? s[k] : s[k + 1]); } C.w[C.r++] = w;
+      var s = seats(C, C.r), w = []; for (var k = 0; k < s.length; k += 2) { var a = CPU[C.f[s[k]]], b = CPU[C.f[s[k + 1]]]; w.push(!a || !b ? (won === !a ? s[k] : s[k + 1]) : a === CPU[BOSS] || b !== CPU[BOSS] && Math.random() < b.aim / (a.aim + b.aim) ? s[k] : s[k + 1]); } C.w[C.r++] = w;
     }
     function cupDone(won) { var A = store(CUP) || {}, C = A[who]; if (!C || C.out || C.r !== game.cup - 1) return; cupRound(C, won); if (!won) { C.out = true; C.at = C.r - 1; while (C.r < 3) cupRound(C, false); } store(CUP, A); }
     function cup() {
@@ -1335,15 +1412,15 @@ if (!s.pts && solo) return;
       statWho = n || who; if (!statWho) { door(0); return; }
       var s = stats(statWho), g = grade(s.points), all = s.won + s.lost, pc = function (a, b) { return b ? Math.round(a / b * 100) + ' %' : '–'; }, own = statWho === who;
       var tile = function (v, t, c) { return '<div class="p9-pan ' + (c || '') + '"><b>' + v + '</b><span>' + t + '</span></div>'; };
-      var row = function (k) { var v = s.vs[k] || [0, 0], c = CPU[k], t = v[0] + v[1]; return '<div><i>' + (c ? c.em : pic(k)) + '</i><span title="' + esc(c ? c.name : k) + '">' + esc(c ? c.name : k) + '<u' + (t ? '' : ' class="is-no"') + ' style="--v:' + (t ? v[0] / t : 0) + '"></u></span>' + score2(v) + '</div>'; };
-      var pcs = CPU.map(function (_c, k) { return String(k); }).filter(function (k) { return k < 3 || s.vs[k]; }), ppl = Object.keys(s.vs).filter(function (k) { return !CPU[k]; }).sort(function (a, b) { return s.vs[b][0] + s.vs[b][1] - s.vs[a][0] - s.vs[a][1]; });
+      var row = function (k) { var v = s.vs[k] || [0, 0], c = CPU[k], t = v[0] + v[1]; return '<div><i>' + pic(c ? c.name : k) + '</i><span title="' + esc(c ? c.name : k) + '">' + esc(c ? c.name : k) + '<u' + (t ? '' : ' class="is-no"') + ' style="--v:' + (t ? v[0] / t : 0) + '"></u></span>' + score2(v) + '</div>'; };
+      var pcs = OPPS.concat([3, 4, 5, 6, 7].filter(function (k) { return s.vs[k]; })), ppl = Object.keys(s.vs).filter(function (k) { return !CPU[k]; }).sort(function (a, b) { return s.vs[b][0] + s.vs[b][1] - s.vs[a][0] - s.vs[a][1]; });
       var el = shell('stats', '<div class="p9-prof p9-pan">' + por(statWho) + '<span style="min-width:0"><b>' + esc(own ? short(statWho) : statWho) + '</b><small>' + g.n + '. līmenis, ' + num(s.points) + ' punkti</small><small>Līdz nākamajam ' + num(g.left) + '</small><u style="--v:' + g.v.toFixed(3) + '"></u></span><span class="p9-ring" style="--v:' + (all ? s.won / all : 0) + '">' + pc(s.won, all) + '<small>uzvaras</small></span></div>'
         + '<div class="p9-tiles">' + tile(s.won, 'Uzvaras', 'is-w') + tile(s.lost, 'Zaudējumi', 'is-l') + tile(s.streak, 'Uzvaras pēc kārtas') + tile(s.best, 'Garākā uzvaru sērija') + tile(pc(s.hits, s.shots), 'Precizitāte') + tile(num(s.pots), 'Iesistas bumbas') + tile('🏆 ' + s.cups, 'Turnīru kausi', 'is-c') + tile('★ ' + s.stars, 'Ceļojums') + '</div>'
         + '<div class="p9-vs p9-pan"><h4>Pret datoru</h4>' + pcs.map(row).join('') + '<h4>Pret kolēģiem</h4>' + (ppl.length ? ppl.map(row).join('') : '<p>Vēl nav nevienas partijas divatā.</p>') + '</div>', 'is-stat');
       if (again !== true) news(el, function () { statistics(statWho, true); });
     }
     function help() {
-      scenic(cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', who ? 'menu' : 'door', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Leņķis velkot stāv uz vietas. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p><p><b>Turnīrs:</b> trīs uzvaras pēc kārtas, un kauss ir tavs. <b>Nūjas:</b> pusi vari ņemt uzreiz, pārējās jānopelna.</p></div>'));
+      scenic(cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', who ? 'menu' : 'door', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Leņķis velkot stāv uz vietas. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p><p><b>Turnīrs:</b> trīs uzvaras pēc kārtas, un kauss ir tavs. <b>Nūjas:</b> pusi vari ņemt uzreiz, pārējās jānopelna.</p></div><div class="p9-line"><button type="button" class="p9-pill" data-x="talk">' + (store(HUSH) ? 'Pretinieki klusē. Ļaut runāt' : 'Pretinieki runā. Apklusināt') + '</button></div>'));
     }
     var boardTab = 0;
     function records() {
@@ -1373,7 +1450,7 @@ if (!s.pts && solo) return;
       if (state !== 'aim' || thinking || game.brk || hintShot) return; var l = level(), s = game.s[game.turn]; s.hint++;
       if (l && l.sol && (l.one || !game.shots)) { var q = l.sol[0]; advise({ a: q[0], p: q[1], sx: 0, sy: q[2] }); return; }
       if (!marks.length) { advise({ a: aim.a, p: 0.45, sx: 0, sy: 0 }); return; }   // only stars left: the nearest one
-      thinking = think(after(w), 2, false, true); toast('Meklē labāko sitienu', false, 900); kick();
+      thinking = think(after(w), BOSS, false, true); toast('Meklē labāko sitienu', false, 900); kick();
     }
     box.addEventListener('click', function (e) {
       var li = e.target.closest('[data-who]'); if (li) { statistics(li.dataset.who); return; }
@@ -1382,7 +1459,7 @@ if (!s.pts && solo) return;
       if (b.dataset.cue) { takeCue(b); return; } if (b.dataset.lv) { begin('cpu', +b.dataset.lv); return; } if (b.dataset.w) { map(+b.dataset.w); return; } if (b.dataset.l) { play8(+b.dataset.l); return; }
       if (b.dataset.tab) { boardTab = +b.dataset.tab; el.querySelectorAll('[data-tab]').forEach(function (t) { t.setAttribute('aria-pressed', String(t === b)); }); list(el); return; }
       var x = b.dataset.x;
-      if (x === 'menu') menu(); else if (x === 'door') door(0); else if (x === 'find') finder(sec); else if (x === 'board') records(); else if (x === 'stats') statistics(); else if (x === 'cues') cues(); else if (x === 'cup') cup(); else if (x === 'cupgo') cupGo(); else if (x === 'cupnew') { newCup(); cup(); } else if (x === 'help') help(); else if (x === 'daily') begin('daily'); else if (x === 'duo') door(1);
+      if (x === 'menu') menu(); else if (x === 'door') door(0); else if (x === 'find') finder(sec); else if (x === 'board') records(); else if (x === 'stats') statistics(); else if (x === 'cues') cues(); else if (x === 'cup') cup(); else if (x === 'cupgo') cupGo(); else if (x === 'cupnew') { newCup(); cup(); } else if (x === 'help') help(); else if (x === 'talk') { store(HUSH, store(HUSH) ? null : 1); hush(); b.textContent = store(HUSH) ? 'Pretinieki klusē. Ļaut runāt' : 'Pretinieki runā. Apklusināt'; } else if (x === 'daily') begin('daily'); else if (x === 'duo') door(1);
       else if (x === 'back') { uncover(); kick(); box.focus({ preventScroll: true }); } else if (x === 'resume') { var sv = store(GAME + who); if (sv) resume(sv); else menu(); } else if (x === 'again') { if (game.lvl != null) play8(game.lvl); else begin(game.mode, game.lv); } else if (x === 'map') map(game && game.lvl != null ? LEVELS[game.lvl].w : null); else if (x === 'next') play8(game.lvl + 1); else if (x === 'end') ending(); else if (x === 'replay') replay(); else if (x === 'hint') hint();
     });
 
@@ -1410,7 +1487,7 @@ if (!s.pts && solo) return;
     function angTo(p) { var c = w.b[0]; return Math.atan2(p.y - Y(c.y), p.x - X(c.x)); }
     function setAim(a) { if (hintShot && Math.abs(Math.atan2(Math.sin(a - hintShot.a), Math.cos(a - hintShot.a))) < 0.02) a = hintShot.a; if (a === aim.a) return; aim.a = a; pv = null; dirty(); }
     dc.addEventListener('pointerdown', function (e) {
-      audio(); box.focus({ preventScroll: true }); if ($('.p9-meet')) $('.p9-meet').remove(); if (state === 'roll') { speed = 3; tip(); return; } if (state !== 'aim' || e.button || drag) return; e.preventDefault(); var p = ptr = at(e), c = w.b[0]; try { dc.setPointerCapture(e.pointerId); } catch (_e) {}
+      audio(); box.focus({ preventScroll: true }); if ($('.p9-meet')) $('.p9-meet').remove(); if (state === 'aim') hush(); if (state === 'roll') { speed = 3; tip(); return; } if (state !== 'aim' || e.button || drag) return; e.preventDefault(); var p = ptr = at(e), c = w.b[0]; try { dc.setPointerCapture(e.pointerId); } catch (_e) {}
       if (hand && Math.hypot(p.x - X(c.x), p.y - Y(c.y)) < Math.max(18, R * S * 1.8)) drag = { k: 'hand', id: e.pointerId };
       else if (p.touch) drag = { k: 'turn', id: e.pointerId, a: angTo(p) };
       else { if (!freeze && !held && over(p) && Math.hypot(p.x - X(c.x), p.y - Y(c.y)) > R * S * 3) setAim(angTo(p)); drag = { k: 'pull', id: e.pointerId, x: p.x, y: p.y, far: 0 }; }
@@ -1467,7 +1544,7 @@ if (!s.pts && solo) return;
       if (window.__mkPoolCmd === cmd) window.__mkPoolCmd = null; if (ac) ac.close().catch(function () {}); [tc, dc, lens].forEach(function (c) { c.width = c.height = 0; }); LUT = {}; box.remove(); w = null;
     }
     layout(); sync(); put(rack8(seedOf(rigaDay()))); hand = false; door(0); loadBoard();
-    return { close: close, test: { begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, finish: finish, map: map, cup: function (n, r) { who = n; if (r) { var C = newCup(), A = store(CUP); while (r--) cupRound(C, true); A[who] = C; store(CUP, A); } cup(); }, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS, held: held, sheet: sheet, sheetD: sheetD }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
+    return { close: close, test: { talk: talk, face: botPic, feelings: Object.keys(MOOD), words: [WORDS].concat(OWN), begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, finish: finish, map: map, cup: function (n, r) { who = n; if (r) { var C = newCup(), A = store(CUP); while (r--) cupRound(C, true); A[who] = C; store(CUP, A); } cup(); }, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS, held: held, sheet: sheet, sheetD: sheetD }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
   }
   window.MinkaPool.open = open;
 })();
