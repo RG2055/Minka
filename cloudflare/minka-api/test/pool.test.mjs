@@ -8,7 +8,7 @@ const riga = (ms) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Riga', 
 const today = riga(Date.now()), old = '2026-01-05';
 function site() {
   const w = localWorker({});
-  for (const m of ['0015_pool', '0016_pool_path', '0017_pool_stats']) w.db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
+  for (const m of ['0015_pool', '0016_pool_path', '0017_pool_stats', '0018_pool_cups']) w.db.exec(readFileSync(new URL(`../migrations/${m}.sql`, import.meta.url), 'utf8'));
   const events = [];
   w.env.BOLUS_LIVE = {getByName: name => ({changed: topic => events.push([name, topic])})};
   const post = async (body) => { const {res, done} = await w.request('pool/players', {name: 'Anonīmais gulbis', mode: 'daily', day: today, score: 1000, won: 1, run: 3, ...body}); await done; return res.status; };
@@ -51,4 +51,9 @@ test('games won and lost are kept for each opponent, with the row of wins', asyn
   assert.deepEqual(me.vs, {1: [2, 1], 2: [1, 0], 'Anonīmā pūce': [1, 0]});
   assert.deepEqual([me.shots, me.hits, me.pots, me.fouls, me.streak, me.best], [60, 36, 48, 6, 2, 2]);
   assert.deepEqual(owl.vs, {'Anonīmais gulbis': [0, 1]}); assert.equal(owl.streak, 0);
+});
+test('a tournament won is counted once, and only for a win against the computer', async () => {
+  const s = site(), g = (id, body) => s.post({id, mode: 'cpu', vs: '7', cup: 1, ...body});
+  for (const [id, body] of [['cup-00001', {}], ['cup-00001', {}], ['cup-00002', {won: 0, score: 0}], ['cup-00003', {mode: 'duo', vs: 'Anonīmā pūce'}], ['cup-00004', {cup: undefined}]]) assert.equal(await g(id, body), 200);
+  assert.equal((await s.get()).players[0].cups, 1);
 });

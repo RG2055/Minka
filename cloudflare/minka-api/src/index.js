@@ -1675,7 +1675,7 @@ async function route(request, env, ctx) {
 
     // Biljards' records: GET today's shared table, this Riga week (each day's best added up), the journey's stars (levels:
     // a digit for each) and everyone's totals with their statistics (vs: { opponent: [won, lost] }); POST { id, name, mode, day,
-    // score, won, run, lvl, stars, vs, shots, hits, pots, fouls } after a game. The id counts a game once whatever the retries.
+    // score, won, run, lvl, stars, vs, shots, hits, pots, fouls, cup (1: the game won a tournament) } after a game. The id counts a game once whatever the retries.
     if (url.pathname === "/api/pool/players" && (method === "GET" || method === "POST")) {
       if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
@@ -1688,7 +1688,7 @@ async function route(request, env, ctx) {
           env.DB.prepare("SELECT name, points, games, wins, run FROM pool_players ORDER BY points DESC, updated_at ASC LIMIT 200"),
           env.DB.prepare("SELECT name, lvl, stars FROM pool_path ORDER BY name LIMIT 20000"),
           env.DB.prepare("SELECT name, vs, won, lost FROM pool_vs ORDER BY name, vs LIMIT 20000"),
-          env.DB.prepare("SELECT name, shots, hits, pots, fouls, streak, best FROM pool_stats LIMIT 1000")
+          env.DB.prepare("SELECT name, shots, hits, pots, fouls, streak, best, cups FROM pool_stats LIMIT 1000")
         ]);
         const path = new Map(), players = new Map((all.results || []).map((p) => [p.name, { ...p, vs: {} }]));
         for (const { name: n, ...r } of stat.results || []) if (players.has(n)) Object.assign(players.get(n), r);
@@ -1714,10 +1714,10 @@ async function route(request, env, ctx) {
           ON CONFLICT(name) DO UPDATE SET points = pool_players.points + excluded.points, games = pool_players.games + 1, wins = pool_players.wins + excluded.wins,
           run = MAX(pool_players.run, excluded.run), updated_at = excluded.updated_at`).bind(id, name, score, body.mode === "cpu" ? won : 0, run, now)
       ];
-      if (body.mode !== "path") work.push(env.DB.prepare(`INSERT INTO pool_stats (name, shots, hits, pots, fouls, streak, best) SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${fresh}
-          ON CONFLICT(name) DO UPDATE SET shots = pool_stats.shots + excluded.shots, hits = pool_stats.hits + excluded.hits, pots = pool_stats.pots + excluded.pots, fouls = pool_stats.fouls + excluded.fouls,
+      if (body.mode !== "path") work.push(env.DB.prepare(`INSERT INTO pool_stats (name, shots, hits, pots, fouls, streak, best, cups) SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?9 WHERE ${fresh}
+          ON CONFLICT(name) DO UPDATE SET shots = pool_stats.shots + excluded.shots, hits = pool_stats.hits + excluded.hits, pots = pool_stats.pots + excluded.pots, fouls = pool_stats.fouls + excluded.fouls, cups = pool_stats.cups + excluded.cups,
           streak = CASE ?8 WHEN 0 THEN pool_stats.streak ELSE (pool_stats.streak + 1) * excluded.streak END,
-          best = MAX(pool_stats.best, CASE ?8 WHEN 0 THEN 0 ELSE (pool_stats.streak + 1) * excluded.streak END)`).bind(id, name, ...count, vs ? won : 0, vs ? 1 : 0));
+          best = MAX(pool_stats.best, CASE ?8 WHEN 0 THEN 0 ELSE (pool_stats.streak + 1) * excluded.streak END)`).bind(id, name, ...count, vs ? won : 0, vs ? 1 : 0, body.mode === "cpu" && won && body.cup ? 1 : 0));
       if (vs) work.push(env.DB.prepare(`INSERT INTO pool_vs (name, vs, won, lost) SELECT ?2, ?3, ?4, ?5 WHERE ${fresh}
           ON CONFLICT(name, vs) DO UPDATE SET won = pool_vs.won + excluded.won, lost = pool_vs.lost + excluded.lost`).bind(id, name, vs, won, 1 - won));
       // the shared table is one day's: today's, or yesterday's sent late (a night shift, a lost network)
