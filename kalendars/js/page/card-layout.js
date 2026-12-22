@@ -1376,7 +1376,7 @@
   var BOSS_ENG_SRC = 'js/page/boss-engine.js?v=20261212boss30';
   var BUB_SRC = 'js/page/mk-bubble.js?v=20261222kitL', bubLoad = null;
   var NAP_SRC = 'js/page/mk-catnap.js?v=20261222kitL', napLoad = null;
-  var POOL_SRC = 'js/page/mk-pool.js?v=20261222pool2', poolLoad = null;
+  var POOL_SRC = 'js/page/mk-pool.js?v=20261222pool3', poolLoad = null;
   function mountGame(app) {
     var box = centerEl.querySelector('.mk-cl-game-box');
     if (app === 'pool') {   // its own file, no pictures

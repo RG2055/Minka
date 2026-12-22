@@ -323,18 +323,19 @@
     }
     return (LUT[D] = { v: new Float32Array(a), img: new ImageData(D, D) });
   }
-  function paintBall(cv, id, M, D) {
-    var T = lut(D), v = T.v, d = T.img.data, stripe = id > 8, col = RGB[stripe ? id - 8 : id], ivory = RGB[0], mk = id ? mask(id) : null, SP = 0.5, cs = Math.sqrt(1 - SP * SP);
+  function paintBall(cv, id, M, D) {   // every edge on the ball is smoothed over one pixel, so it does not crawl as it rolls
+    var T = lut(D), v = T.v, d = T.img.data, stripe = id > 8, col = RGB[stripe ? id - 8 : id], ivory = RGB[0], mk = id ? mask(id) : null, SP = 0.5, cs = Math.sqrt(1 - SP * SP), e = D / 2.2, dot = Math.cos(0.27), red = RGB[3];
     for (var i = 0; i < v.length; i += 7) {
-      var nx = v[i + 1], ny = v[i + 2], nz = v[i + 3], bx = nx * M[0] + ny * M[1] + nz * M[2], by = nx * M[3] + ny * M[4] + nz * M[5], bz = nx * M[6] + ny * M[7] + nz * M[8];
-      var c = col, ink = 0;
-      if (!id) { if (Math.abs(bx) > 0.972 || Math.abs(by) > 0.972 || Math.abs(bz) > 0.972) c = RGB[3]; }   // the white's red dots show its spin
+      var nx = v[i + 1], ny = v[i + 2], nz = v[i + 3], bx = nx * M[0] + ny * M[1] + nz * M[2], by = nx * M[3] + ny * M[4] + nz * M[5], bz = nx * M[6] + ny * M[7] + nz * M[8], ax = Math.abs(bx), ay = Math.abs(by), az = Math.abs(bz);
+      var c0 = col[0], c1 = col[1], c2 = col[2], k, t, ink = 0;
+      if (!id) { t = ((ax > ay ? ax > az ? ax : az : ay > az ? ay : az) - dot) * e * 3.6 + 0.5; if (t > 0) { if (t > 1) t = 1; c0 += (red[0] - c0) * t; c1 += (red[1] - c1) * t; c2 += (red[2] - c2) * t; } }   // the white's six red dots show its spin
       else {
-        if (stripe && Math.abs(by) > 0.6) c = ivory;
-        if (Math.abs(bz) > cs) { c = ivory; var u = ((bz > 0 ? bx : -bx) / SP * 0.74 + 0.5) * 64 | 0, w = (by / SP * 0.74 + 0.5) * 64 | 0; if (u >= 0 && w >= 0 && u < 64 && w < 64) ink = mk[w * 64 + u]; }
+        t = 0; if (stripe) t = (ay - 0.58) * e * 1.25 + 0.5; k = (az - cs) * e * 1.8 + 0.5; if (k > t) t = k;
+        if (t > 0) { if (t > 1) t = 1; c0 += (ivory[0] - c0) * t; c1 += (ivory[1] - c1) * t; c2 += (ivory[2] - c2) * t; }
+        if (k > 0) { var u = ((bz > 0 ? bx : -bx) / SP * 0.74 + 0.5) * 64 - 0.5, w = (by / SP * 0.74 + 0.5) * 64 - 0.5; if (u > 0 && w > 0 && u < 63 && w < 63) { var x0 = u | 0, y0 = w | 0, fu = u - x0, fw = w - y0, o = y0 * 64 + x0; ink = ((mk[o] * (1 - fu) + mk[o + 1] * fu) * (1 - fw) + (mk[o + 64] * (1 - fu) + mk[o + 65] * fu) * fw) * 0.92; } }
       }
-      var sh = v[i + 4], rim = v[i + 5], k = v[i], q = 1 - ink * 0.92;
-      d[k] = c[0] * sh * q + 26 * rim; d[k + 1] = c[1] * sh * q + 92 * rim; d[k + 2] = c[2] * sh * q + 84 * rim; d[k + 3] = v[i + 6];
+      var sh = v[i + 4] * (1 - ink), rim = v[i + 5]; k = v[i];
+      d[k] = c0 * sh + 26 * rim; d[k + 1] = c1 * sh + 92 * rim; d[k + 2] = c2 * sh + 84 * rim; d[k + 3] = v[i + 6];
     }
     if (cv.width !== D) cv.width = cv.height = D;
     cv.getContext('2d').putImageData(T.img, 0, 0);
@@ -368,34 +369,40 @@
     for (var i = 0; i < 16384; i++) { var v = r() < 0.5 ? 0 : 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = r() * 13 + ((i + (i >> 7)) % 3 ? 0 : 4); }
     q.putImageData(im, 0, 0); return c;
   }
-  // a curl of the ornament: a stem that rolls into a spiral, thick at its root. Units: the rail's width is 1
-  function curl(q, x, y, a, len, r, dir) {
-    var P = [], i, n = 9, cx, cy; for (i = 0; i <= n; i++) { var u = i / n, b = a + dir * 0.55 * Math.sin(u * 2.6) * 0.5; P.push([x + Math.cos(b) * len * u, y + Math.sin(b) * len * u, 1 - 0.35 * u]); }
-    var e = P[n], h = Math.atan2(e[1] - P[n - 1][1], e[0] - P[n - 1][0]); cx = e[0] + Math.cos(h + dir * 1.5708) * r; cy = e[1] + Math.sin(h + dir * 1.5708) * r;
-    for (i = 1; i <= 26; i++) { var t = i / 26, g = h - dir * 1.5708 + dir * t * 8.2, k = r * (1 - 0.8 * t); P.push([cx + Math.cos(g) * k, cy + Math.sin(g) * k, 0.65 * (1 - 0.62 * t)]); }
+  // the rails' filigree. Units: the rail's width is 1, x goes along it from a pocket's middle, y from the outer edge (-0.5) to the cloth
+  function scroll(x0, y0, x1, y1, x2, y2, x3, y3, w0, w1, r, dir) {   // a tapering stroke along a curve; with r it ends rolled up
+    var P = [], i, n = 22, t, u; for (i = 0; i <= n; i++) { t = i / n; u = 1 - t; P.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3, w0 + (w1 - w0) * t]); }
+    if (r) { var h = Math.atan2(y3 - y2, x3 - x2), cx = x3 + Math.cos(h + dir * 1.5708) * r, cy = y3 + Math.sin(h + dir * 1.5708) * r; for (i = 1; i <= 24; i++) { t = i / 24; var g = h - dir * 1.5708 + dir * t * 7, k = r * (1 - 0.74 * t); P.push([cx + Math.cos(g) * k, cy + Math.sin(g) * k, w1 * (1 - 0.3 * t)]); } P.push([P[P.length - 1][0], P[P.length - 1][1], w1 * 1.5]); }
     return P;
   }
-  function vine(q, P, w, col) { q.strokeStyle = col; q.fillStyle = col; q.lineCap = 'round'; for (var i = 1; i < P.length; i++) { q.lineWidth = w(P[i][2]); q.beginPath(); q.moveTo(P[i - 1][0], P[i - 1][1]); q.lineTo(P[i][0], P[i][1]); q.stroke(); } var e = P[P.length - 1]; q.beginPath(); q.arc(e[0], e[1], w(e[2]) * 0.85, 0, 7); q.fill(); }
-  function leaf(q, x, y, a, l, b, o) {   // a flame-shaped leaf
-    q.save(); q.translate(x, y); q.rotate(a); q.beginPath(); q.moveTo(0, -b / 2); q.bezierCurveTo(l * 0.35, -b * 0.95, l * 0.7, -b * 0.45, l, b * 0.12); q.bezierCurveTo(l * 0.7, b * 0.1, l * 0.4, b * 0.7, 0, b / 2); q.closePath();
-    q.fillStyle = o[0]; q.strokeStyle = o[2]; q.lineWidth = 0.09; q.lineJoin = 'round'; q.stroke(); q.fill(); q.beginPath(); q.moveTo(0, 0); q.quadraticCurveTo(l * 0.4, -b * 0.18, l * 0.82, b * 0.05); q.strokeStyle = o[1]; q.lineWidth = 0.08; q.stroke(); q.restore();
+  var HORN = [scroll(0.35, -0.3, 1.2, -0.62, 1.55, 0.5, 2.15, 0.2, 0.34, 0.12, 0.17, -1), scroll(0.9, 0.34, 1.15, 0.46, 1.35, 0.42, 1.6, 0.36, 0.2, 0.05), scroll(0.6, -0.4, 1.3, -0.42, 1.7, -0.46, 2.35, -0.38, 0.2, 0.05), scroll(1.2, -0.2, 1.5, -0.3, 1.6, -0.28, 1.82, -0.2, 0.13, 0.08, 0.1, 1), scroll(2.05, 0.3, 2.35, 0.46, 2.6, 0.3, 2.85, 0.02, 0.13, 0.03), scroll(1.0, 0.0, 1.05, 0.2, 1.2, 0.28, 1.38, 0.2, 0.12, 0.07, 0.08, -1)];
+  var BEND = [scroll(-1.22, -0.12, -0.95, -0.36, -0.4, -0.36, 0.45, -0.3, 0.16, 0.36), scroll(-0.5, -0.3, -0.75, -0.44, -1.0, -0.42, -1.12, -0.36, 0.14, 0.07, 0.07, -1)], ARCH = [scroll(-0.1, -0.33, 0.1, -0.33, 0.3, -0.31, 0.45, -0.3, 0.2, 0.36)];   // round a corner pocket, over a middle one
+  var LACE = [scroll(0, -0.41, 0.6, -0.41, 0.95, -0.45, 1.28, -0.34, 0.1, 0.1, 0.14, 1), scroll(0.3, -0.05, 0.5, -0.32, 0.72, -0.3, 0.84, -0.18, 0.13, 0.08, 0.09, 1), scroll(1.3, -0.12, 1.55, -0.3, 1.75, -0.14, 2.05, 0, 0.15, 0.04), scroll(0.75, 0, 1.0, 0, 1.2, 0, 1.45, 0, 0.05, 0.13), scroll(1.35, -0.38, 1.5, -0.45, 1.6, -0.44, 1.8, -0.36, 0.1, 0.03)];
+  function vines(q, list, more, k) { q.lineCap = 'round'; list.forEach(function (P) { for (var i = 1; i < P.length; i++) { q.lineWidth = P[i][2] * k + more; q.beginPath(); q.moveTo(P[i - 1][0], P[i - 1][1]); q.lineTo(P[i][0], P[i][1]); q.stroke(); } }); }
+  function gem(q, o, no) {   // the middle of each rail: the world's own sign
+    var i, a; q.beginPath(); q.arc(0, 0, 0.33, 0, 7); q.fillStyle = o[2]; q.fill(); q.beginPath(); q.arc(0, 0, 0.27, 0, 7); q.fillStyle = o[0]; q.fill(); q.beginPath(); q.arc(0, 0, 0.21, 0, 7); q.fillStyle = o[2]; q.fill();
+    q.fillStyle = q.strokeStyle = o[0]; q.lineWidth = 0.045; q.lineCap = 'round';
+    if (no === 1) for (i = 0; i < 3; i++) { q.save(); q.rotate(i * 1.0472); q.beginPath(); q.moveTo(-0.16, 0); q.lineTo(0.16, 0); [1, -1].forEach(function (m) { q.moveTo(m * 0.09, 0); q.lineTo(m * 0.14, 0.05); q.moveTo(m * 0.09, 0); q.lineTo(m * 0.14, -0.05); }); q.stroke(); q.restore(); }
+    else if (no === 3) { q.beginPath(); q.arc(0, 0, 0.15, 0.6, 5.68); q.arc(0.09, 0, 0.115, 5.2, 1.08, true); q.fill(); }
+    else { var n = no === 4 ? 5 : no === 2 ? 4 : 8, d = no === 0 ? 0.55 : no === 2 ? 0.35 : 0.45; q.beginPath(); for (i = 0; i < 2 * n; i++) { a = i * Math.PI / n - 1.5708; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 0.17 * (i % 2 ? d : 1), Math.sin(a) * 0.17 * (i % 2 ? d : 1)); } q.fill(); }
   }
-  function railArt(q, len, o) {   // one rail from pocket to pocket, along x from 0 to len, y from -0.5 to 0.5; the same both ways
-    var side = function () {
-      [[0.5, -0.14, -0.12, 1.15, 0.19, 1], [0.5, 0.14, 0.12, 1.15, 0.19, -1], [1.75, 0.03, 0.12, 0.95, 0.21, -1], [2.3, 0.05, -0.3, 0.6, 0.15, 1]].forEach(function (c) { var P = curl(q, c[0], c[1], c[2], c[3], c[4], c[5]); vine(q, P, function (k) { return 0.24 * k + 0.09; }, o[2]); vine(q, P, function (k) { return 0.24 * k; }, o[1]); vine(q, P, function (k) { return 0.15 * k; }, o[0]); });
-      leaf(q, 0.1, -0.25, -0.06, 1.15, 0.3, o); leaf(q, 0.1, 0.25, 0.06, 1.15, -0.3, o); leaf(q, 0.1, 0, 0, 1.7, 0.28, o);
-    };
-    side(); q.save(); q.translate(len, 0); q.scale(-1, 1); side(); q.restore();
-    // the panel in the middle: a shield with curls to both sides
-    q.save(); q.translate(len / 2, 0);
-    [1, -1].forEach(function (m) { q.save(); q.scale(m, 1); [[0.5, -0.1, -0.12, 0.7, 0.17, 1], [0.5, 0.1, 0.12, 0.7, 0.17, -1]].forEach(function (c) { var P = curl(q, c[0], c[1], c[2], c[3], c[4], c[5]); vine(q, P, function (k) { return 0.18 * k + 0.09; }, o[2]); vine(q, P, function (k) { return 0.18 * k; }, o[1]); vine(q, P, function (k) { return 0.11 * k; }, o[0]); }); leaf(q, 1.45, 0, 0, 0.6, 0.2, o); q.restore(); });
-    q.beginPath(); q.moveTo(-0.72, 0); q.quadraticCurveTo(-0.36, -0.12, -0.28, -0.4); q.quadraticCurveTo(0, -0.3, 0.28, -0.4); q.quadraticCurveTo(0.36, -0.12, 0.72, 0); q.quadraticCurveTo(0.36, 0.12, 0.28, 0.4); q.quadraticCurveTo(0, 0.3, -0.28, 0.4); q.quadraticCurveTo(-0.36, 0.12, -0.72, 0); q.closePath();
-    q.strokeStyle = o[2]; q.lineWidth = 0.12; q.stroke(); q.fillStyle = o[0]; q.fill(); q.save(); q.scale(0.68, 0.62); q.fillStyle = o[1]; q.fill(); q.restore(); q.restore();
+  function railArt(q, len, look, no, ends) {   // one rail from pocket to pocket, the same both ways
+    var o = look.orn, g, both = function (fn) { [1, -1].forEach(function (m, i) { q.save(); if (m < 0) q.translate(len, 0); q.scale(m, 1); fn(ends[i]); q.restore(); }); }, four = function (fn) { q.save(); q.translate(len / 2, 0); [1, -1].forEach(function (a) { [1, -1].forEach(function (b) { q.save(); q.scale(a, b); fn(); q.restore(); }); }); q.restore(); };
+    // darker lacquer under the ornament, its end hollowed
+    var ground = function (c) { q.beginPath(); q.moveTo(c ? -1.7 : 0, -0.5); q.lineTo(2.55, -0.5); q.quadraticCurveTo(3.05, 0, 2.55, 0.5); q.lineTo(c ? -0.6 : 0, 0.5); q.closePath(); };
+    both(function (c) { ground(c); q.fillStyle = look.lac[2]; q.fill(); q.beginPath(); q.moveTo(2.55, -0.5); q.quadraticCurveTo(3.05, 0, 2.55, 0.5); q.strokeStyle = look.lac[0]; q.lineWidth = 0.05; q.stroke(); });
+    q.save(); q.translate(len / 2, 0); q.beginPath(); q.moveTo(-1.55, -0.5); q.lineTo(1.55, -0.5); q.quadraticCurveTo(1.75, -0.1, 2.25, 0); q.quadraticCurveTo(1.75, 0.1, 1.55, 0.5); q.lineTo(-1.55, 0.5); q.quadraticCurveTo(-1.75, 0.1, -2.25, 0); q.quadraticCurveTo(-1.75, -0.1, -1.55, -0.5); q.closePath(); q.fillStyle = look.lac[2]; q.fill(); q.strokeStyle = look.lac[0]; q.lineWidth = 0.05; q.stroke(); q.restore();
+    // the vines as one piece: the outline of all, then the body of all, then the light on their backs
+    g = q.createLinearGradient(0, -0.5, 0, 0.5); g.addColorStop(0, o[0]); g.addColorStop(0.45, o[0]); g.addColorStop(1, o[1]);
+    [[o[2], 0.1, 1], [g, 0, 1], ['rgba(255,255,255,.55)', 0, 0.28]].forEach(function (l, n) { q.strokeStyle = l[0]; if (n === 2) { q.save(); q.translate(0, -0.02); } both(function (c) { vines(q, (c ? BEND : ARCH).concat(HORN), l[1], l[2]); }); four(function () { vines(q, LACE, l[1], l[2]); }); if (n === 2) q.restore(); });
+    q.save(); q.translate(len / 2, 0); gem(q, o, no); q.restore();
   }
-  function damask(q, S, col) {   // the cloth's quiet pattern: one flower, over and over
-    var c = document.createElement('canvas'), n = Math.max(40, Math.round(S * 0.3)), i; c.width = c.height = n; var t = c.getContext('2d'); t.scale(n / 6, n / 6);
-    var one = function (x, y) { for (i = 0; i < 4; i++) { t.save(); t.translate(x, y); t.rotate(i * 1.5708 + 0.7854); [1, -1].forEach(function (m) { t.save(); t.scale(1, m); vine(t, curl(t, 0.25, 0.05, 0.25, 1.0, 0.34, 1), function (k) { return 0.16 * k; }, col); t.restore(); }); t.restore(); } };
-    one(3, 3); [[0, 0], [6, 0], [0, 6], [6, 6]].forEach(function (p) { one(p[0], p[1]); }); return q.createPattern(c, 'repeat');
+  function damask(q, S, col) {   // the cloth's quiet pattern: a net of pointed arches, a palmette in each
+    var c = document.createElement('canvas'), n = Math.max(36, Math.round(S * 0.2)), m = Math.round(n * 1.5); c.width = n; c.height = m; var t = c.getContext('2d'); t.scale(n / 4, n / 4); t.strokeStyle = t.fillStyle = col;
+    [[2, 3], [0, 0], [4, 0], [0, 6], [4, 6]].forEach(function (p) {
+      t.save(); t.translate(p[0], p[1]); [1, -1].forEach(function (a) { t.save(); t.scale(a, 1);
+        vines(t, [scroll(0, -3, 0.25, -1.9, 1.95, -1.6, 2, 0, 0.1, 0.17), scroll(2, 0, 1.95, 1.6, 0.25, 1.9, 0, 3, 0.17, 0.1), scroll(0, 1.5, 0.3, 0.9, 1.2, 0.8, 1.25, 0.1, 0.22, 0.12, 0.26, -1), scroll(0, 0.9, 0.1, 0.1, 0.75, -0.2, 0.5, -0.85, 0.2, 0.1, 0.18, -1)], 0, 1); t.restore(); });
+      t.beginPath(); t.moveTo(0, -1.75); t.quadraticCurveTo(0.42, -0.9, 0, 0.1); t.quadraticCurveTo(-0.42, -0.9, 0, -1.75); t.fill(); t.restore(); }); return q.createPattern(c, 'repeat');
   }
   var BAND = 0.05, RAIL = 0.128;   // the rail's inner and outer edge, from the cloth's edge
   function paintTable(q, w, h, ox, oy, S, look) {
@@ -410,13 +417,16 @@
     g = q.createLinearGradient(0, Y(-RAIL), 0, Y(W + RAIL)); g.addColorStop(0, look.lac[0]); g.addColorStop(0.07, look.lac[1]); g.addColorStop(0.93, look.lac[1]); g.addColorStop(1, look.lac[2]); q.fillStyle = g; q.fillRect(X(-0.14), Y(-0.14), (L + 0.28) * S, (W + 0.28) * S);
     // the ornament on six rails
     var b = RAIL - BAND, mid = BAND + b / 2, o = look.orn;
-    [[0.02, -mid, 0, L / 2 - 0.05], [L / 2 + 0.03, -mid, 0, L / 2 - 0.05], [0.02, W + mid, 0, L / 2 - 0.05], [L / 2 + 0.03, W + mid, 0, L / 2 - 0.05], [-mid, 0.02, 1.5708, W - 0.04], [L + mid, 0.02, 1.5708, W - 0.04]].forEach(function (e) {
-      q.save(); q.translate(X(e[0]), Y(e[1])); q.rotate(e[2]); q.scale(b * S, b * S); railArt(q, e[3] / b, o); q.restore();
+    [[0, -mid, 0, 1, 1, 0], [L / 2, -mid, 0, 1, 0, 1], [0, W + mid, 0, -1, 1, 0], [L / 2, W + mid, 0, -1, 0, 1], [-mid, 0, 1.5708, -1, 1, 1], [L + mid, 0, 1.5708, 1, 1, 1]].forEach(function (e) {
+      q.save(); q.translate(X(e[0]), Y(e[1])); q.rotate(e[2]); q.scale(b * S, b * S * e[3]); railArt(q, 1 / b, look, LOOK.indexOf(look), [e[4], e[5]]); q.restore();
     });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var x = X(L / 2 + c[0] * (L / 2 + 0.1)), y = Y(W / 2 + c[1] * (W / 2 + 0.1)); [[0.0165, o[2]], [0.0125, o[0]], [0.0085, o[1]], [0.004, o[2]]].forEach(function (k) { q.fillStyle = k[1]; q.beginPath(); q.arc(x, y, k[0] * S, 0, 7); q.fill(); }); });
     // gloss along the rails
-    g = q.createLinearGradient(0, Y(-RAIL), 0, Y(-BAND)); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.3, 'rgba(255,255,255,.14)'); g.addColorStop(0.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); q.fillStyle = g; q.fillRect(X(-0.14), Y(-RAIL), (L + 0.28) * S, b * S);
-    g = q.createLinearGradient(0, Y(W + BAND), 0, Y(W + RAIL)); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.4, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); q.fillStyle = g; q.fillRect(X(-0.14), Y(W + BAND), (L + 0.28) * S, b * S);
-    [[-RAIL, 1], [L + RAIL, -1]].forEach(function (e) { g = q.createLinearGradient(X(e[0]), 0, X(e[0] + e[1] * b), 0); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(0.4, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); q.fillStyle = g; q.fillRect(X(e[1] > 0 ? -RAIL : L + BAND), Y(-BAND), b * S, (W + 2 * BAND) * S); });
+    var far = 0.2, cx = L / 2, cy = W / 2; [[0, -1, ['rgba(255,255,255,.5)', 'rgba(255,255,255,.1)', 'rgba(0,0,0,.3)']], [0, 1, ['rgba(0,0,0,.45)', 'rgba(0,0,0,.05)', 'rgba(255,255,255,.18)']], [-1, 0, ['rgba(255,255,255,.22)', 'rgba(255,255,255,.04)', 'rgba(0,0,0,.3)']], [1, 0, ['rgba(0,0,0,.35)', 'rgba(0,0,0,.02)', 'rgba(255,255,255,.1)']]].forEach(function (e) {
+      var u = e[0], v = e[1], hx = L / 2 + far, hy = W / 2 + far, k = W / 2, x0 = cx + u * (L / 2 + RAIL), y0 = cy + v * (W / 2 + RAIL), x1 = cx + u * (L / 2 + BAND), y1 = cy + v * (W / 2 + BAND);
+      q.save(); q.beginPath(); if (v) { q.moveTo(X(cx - hx), Y(cy + v * hy)); q.lineTo(X(cx + hx), Y(cy + v * hy)); q.lineTo(X(cx + L / 2 - k), Y(cy)); q.lineTo(X(cx - L / 2 + k), Y(cy)); } else { q.moveTo(X(cx + u * hx), Y(cy - hy)); q.lineTo(X(cx + u * hx), Y(cy + hy)); q.lineTo(X(cx + u * (L / 2 - k)), Y(cy)); } q.closePath(); q.clip();
+      g = q.createLinearGradient(u ? X(x0) : 0, v ? Y(y0) : 0, u ? X(x1) : 0, v ? Y(y1) : 0); g.addColorStop(0, e[2][0]); g.addColorStop(0.4, e[2][1]); g.addColorStop(1, e[2][2]); q.fillStyle = g; q.fillRect(0, 0, w, h); q.restore();
+    });
     q.restore();
     q.lineWidth = Math.max(1.2, S * 0.007); q.strokeStyle = o[2]; box(RAIL - 0.002, 0.058); q.stroke(); box(BAND + 0.002, 0.03); q.stroke();
     q.lineWidth = Math.max(0.8, S * 0.003); q.strokeStyle = 'rgba(255,255,255,.45)'; box(RAIL - 0.008, 0.052); q.stroke();
@@ -426,7 +436,7 @@
     q.save(); q.beginPath(); q.rect(X(0), Y(0), L * S, W * S); q.clip();
     q.save(); q.translate(X(L / 2), Y(W / 2)); q.scale(1, 0.62); g = q.createRadialGradient(0, 0, 0, 0, 0, S * 1.12); g.addColorStop(0, cloth[0]); g.addColorStop(0.45, cloth[0] + 'C8'); g.addColorStop(1, cloth[0] + '18'); q.fillStyle = g; q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S);
     g = q.createRadialGradient(0, 0, 0, 0, 0, S * 0.62); g.addColorStop(0, 'rgba(255,250,225,.3)'); g.addColorStop(1, 'rgba(255,250,225,0)'); q.fillStyle = g; q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore();
-    q.globalAlpha = 0.065; q.fillStyle = damask(q, S, '#fff'); q.save(); q.translate(X(L / 2) - S * 0.15, Y(W / 2) - S * 0.15); q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore(); q.globalAlpha = 1;
+    q.globalAlpha = 0.05; q.fillStyle = damask(q, S, '#fff'); q.save(); q.translate(X(L / 2) - S * 0.15, Y(W / 2) - S * 0.15); q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore(); q.globalAlpha = 1;
     q.fillStyle = q.createPattern(noiseTile(), 'repeat'); q.fillRect(X(0), Y(0), L * S, W * S);
     // the marks: the head string, the spots, a quiet monogram
     q.strokeStyle = 'rgba(255,255,255,.3)'; q.lineWidth = Math.max(1, S * 0.0035); q.beginPath(); q.moveTo(X(L / 4), Y(0)); q.lineTo(X(L / 4), Y(W)); q.stroke();
@@ -448,13 +458,13 @@
     POCKETS.forEach(function (p, n) {
       var side = n === 1 || n === 4, pr = side ? 0.051 : 0.062, x = X(p[0]), y = Y(p[1]);
       q.save(); q.beginPath(); q.rect(0, 0, w, h); q.rect(X(-0.02), Y(-0.02), (L + 0.04) * S, (W + 0.04) * S); q.clip('evenodd');   // the lip only where there is a rail
-      q.beginPath(); q.arc(x, y, (pr + 0.017) * S, 0, 7); q.fillStyle = o[2]; q.fill(); q.beginPath(); q.arc(x, y, (pr + 0.012) * S, 0, 7); g = q.createLinearGradient(x - pr * S, y - pr * S, x + pr * S, y + pr * S); g.addColorStop(0, look.met[0]); g.addColorStop(1, look.met[1]); q.fillStyle = g; q.fill(); q.restore();
+      var ux = side ? 0 : n % 3 ? 1 : -1, uy = n < 3 ? -1 : 1, un = 0.009 / Math.hypot(ux, uy); [[0.0155, o[2]], [0.011, o[0]], [0.004, o[1]]].forEach(function (c) { q.beginPath(); q.arc(x + ux * un * S, y + uy * un * S, (pr + c[0]) * S, 0, 7); q.fillStyle = c[1]; q.fill(); }); q.restore();
       q.beginPath(); q.arc(x, y, pr * S, 0, 7); g = q.createRadialGradient(x, y - pr * S * 0.25, pr * S * 0.15, x, y, pr * S); g.addColorStop(0, '#0B0302'); g.addColorStop(0.6, '#1D0805'); g.addColorStop(0.9, '#4A1A10'); g.addColorStop(1, '#200A06'); q.fillStyle = g; q.fill();
     });
     // the sights: eighteen dots
-    var dot = function (x, y) { q.fillStyle = o[2]; q.beginPath(); q.arc(X(x), Y(y), S * 0.0105, 0, 7); q.fill(); q.fillStyle = '#FFFDF4'; q.beginPath(); q.arc(X(x), Y(y), S * 0.0068, 0, 7); q.fill(); };
-    for (i = 1; i < 8; i++) if (i !== 4) { dot(L * i / 8, -mid); dot(L * i / 8, W + mid); }
-    for (i = 1; i < 4; i++) { dot(-mid, W * i / 4); dot(L + mid, W * i / 4); }
+    var dot = function (x, y) { q.fillStyle = look.lac[0]; q.beginPath(); q.arc(X(x), Y(y) + S * 0.0015, S * 0.0125, 0, 7); q.fill(); q.fillStyle = o[2]; q.beginPath(); q.arc(X(x), Y(y), S * 0.0115, 0, 7); q.fill(); q.fillStyle = o[0]; q.beginPath(); q.arc(X(x), Y(y), S * 0.0062, 0, 7); q.fill(); };
+    for (i = 1; i < 8; i += 2) { dot(L * i / 8, -mid); dot(L * i / 8, W + mid); }
+    for (i = 1; i < 4; i += 2) { dot(-mid, W * i / 4); dot(L + mid, W * i / 4); }
   }
   // what stands on the cloth in the journey: a spring, a mine, a star; each painted once at 128 px
   var SPR = {};
@@ -712,8 +722,8 @@
 
     // ── drawing ──
     function drawBall(q, b, x, y, r, px, big) {   // r in the canvas' own units, px: real pixels per unit
-      var D = Math.max(14, Math.min(108, Math.round(r * 2 * px * (r * px < 14 ? 2 : 1.25)))), key = big ? 'L' : '';
-      if (b[key + 'D'] !== D || b[key + 'V'] !== b.V) { if (!b[key + 'c']) b[key + 'c'] = document.createElement('canvas'); paintBall(b[key + 'c'], b.id, b.M, D); b[key + 'D'] = D; b[key + 'V'] = b.V; }
+      var D = Math.max(14, Math.min(108, Math.round(r * 2 * px * (r * px < 14 ? 2 : 1.5)))), key = big ? 'L' : '';
+      if (b[key + 'D'] !== D || b[key + 'at'] !== b.V) { if (!b[key + 'c']) b[key + 'c'] = document.createElement('canvas'); paintBall(b[key + 'c'], b.id, b.M, D); b[key + 'D'] = D; b[key + 'at'] = b.V; }
       q.drawImage(b[key + 'c'], x - r, y - r, r * 2, r * 2);
       // the three lamps over the table, each mirrored where this ball would show it
       for (var i = 0; i < 3; i++) { var lx = L * (0.2 + 0.3 * i) - b.x, ly = W / 2 - 0.12 - b.y, d = Math.hypot(lx, ly, 0.75), nz = 0.75 / d + 1, n = Math.hypot(lx / d, ly / d, nz), e = r * (i === 1 ? 0.5 : 0.36); q.globalAlpha = (q === g && b.fade != null ? b.fade : 1) * (i === 1 ? 0.95 : 0.6); q.drawImage(GL, x + lx / d / n * r - e / 2, y + ly / d / n * r - e / 2, e, e); }
