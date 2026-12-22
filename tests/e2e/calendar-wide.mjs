@@ -32,6 +32,8 @@ try{
    const off=await p.evaluate(()=>{const f=window.RGCalendar?.root?null:document.getElementById('calIframe');if(!f)return [0,0,1];const b=f.getBoundingClientRect();return [b.x,b.y,b.width/f.contentWindow.innerWidth]})
    await p.mouse.click(off[0]+at[0]*off[2],off[1]+at[1]*off[2]);await p.waitForTimeout(400)
    const [text,x,y]=await p.evaluate(before=>{const e=[...cal().querySelectorAll('.ns-wheel-item')].find(e=>/^\d/.test(e.textContent)&&e.textContent!==before),b=e.getBoundingClientRect();return [e.textContent,b.x+b.width/2,b.y+b.height/2]},before)
+   // the panel is drawn anew behind the open list (new fatigue numbers, another computer's change)
+   await p.evaluate(()=>cal().dispatchEvent(new CustomEvent('minka:fatigue-updated')));await p.waitForTimeout(100)
    await p.mouse.click(off[0]+x*off[2],off[1]+y*off[2]);await p.waitForTimeout(600)
    assert.equal((await times())[i],text,width+': the night takes the chosen time')
   }

@@ -6178,13 +6178,14 @@ function filterFullList(btn) {
 
     // The cloud's times of the day's drinks ({name: [[source, ms], …]}) replace this device's
     // list, unless this device knows of more drinks (one just added, not yet in the reply).
+    // On a computer whose clock is behind the server's a drink just added is not left in the future, where it does not count yet.
     function applyCoffeeTimes(day, times, confirmed) {
       if (!day || !times || typeof times !== 'object') return;
       try {
         const data = coffeeTimesStore();
         if (!data[day] || typeof data[day] !== 'object') data[day] = {};
         Object.keys(times).forEach(name => {
-          const key = getCoffeePersonKey(name), list = Array.isArray(times[name]) ? times[name].filter(e => Array.isArray(e) && e[1] > 0).slice(-64) : [];
+          const key = getCoffeePersonKey(name), list = Array.isArray(times[name]) ? times[name].filter(e => Array.isArray(e) && e[1] > 0).slice(-64).map(e => [e[0], Math.min(e[1], Date.now())]) : [];
           if (key && (confirmed || list.length >= (data[day][key] || []).length)) data[day][key] = list;
         });
         saveCoffeeTimes(data);

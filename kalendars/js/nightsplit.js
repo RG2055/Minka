@@ -1196,7 +1196,8 @@
     var value=wh.values[wh.center];
     wh.el.classList.remove('is-open');
     setTimeout(function(){ if(wh.el.parentNode) wh.el.parentNode.removeChild(wh.el); },160);
-    var sel=wh.select;
+    // The panel may have been drawn anew behind the open list: the choice goes to the select that stands there now.
+    var sel=wh.select.isConnected ? wh.select : document.querySelector('#nsPanel select.nss[aria-label="'+wh.label+'"]');
     if(commit && sel && sel.isConnected && value!=null && String(sel.value)!==String(value)){
       sel.value=value;
       sel.dispatchEvent(new Event('change',{bubbles:true}));
