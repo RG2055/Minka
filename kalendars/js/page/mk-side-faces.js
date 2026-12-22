@@ -421,7 +421,7 @@
      sized from memory with no measuring at all (the passes below laid the side columns out four times, ~11 ms of a
      day switch on the slow PC). One card not seen yet and the whole day is measured, as before. Stored only once
      the page's fonts are in: a fit made with a stand-in font is not kept. */
-  var MEMO_KEY = document.host ? 'mkSfFitV2' : 'mkSfFitV1', MEMO_MAX = 400, memo = null, memoSave = 0;
+  var MEMO_KEY = document.host ? 'mkSfFitV3' : 'mkSfFitV1', MEMO_MAX = 400, memo = null, memoSave = 0;
   function memoLoad() {
     if (memo) return memo;
     memo = new Map();

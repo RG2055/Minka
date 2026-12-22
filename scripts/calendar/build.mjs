@@ -80,7 +80,8 @@ const text=cal.replace(/<noscript>[\s\S]*?<\/noscript>/gi,'')
   return '<style'+(id?' id="'+id+'"':'')+'>'+sheet+'</style>'
 })
 const handlers=s=>s.replace(/(on(?:click|input|change|keydown|submit)=")([^"]+)"/g,(_,attr,code)=>attr+code
-  .replace(/(?<![.\w])(?!if\b|return\b)([a-zA-Z_$][\w$]*)\(/g,'window.RGCalendar.api.$1(')
+  // a plain call, or a method of one of the calendar's own objects (__ns.ss(…)): neither is a global of the page
+  .replace(/(?<![.\w$])(?!(?:if|return|this|event|document|window)\b)([a-zA-Z_$][\w$]*(?:\.[\w$]+)*)\(/g,'window.RGCalendar.api.$1(')
   .replace(/\bdocument\./g,'window.RGCalendar.root.')+'"')
 const inline=s=>handlers(s).replace(/<style([^>]*)>([\s\S]*?)<\/style>/g,(_,attrs,style)=>'<style'+attrs+'>'+css(style,'kalendars/')+'</style>')
  .replace(/(\b(?:src|href|poster)=["'])([^"']+)/g,(_,k,v)=>k+local(v))
@@ -107,18 +108,38 @@ for(const f of functions){
  const wrapped=new RegExp('\\bwindow\\.'+f+'\\s*=(?!=)(?!\\s*'+f+'\\b)').test(code)
  if(wrapped && new RegExp('(?<![.\\w$])(?<!function )'+f+'\\(').test(code))throw Error('Call window.'+f+'(), it is wrapped by another script')
 }
+// Every measured rectangle is in the calendar's own px, whatever it is read from: a name, list[i], find(…) or (a || b).
+// One left in the window's px beside others in the calendar's moved things aside on an enlarged (2048 px and wider) window.
+function rects(s){
+ const call='.getBoundingClientRect()'
+ for(let at=s.length;(at=s.lastIndexOf(call,at-1))>0;){
+  let i=at
+  for(;;){
+   if(/[)\]]/.test(s[i-1])){
+    let depth=0
+    do{i--;if(/[)\]]/.test(s[i]))depth++;else if(/[(\[]/.test(s[i]))depth--}while(depth&&i>0)
+    if(/[\w$)\]]/.test(s[i-1]))continue
+   }else while(/[\w$]/.test(s[i-1]))i--
+   if(s[i-1]!=='.')break
+   i-=s[i-2]==='?'?2:1
+  }
+  const of=s.slice(i,at)
+  if(!of||of.endsWith('?')||/^(?:return|typeof|await)\b/.test(of))throw Error('Cannot read what is measured: '+s.slice(at-80,at))
+  s=s.slice(0,i)+'window.rect('+of+')'+s.slice(at+call.length)
+ }
+ return s
+}
 function calendarCode(s){
  // Static styles that are constructed in JS use the same local viewport.
  s=s.replace(/@media\s*\(\s*((?:min|max)-(?:width|height)\s*:\s*[\d.]+px)\s*\)\s*\{/g,'@container schedule ($1){')
  s=units(s)
- return resolveJs(handlers(s))
+ return rects(resolveJs(handlers(s)))
  .replace(/\b(modal|panel|_overlay)\.showModal\(\)/g,'window.openLocalDialog($1)')
  .replace('document.head.append(s);','document.head.appendChild(s);')
  .replace(/(?<![\w$]):root\b/g,':where(html)[data-rg-root]')   // the selector, never an object's value (f0:root)
  .replace(/\b(?:window\.)?parent\.postMessage\(/g,'window.sendToHost(')
  .replace(/\bwindow\.parent\b|\bhost\.parent\b|\bwindow\.top\b/g,'rgShell')
  .replace(/\b(window|host)\.addEventListener\(['"]message['"](?!,receive\))/g,"$1.addEventListener('calendar-command'")
- .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.getBoundingClientRect\(\)/g,'window.rect($1)')
  .replace(/(?<![.\w$])inner(Width|Height)\b(?!\s*:)/g,'window.inner$1')
  .replace(/(?<![.\w$])([\w$]+(?:\.[\w$]+)*)\.client([XY])\b/g,'window.pointer$2($1.client$2)')
  .replaceAll('window.frameElement', 'document.host')
