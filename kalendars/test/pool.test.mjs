@@ -1,0 +1,51 @@
+// Biljards 9's own physics and rules (js/page/mk-pool.js), without a page.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const window = {};
+runInNewContext(readFileSync(new URL('../js/page/mk-pool.js', import.meta.url), 'utf8'), {window, navigator: {}});
+const s = window.MinkaPool.sim, plain = (x) => JSON.parse(JSON.stringify(x));
+const b = (id, x, y) => ({id, x, y});
+
+test('hard breaks lose no ball, leave none overlapping and always come to rest', () => {
+  let potted = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const r = s.rack(seed); r[0].y += (seed % 7 - 3) * 0.05;
+    const w = s.run(r, {a: Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x), p: 1}), left = s.after(w);
+    assert.equal(left.length + w.pots.length, 10);
+    assert.ok(w.t < 25 && w.b.every((x) => !x.mv || !x.on), 'at rest');
+    for (const x of left) {
+      assert.ok(x.x > 0 && x.y > 0 && x.x < s.L && x.y < s.W, 'on the cloth');
+      for (const y of left) if (x.id < y.id) assert.ok(Math.hypot(x.x - y.x, x.y - y.y) > 2 * s.R - 1e-4);
+    }
+    potted += w.pots.length;
+  }
+  assert.ok(potted > 20 && potted < 120, 'a break pots about one ball: ' + potted);
+});
+test('the same shot always ends the same, and the day gives everyone the same rack', () => {
+  const r = s.rack(5), shot = {a: 0.01, p: 0.9, sx: 0.2, sy: -0.3};
+  assert.deepEqual(plain(s.after(s.run(r, shot))), plain(s.after(s.run(r, shot))));
+  assert.deepEqual(plain(s.rack(s.seedOf('RG9 2026-12-22'))), plain(s.rack(s.seedOf('RG9 2026-12-22'))));
+  assert.notDeepEqual(plain(s.rack(s.seedOf('RG9 2026-12-22'))), plain(s.rack(s.seedOf('RG9 2026-12-23'))));
+  const ids = plain(r).map((x) => x.id); assert.equal(ids[1], 1); assert.equal(ids[5], 9); assert.deepEqual([...ids].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+test('spin does what the white ball says: up runs on, down comes back', () => {
+  const t = [b(0, 0.8, 0.5), b(1, 1.1, 0.5)], x = (sy) => s.run(t, {a: 0, p: 0.4, sy}).b[0].x;
+  assert.ok(x(0.45) > x(0) && x(0) > x(-0.45)); assert.ok(x(-0.45) < 0.95);
+});
+test('the judge: lowest first, a cushion after it, the white stays up, the nine wins', () => {
+  const judge = (t, shot) => plain(s.judge(t, s.run(t, shot)));
+  assert.equal(judge([b(0, 0.5, 0.5), b(2, 1, 0.5), b(1, 1, 0.2), b(9, 1.5, 0.8)], {a: 0, p: 0.4}).foul, 'wrong');
+  assert.equal(judge([b(0, 0.5, 0.5), b(1, 1, 0.2), b(9, 1.5, 0.8)], {a: Math.PI, p: 0.1}).foul, 'none');
+  assert.equal(judge([b(0, 0.5, 0.5), b(1, 0.62, 0.5), b(9, 1.5, 0.8)], {a: 0, p: 0.03}).foul, 'rail');
+  assert.equal(judge([b(0, 0.2, 0.2), b(1, 1, 0.5), b(9, 1.5, 0.8)], {a: Math.PI * 1.25, p: 0.4}).foul, 'white');
+  const nine = [b(0, 1.2, 0.72), b(9, 1.7, 0.86)], g = judge(nine, {a: s.shots(nine, 9)[0].a, p: 0.45});
+  assert.equal(g.win, true); assert.equal(g.foul, '');
+});
+test('advice is a shot an unsteady hand can still make', () => {
+  for (const t of [[b(0, 0.6, 0.5), b(3, 1.4, 0.3), b(9, 1, 0.8)], [b(0, 0.5, 0.3), b(5, 1.3, 0.7), b(7, 0.9, 0.2), b(9, 1.7, 0.4)]]) {
+    const g = s.think(t, 2, false, true); let r; do r = g.next(); while (!r.done);
+    for (const d of [-0.001, 0, 0.001]) { const J = s.judge(t, s.run(t, {...r.value, a: r.value.a + d})); assert.equal(J.foul, ''); assert.ok(J.pots.length, 'pots at ' + d); }
+  }
+});

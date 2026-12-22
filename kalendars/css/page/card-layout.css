@@ -476,6 +476,7 @@ html.mk-cl-center-on body #grafiks-app #grafiks-list .card.rg-feedback-card { vi
 .mk-cl-game[data-c="catnap"] .cn-bar { right: 5px !important; }
 .mk-cl-game.is-big[data-c="catnap"] > .mk-cl-wctl:is(*, #_) { --wb: 20px; right: 18px; top: 22px; gap: 5px; }
 .mk-cl-game:not(.is-big)[data-c="catnap"] > .mk-cl-wctl:is(*, #_) { --wb: 18px; right: 26px; top: 31px; gap: 5px; }
+.mk-cl-game[data-c="pool"] { --game-focus: #EDBE55; }
 /* large: the middle cards and their headings step out of sight, the side cards stay */
 html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-cl-game-max body #grafiks-app #grafiks-list .cards-section-label { visibility: hidden !important; }
 @keyframes mk-cl-mend { from { opacity: 0; scale: .96; } }
@@ -675,15 +676,15 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
       overflow: hidden !important; text-overflow: ellipsis !important;
     }
   }
-  /* Single-row button ordering: Options, Chat, then all 4 Games grouped together (Club moved to far right after CatNap!) */
+  /* Single-row button ordering: Options, Chat, then all 4 Games grouped together (the pool last, after the cat) */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-own { display: none !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .mx-draw-tap { display: none !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-more { order: 2 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) > .rg-pulse-write--comment { order: 3 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-candy { order: 4 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap):not(.mk-cl-club) { order: 5 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-run:not(.mk-cl-nap):not(.mk-cl-pool) { order: 5 !important; }
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-nap { order: 6 !important; }
-  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-club { order: 7 !important; }
+  :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) .mk-cl-bar.is-docked .mk-cl-pool { order: 7 !important; }
   /* the layout switch: one pill */
   :root.mk-mx.mk-mb.mk-m3 :is(#grafiks-list .rg-feedback-card, .mk-cl-moodrow) .rg-pulse-taps:has(> .mk-cl-bar.is-docked) {
     .rg-pulse-dial, .rg-pulse-tap, .rg-pulse-write, .mk-cl-candy, .mk-cl-run {
@@ -1034,7 +1035,7 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 /* Every game stands on the same vanilla icing tray. Size the slots against
    the stage so all actions fit, including the two extra syrup boosters. */
 .mk-cl-game[data-c] .mk-gtool {
-  --buttons: 10;
+  --buttons: 11;
   --space: clamp(2px, .75cqw, 9px);
   --pad: clamp(9px, 2.4cqw, 20px);
   --available: calc(100cqw - 2 * var(--pad) - (var(--buttons) + 1) * var(--space) - 6px);
@@ -1046,8 +1047,8 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
   height: calc(var(--slot) + 18px);
   filter: none;
 }
-.mk-cl-game[data-c] .mk-gtool[data-syrup] { --buttons: 12; }
-.mk-cl-game:not([data-c="candy"]) .mk-gtool.mk-gtool { --buttons: 7; }
+.mk-cl-game[data-c] .mk-gtool[data-syrup] { --buttons: 13; }
+.mk-cl-game:not([data-c="candy"]) .mk-gtool.mk-gtool { --buttons: 8; }
 
 /* Fixed end caps with repeating scallops and a short caramel lower edge. */
 .mk-cl-game[data-c] .mk-gtool::before {
@@ -1121,7 +1122,7 @@ html.mk-cl-game-max body #grafiks-app #grafiks-list .card.mk-mid-card, html.mk-c
 .mk-gtool[data-syrup] [data-gt="boost:syrup"] img {translate:-2% -2%}
 .mk-gtool[data-syrup] [data-gt="boost:moka"] img {translate:0 1%}
 /* The marker lives in the name column. Even long names keep the score and place in their own tracks. */
-:is(.sw-board,.pc98-top,.cn-board,.mk-bub-lb) li > span > small.rg-place {
+:is(.sw-board,.pc98-top,.cn-board,.mk-bub-lb,.p9-board) li > span > small.rg-place {
   display:inline-flex; align-items:center; justify-content:center;
   box-sizing:border-box; vertical-align:middle; white-space:nowrap;
   padding:0 5px; height:19px; margin:0 6px 1px 0; border-radius:6px;

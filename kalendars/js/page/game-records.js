@@ -30,7 +30,7 @@
       for (const key of Object.keys(localStorage)) {
         if (!key.startsWith(prefix)) continue;
         const item = read(key);
-        if (item && ['daily','bubble'].includes(item.kind) && item.body?.name) items.set(key, item);
+        if (item && ['daily','bubble','pool'].includes(item.kind) && item.body?.name) items.set(key, item);
       }
     } catch (_) {}
     return items;
@@ -41,7 +41,8 @@
   }
   function enqueue(kind, body) {
     const older = [];
-    for (const [key,item] of pending()) {
+    // each game of pool is its own, counted once by its id: nothing to merge
+    if (kind !== 'pool') for (const [key,item] of pending()) {
       if (item.kind !== kind || item.body.name !== body.name || item.body.day !== body.day) continue;
       for (const field of kind === 'daily' ? ['score'] : ['points','level','stars','proBest']) {
         body[field] = Math.max(body[field] || 0, item.body[field] || 0);
@@ -79,7 +80,7 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
       try {
-        const response = await api.apiFetch(kind === 'daily' ? '/api/candy' : '/api/bubble/players', {
+        const response = await api.apiFetch(kind === 'daily' ? '/api/candy' : '/api/' + kind + '/players', {
           method:'POST', headers:{'content-type':'application/json'},
           signal:controller.signal, body:JSON.stringify(body)
         });
@@ -102,6 +103,8 @@
           forget(key);
           continue;
         }
+        // A game the server does not know yet waits without holding up the others.
+        if (response.status === 404) { deferred.add(key); continue; }
         if (!response.ok || !(await response.json()).ok) throw Error('retry');
         forget(key);
         delay = 3000;

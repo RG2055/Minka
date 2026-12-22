@@ -1673,6 +1673,44 @@ async function route(request, env, ctx) {
       return json(request, { ok: true });
     }
 
+    // Biljards 9's records: GET today's shared table, this Riga week (each day's best added up) and everyone's totals;
+    // POST { id, name, mode, day, score, won, run } after a game. The id counts a game once whatever the retries.
+    if (url.pathname === "/api/pool/players" && (method === "GET" || method === "POST")) {
+      if (!env.DB) return json(request, { ok: false, error: "no database" }, 503);
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
+      const shift = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+      if (method === "GET") {
+        const monday = shift(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
+        const [day, week, all] = await env.DB.batch([
+          env.DB.prepare("SELECT name, score FROM pool_days WHERE day = ?1 ORDER BY score DESC, updated_at ASC LIMIT 100").bind(today),
+          env.DB.prepare("SELECT name, SUM(score) AS score FROM pool_days WHERE day >= ?1 AND day <= ?2 GROUP BY name ORDER BY SUM(score) DESC LIMIT 100").bind(monday, today),
+          env.DB.prepare("SELECT name, points, games, wins, run FROM pool_players ORDER BY points DESC, updated_at ASC LIMIT 200")
+        ]);
+        return json(request, { ok: true, day: today, today: day.results || [], week: week.results || [], players: all.results || [] });
+      }
+      const body = await readJson(request);
+      const name = String(body?.name || "").normalize("NFC").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const id = String(body?.id || ""), score = Number(body?.score), run = Number(body?.run), won = body?.won ? 1 : 0, now = Date.now();
+      if (!name) return json(request, { ok: false, error: "name required" }, 400);
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return json(request, { ok: false, error: "bad play" }, 400);
+      if (!["daily", "cpu", "duo"].includes(body?.mode)) return json(request, { ok: false, error: "bad mode" }, 400);
+      // nine balls at their highest and every bonus stay under 10 000; the run is nine balls at most
+      if (!Number.isInteger(score) || score < 0 || score > 10000 || !Number.isInteger(run) || run < 0 || run > 9) return json(request, { ok: false, error: "bad score" }, 400);
+      const fresh = "NOT EXISTS (SELECT 1 FROM pool_plays WHERE id = ?1)", work = [
+        env.DB.prepare(`INSERT INTO pool_players (name, points, games, wins, run, updated_at) SELECT ?2, ?3, 1, ?4, ?5, ?6 WHERE ${fresh}
+          ON CONFLICT(name) DO UPDATE SET points = pool_players.points + excluded.points, games = pool_players.games + 1, wins = pool_players.wins + excluded.wins,
+          run = MAX(pool_players.run, excluded.run), updated_at = excluded.updated_at`).bind(id, name, score, body.mode === "cpu" ? won : 0, run, now)
+      ];
+      // the shared table is one day's: today's, or yesterday's sent late (a night shift, a lost network)
+      if (body.mode === "daily" && (body.day === today || body.day === shift(today, -1))) work.push(
+        env.DB.prepare(`INSERT INTO pool_days (day, name, score, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(day, name) DO UPDATE SET score = excluded.score, updated_at = excluded.updated_at
+          WHERE excluded.score > pool_days.score`).bind(body.day, name, score, now));
+      work.push(env.DB.prepare("INSERT INTO pool_plays (id, created_at) VALUES (?1, ?2) ON CONFLICT(id) DO NOTHING").bind(id, now));
+      await env.DB.batch(work);
+      hint(env, ctx, "pool", "games");
+      return json(request, { ok: true });
+    }
+
     // Konfektes' week cup: the days of this Riga week (Mon-Sun), each name's three best daily scores added up, so
     // colleagues on different shifts can still count; ?week=YYYY-MM-DD (any day of the week) for another week.
     if (url.pathname === "/api/candy/week" && method === "GET") {

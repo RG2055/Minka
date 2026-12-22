@@ -106,3 +106,21 @@ test('an older server refusing 500001 points does not lose the score or stall ot
   assert.equal(posted.at(-1),'/api/candy');
   assert.equal(Object.keys(p.localStorage).length,0);
 });
+test('each game of pool is sent on its own, never merged with another',async()=>{
+  const posted=[];
+  const p=page(async(path,o)=>{posted.push([path,JSON.parse(o.body).id]);return ok()},false);
+  await p.api.enqueue('pool',{id:'game-1',name:'A',day:'2026-12-22',score:900});
+  await p.api.enqueue('pool',{id:'game-2',name:'A',day:'2026-12-22',score:100});
+  p.navigator.onLine=true; await p.api.flush();
+  assert.deepEqual(posted.sort(),[['/api/pool/players','game-1'],['/api/pool/players','game-2']]);
+  assert.equal(Object.keys(p.localStorage).length,0);
+});
+test('a game the server does not know yet waits and lets the others through',async()=>{
+  const posted=[];
+  const p=page(async(path)=>{posted.push(path);return path.includes('pool')?Response.json({},{status:404}):ok()},false);
+  await p.api.enqueue('pool',{id:'game-1',name:'A',score:900});
+  await p.api.enqueue('bubble',{name:'B',level:5,points:20,stars:3,proBest:0});
+  p.navigator.onLine=true; await p.api.flush();
+  assert.ok(posted.includes('/api/bubble/players'));
+  assert.deepEqual(Object.values(p.localStorage).map(x=>JSON.parse(x).kind),['pool']);
+});
