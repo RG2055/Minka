@@ -47,6 +47,18 @@ test('a rolling ball leaves a cushion slower, and side turns its way', () => {
   const off = (sx) => { const w = s.world([b(0, 0.12, 0.3)]); s.strike(w, 0.8, 0.4, sx, 0); while (s.step(w) && !w.b[0].rails); return w.b[0]; };
   const v = off(0); assert.ok(v.vy < 0 && v.vx > 0); assert.ok(off(-0.4).vx > v.vx * 1.3 && off(0.4).vx < v.vx, 'running side opens the angle, check side closes it');
 });
+test('the ball leaves along the one line shown, whatever the power', () => {
+  const dir = (v) => Math.atan2(v.meet[3], v.meet[2]);
+  let worst = 0, plainWorst = 0;
+  for (const d of [0.3, 0.7, 1.2]) for (const cut of [-60, -45, -20, 0, 15, 30, 45, 60]) for (const spin of [0, 0.3]) {
+    const t = [b(0, 0.4, 0.5), b(3, 0.4 + d, 0.5)], a = Math.asin(Math.sin(cut * Math.PI / 180) * 0.0572 / d), shown = s.firstMeet(t, a, 0.42, spin, 0); if (!shown.first) continue;
+    for (const p of [0.25, 0.4, 0.6, 0.8, 1]) {
+      const v = s.trueAim(t, a, p, spin, 0, [shown.meet[2], shown.meet[3]], 3), off = (x) => { const w = s.firstMeet(t, x, p, spin, 0); return w.first ? Math.abs(dir(w) - dir(shown)) * 180 / Math.PI : 0; };
+      assert.ok(Math.abs(v - a) < 0.0151); worst = Math.max(worst, off(v)); plainWorst = Math.max(plainWorst, off(a));
+    }
+  }
+  assert.ok(plainWorst > 1.5, 'without it the line would lie'); assert.ok(worst < 0.15, `off by ${worst}°`);
+});
 test('each of the forty levels can be done as its own advice says', () => {
   assert.equal(s.LEVELS.length, 40);
   s.LEVELS.forEach((l, i) => {

@@ -130,6 +130,19 @@
     var own = ids.filter(function (id) { return id !== 8 && (!RULE.side || sideOf(id) === RULE.side); }); return own.length ? own : [8];
   }
   // the judge: the rules in the few a player meets. foul: '' or why; mine: the pots that keep the turn
+  function firstMeet(balls, a, p, sx, sy, path) {   // a shot run to the white's first meeting; path: its corners at the cushions
+    var v = world(balls), k = v.b[0], r0 = 0, n = 0; strike(v, a, p, sx, sy);
+    while (n++ < 4000 && !v.first && !v.boom && k.on && k.mv && k.rails + k.bumps < 3) { var x = k.x, y = k.y; step(v); if (k.rails + k.bumps !== r0) { r0 = k.rails + k.bumps; if (path) path.push([x, y]); } }
+    return v;
+  }
+  // a faster ball is thrown less off its line than a slow one, by a few degrees. The guide shows one line for every power, so
+  // the cue is turned by a hair (under a degree) for the ball to leave along the line that was shown
+  function trueAim(balls, a, p, sx, sy, dir, id) {
+    var off = function (x) { var v = firstMeet(balls, x, p, sx, sy), m = v.meet; return v.first === id && m ? Math.atan2(dir[0] * m[3] - dir[1] * m[2], dir[0] * m[2] + dir[1] * m[3]) : null; };
+    var a0 = a, f0 = off(a0), a1 = a + 1e-4, f1 = off(a1), i, best = a, fb = f0; if (f0 == null || f1 == null) return a;
+    for (i = 0; i < 12 && Math.abs(fb) > 1e-4; i++) { if (f1 === f0) break; var a2 = a1 - f1 * (a1 - a0) / (f1 - f0); a2 = Math.max(a - 0.015, Math.min(a + 0.015, a2)); var f2 = off(a2); if (f2 == null) break; a0 = a1; f0 = f1; a1 = a2; f1 = f2; if (Math.abs(f2) < Math.abs(fb)) { fb = f2; best = a2; } }
+    return best;
+  }
   function judge(before, w, brk) {
     var want = legal(before), eight = RULE.kind === 8, key = eight ? 8 : 9, white = w.pots.some(function (p) { return p.id === 0; }), pots = w.pots.filter(function (p) { return p.id; }), foul = '';
     if (w.boom) foul = 'mine'; else if (white) foul = 'white'; else if (!w.first) foul = 'none'; else if (want.indexOf(w.first) < 0 && !(eight && brk)) foul = 'wrong'; else if (!pots.length && !w.rail && !brk) foul = 'rail';
@@ -492,7 +505,7 @@
     q.globalCompositeOperation = 'source-atop'; var g = q.createLinearGradient(0, 0, 0, hh); g.addColorStop(0.12, 'rgba(255,255,255,.1)'); g.addColorStop(0.34, 'rgba(255,255,255,.62)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(0.9, 'rgba(0,0,0,.55)'); q.fillStyle = g; q.fillRect(0, 0, len, hh);
     return { c: c, w: len, h: hh };
   }
-  window.MinkaPool = { sim: { rules: rules, levelShot: levelShot, LEVELS: LEVELS, WORLDS: WORLDS, DAYS: DAYS, goal: goal, chances: chances, legal: legal, rack8: rack8, sideOf: sideOf, RULE: RULE, rng: rng, L: L, W: W, R: R, POCKETS: POCKETS, world: world, strike: strike, step: step, run: run, judge: judge, rack: rack, shots: shots, think: think, after: after, low: low, free: free, freeNear: freeNear, CPU: CPU, gauss: gauss, seedOf: seedOf },
+  window.MinkaPool = { sim: { rules: rules, levelShot: levelShot, firstMeet: firstMeet, trueAim: trueAim, LEVELS: LEVELS, WORLDS: WORLDS, DAYS: DAYS, goal: goal, chances: chances, legal: legal, rack8: rack8, sideOf: sideOf, RULE: RULE, rng: rng, L: L, W: W, R: R, POCKETS: POCKETS, world: world, strike: strike, step: step, run: run, judge: judge, rack: rack, shots: shots, think: think, after: after, low: low, free: free, freeNear: freeNear, CPU: CPU, gauss: gauss, seedOf: seedOf },
     art: { paintBall: paintBall, axes: axes, blob: blob, table: paintTable, LOOK: LOOK, sprite: sprite } };
   // ── the page's part ──
   var GAME = 'minkaPoolGameV1|', PLAYER = 'minkaPoolPlayerV1', MUTE = 'minkaPoolMute', TIPS = 'minkaPoolTips', BEST = 'minkaPoolBestV1', PATH = 'minkaPoolPathV1', SHOT = 30, IMG = {}, THUMB = {}, board = null;
@@ -581,7 +594,7 @@
     var $ = function (s) { return box.querySelector(s); }, view = $('.p9-view'), tc = $('.p9-t'), dc = $('.p9-d'), g = dc.getContext('2d'), lens = $('.p9-lens'), lg = lens.getContext('2d'), panel = $('.p9-panel'), spinEl = $('.p9-spin'), powEl = $('.p9-pow'), tipEl = $('.p9-tip'), trayEl = $('.p9-tray'), toastEl = $('.p9-toast'), hintBtn = $('.p9-hint');
     var closed = false, raf = 0, last = 0, cw = 0, ch = 0, Q = 1, S = 300, ox = 0, oy = 0, side = false, cueIm = null, SH, GL, slow = 0, seen = 0, quality = 1, lensPx = 110;
     var who = '', who2 = '', game = null, w = null, state = 'idle', acc = 0, speed = 1, fin = null, shot = null, pre = null, replaying = false;
-    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, sheet = null, sheetD = 0, DK = null, themeNo = -1;
+    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, held = false, rest = [], moved = 0, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, sheet = null, sheetD = 0, DK = null, themeNo = -1;
     var later = function (f, ms) { var t = setTimeout(function () { if (!closed) f(); }, ms); timers.push(t); return t; };
     var X = function (v) { return ox + v * S; }, Y = function (v) { return oy + v * S; };
 
@@ -639,6 +652,7 @@
         if (drag && (drag.k === 'pull' || drag.k === 'pow')) t = aim.p > 0.03 ? 'Atlaid, lai sistu' : 'Velc jebkurā virzienā';
         else if (hand && !tips) t = 'Balto vari pārvilkt, kur gribi';
         else if (pv && pv.bad) t = pv.boom ? 'Tur ir mīna!' : game.mode === 'path' ? 'Vispirms jātrāpa ' + low(w.b) : 'Tev jāsit ' + (yours(game.turn) || 'jebkura, tikai ne 8');
+        else if (held && !touch) t = 'Leņķis nofiksēts. Velc spēku vai klikšķini, lai atlaistu';
         else if (tips < 4) t = touch ? 'Velc pa galdu, lai mērķētu. Spēks ir joslā pa kreisi' : 'Mērķē ar peli, nospied un velc jebkurā virzienā';
         else t = game.mode === 'path' ? goal(LEVELS[game.lvl]) : game.mode === 'daily' ? 'Notīri galdu, 8 pēdējā' : yours(game.turn) ? 'Tev jāsit ' + yours(game.turn) : 'Pirmā iesistā izšķir: pilnās vai strīpainās';
       } else if (state === 'cpu') t = player(1) + ' domā'; else if (state === 'roll' && !replaying) t = speed > 1 ? '' : 'Klikšķis paātrina';
@@ -739,10 +753,8 @@
     function line(q, a, wd, col, dash) { q.beginPath(); a.forEach(function (p, i) { q[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); q.lineWidth = wd; q.strokeStyle = col; q.setLineDash(dash || []); q.stroke(); q.setLineDash([]); }
     function reach(x, y, d, len) { for (var i = 0; i < 2; i++) { var p = i ? y : x, v = d[i], m = i ? W : L; if (v > 0) len = Math.min(len, (m - p) / v); else if (v < 0) len = Math.min(len, -p / v); } return Math.max(0, len); }   // no line leaves the cloth
     function guideLen() { return game.mode === 'cpu' ? CPU[game.lv].guide : 0.55; }
-    function preview() {   // the real shot, run to the first meeting: what the line shows is what will happen
-      var c = w.b[0], p = aim.p > 0.03 ? aim.p : 0.42, v = world(w.b.filter(function (b) { return b.on; })), k = v.b[0], path = [[c.x, c.y]], r0 = 0, n = 0;
-      strike(v, aim.a, p, aim.sx, aim.sy);
-      while (n++ < 4000 && !v.first && !v.boom && k.on && k.mv && k.rails + k.bumps < 3) { var x = k.x, y = k.y; step(v); if (k.rails + k.bumps !== r0) { r0 = k.rails + k.bumps; path.push([x, y]); } }
+    function preview() {   // the real shot, run to the first meeting, always at one power (the advice's own, if there is one): the lines stand still while the power is pulled
+      var c = w.b[0], p = hintShot ? hintShot.p : 0.42, path = [[c.x, c.y]], v = firstMeet(w.b.filter(function (b) { return b.on; }), aim.a, p, aim.sx, aim.sy, path), k = v.b[0];
       pv = { path: path, hit: v.first, end: null, bad: !!v.boom, boom: !!v.boom };
       if (v.first) {
         var m = v.meet, tv = Math.hypot(m[2], m[3]) || 1, cv = Math.hypot(m[4], m[5]);
@@ -893,7 +905,7 @@
     function goldPocket() { return (rng(seedOf(game.day) + game.shots * 31)() * 6) | 0; }
     function go() {   // a turn begins
       var l = level(), c = w.b[0], to; setRules();
-      hintShot = null; powEl.classList.remove('has-h'); drag = null; aim.sx = aim.sy = 0; paintSpin(); setPow(0); freeze = null; thinking = null; keep(); if (!l) leftS = SHOT;
+      hintShot = null; powEl.classList.remove('has-h'); drag = null; aim.sx = aim.sy = 0; paintSpin(); setPow(0); freeze = null; held = false; rest = []; thinking = null; keep(); if (!l) leftS = SHOT;
       marks = legal(w.b); to = w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; if (!to) { var i = game.got.length ? [0, 1, 2, 3, 4].filter(function (k) { return !game.got[k]; })[0] : 0, s = (game.co || [])[i] || [L / 2, W / 2]; to = { x: s[0], y: s[1] }; }
       aim.a = Math.atan2(to.y - c.y, to.x - c.x); glow = l && l.k != null ? l.k : game.mod.gold ? goldPocket() : null;
       if (game.mode === 'cpu' && game.turn === 1) { state = 'cpu'; cpuT = 0; shot = null; cueBack = 0.03; cpuFrom = aim.a; thinking = game.brk ? null : think(after(w), game.lv, hand); if (game.brk) { c.x = L / 4; c.y = W / 2 + (Math.random() - 0.5) * 0.4; aim.a = cpuFrom = Math.atan2(W / 2 - c.y, L * 0.72 - c.x); shot = { a: aim.a, p: 0.95, sy: 0 }; } }
@@ -1051,7 +1063,7 @@
         + '<button type="button" class="p9-mode" data-x="duo"><i>🤝</i><span><b>Divatā</b><small>Pie viena datora, pēc kārtas</small></span><em></em></button>');
     }
     function help() {
-      cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', 'menu', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p></div>');
+      cover('<div class="p9-head"><h3>Kā spēlēt</h3>' + btn('x', 'menu', 'Aizvērt') + '</div><div class="p9-help"><p><b>8 bumbas:</b> pirmā iesistā izšķir. Kam <b>strīpainā</b>, tas sit strīpainās, otrs pilnās. Kad savas iesistas, sit melno 8. Ja 8 iekrīt agrāk, zaudē.</p><p><b>Sitiens:</b> mērķē ar peli, nospied un velc <b>jebkurā virzienā</b>: jo tālāk, jo stiprāk. Leņķis velkot stāv uz vietas. Atlaid, lai sistu. Pārdomāji? Velc atpakaļ vai spied Esc. Klikšķis uz galda leņķi nofiksē, vēl viens atlaiž. Var arī ar spēka joslu pa kreisi.</p><p><b>Precīzi:</b> peles ritenis vai ← → groza pa matam. Lupā redzi trāpījumu tuvplānā.</p><p><b>Rotācija:</b> klikšķini uz lielās baltās. Augšā tā ripo tālāk, lejā nāk atpakaļ, sāni maina atsitienu no malas.</p><p><b>Laiks:</b> 30 sekundes sitienam. Atverot izvēlni, laiks apstājas.</p><p><b>Sods:</b> baltā iekrīt, trāpa svešai, neviena neskar malu vai beidzas laiks. Tad pretinieks balto liek, kur grib.</p></div>');
     }
     var boardTab = 0;
     function records() {
@@ -1070,7 +1082,7 @@
       if (board && window.MinkaRecords && window.MinkaRecords.mark) window.MinkaRecords.mark(res.querySelector('ol'), 'pool' + k, rows, k > 1 ? '' : b.day || '');
     }
     function play8(i) { var l = LEVELS[i]; worldNo = l.w; if (l.boss) begin('cpu', l.boss, i); else begin('path', 0, i); }
-    function advise(s) { hintShot = s; freeze = ptr && { x: ptr.x, y: ptr.y }; aim.a = s.a; aim.sy = s.sy || 0; aim.sx = 0; powEl.style.setProperty('--h', s.p); powEl.classList.add('has-h'); paintSpin(); pv = null; toast('Tēmē šādi, spēks ' + Math.round(s.p * 100) + ' %', false, 2600); dirty(); }
+    function advise(s) { hintShot = s; held = true; freeze = ptr && { x: ptr.x, y: ptr.y }; aim.a = s.a; aim.sy = s.sy || 0; aim.sx = 0; powEl.style.setProperty('--h', s.p); powEl.classList.add('has-h'); paintSpin(); pv = null; toast('Tēmē šādi, spēks ' + Math.round(s.p * 100) + ' %', false, 2600); dirty(); }
     function hint() {
       if (state !== 'aim' || thinking || game.brk || hintShot) return; var l = level(), s = game.s[game.turn]; s.hint++;
       if (l && l.sol && (l.one || !game.shots)) { var q = l.sol[0]; advise({ a: q[0], p: q[1], sx: 0, sy: q[2] }); return; }
@@ -1090,48 +1102,58 @@
     // ── the hand: aim by moving, press and pull back for power, let go to shoot ──
     function at(e) { var r = box.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, touch: e.pointerType === 'touch' }; }
     function cursor() { dc.classList.toggle('is-wait', state !== 'aim'); }
-    function setPow(p) { aim.p = p; pv = null; powEl.style.setProperty('--p', p); powEl.lastChild.textContent = p > 0.02 ? Math.round(p * 100) : ''; tip(); dirty(); }
-    function shoot() { var p = aim.p; if (p <= 0.03) { setPow(0); toast('Nospied un velc jebkurā virzienā', false, 1700, 'Jo tālāk, jo stiprāk'); return; } store(TIPS, (store(TIPS) || 0) + 1); fire({ a: aim.a, p: p, sx: aim.sx, sy: aim.sy }); aim.p = 0; powEl.style.setProperty('--p', 0); powEl.lastChild.textContent = ''; }
-    function cancel() { if (drag && drag.k !== 'hand') { drag = null; setPow(0); } }
+    function setPow(p) { aim.p = p; powEl.style.setProperty('--p', p); powEl.lastChild.textContent = p > 0.02 ? Math.round(p * 100) : ''; tip(); dirty(); }
+    function shoot() { var p = aim.p; if (p <= 0.03) { setPow(0); toast('Nospied un velc jebkurā virzienā', false, 1700, 'Jo tālāk, jo stiprāk'); return; } store(TIPS, (store(TIPS) || 0) + 1); if (!pv) preview(); fire({ a: pv.hit ? trueAim(w.b.filter(function (b) { return b.on; }), aim.a, p, aim.sx, aim.sy, pv.dir, pv.hit) : aim.a, p: p, sx: aim.sx, sy: aim.sy }); aim.p = 0; powEl.style.setProperty('--p', 0); powEl.lastChild.textContent = ''; }
+    function cancel() { if (drag && drag.k !== 'hand') { held = held || drag.k !== 'turn'; drag = null; setPow(0); } }
+    function hold(on) { held = on; toast(on ? 'Leņķis nofiksēts' : 'Leņķis atlaists', false, 1100, on ? 'Klikšķis uz galda to atlaiž' : ''); tip(); }
+    function over(p) { return p.x > X(-0.14) && p.x < X(L + 0.14) && p.y > Y(-0.14) && p.y < Y(W + 0.14); }
+    function steady() {   // the mouse left for the power bar or the panel: the aim goes back to where it last stood still
+      // the last real stop; when there was none, the longest pause
+      var o = rest.filter(function (o) { return o.gap >= 200; }).pop() || rest.slice().sort(function (a, b) { return b.gap - a.gap; })[0];
+      if (state === 'aim' && !drag && !held && !freeze && o) setAim(o.a); rest = [];
+    }
+    powEl.addEventListener('pointerenter', steady); panel.addEventListener('pointerenter', steady);
     function angTo(p) { var c = w.b[0]; return Math.atan2(p.y - Y(c.y), p.x - X(c.x)); }
     function setAim(a) { if (hintShot && Math.abs(Math.atan2(Math.sin(a - hintShot.a), Math.cos(a - hintShot.a))) < 0.02) a = hintShot.a; if (a === aim.a) return; aim.a = a; pv = null; dirty(); }
     dc.addEventListener('pointerdown', function (e) {
       audio(); box.focus({ preventScroll: true }); if (state === 'roll') { speed = 3; tip(); return; } if (state !== 'aim' || e.button || drag) return; e.preventDefault(); var p = ptr = at(e), c = w.b[0]; try { dc.setPointerCapture(e.pointerId); } catch (_e) {}
       if (hand && Math.hypot(p.x - X(c.x), p.y - Y(c.y)) < Math.max(18, R * S * 1.8)) drag = { k: 'hand', id: e.pointerId };
       else if (p.touch) drag = { k: 'turn', id: e.pointerId, a: angTo(p) };
-      else { if (!freeze) setAim(angTo(p)); drag = { k: 'pull', id: e.pointerId, x: p.x, y: p.y }; }
+      else { if (!freeze && !held && over(p) && Math.hypot(p.x - X(c.x), p.y - Y(c.y)) > R * S * 3) setAim(angTo(p)); drag = { k: 'pull', id: e.pointerId, x: p.x, y: p.y, far: 0 }; }
       tip(); dirty();
     });
     dc.addEventListener('pointermove', function (e) {
       if (state !== 'aim') return; var p = ptr = at(e), c = w.b[0];
       if (!drag) {
         if (p.touch) return; var near = Math.hypot(p.x - X(c.x), p.y - Y(c.y)); dc.classList.toggle('is-hand', hand && near < Math.max(18, R * S * 1.8));
+        if (held) return; var gap = e.timeStamp - moved; moved = e.timeStamp; if (gap > 90) rest = rest.filter(function (o) { return moved - o.t < 5000; }).concat({ a: aim.a, t: moved, gap: gap });   // where the mouse stood still, and how long
         if (freeze) { if (Math.hypot(p.x - freeze.x, p.y - freeze.y) < 14) return; freeze = null; }
-        if (near > R * S && p.x > X(-0.14) && p.x < X(L + 0.14) && p.y > Y(-0.14) && p.y < Y(W + 0.14)) setAim(angTo(p));   // over the table only: the way to the panel does not spoil the aim
+        if (near > R * S * 3 && over(p)) setAim(angTo(p));   // over the table only: the way to the panel does not spoil the aim
       } else if (e.pointerId !== drag.id) return;
       else if (drag.k === 'hand') { var x = Math.max(R, Math.min(handKitchen ? L / 4 : L - R, (p.x - ox) / S)), y = Math.max(R, Math.min(W - R, (p.y - oy) / S)), f = freeNear(after(w), x, y, 0, handKitchen ? L / 4 : L); c.x = f[0]; c.y = f[1]; pv = null; dirty(); }
       else if (drag.k === 'turn') { var a = angTo(p), d = Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a)); drag.a = a; setAim(aim.a + d); }
-      else setPow(Math.max(0, Math.min(1, (Math.hypot(p.x - drag.x, p.y - drag.y) - 6) / Math.max(110, S * 0.42))));   // any way at all: the aim stands, only the distance counts
+      else { drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); setPow(Math.max(0, Math.min(1, (Math.hypot(p.x - drag.x, p.y - drag.y) - 6) / Math.max(110, S * 0.42)))); }   // any way at all: the aim stands, only the distance counts
     });
     function up(e) {
-      if (!drag || e.pointerId !== drag.id) return; var k = drag.k; drag = null; if (state !== 'aim') return;
+      if (!drag || e.pointerId !== drag.id) return; var k = drag.k, far = drag.far; drag = null; if (state !== 'aim') return;
       if (e.type === 'pointercancel') { setPow(0); return; }
-      if (k === 'pull' || k === 'pow') shoot(); else if (k === 'hand') { var c = w.b[0], t = game.brk ? { x: L * 0.72, y: W / 2 } : w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; aim.a = Math.atan2(t.y - c.y, t.x - c.x); hintShot = null; powEl.classList.remove('has-h'); pv = null; keep(); }
+      if (k === 'pull' && aim.p <= 0.03) { setPow(0); if (far < 12) hold(!held); else held = true; }   // a bare click holds the aim or lets it go; pulled and taken back: it stays
+      else if (k === 'pull' || k === 'pow') { if (aim.p <= 0.03) held = true; shoot(); } else if (k === 'hand') { var c = w.b[0], t = game.brk ? { x: L * 0.72, y: W / 2 } : w.b.filter(function (b) { return marks.indexOf(b.id) >= 0; }).sort(function (a, b) { return Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y); })[0]; aim.a = Math.atan2(t.y - c.y, t.x - c.x); hintShot = null; held = false; powEl.classList.remove('has-h'); pv = null; keep(); }
       tip(); dirty();
     }
     dc.addEventListener('pointerup', up); dc.addEventListener('pointercancel', up); powEl.addEventListener('pointerup', up); powEl.addEventListener('pointercancel', up);
     box.addEventListener('contextmenu', function (e) { e.preventDefault(); cancel(); });
-    dc.addEventListener('wheel', function (e) { e.preventDefault(); if (state !== 'aim' || (drag && drag.k !== 'pull')) return; fine(Math.sign(e.deltaY || e.deltaX) * (e.shiftKey ? 0.0002 : 0.0008)); }, { passive: false });
+    dc.addEventListener('wheel', function (e) { e.preventDefault(); if (state !== 'aim' || drag) return; fine(Math.sign(e.deltaY || e.deltaX) * (e.shiftKey ? 0.0002 : 0.0008)); }, { passive: false });
     function fine(d) { freeze = ptr ? { x: ptr.x, y: ptr.y } : null; aim.a += d; pv = null; dirty(); }
     function pow(e) { var r = powEl.getBoundingClientRect(); setPow(Math.max(0, Math.min(1, (e.clientY - drag.y) / (r.height * 0.6)))); }   // from where it was taken, so a bare touch does not shoot
     powEl.addEventListener('pointerdown', function (e) { if (state !== 'aim' || drag || e.button) return; e.preventDefault(); audio(); try { powEl.setPointerCapture(e.pointerId); } catch (_e) {} drag = { k: 'pow', id: e.pointerId, y: e.clientY }; pow(e); });
     powEl.addEventListener('pointermove', function (e) { if (drag && drag.k === 'pow' && drag.id === e.pointerId) pow(e); });
     function paintSpin() { spinEl.style.setProperty('--x', aim.sx / 0.5); spinEl.style.setProperty('--y', aim.sy / 0.5); }
-    function spinAt(e) { if (state !== 'aim') return; var r = spinEl.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2, d = Math.hypot(x, y); if (d < 0.14) x = y = 0; else if (d > 0.7) { x *= 0.7 / d; y *= 0.7 / d; } aim.sx = x / 0.7 * 0.5; aim.sy = y / 0.7 * 0.5; paintSpin(); pv = null; dirty(); }
+    function spinAt(e) { if (state !== 'aim') return; held = true; var r = spinEl.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2, d = Math.hypot(x, y); if (d < 0.14) x = y = 0; else if (d > 0.7) { x *= 0.7 / d; y *= 0.7 / d; } aim.sx = x / 0.7 * 0.5; aim.sy = y / 0.7 * 0.5; paintSpin(); pv = null; dirty(); }
     spinEl.addEventListener('pointerdown', function (e) { e.preventDefault(); try { spinEl.setPointerCapture(e.pointerId); } catch (_e) {} spinAt(e); }); spinEl.addEventListener('pointermove', function (e) { if (e.buttons) spinAt(e); }); spinEl.addEventListener('dblclick', function () { aim.sx = aim.sy = 0; paintSpin(); pv = null; dirty(); });
     box.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { if (drag) { cancel(); e.stopPropagation(); } return; }
-      if ($('.p9-over') || state !== 'aim' || /^(BUTTON|INPUT)$/.test(e.target.tagName)) return;
+      if ($('.p9-over') || state !== 'aim' || drag || /^(BUTTON|INPUT)$/.test(e.target.tagName)) return;
       var k = e.key, s = e.shiftKey ? 0.0008 : 0.006;
       if (k === 'ArrowLeft') fine(-s); else if (k === 'ArrowRight') fine(s); else if (k === 'ArrowUp') setPow(Math.min(1, aim.p + 0.04)); else if (k === 'ArrowDown') setPow(Math.max(0, aim.p - 0.04)); else if ((k === ' ' || k === 'Enter') && !e.repeat) { if (aim.p <= 0.03) setPow(0.4); else shoot(); } else return;
       e.preventDefault(); e.stopPropagation();
@@ -1148,7 +1170,7 @@
       if (window.__mkPoolCmd === cmd) window.__mkPoolCmd = null; if (ac) ac.close().catch(function () {}); [tc, dc, lens].forEach(function (c) { c.width = c.height = 0; }); LUT = {}; box.remove(); w = null;
     }
     layout(); sync(); put(rack8(seedOf(rigaDay()))); hand = false; door(0); loadBoard();
-    return { close: close, test: { begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, map: map, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS, sheet: sheet, sheetD: sheetD }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
+    return { close: close, test: { begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, map: map, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS, held: held, sheet: sheet, sheetD: sheetD }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
   }
   window.MinkaPool.open = open;
 })();

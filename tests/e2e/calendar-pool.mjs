@@ -36,7 +36,7 @@ try{
  const pull=async(x,y,dx,dy)=>{const [ax,ay]=await at(x,y);await p.mouse.move(ax,ay);const a=(await t()).a;await p.mouse.down();await p.mouse.move(ax+dx,ay+dy,{steps:6});const e=await t();assert.equal(e.a,a,'the pull leaves the aim alone');return e.p}
  for(const [dx,dy] of [[-300,0],[300,0],[0,-300],[0,300]]){assert.ok(await pull(one[1],one[2],dx,dy)>.6,'pulled any way: power '+[dx,dy]);await p.keyboard.press('Escape');await p.mouse.up()}
  // the bar at the side: from where it is taken, down
- const pw=await p.evaluate(()=>{const b=cal.querySelector('.p9-pow').getBoundingClientRect(),f=window.RGCalendar?.root?null:document.getElementById('calIframe'),q=f?f.getBoundingClientRect():{x:0,y:0,width:1},z=f?q.width/f.contentWindow.innerWidth:1;return [q.x+(b.x+b.width/2)*z,q.y+(b.y+b.height*.2)*z,b.height*z]})
+ const powBar=()=>p.evaluate(()=>{const b=cal.querySelector('.p9-pow').getBoundingClientRect(),f=window.RGCalendar?.root?null:document.getElementById('calIframe'),q=f?f.getBoundingClientRect():{x:0,y:0,width:1},z=f?q.width/f.contentWindow.innerWidth:1;return [q.x+(b.x+b.width/2)*z,q.y+(b.y+b.height*.2)*z,b.height*z]});let pw=await powBar()
  await p.mouse.move(pw[0],pw[1]);await p.mouse.down();assert.equal((await t()).p,0,'a touch is no power');await p.mouse.move(pw[0],pw[1]+pw[2]*.3,{steps:4});let q=(await t()).p;assert.ok(q>.4&&q<.6,'half the way, half the power '+q);await p.keyboard.press('Escape');await p.mouse.up();assert.equal((await t()).state,'aim')
  await pull(one[1],one[2],-400,60);await p.waitForTimeout(80);await pic('pull');assert.ok((await t()).p>0.9,'pulled back: full power')
  await p.keyboard.press('Escape');assert.equal((await t()).p,0,'Escape takes the pull back');await p.mouse.up();assert.equal((await t()).state,'aim')
@@ -55,6 +55,17 @@ try{
  await p.evaluate(()=>pool.test.fire({a:Math.PI,p:.12}));await until(()=>pool.test.get().state==='cpu');await p.waitForTimeout(700);await pic('cpu')
  await until(()=>pool.test.get().state==='aim'||pool.test.get().state==='over')
  await p.waitForTimeout(1500)
+ // the angle and the lines stand still while the power is pulled, from the bar too, and after a pull taken back
+ await table([{id:0,x:.5,y:.7},{id:3,x:1.1,y:.4},{id:8,x:1.8,y:.9},{id:12,x:1.5,y:.2}],[1,2])
+ const lines=()=>p.evaluate(()=>{const g=pool.test.get();return JSON.stringify([g.aim.a,g.pv&&[g.pv.path,g.pv.end,g.pv.dir]])})
+ let [gx,gy]=await at(1.08,.45);await p.mouse.move(gx-30,gy-30);await p.mouse.move(gx,gy,{steps:3});await p.waitForTimeout(250);const l0=await lines(),q0=new Set()
+ await p.mouse.down();for(let i=1;i<=12;i++){await p.mouse.move(gx-30*i,gy+17*i*(i%2?1:-1));await p.waitForTimeout(30);q0.add(await lines())}assert.ok((await t()).p>.9);assert.deepEqual([...q0],[l0],'nothing swings while pulling')
+ await p.keyboard.press('Escape');await p.mouse.up();await p.mouse.move(gx-200,gy-90,{steps:5});assert.equal(await lines(),l0,'a pull taken back leaves the aim')
+ await p.mouse.down();await p.mouse.up();assert.equal(await p.evaluate(()=>pool.test.get().held),false,'a click lets it go')
+ await p.mouse.move(gx,gy,{steps:3});await p.waitForTimeout(250);const l1=await lines();pw=await powBar();await p.mouse.move(pw[0],pw[1],{steps:25});await p.waitForTimeout(80);assert.equal(await lines(),l1,'the way to the power bar does not spoil the aim')
+ await p.mouse.down();await p.mouse.move(pw[0]+25,pw[1]+pw[2]*.3,{steps:6});await p.waitForTimeout(60);assert.ok((await t()).p>.3);assert.equal(await lines(),l1);await p.keyboard.press('Escape');await p.mouse.up()
+ // pulled from the white itself (not in hand, as in a level)
+ await p.evaluate(()=>pool.test.begin(pool.test.get().game.p1,'path',0,0));await p.waitForTimeout(300);await p.evaluate(()=>cal.querySelector('.p9-toast').classList.remove('on'));const w0=(await t()).balls[0],[wx,wy]=await at(w0[1],w0[2]);await p.mouse.move(wx+4,wy-3,{steps:4});await p.waitForTimeout(80);const l2=await lines();await p.mouse.down();await p.mouse.move(wx-120,wy+90,{steps:5});await p.waitForTimeout(60);assert.ok((await t()).p>.3);assert.equal(await lines(),l2,'pulled from the white itself');await p.keyboard.press('Escape');await p.mouse.up()
  // a ball is seen to roll: its number travels over it, forward on the side we see
  const roll=await p.evaluate(async()=>{const g=pool.test.get().game,A=cw.MinkaPool.art;pool.test.begin(g.p1,'duo',0);pool.test.get().game.brk=false;pool.test.set([{id:0,x:.3,y:.5},{id:3,x:.6,y:.5},{id:8,x:1.8,y:.9}]);await new Promise(r=>setTimeout(r,200));pool.test.fire({a:0,p:.3});const seen=new Set();let n=0,fwd=0,rows=0,last=null
   for(let t0=performance.now();performance.now()-t0<2500&&n<25;){await new Promise(requestAnimationFrame);const b=pool.test.get().w.b.find(b=>b.id===3);if(!b||!b.mv)continue;n++;const G=pool.test.get(),d=G.sheet.getContext('2d').getImageData(3*(G.sheetD+2),0,G.sheetD,G.sheetD).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i+1])|0;seen.add(h);const z=[b.M[2],b.M[5],b.M[8]],m=[b.M[0],b.M[3],b.M[6]];if(last&&b.vx>.1){for(let k=0;k<3;k++)if(last.z[k]>.7){rows++;if(m[k]>last.m[k])fwd++}}last={z,m}}
