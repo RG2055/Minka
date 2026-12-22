@@ -251,3 +251,31 @@ window's `#bolus-guide-btn.is-new` pulse is an infinite background/box-shadow an
 ~115 style passes/s, ~60 commits/s while the window is open).
 Probe: session scratchpad `rgidle.mjs` (CDP SystemInfo per process + trace + callback census), `anims.mjs` (CDP
 Animation domain: every started animation with its node, compositor ones included).
+
+## Day switch: module against iframe, and today (2026-12-22, 4.10.1)
+
+The user felt the module slower than the iframe, most on the way back to today. True. Cloud, CPU x2, 1920x950, two builds
+open at once with their switches taken in turn (one build after the other drowned in ±40 % noise), median of 16, two runs
+in opposite order, click to the frame painted:
+
+| | iframe (4.10.0) | module 4.10.0 | module 4.10.1 |
+|---|---|---|---|
+| to today | 188–196 ms | 295–338 ms | 184–219 ms |
+| to another day | 106–113 ms | 142–145 ms | 111–117 ms |
+| `StyleResolver::ResolveStyle` per return to today | 1832 (1614 after) | 2590 | 1634 |
+
+- **A shell rule reached into the calendar.** `#rgMusicDockBtn[style*="--rgm-dock"] … >g / >rect`: Chromium keeps one
+  set of invalidation rules per document, shadow trees included, so every inline style change on a card restyled each `g`
+  and `rect` in it. Now an attribute (`data-rgm-dock`). Guard: `kalendars/test/shell-style-reach.test.mjs`.
+- **`contain:strict` on `#rgSchedule`** made the calendar a layout root of its own. With a layout root pending, Chromium may
+  not put off the style of a size container's content until its layout, so it was styled twice. `contain:paint` keeps the
+  clip and the containing block. Idle and a hover sweep cost the same. (`container:schedule` itself is innocent: tested
+  without it, same counts.)
+- **Side faces** (today only): "29. nov." → "29.11." replaced a text node, and `:has()` restyled every face (260 elements).
+  Text now changes in place, and a remembered fit is written before the first frame.
+- **The day the page opened on** was never noted as shown complete: the first return to it was built twice and held.
+  Title after the click (x4): 610–752 → 83–100 ms.
+- Not the cause: the next-shift cards and the shift's progress bar (hidden: no change). `innerWidth` in the click forces a style pass.
+- Same boxes, font sizes and colours for 556–874 elements on 4 days at 1366, 1920 and 2560; pixels differ only in the moving
+  blob. Not measured on the hospital PC.
+- `calendar-switch.mjs` needs `CLIP=<an mp3>`, or it waits for the radio until its time runs out.

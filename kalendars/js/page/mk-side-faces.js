@@ -402,6 +402,7 @@
   }
   function sync() {
     document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card:is([data-sf], :has(> .mk-sf))').forEach(paint);
+    fitAhead();
     fitNames();
     if (!warmTimer) warmTimer = setTimeout(function () { (window.requestIdleCallback || setTimeout)(warm); }, 1200);
   }
@@ -446,11 +447,32 @@
     return hash(card.parentElement.id + '|' + card.className + '|' + card.clientWidth + 'x' + card.clientHeight + '|' + z + '|' + L.className + '|' + L.__sig);
   }
   var SIDE = ':is(#radiographers-duty, #radiologists-duty) > .mk-side-card';
+  function faced() { return [].map.call(document.querySelectorAll(SIDE + ' > .mk-sf'), function (L) { return L.parentElement; }); }
+  // A text in place of another in the same text node. A new node (textContent) counts as the element's children
+  // changing, and every :has() rule above it then restyles the whole face: 260 elements on each return to today.
+  function say(el, text) {
+    var t = el.firstChild;
+    if (t && t === el.lastChild && t.nodeType === 3) { if (t.data !== text) t.data = text; }
+    else if (el.textContent !== text) el.textContent = text;
+  }
+  /* Cards drawn before in this window take their remembered fit as they are built, so the first frame styles and
+     lays them out once, in their final sizes. The fit after the layout still checks it against the real sizes. */
+  var ahead = new Map();   // keyed by winSize: reading innerWidth here forced a style pass of the half-built day
+  function aheadKey(card, n) { return card.parentElement.id + '|' + winSize + '|' + n + '|' + card.querySelector(':scope > .mk-sf').__sig; }
+  function mostCards() { return Math.max.apply(null, [].map.call(cols(), function (c) { return c.childElementCount; })); }   // the fuller column sizes the cards of both
+  function fitAhead() {
+    var cards = faced(), n = cards.length && mostCards(), m = cards.length && memoLoad();
+    var known = cards.map(function (c) { return ahead.get(aheadKey(c, n)); });
+    if (cards.length && known.every(function (a) { return a && m.has(a.k); })) fitFromMemo(cards, known.map(function (a) { return m.get(a.k); }), known.map(function (a) { return a.z; }));
+  }
   function fitNamesNow() {
-    var cards = [].map.call(document.querySelectorAll(SIDE + ' > .mk-sf'), function (L) { return L.parentElement; });
+    var cards = faced();
     if (!cards.length) return;   // a day with no faces: nothing to size
     var zc = cards.map(function (c) { return parseFloat(getComputedStyle(c).zoom) || 1; });
     var keys = cards.map(function (c, i) { return cardKey(c, zc[i]); });
+    var n = mostCards();
+    if (ahead.size > MEMO_MAX) ahead.clear();
+    cards.forEach(function (c, i) { if (keys[i]) ahead.set(aheadKey(c, n), { k: keys[i], z: zc[i] }); });
     var m = memoLoad(), hit = cards.length && keys.every(function (k) { return k && m.has(k); });
     if (hit) { fitFromMemo(cards, keys.map(function (k) { return m.get(k); }), zc); return; }
     var ids = fitMeasured();
@@ -471,7 +493,7 @@
       [[L.querySelector('.sf-pl > .sf-bh'), v.h], [L.querySelector('.sf-rc > .sf-bn'), v.n]].forEach(function (p) {
         var el = p[0], b = p[1];
         if (!el || !b) return;
-        if (el.textContent !== b[0]) el.textContent = b[0];
+        say(el, b[0]);
         if (b[1]) el.style.fontSize = b[1]; else el.style.removeProperty('font-size');
         if (b[2]) el.style.width = b[2]; else el.style.removeProperty('width');
       });
@@ -503,7 +525,7 @@
         if (t[0] && t[1]) jobs.push({ el: t[0], to: t[1], max: t[2], cap: t[3], z: zs[i] });
       });
       jobs.forEach(function (j) {
-        if (j.el.dataset.l && j.el.textContent !== j.el.dataset.l) j.el.textContent = j.el.dataset.l;   // the long day again, then fitted
+        if (j.el.dataset.l) say(j.el, j.el.dataset.l);   // the long day again, then fitted
         j.el.style.removeProperty('width');
       });
       var fit = function (j) { var w = j.el.getBoundingClientRect().width, fs = parseFloat(getComputedStyle(j.el).fontSize); return w > 0 && j.room > 0 ? fs * j.room / w * .97 : 0; };
@@ -513,7 +535,7 @@
         j.f = fit(j);
       });
       var narrow = jobs.filter(function (j) { return j.f && j.f * j.z < 12 && j.el.dataset.s && j.el.dataset.s !== j.el.textContent; });   // too narrow for "29. nov.": "29.11."
-      narrow.forEach(function (j) { j.el.textContent = j.el.dataset.s; });
+      narrow.forEach(function (j) { say(j.el, j.el.dataset.s); });
       narrow.forEach(function (j) { j.f = fit(j); });
       jobs.forEach(function (j) {
         // never past the stepper: below 12px on the screen only when even the short day needs it (10px at the least)

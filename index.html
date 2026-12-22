@@ -5501,6 +5501,7 @@ window.__mkMiniDock = (function () {
     var btn = document.getElementById('rgMusicDockBtn');
     if (!btn) return;
     if (c) btn.style.setProperty('--rgm-dock', c); else btn.style.removeProperty('--rgm-dock');
+    btn.toggleAttribute('data-rgm-dock', !!c);
     // as Spotify's mark: the album's colour made light, the bars always near black (readable on any colour)
   }
   function renderMini() {
@@ -6742,8 +6743,10 @@ html[data-dock-bar="rezgis"] #dockShelf #bottomBtnBar > .dock-bg{--dock-art:url(
 #dockShelf #bottomBtnBar #rgMusicDockBtn .rgm-logo>rect:first-child{fill:var(--rgm-dock,url(#rg-music));transition:fill .4s ease}
 /* RG Music and the radio as Spotify's two-tone mark: a light tone of the album's colour for the shape, a deep tone of the
    same colour for the bars (the user's reference: never plain black or white on it) */
-#dockShelf #bottomBtnBar #rgMusicDockBtn[style*="--rgm-dock"] .rgm-logo>rect:first-child{fill:color-mix(in srgb,var(--rgm-dock) 62%,#fff)}
-#dockShelf #bottomBtnBar #rgMusicDockBtn[style*="--rgm-dock"] .rgm-logo>g{fill:color-mix(in srgb,var(--rgm-dock) 42%,#0b0d12)}
+/* an attribute of its own, not [style*=…]: with the calendar in this page, that made every inline style change on a card
+   restyle each g and rect drawn in it (some 750 style resolves on a switch to today) */
+#dockShelf #bottomBtnBar #rgMusicDockBtn[data-rgm-dock] .rgm-logo>rect:first-child{fill:color-mix(in srgb,var(--rgm-dock) 62%,#fff)}
+#dockShelf #bottomBtnBar #rgMusicDockBtn[data-rgm-dock] .rgm-logo>g{fill:color-mix(in srgb,var(--rgm-dock) 42%,#0b0d12)}
 /* Cold first open: the icon breathes while the radio loads (mkRadioReady). */
 #dockShelf #bottomBtnBar :is(#radioIdleBtn,#radioToggle).dk-loading .dock-px{animation:mk-dk-load 900ms cubic-bezier(.2,0,0,1) infinite alternate}
 @keyframes mk-dk-load{from{opacity:1}to{opacity:.45}}

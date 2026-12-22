@@ -1734,6 +1734,9 @@ function filterFullList(btn) {
       g_noteDayComplete(date);
       g_prepareAround(date);
     };
+    // The day being left, when it stands complete, needs no wait on the way back. The day the page opened on (today)
+    // came through g_selectDay() and was never noted: the first return to it was built twice and held.
+    if (activeDateStr && !g_dayComplete.has(g_dayKey(activeDateStr)) && !g_dayMissing()) rememberDay(g_dayComplete, g_dayKey(activeDateStr));
     // Phones switch at once: with pictures coming over the mobile network a held tap looked ignored.
     if (document.hidden || root.classList.contains('mk-schedule-booting')
       || root.classList.contains('mk-mobile-shell') || g_dayComplete.has(key) || g_dayPrepared.has(key)) return go();
