@@ -89,3 +89,12 @@ test('advice is a shot an unsteady hand can still make', () => {
     for (const d of [-0.001, 0, 0.001]) { const J = s.judge(t, s.run(t, {...r.value, a: r.value.a + d})); assert.equal(J.foul, ''); assert.ok(J.pots.length, 'pots at ' + d); }
   }
 });
+test('the players: the bosses the strongest, none a machine, each cue earned by a deed that can be done', () => {
+  const C = s.CPU, by = [0, 2, 8, 1].map((i) => C[i]), {CUES} = window.MinkaPool.art;
+  assert.deepEqual(by.map((c) => c.name), ['Iesācējs', 'Meistars', 'Klubnieks', 'Dr. Zalupa']);
+  for (let i = 1; i < by.length; i++) assert.ok(by[i].aim < by[i - 1].aim && by[i].win > by[i - 1].win);
+  assert.ok(C.every((c) => c.aim >= by[3].aim && CUES[c.cue]), 'nobody steadier than Dr. Zalupa');
+  assert.equal(CUES.length, 24); assert.equal(CUES.filter((c) => !c.by).length, 6);
+  for (const c of CUES) if (c.by) assert.ok(c.ach && c.by[1] > 0 && ['lvl', 'wins', 'stars', 'beat', 'cups', 'run', 'best', 'pots', 'duo'].includes(c.by[0]) && (c.by[0] !== 'beat' || C[c.by[2]]), c.n);
+  assert.equal(new Set(CUES.map((c) => c.n)).size, 24); assert.equal(new Set(CUES.map((c) => c.pat)).size, 24);
+});
