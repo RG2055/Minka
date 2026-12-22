@@ -57,7 +57,7 @@ try{
  await p.waitForTimeout(1500)
  // a ball is seen to roll: its number travels over it, forward on the side we see
  const roll=await p.evaluate(async()=>{const g=pool.test.get().game,A=cw.MinkaPool.art;pool.test.begin(g.p1,'duo',0);pool.test.get().game.brk=false;pool.test.set([{id:0,x:.3,y:.5},{id:3,x:.6,y:.5},{id:8,x:1.8,y:.9}]);await new Promise(r=>setTimeout(r,200));pool.test.fire({a:0,p:.3});const seen=new Set();let n=0,fwd=0,rows=0,last=null
-  for(let t0=performance.now();performance.now()-t0<2500&&n<25;){await new Promise(requestAnimationFrame);const b=pool.test.get().w.b.find(b=>b.id===3);if(!b||!b.mv||!b.c)continue;n++;const d=b.c.getContext('2d').getImageData(0,0,b.c.width,b.c.height).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i+1])|0;seen.add(h);const z=[b.M[2],b.M[5],b.M[8]],m=[b.M[0],b.M[3],b.M[6]];if(last&&b.vx>.1){for(let k=0;k<3;k++)if(last.z[k]>.7){rows++;if(m[k]>last.m[k])fwd++}}last={z,m}}
+  for(let t0=performance.now();performance.now()-t0<2500&&n<25;){await new Promise(requestAnimationFrame);const b=pool.test.get().w.b.find(b=>b.id===3);if(!b||!b.mv)continue;n++;const G=pool.test.get(),d=G.sheet.getContext('2d').getImageData(3*(G.sheetD+2),0,G.sheetD,G.sheetD).data;let h=0;for(let i=0;i<d.length;i+=4)h=(h*31+d[i+1])|0;seen.add(h);const z=[b.M[2],b.M[5],b.M[8]],m=[b.M[0],b.M[3],b.M[6]];if(last&&b.vx>.1){for(let k=0;k<3;k++)if(last.z[k]>.7){rows++;if(m[k]>last.m[k])fwd++}}last={z,m}}
   return {n,seen:seen.size,fwd,rows}})
  assert.ok(roll.n>8&&roll.seen>roll.n*.8,'the ball rolls before our eyes '+JSON.stringify(roll));assert.ok(roll.rows>2&&roll.fwd===roll.rows,'and forward '+JSON.stringify(roll))
  // the clock: when it runs out the other one shoots, the white in hand

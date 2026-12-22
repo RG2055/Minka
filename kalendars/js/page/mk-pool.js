@@ -323,7 +323,8 @@
     }
     return (LUT[D] = { v: new Float32Array(a), img: new ImageData(D, D) });
   }
-  function paintBall(cv, id, M, D) {   // every edge on the ball is smoothed over one pixel, so it does not crawl as it rolls
+  function paintBall(cv, id, M, D, at) {   // at: the place on a sheet of many balls
+      // every edge on the ball is smoothed over one pixel, so it does not crawl as it rolls
     var T = lut(D), v = T.v, d = T.img.data, stripe = id > 8, col = RGB[stripe ? id - 8 : id], ivory = RGB[0], mk = id ? mask(id) : null, SP = 0.5, cs = Math.sqrt(1 - SP * SP), e = D / 2.2, dot = Math.cos(0.27), red = RGB[3];
     for (var i = 0; i < v.length; i += 7) {
       var nx = v[i + 1], ny = v[i + 2], nz = v[i + 3], bx = nx * M[0] + ny * M[1] + nz * M[2], by = nx * M[3] + ny * M[4] + nz * M[5], bz = nx * M[6] + ny * M[7] + nz * M[8], ax = Math.abs(bx), ay = Math.abs(by), az = Math.abs(bz);
@@ -337,8 +338,8 @@
       var sh = v[i + 4] * (1 - ink), rim = v[i + 5]; k = v[i];
       d[k] = c0 * sh + 26 * rim; d[k + 1] = c1 * sh + 92 * rim; d[k + 2] = c2 * sh + 84 * rim; d[k + 3] = v[i + 6];
     }
-    if (cv.width !== D) cv.width = cv.height = D;
-    cv.getContext('2d').putImageData(T.img, 0, 0);
+    if (at == null && cv.width !== D) cv.width = cv.height = D;
+    cv.getContext('2d').putImageData(T.img, at || 0, 0);
   }
   function turn(M, wx, wy, wz, dt) {   // the ball's own axes turned by its spin
     var w = Math.hypot(wx, wy, wz), th = w * dt; if (th < 1e-5) return false;
@@ -580,7 +581,7 @@
     var $ = function (s) { return box.querySelector(s); }, view = $('.p9-view'), tc = $('.p9-t'), dc = $('.p9-d'), g = dc.getContext('2d'), lens = $('.p9-lens'), lg = lens.getContext('2d'), panel = $('.p9-panel'), spinEl = $('.p9-spin'), powEl = $('.p9-pow'), tipEl = $('.p9-tip'), trayEl = $('.p9-tray'), toastEl = $('.p9-toast'), hintBtn = $('.p9-hint');
     var closed = false, raf = 0, last = 0, cw = 0, ch = 0, Q = 1, S = 300, ox = 0, oy = 0, side = false, cueIm = null, SH, GL, slow = 0, seen = 0, quality = 1, lensPx = 110;
     var who = '', who2 = '', game = null, w = null, state = 'idle', acc = 0, speed = 1, fin = null, shot = null, pre = null, replaying = false;
-    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, DK = null, themeNo = -1;
+    var aim = { a: 0, p: 0, sx: 0, sy: 0 }, ptr = null, hand = false, handKitchen = false, drag = null, pv = null, freeze = null, hintShot = null, thinking = null, cpuT = 0, cpuFrom = 0, cueBack = 0, fx = [], texts = [], falling = [], ring = 0, timers = [], marks = [], glow = null, ahead = null, sheet = null, sheetD = 0, DK = null, themeNo = -1;
     var later = function (f, ms) { var t = setTimeout(function () { if (!closed) f(); }, ms); timers.push(t); return t; };
     var X = function (v) { return ox + v * S; }, Y = function (v) { return oy + v * S; };
 
@@ -708,11 +709,12 @@
     }
     function theme() { return game ? game.th || 0 : DAYS[dayNo(rigaDay())].th; }
     function look() { if (theme() !== themeNo) canvases(); }
-    function canvases() {
+    function canvases(balls) {   // balls: only their canvas, the table stays
       if (!cw) return;
       // the screen's own pixels (the calendar's zoom counted in), within what an old graphics chip draws with ease
       var q = Math.min(2, (seen || (window.devicePixelRatio || 1))), cap = LITE ? 1.1e6 : 2.6e6; if (cw * ch * q * q > cap) q = Math.sqrt(cap / cw / ch); Q = q * quality;
-      tc.width = Math.round(cw * q); tc.height = Math.round(ch * q); dc.width = Math.round(cw * Q); dc.height = Math.round(ch * Q);
+      dc.width = Math.round(cw * Q); dc.height = Math.round(ch * Q); if (balls) { dirty(); return; }
+      tc.width = Math.round(cw * q); tc.height = Math.round(ch * q);
       var t = tc.getContext('2d'); t.setTransform(q, 0, 0, q, 0, 0); paintTable(t, cw, ch, ox, oy, S, LOOK[themeNo = theme()]);
       lens.width = lens.height = Math.round(lensPx * Math.min(2, q)); cueIm = cueArt(S * Math.min(1.5, Q));
       if (!SH) { SH = blob(64, [[0, 'rgba(0,0,0,.62)'], [0.55, 'rgba(0,0,0,.36)'], [1, 'rgba(0,0,0,0)']]); GL = blob(48, [[0, 'rgba(255,255,255,1)'], [0.42, 'rgba(255,254,246,.95)'], [0.62, 'rgba(255,250,235,.3)'], [1, 'rgba(255,250,235,0)']]); }
@@ -721,10 +723,14 @@
     }
 
     // ── drawing ──
+    function paintSheet(r) {   // all the turned balls on one sheet first, so the graphics chip gets one picture a frame, not sixteen
+      var D = Math.max(14, Math.min(72, Math.round(r * 2 * Q * (r * Q < 10 ? 2 : 1.3)))); if (!sheet) { sheet = document.createElement('canvas'); sheet.getContext('2d', { willReadFrequently: true }); }
+      if (D !== sheetD) { sheetD = D; sheet.width = 16 * (D + 2); sheet.height = D; w.b.forEach(function (b) { b.D = 0; }); }
+      w.b.forEach(function (b) { if (b.on && !b.fix && (b.D !== D || b.at !== b.V)) { paintBall(sheet, b.id, b.M, D, b.id * (D + 2)); b.D = D; b.at = b.V; } });
+    }
     function drawBall(q, b, x, y, r, px, big) {   // r in the canvas' own units, px: real pixels per unit
-      var D = Math.max(14, Math.min(108, Math.round(r * 2 * px * (r * px < 14 ? 2 : 1.5)))), key = big ? 'L' : '';
-      if (b[key + 'D'] !== D || b[key + 'at'] !== b.V) { if (!b[key + 'c']) b[key + 'c'] = document.createElement('canvas'); paintBall(b[key + 'c'], b.id, b.M, D); b[key + 'D'] = D; b[key + 'at'] = b.V; }
-      q.drawImage(b[key + 'c'], x - r, y - r, r * 2, r * 2);
+      if (big) { var D = Math.max(14, Math.min(108, Math.round(r * 2 * px * 1.5))); if (b.LD !== D || b.Lat !== b.V) { if (!b.Lc) b.Lc = document.createElement('canvas'); paintBall(b.Lc, b.id, b.M, D); b.LD = D; b.Lat = b.V; } q.drawImage(b.Lc, x - r, y - r, r * 2, r * 2); }
+      else q.drawImage(sheet, b.id * (sheetD + 2), 0, sheetD, sheetD, x - r, y - r, r * 2, r * 2);
       // the three lamps over the table, each mirrored where this ball would show it
       for (var i = 0; i < 3; i++) { var lx = L * (0.2 + 0.3 * i) - b.x, ly = W / 2 - 0.12 - b.y, d = Math.hypot(lx, ly, 0.75), nz = 0.75 / d + 1, n = Math.hypot(lx / d, ly / d, nz), e = r * (i === 1 ? 0.5 : 0.36); q.globalAlpha = (q === g && b.fade != null ? b.fade : 1) * (i === 1 ? 0.95 : 0.6); q.drawImage(GL, x + lx / d / n * r - e / 2, y + ly / d / n * r - e / 2, e, e); }
       q.globalAlpha = 1;
@@ -783,7 +789,7 @@
       var lv = level(); if (lv && lv.land) { var ld = lv.land; g.fillStyle = 'rgba(91,227,106,.16)'; g.beginPath(); g.arc(X(ld[0]), Y(ld[1]), ld[2] * S, 0, 7); g.fill(); g.lineWidth = Math.max(1.5, S * 0.006); g.strokeStyle = 'rgba(120,245,135,.85)'; g.setLineDash([S * 0.02, S * 0.014]); g.stroke(); g.setLineDash([]); }
       if (w.co) w.co.forEach(function (c, k) { if (!w.got[k]) g.drawImage(sprite('star'), X(c[0]) - r * 1.5, Y(c[1]) - r * 1.5, r * 3, r * 3); });
       if (state === 'aim' && (ring > 0 || marks.length === 1)) w.b.forEach(function (b) { if (!b.on || marks.indexOf(b.id) < 0) return; g.beginPath(); g.arc(X(b.x), Y(b.y), r * (1.3 + (ring > 0 ? 0.4 * Math.abs(Math.sin(ring * 5)) : 0)), 0, 7); g.lineWidth = Math.max(1.4, S * 0.005); g.strokeStyle = 'rgba(255,255,255,' + (ring > 0 ? 0.85 : 0.5) + ')'; g.stroke(); });
-      w.b.forEach(function (b) { if (b.on && !b.fix) shadow(g, b, X(b.x), Y(b.y), r); });
+      paintSheet(r); w.b.forEach(function (b) { if (b.on && !b.fix) shadow(g, b, X(b.x), Y(b.y), r); });
       falling.forEach(function (f) { var u = f.t / 0.34, p = POCKETS[f.k], e = Math.min(1, u * 1.4), x = f.x + (p[0] - f.x) * e, y = f.y + (p[1] - f.y) * e; f.b.fade = Math.max(0, 1 - Math.max(0, u - 0.7) / 0.3); f.b.dim = u; g.globalAlpha = f.b.fade; drawFall(f.b, X(x), Y(y), r * (1 - 0.3 * u)); });
       w.b.forEach(function (b) {
         if (!b.on || b.gone) return;
@@ -836,7 +842,7 @@
         rolling(moving ? fast : 0);
         if (!moving) settle();
         // an old computer: when frames come late for long, fewer pixels
-        if (ms > 27 && ms < 200) { if (++slow > 45 && quality > 0.5) { quality *= 0.75; slow = 0; canvases(); } } else if (slow) slow--;
+        if (ms > 27 && ms < 200) { if (++slow > 45 && quality > 0.5) { quality *= 0.75; slow = 0; canvases(true); } } else if (slow) slow--;
       } else if (state === 'swing') {
         going = true; cpuT += dt; var u = cpuT / 0.11; cueBack = Math.max(-0.004, shot.back * (1 - u * u)); if (u >= 1) launch();
       } else if (state === 'cpu') { going = true; cpuFrame(dt); }
@@ -1142,7 +1148,7 @@
       if (window.__mkPoolCmd === cmd) window.__mkPoolCmd = null; if (ac) ac.close().catch(function () {}); [tc, dc, lens].forEach(function (c) { c.width = c.height = 0; }); LUT = {}; box.remove(); w = null;
     }
     layout(); sync(); put(rack8(seedOf(rigaDay()))); hand = false; door(0); loadBoard();
-    return { close: close, test: { begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, map: map, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
+    return { close: close, test: { begin: function (n, m, l, v) { who = n; begin(m, l || 0, v); }, play: function (n, i) { who = n; play8(i); }, clock: function (s) { leftS = s; }, map: map, get: function () { return { state: state, game: game, w: w, aim: aim, raf: raf, ox: ox, oy: oy, S: S, Q: Q, pv: pv, hint: hintShot, left: leftS, sheet: sheet, sheetD: sheetD }; }, set: function (b) { put(b); go(); }, fire: fire, ending: ending } };
   }
   window.MinkaPool.open = open;
 })();
