@@ -191,6 +191,8 @@ const file='kalendars/calendar.mjs'
 let entry
 try{entry=version(file,compile(runtime+'\n'+main,file))}catch(e){ console.log(e.errors?.slice(0,8).map(x=>[x.text,x.location.line,x.location.lineText.slice(0,140)]));process.exit(1) }
 const hostCode=raw('scripts/calendar/host.js').replace('__CALENDAR_ENTRY__','./'+entry)
+// mobile.html: from here on the frames are other sites' pages (Plānotājs, RG Music), not the calendar; their load event stays
+const SHEET_FRAMES='window.__mkFrameGo ='
 function shell(s,key){
  const mobile=key==='mobile.html'
  if(mobile)s=s.replace(/  \/\/ One calendar load:[\s\S]*?  function stripAutoLoginParam/, `  window.__mkStartCalendar = function(){
@@ -241,7 +243,7 @@ function shell(s,key){
    if(/rg-music|pusdienas|knownSource|sheetFrame/.test(next))return m
    return 'window.RGCalendar.'+(kind==='add'?'on':'off')+"('calendar'"
  })
- .replace(/(\b(?:frame|readyFrame|cal|calendarFrame|calFrame|iframe|calf)|getElementById\('rgSchedule'\))\??\.addEventListener\('load'/g,(m,k)=>m.replace("'load'","'calendar-mounted'"))
+ .replace(/(\b(?:frame|readyFrame|cal|calendarFrame|calFrame|iframe|calf)|getElementById\('rgSchedule'\))\??\.addEventListener\('load'/g,(m,k,i,src)=>mobile&&src.includes(SHEET_FRAMES)&&i>src.indexOf(SHEET_FRAMES)?m:m.replace("'load'","'calendar-mounted'"))
  .replace('window.RGCalendar.api.__minkaHostLayout(payload, applyHost)','window.RGCalendar.layout(payload, applyHost)')
  .replace('return window.RGCalendar.api.__minkaGetSelectedDayState();','return window.RGCalendar.selectedDay();')
  .replace(/window.RGCalendar.api.(openStatsModal|closeStatsModal)\(/g,(_,k)=>'window.RGCalendar.'+k.replace('Modal','')+'(')
@@ -262,6 +264,7 @@ for(const k of ['index.html','mobile.html']){
  // everything inside a size container twice (it may not wait for the container's size): 1.3x the iframe's work a day switch.
  host=host.replace('<head>',()=>'<head><script>'+hostCode+'</script><style>#rgSchedule{container:schedule / size;contain:paint;overflow:hidden}'+[...properties.values(),...shellFonts].join('')+'</style>')
  if(k==='mobile.html')host=host.replace('</head>',shared+'</head>')
+ if(k==='mobile.html' && !/addEventListener\('load', function\(\)\{\s*if \(window\.__mkFrameBlank/.test(host))throw Error('The phone sheets (RG Music, Plānotājs) no longer hear their frames load')
  if(host.includes('fluentmoji/')===(k==='mobile.html'))throw Error('Wrong emoji font in '+k)
  if(!host.includes('<section id="rgSchedule"') || !host.includes('window.RGCalendar.mount(') || host.includes('calIframe'))throw Error('Invalid calendar shell '+k)
  write(k,host)
