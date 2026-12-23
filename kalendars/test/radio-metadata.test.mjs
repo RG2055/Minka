@@ -6,6 +6,8 @@ const source=fs.readFileSync(new URL('../../js/radio-metadata.js',import.meta.ur
 function harness(fetch=async()=>{throw Error('offline')}){const window={};vm.runInNewContext(source,{window,URL,Intl,Date,AbortController,DOMException,TextDecoder,Uint8Array,setTimeout,clearTimeout,fetch});return window.rgRadioMetadata;}
 test('Icecast matches the exact mount instead of displaying another station on the host',()=>{
  const api=harness(),data={icestats:{source:[{listenurl:'http://radio.test:8000/other',title:'Wrong - Song'},{listenurl:'http://radio.test:8000/live',title:'Right Artist - Right Song'}]}};
+ for(const x of ['Maza Sestdiena - WhatsApp 27339933','REKLAMA - 67272727','Alise - 256Kb','Vatican - Live'])assert.equal(api.splitTitle(x),null,x);
+ assert.equal(api.splitTitle('Radiohead - Creep Live').title,'Creep Live');
  assert.equal(api.parseIcecast(data,'https://radio.test:8443/live').artist,'Right Artist');assert.equal(api.parseIcecast(data,'https://radio.test/missing'),null);
 });
 test('ZET uses Warsaw time, rejects future and expired tracks, and preserves punctuation',()=>{

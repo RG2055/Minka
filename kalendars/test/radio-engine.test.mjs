@@ -94,7 +94,7 @@ test('visible mini keeps a single refresh and hiding it aborts the pending reque
     const c = vm.createContext({window:{}, document:{hidden:false, getElementById:()=>mini}, MK_LOW_SPEC:false,
         audio:{paused:false}, radioVisualsInactive:()=>true, AbortController, npGeneration:0,
         npInFlight:null, npTimer:null, npLastKey:'', npMetadataController:null, npStationLogo:'',
-        stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){}, npBlankTimer:0, setTimeout:()=>0, clearTimeout(){},
+        stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){}, npBlankTimer:0, airTimer:0, setTimeout:()=>0, clearTimeout(){},
         fetchNowForStation(st,signal){signals.push(signal); return new Promise(()=>{});},
         setInterval(fn){timers.add(fn);return fn;}, clearInterval(fn){timers.delete(fn);}
     });

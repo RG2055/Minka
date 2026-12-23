@@ -753,7 +753,7 @@ html.minka-rad #bolusDocBtn#bolusDocBtn#bolusDocBtn#bolusDocBtn,html.minka-rad #
      radio atvēršanā uz mirkli nerādās parastais radio rāmis pirms skata stila. -->
 <link rel="stylesheet" href="css/radio-amp-layout.css?v=20261206rd4" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/radio-pioneer-layout.css?v=20261206rd4" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/media-profile.css?v=20261206rd4">
+<link rel="stylesheet" href="css/media-profile.css?v=20261223air3">
 
 <style>
 /* ═══ MINKA v11 Shell ═══ */
@@ -850,9 +850,11 @@ body.stats-work-open #calendarEmbed { z-index: 70000 !important; bottom: calc(va
    a small step such as 1.16 puts every thin line between two of its pixels (soft cards). */
 @media (min-width: 2048px) and (min-height: 1080px) {
   html:not(.minka-rad) #calendarEmbed #calIframe { zoom: var(--rg-screen); }
-  html:not(.minka-rad) #bottomBtnBar { zoom: var(--rg-dock); }
+  html:not(.minka-rad) :is(#bottomBtnBar, #rmx, #stationOverlay > *, #themePanel, #radioMini, #rgMini) { zoom: var(--rg-dock); }   /* the radio grows with the dock it stands in */
+  #stationOverlay#stationOverlay#stationOverlay#stationOverlay { --pk-horizon: calc(136px * var(--rg-dock)); }
   html:not(.minka-rad) #dockMoreMenu { bottom: calc(var(--btnbar-h) + 6px); }
   :root { --rg-screen: 1.2; --rg-dock: 1.2; }
+  html.minka-rad { --rg-dock: 1; }
 }
 @media (min-width: 2200px) and (min-height: 1180px) { :root { --rg-screen: 1.3; --rg-dock: 1.25; } }
 @media (min-width: 2440px) and (min-height: 1300px) { :root { --rg-screen: 1.4; --rg-dock: 1.3; } }
@@ -1043,7 +1045,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
 <link rel="stylesheet" href="css/mk-sys.css?v=20260926sp1">
 <script src="js/mk-motion.js?v=20261212pf1"></script>
 <!-- Station picker in M3 on the system tokens above; must follow every older picker sheet. -->
-<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261220air7c">
+<link rel="stylesheet" href="css/radio-picker-m3.css?v=20261223air4">
 <script src="js/image-palette.js?v=20260919palette2"></script>
 </head>
 <body class="radio-idle">
@@ -1201,7 +1203,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
    keeps its own radio. */
 #rmx{display:none}
 @media not all and (max-width:760px){@media not all and (pointer:coarse) and (max-width:950px){
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]{padding:0!important;border-width:0!important;height:auto!important;min-height:0!important;border-radius:calc(var(--rmx-r,26px) + 2px)!important;overflow:visible!important;}
+html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]{padding:0!important;border-width:0!important;height:auto!important;min-height:0!important;border-radius:calc((var(--rmx-r,26px) + 2px) * var(--rg-dock,1))!important;overflow:visible!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]::after,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]::before{display:none!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]>:is(.radio-win-body,#radioSourceBar){display:none!important;}
 #radioWindow[data-radio-skin]>#rmx{display:grid;}
@@ -1225,8 +1227,8 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWind
 /* band 1: the song, its cover beside it; the toolbar top right */
 #rmx .rmx-meta{grid-column:1;grid-row:1;display:flex;align-items:center;gap:14px;min-width:0}
 #rmx .rmx-art{width:52px;height:52px;flex:none;border-radius:var(--rmx-art-r);overflow:hidden;background:var(--rmx-well);display:grid;place-items:center;color:var(--rmx-sub)}
-#rmx .rmx-art img{width:100%;height:100%;object-fit:cover;display:block}
-body.radio-gta #rmx .rmx-art img{object-fit:contain;padding:3px;box-sizing:border-box}
+#rmx .rmx-art img{width:100%;height:100%;object-fit:contain;display:block}
+body.radio-gta #rmx .rmx-art img{padding:3px;box-sizing:border-box}
 #rmx .rmx-art img:not([src]),#rmx .rmx-art img[src=""],#rmx .rmx-art img[src$="radio-default.svg"]{display:none}
 #rmx .rmx-art svg{width:80%;height:80%}
 #rmx .rmx-art:has(img[src]:not([src=""]):not([src$="radio-default.svg"])) svg{display:none}
@@ -1321,7 +1323,7 @@ html.mk-low-spec #rmx .rmx-song.rmx-run>i{animation-iteration-count:2}
 /* The station list joined under the skeleton wears the same skin: js/radio-max.js copies the skin's tokens onto it
    (--rmx-*). One surface, no rim; tiles and tabs are the skin's tinted wells, the playing station its accent. */
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin]{background:var(--rmx-surface)!important;background-image:none!important;border:0!important;box-shadow:none!important;color:var(--rmx-ink);font-family:var(--rmx-font)}
-#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin].mk-st-joined{border-radius:0 0 var(--rmx-r) var(--rmx-r)!important}
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin].mk-st-joined{border-radius:0 0 calc(var(--rmx-r) * var(--rg-dock,1)) calc(var(--rmx-r) * var(--rg-dock,1))!important}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-picker-title strong{font-family:var(--rmx-label)!important;letter-spacing:var(--rmx-track,0)!important;text-transform:var(--rmx-case,none)!important;color:var(--rmx-ink)!important}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-picker-search{background:var(--rmx-well)!important;border:0!important;box-shadow:none!important;border-radius:20px!important;color:var(--rmx-sub)!important}
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay[data-skin] .station-picker-search:focus-within{outline:0!important;background:color-mix(in srgb,var(--rmx-ink) 13%,transparent)!important}
@@ -1718,7 +1720,7 @@ async function loadAny(urls) {
 function radioBatch(loadAny) {
   return [
     loadAny(['js/radio-engine.js?v=20261217sources1c']),
-    loadAny(['js/radio-metadata.js?v=20261217sources1c']),
+    loadAny(['js/radio-metadata.js?v=20261223air2']),
     loadAny(['js/radio-pioneer-layout.js?v=20261116pn1']),
     loadAny(['js/radio-amp-layout.js?v=20261221engine1']),
     loadAny(['js/radio-listening.js?v=20260919pixel2']),
@@ -1726,8 +1728,8 @@ function radioBatch(loadAny) {
     loadAny(['js/radio-equalizer-ui.js?v=20261215rl2']),
     loadAny(['js/radio-pixel.js?v=20260919pixel5']),
     loadAny(['js/radio-wheel.js?v=20261220air7c']),
-    loadAny(['js/radio.js?v=20261221engine3']),
-    loadAny(['js/radio-max.js?v=20261221engine1']),
+    loadAny(['js/radio.js?v=20261223air5']),
+    loadAny(['js/radio-max.js?v=20261223air2']),
     loadAny(['js/radio_extras_v4.js?v=20261217audio1c']),
     loadAny(['js/radio-motion.js?v=20261130nd1']),
   ];
@@ -3904,7 +3906,7 @@ html.mk-rgm-full #dockShelf{translate:0 calc(100% + 16px);opacity:0;pointer-even
 #radioMini .rgm-art{position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--rgm-dk);}
 #radioMini .rgm-art{overflow:hidden;border-radius:inherit;}
 #radioMini .rgm-art img{display:block;width:100%;height:100%;object-fit:cover;scale:1.2;}   /* a cover's own frame or white edges cropped away (they showed as seams in the wide strip) */
-#radioMini .rgm-art img[src$="radio-default.svg"]{object-fit:contain;scale:1}
+#radioMini.rgm-logo .rgm-art img{object-fit:contain;scale:1}   /* a station's logo stays whole */
 #radioMini .rgm-art img:not([src]){display:none;}
 #radioMini .rgm-art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--rgm-dk) 81%,transparent),color-mix(in srgb,var(--rgm-dk) 70%,transparent) 45%,color-mix(in srgb,var(--rgm-dk) 86%,transparent));transition:background 500ms cubic-bezier(.2,0,0,1);}
 /* The song, centred; longer than the line, it starts at the left and slides to its end and back while it plays
@@ -4287,7 +4289,7 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 
 <script src="kalendars/js/daybook-model.js?v=20261203pf6" defer></script>
 <script src="js/radio-daybook.js?v=20261201cf1" defer></script>
-<script src="js/media-profile.js?v=20261220air7c" defer></script>
+<script src="js/media-profile.js?v=20261223air3" defer></script>
 <script src="js/radio-source.js?v=20261221engine3" defer></script>
 
 <div id="mobileQrModal" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:171000;background:rgba(2,4,8,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:20px;">
@@ -5036,7 +5038,10 @@ window.__mkMiniDock = (function () {
     // the screen (offsetTop of the fixed shelf leaves its translate out).
     var shelf = document.getElementById('dockShelf'), dy = b && shelf ? shelf.getBoundingClientRect().top - shelf.offsetTop : 0;
     if (dy) b = { left: b.left, right: b.right, width: b.width, height: b.height, top: b.top - dy, bottom: b.bottom - dy };
-    var free = b ? { right: window.innerWidth - b.right - GAP - EDGE, left: b.left - GAP - EDGE } : null;
+    // The minis grow with the dock (--rg-dock): from here on everything is in their own px.
+    var z = b && parseFloat(getComputedStyle(bar).zoom) || 1;
+    if (z !== 1) b = { left: b.left / z, right: b.right / z, width: b.width / z, height: b.height / z, top: b.top / z, bottom: b.bottom / z };
+    var free = b ? { right: window.innerWidth / z - b.right - GAP - EDGE, left: b.left - GAP - EDGE } : null;
     var taken = {}, shown = [];
     list.forEach(function (m) {
       var el = m.el, side = null;
@@ -5108,7 +5113,7 @@ window.__mkMiniDock = (function () {
     });
     // The canvas's size is measured on a resize or a render, never in a frame.
     function size() {
-      d = Math.min(2, window.devicePixelRatio || 1); W = Math.round(cv.clientWidth * d); H = Math.round(17 * d);
+      d = Math.min(3, (window.devicePixelRatio || 1) * (parseFloat(getComputedStyle(el).zoom) || 1)); W = Math.round(cv.clientWidth * d); H = Math.round(17 * d);
       if (W && (cv.width !== W || cv.height !== H)) { cv.width = W; cv.height = H; }
     }
     if ('ResizeObserver' in window) new ResizeObserver(function () { size(); if (!running() && !el.hidden) draw(); }).observe(cv);
@@ -5644,6 +5649,7 @@ window.__mkMiniDock = (function () {
     var img = el.querySelector('.rgm-art img');
     if (meta.cover && img.getAttribute('src') !== meta.cover) img.src = meta.cover;
     if (!meta.cover && img.hasAttribute('src')) img.removeAttribute('src');
+    el.classList.toggle('rgm-logo', !meta.cover || meta.cover.endsWith('radio-default.svg') || meta.cover === $('npCover')._mkStationLogo);
     el.classList.toggle('rgm-playing', playing());
     el.classList.toggle('rgm-wait', st.state === 'loading');
     var play = el.querySelector('[data-rgm="play"]'), label = playing() ? 'Pauze' : 'Atskaņot';

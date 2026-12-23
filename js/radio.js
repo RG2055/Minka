@@ -384,9 +384,20 @@ function pickCover(tr){
     return tr?.image600 || tr?.image200 || tr?.image100 || tr?.cover || "";
 }
 
+// A Latvian station's song from RG Music's server, the same one "Tagad ēterā" shows: some streams (POWER FM,
+// CAPITAL FM) cannot be read by a page. No answer there: the page tries the stream itself.
+async function streamSong(st, signal) {
+    if (st.group !== 'latvija' || st.ehr) return null;
+    try {
+        const limit = AbortSignal.any([signal, AbortSignal.timeout(6000)]);
+        const song = (await fetchRadioJson(RG_MUSIC_API + '/now?s=' + encodeURIComponent(st.title), limit)).songs[st.title];
+        return song ? { artist: song[0], title: song[1], cover: largeCover(song[2]) } : null;
+    } catch (_) { return null; }
+}
+
 async function fetchNowForStation(st, signal){
     const prefix = deriveRRPrefix(st);
-    if (!prefix) return window.rgRadioMetadata?.fetch(st, signal, radioStreamURL) || null;
+    if (!prefix) return await streamSong(st, signal) || window.rgRadioMetadata?.fetch(st, signal, radioStreamURL) || null;
 
     const map = st.id ? null : await ensureRRPrefixMap();
     const id = st.id || map?.[prefix];
@@ -493,7 +504,9 @@ function startNowPlaying(st){
     // 2026-12-17). The last song stays until the new one is known (it is asked once the station plays), or
     // 900 ms have passed without it.
     clearTimeout(npBlankTimer);
-    npBlankTimer = setTimeout(blank, 900);
+    const known = airTimer && airSongs.get(radioStationKey(st));   // chosen in "Tagad ēterā": its song is on the screen already
+    if (known) setNowUI(known[1], known[0], largeCover(known[2]));
+    else npBlankTimer = setTimeout(blank, 900);
     return true;
 }
 
@@ -631,7 +644,7 @@ function positionStationPicker(el) {
         const root = document.documentElement, cdock = root.classList.contains('mk-cdock') && (el.style.display === 'grid' || el._mkWillOpen) && !el._mkClosing;
         let height = lift;
         if (cdock) {
-            const wide = Math.min(1140, window.innerWidth - 24), wl = Math.round((window.innerWidth - wide) / 2);
+            const wide = Math.min(Math.round(1140 * (parseFloat(getComputedStyle(document.getElementById('bottomBtnBar')).zoom) || 1)), window.innerWidth - 24), wl = Math.round((window.innerWidth - wide) / 2);
             // on the player, not on the root: a custom property there restyles every element of the page, the calendar too
             rw.style.setProperty('--mkcd-st-left', wl + 'px'); rw.style.setProperty('--mkcd-st-w', wide + 'px');
             root.classList.add('mk-cd-st');
@@ -1832,6 +1845,7 @@ function stationLogoAttrs(station) {
 }
 
 function radioStationKey(station){return station.catalogKey || (station.group==='latvija'?'lv:':'record:')+String(station.title||'').normalize('NFC').trim().toLocaleLowerCase('lv-LV');}
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.1 10.8 19C6.3 14.9 3.4 12.3 3.4 9a4.6 4.6 0 0 1 4.7-4.7c1.5 0 2.9.7 3.9 1.8 1-1.1 2.4-1.8 3.9-1.8A4.6 4.6 0 0 1 20.6 9c0 3.3-2.9 5.9-7.4 10L12 20.1Z"/></svg>';   // filled by CSS when aria-pressed
 function updateStationFavorites(){
     const favoriteIds=window.__mkUnifiedMedia?.getRadio()?.favorites||[],tops=stationPickerSource==='world'&&worldTopsMode()&&!!worldTops;
     const list = document.getElementById('stationPickerList');
@@ -1848,7 +1862,6 @@ function updateStationFavorites(){
         const position=positions.get(radioStationKey(station)),on=position!==undefined,button=entry.querySelector('.station-favorite');
         if (button && button.getAttribute('aria-pressed') !== String(on)) {
             button.setAttribute('aria-pressed', String(on));
-            button.textContent = on ? '★' : '☆';
             button.setAttribute('aria-label', (on ? 'Noņemt no favorītiem ' : 'Pievienot favorītiem ') + station.title);
         }
         entry.style.order=tops || stationPickerQuery.trim() || stationPickerSource==='popular' || stationPickerSource==='air' || stationPickerSource==='latvija' ? '' : String(on?position:1000+index);   // (a top keeps its own order: the order is the top)
@@ -1859,16 +1872,27 @@ function favoriteStationIndex(favorites){
     for(const id of favorites||[]){const index=stationsList.findIndex(s=>s&&s.group!=='separator'&&radioStationKey(s)===id);if(index>=0)return index;}
     return -1;
 }
+let initialDeadline=0;
 window.rgStations={startInitial(){
     const profile=window.__mkUnifiedMedia;
     if(profile?.getSession()&&!profile.isLoaded())return false;
     // A profile or an explicit station selection may finish before lazy loading.
     // Never replace that selection with the default catalogue entry.
     if(!isFirstPlay){if(audio.paused)requestRadioPlayback();return true;}
-    // Playback defaults to Record Remix, independently of the open catalogue
-    // tab and favorite order. Late profile loading preserves an explicit choice.
-    const remix = stationsList.findIndex(s => s && s.group !== 'world' && s.group !== 'latvija' && String(s.title).trim().toLowerCase() === 'remix');
-    const index = remix >= 0 ? remix : stationsList.findIndex(s => s && s.group !== 'separator');
+    // The last station played on this device, then the first favourite, RG's most played, Remix (the user's order).
+    if(!stationsList.some(s=>s&&s.group!=='separator'))return false;
+    const last=recentKeys()[0];
+    let index=last?stationIndexByKey(last):-1;
+    if(index<0){
+        const favorite=profile?.getSession()?favoriteStationIndex(profile.getRadio()?.favorites):-1;
+        // A world station or the popular list comes over the network: a short wait (the caller asks again), then the next in line.
+        if(last||(favorite<0&&popularNames===null)){
+            if(!initialDeadline){initialDeadline=Date.now()+(last?3000:1000);if(last)ensureWorldFavorites([last]);else loadPopular();}
+            if(Date.now()<initialDeadline)return false;
+        }
+        const remix=stationsList.findIndex(s=>s&&s.group!=='world'&&s.group!=='latvija'&&String(s.title).trim().toLowerCase()==='remix');
+        index=favorite>=0?favorite:popularEntries()[0]?.index??(remix>=0?remix:stationsList.findIndex(s=>s&&s.group!=='separator'));
+    }
     if(index<0)return false;
     selectStation(index);return true;
 },startFavorite(favorites){
@@ -2045,13 +2069,13 @@ function stationRowHTML(station, index, time = '') {
         </span>
         <span class="station-copy${localName && !offline ? ' local-name' : ''}"><strong><span class="station-name">${title}</span>${time ? '<time class="station-last">' + escapeHtml(time) + '</time>' : ''}</strong><small${station.ehr ? ` data-ehr-now="${escapeHtml(station.ehr.mount)}"` : ''}>${offline ? STATION_OFFLINE_NOTE : ''}${station.group === 'world' ? countryFlag(station.country) : ''}${description}</small><span class="station-song"></span></span>
         <span class="station-play-mark" aria-hidden="true">${isCurrent ? STATION_SELECTED_ICON : STATION_PLAY_ICON}</span>
-    </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">☆</button></div>`;
+    </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${title}">${HEART}</button></div>`;
 }
 function stationGroupHTML(title, icon, inner, count, more, cls) {
     return `<section class="station-group${cls ? ' ' + cls : ''}"><div class="station-group-head">${icon ? `<span class="station-group-ic" aria-hidden="true">${icon}</span>` : ''}<strong>${escapeHtml(title)}</strong>${count != null ? `<span class="station-group-n">${count} ${stationsWord(count)}</span>` : ''}${more || ''}</div>${inner}</section>`;
 }
 const GROUP_ICON = {
-    star: '<svg viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>',
+    heart: HEART,
     recent: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-1.8-4.3L14 10h6V4l-2.3 2.3A8 8 0 0 0 12 4Zm-1 4v5l4.2 2.5.8-1.3-3.5-2.1V8Z"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-3a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2h3a15.6 15.6 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16Zm3-8h-3a8 8 0 0 1 4.4-3.6C8.9 5.5 8.4 6.7 8.1 8ZM12 20c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.2 5.6c.6-1.1 1.1-2.3 1.4-3.6h3a8 8 0 0 1-4.4 3.6Zm1.8-5.6a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4h-3.4Z"/></svg>',
     note: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>',
@@ -2071,7 +2095,7 @@ function favoritesSectionsHTML(favs) {
         const label = Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'}) : '';
         return stationRowHTML(station,index,label);
     }).join('');
-    return stationGroupHTML(profile?.name ? profile.name.split(' ')[0] + ', tavas stacijas' : 'Tavas stacijas', GROUP_ICON.star, favs.length ? rows(favs) : '<p class="station-group-empty">Nospied ☆ pie stacijas, un tā būs šeit.</p>', favs.length)
+    return stationGroupHTML(profile?.name ? profile.name.split(' ')[0] + ', tavas stacijas' : 'Tavas stacijas', GROUP_ICON.heart, favs.length ? rows(favs) : '<p class="station-group-empty">Nospied sirdi pie stacijas, un tā būs šeit.</p>', favs.length)
         + (recent.length ? stationGroupHTML('Nesen klausītās šajā ierīcē', GROUP_ICON.recent, historyRows) : '');
 }
 // "Mums varētu patikt": the genres of what RG plays most (the shared history, by station name) as the tops know
@@ -2101,7 +2125,7 @@ function worldTopsHTML(items) {
     const country = code => code === 'US' ? 'ASV' : (worldCountries?.find(c => c.code === code)?.name || (() => { try { return new Intl.DisplayNames(['lv'], { type: 'region' }).of(code); } catch (_) { return code; } })());
     const title = id => id.startsWith('c:') ? country(id.slice(2)) : id.startsWith('g:') ? (DISCOVERY_GENRE_NAMES[id.slice(2)] || id.charAt(2).toUpperCase() + id.slice(3)) : (TOP_NAMES[id] || id);
     const icon = id => id.startsWith('c:') ? `<span class="station-group-flag">${countryFlag(id.slice(2))}</span>` : id === 'lv' ? `<span class="station-group-flag">${countryFlag('LV')}</span>` : id.startsWith('g:') ? GROUP_ICON.note
-        : ({ hot: GROUP_ICON.fire, rising: GROUP_ICON.trend, loved: GROUP_ICON.star, gems: GROUP_ICON.gem, foryou: GROUP_ICON.recent })[id] || GROUP_ICON.globe;
+        : ({ hot: GROUP_ICON.fire, rising: GROUP_ICON.trend, loved: GROUP_ICON.heart, gems: GROUP_ICON.gem, foryou: GROUP_ICON.recent })[id] || GROUP_ICON.globe;
     // in the top's own order, no numbers (the user); a station this browser could not play is passed over for the next
     const rows = (top, n) => top.items.map(entry).filter(Boolean).slice(0, n).map(it => stationRowHTML(it.station, it.index)).join('');
     const note = top => top.why ? `<p class="station-group-note">Pēc tā, ko RG klausās: ${escapeHtml(top.why.map(t => DISCOVERY_GENRE_NAMES[t] || t).join(', '))}</p>` : '';
@@ -2134,9 +2158,10 @@ function worldListHTML(items) {
 // "Tagad ēterā": what every station of ours plays now, with the song's cover. Record and EHR publish their own
 // lists; the other stations only say it inside the stream, which RG Music's server reads for us (radio.py there).
 const RG_MUSIC_API = 'https://music.rgapp.page';
-const airSongs = new Map();   // station key -> [title, artist, cover]
+const airSongs = new Map();   // station key -> [title, artist, cover, when it was last heard of]
 let airTimer = 0, airLoaded = 0;
 const airCover = url => /^https:/.test(url || '') && !/fallback\.png/.test(url) ? url : '';
+const largeCover = url => airCover(url).replace('/250x250-', '/500x500-');
 function airGroups() {
     const groups = [['Latvija', []], ['EHR', []], ['Radio Record', []]];
     stationsList.forEach((station, index) => {
@@ -2153,25 +2178,53 @@ function airRowHTML({ station, index }) {
     return `<div class="station-entry"><button class="station-tile${current ? ' is-current' : ''}" type="button" data-station-index="${index}" aria-label="Atskaņot ${name}: ${escapeHtml(artist)}, ${escapeHtml(title)}" aria-current="${current}">
         <span class="station-logo-wrap"><span class="station-initials" aria-hidden="true">${escapeHtml(stationInitials(station))}</span><img class="station-logo${cover ? ' air-art' : ''}" ${art} alt="" width="64" height="64" loading="lazy" decoding="async"></span>
         <span class="station-copy"><strong><span class="station-name">${escapeHtml(title)}</span></strong><small>${escapeHtml(artist)}</small><span class="air-station"><img ${logo} alt="" width="20" height="20" loading="lazy" decoding="async">${name}</span></span>
-    </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${name}">☆</button></div>`;
+    </button><button type="button" class="station-favorite" data-favorite-index="${index}" aria-pressed="false" aria-label="Pievienot favorītiem ${name}">${HEART}</button></div>`;
+}
+// A song on the screen changes in its own row: new words, and the new cover once it has loaded. Rows are never
+// drawn again, only added and taken away, so nothing blinks while one looks at the list.
+function updateAirRow(entry, row) {
+    const next = document.createElement('div');   // read the new row's words and picture from the same HTML
+    next.innerHTML = airRowHTML(row);
+    for (const part of ['.station-name', 'small']) {
+        const old = entry.querySelector(part), text = next.querySelector(part).textContent;
+        if (old.textContent !== text) old.textContent = text;
+    }
+    entry.querySelector('.station-tile').setAttribute('aria-label', next.querySelector('.station-tile').getAttribute('aria-label'));
+    const img = entry.querySelector('.station-logo'), fresh = next.querySelector('.station-logo'), src = fresh.getAttribute('src');
+    if ((entry.__art || img.getAttribute('src')) === src) return;
+    entry.__art = src;
+    const show = () => { if (entry.__art === src) img.replaceWith(fresh); };
+    fresh.loading = 'eager';
+    fresh.decode().then(show, () => { stationLogoFailed(fresh); show(); });
 }
 function paintAir(list, whole) {
-    const groups = airGroups(), rows = groups.flatMap(g => g[1]), keys = rows.map(x => x.index).join();
-    if (!rows.length) {
+    const groups = airGroups().filter(g => g[1].length);
+    if (!groups.length) {
         list.innerHTML = '<div class="station-picker-empty" role="status">' + (airLoaded >= 3 ? 'Dziesmu sarakstus pašlaik neizdevās ielādēt. Mēģināsim vēlreiz pēc brīža.' : 'Ielādē, kas skan…') + '</div>';
         return;
     }
-    // A new song changes its own row; the list is built again only when stations come or go.
-    if (whole || list.__airKeys !== keys || !list.querySelector('.station-entry')) {
-        const top = list.scrollTop;
-        list.innerHTML = groups.filter(g => g[1].length).map(([name, items]) => stationGroupHTML(name, '', items.map(airRowHTML).join(''))).join('');
-        list.scrollTop = top; list.__airKeys = keys; list.__airRows = rows.map(airRowHTML);
-    } else {
-        const entries = list.querySelectorAll('.station-entry');
-        rows.forEach((row, i) => {
-            const html = airRowHTML(row);
-            if (html !== list.__airRows[i]) { entries[i].outerHTML = html; list.__airRows[i] = html; }
-        });
+    const html = (name, items) => stationGroupHTML(name, '', items.map(airRowHTML).join(''));
+    if (whole || !list.querySelector('.station-group')) list.innerHTML = groups.map(([name, items]) => html(name, items)).join('');
+    else {
+        const make = text => { const box = document.createElement('div'); box.innerHTML = text; return box.firstElementChild; };
+        const old = new Map([...list.children].map(section => [section.querySelector('strong').textContent, section]));
+        let at = list.firstElementChild;
+        const place = (parent, node, before) => { if (node === before) return before.nextElementSibling; parent.insertBefore(node, before); return before; };
+        for (const [name, items] of groups) {
+            const section = old.get(name);
+            old.delete(name);
+            at = place(list, section || make(html(name, items)), at);
+            if (!section) continue;
+            const rows = new Map([...section.querySelectorAll('.station-entry')].map(entry => [Number(entry.querySelector('[data-station-index]').dataset.stationIndex), entry]));
+            for (const [index, entry] of rows) if (!items.some(row => row.index === index)) entry.remove();
+            let next = section.querySelector('.station-group-head').nextElementSibling;
+            for (const row of items) {
+                const entry = rows.get(row.index);
+                next = place(section, entry || make(airRowHTML(row)), next);
+                if (entry) updateAirRow(entry, row);
+            }
+        }
+        old.forEach(section => section.remove());
     }
     list.__favorites = null;
     updateStationFavorites();
@@ -2188,9 +2241,16 @@ function refreshAir() {
         const found = read(json);
         stations.forEach(st => {
             const song = found(st), key = radioStationKey(st);
-            if (song && song[0]) airSongs.set(key, [String(song[0]), String(song[1] || ''), airCover(song[2])]); else airSongs.delete(key);
+            // while the server still looks for a new song's cover, the last song stays: one change, not two
+            if (song && song[0] && !(json.busy && !song[2] && airSongs.has(key))) airSongs.set(key, [String(song[0]), String(song[1] || ''), airCover(song[2]), Date.now()]);
         });
-    }).catch(() => {}).finally(() => { airLoaded++; if (shown()) paintAir(list); });
+        return json.busy;
+    }).catch(() => {}).then(busy => {
+        // A jingle or one lost answer does not take a row away; two minutes without a song (or without the server) do.
+        if (!busy) stations.forEach(st => { const key = radioStationKey(st); if (Date.now() - airSongs.get(key)?.[3] > 120000) airSongs.delete(key); });
+        airLoaded++;
+        if (shown()) paintAir(list);
+    });
     const all = stationsList.filter(s => s && s.group !== 'separator' && s.group !== 'world' && s.group !== 'gta');
     void ensureRRPrefixMap().then(ids => load(RR_NOW_URL, all.filter(s => s.group !== 'latvija'), json => {
         const tracks = new Map(parseNowList(json).map(x => [String(x.id ?? x.station_id), x.track]));
@@ -2209,7 +2269,7 @@ function songCover(artist, title) {
     if (key !== coverAsked) {
         coverAsked = key;
         coverFound = fetchRadioJson(RG_MUSIC_API + '/art?a=' + encodeURIComponent(artist) + '&t=' + encodeURIComponent(title))
-            .then(json => airCover(json.cover).replace('/250x250-', '/500x500-')).catch(() => '');
+            .then(json => largeCover(json.cover)).catch(() => '');
     }
     return coverFound;
 }
@@ -2262,7 +2322,7 @@ function renderStationOverlay() {
             <button class="station-picker-close" type="button" aria-label="Aizvērt stacijas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="station-picker-tabs" role="tablist" aria-label="Staciju avots">
-            <button type="button" data-station-source="favorites" role="tab" aria-selected="${stationPickerSource === 'favorites'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>Favorīti <span>0</span></button>
+            <button type="button" data-station-source="favorites" role="tab" aria-selected="${stationPickerSource === 'favorites'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.1 10.8 19C6.3 14.9 3.4 12.3 3.4 9a4.6 4.6 0 0 1 4.7-4.7c1.5 0 2.9.7 3.9 1.8 1-1.1 2.4-1.8 3.9-1.8A4.6 4.6 0 0 1 20.6 9c0 3.3-2.9 5.9-7.4 10L12 20.1Z"/></svg>Favorīti <span>0</span></button>
             <button type="button" data-station-source="popular" role="tab" aria-selected="${stationPickerSource === 'popular'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2s.7 2.6.7 4.7c0 2-1.3 3.6-3.3 3.6S7.6 8.7 7.6 6.7l.1-.4A9.6 9.6 0 0 0 5 13a7 7 0 0 0 14 0c0-4.5-2.3-8.5-5.5-11Z"/></svg>Populārākās</button>
             <button type="button" data-station-source="air" role="tab" aria-selected="${stationPickerSource === 'air'}"><svg class="station-tab-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6Z"/></svg>Tagad ēterā</button>
             <button type="button" data-station-source="latvija" role="tab" aria-selected="${stationPickerSource === 'latvija'}"
@@ -3241,18 +3301,8 @@ function setEQ(mode) {
 
 document.getElementById('playBtn').onclick = () => {
     if (isFirstPlay) {
-        // Find first valid (non-separator) station
-        const favoriteIndex=window.__mkUnifiedMedia?.getSession()?favoriteStationIndex(window.__mkUnifiedMedia.getRadio()?.favorites):-1;
-        if(favoriteIndex>=0)currentIndex=favoriteIndex;
-        let startIdx = currentIndex;
-        for (let i = 0; i < stationsList.length; i++) {
-            const idx = (currentIndex + i) % stationsList.length;
-            if (stationsList[idx] && stationsList[idx].group !== 'separator') {
-                startIdx = idx;
-                break;
-            }
-        }
-        selectStation(startIdx);
+        const start = () => { if (isFirstPlay && !window.rgStations.startInitial()) setTimeout(start, 100); };
+        start();
     } else {
         if ((audio.error || radioSession?.failed) && radioStreamURL) {
             selectStation(currentIndex);
@@ -4095,18 +4145,18 @@ function focusRadio(){
     // Amp draws its visible frame inset inside the radio window: line up with that frame.
     const shell = radio?.querySelector?.(':scope[data-radio-layout="amp"] .amp-shell');
     if (r && shell?.offsetWidth) { let x = 0, el = shell; while (el && el !== radio) { x += el.offsetLeft; el = el.offsetParent; } if (el === radio) { r.left += x; r.width = shell.offsetWidth; } }
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const vw = window.innerWidth, vh = window.innerHeight, z = parseFloat(getComputedStyle(panel).zoom) || 1;   // its own px are the window's / z (index.html --rg-dock)
     const above = r && r.height ? r.top - 24 : 0;
     const docked = above >= 300;
     const pw = docked ? Math.max(Math.min(r.width, vw - 24), Math.min(720, vw - 24)) : Math.min(920, vw - 24);
     const ph = docked ? above : Math.min(900, vh - 24);
     panel.classList?.toggle('is-docked', docked);
-    panel.style.width = pw + 'px';
-    panel.style.maxHeight = ph + 'px';
-    panel.style.height = panel.dataset?.step === 'layout' ? 'auto' : ph + 'px';
-    panel.style.left = Math.max(12, docked ? r.left + (r.width - pw) / 2 : (vw - pw) / 2) + 'px';
+    panel.style.width = pw / z + 'px';
+    panel.style.maxHeight = ph / z + 'px';
+    panel.style.height = panel.dataset?.step === 'layout' ? 'auto' : ph / z + 'px';
+    panel.style.left = Math.max(12, docked ? r.left + (r.width - pw) / 2 : (vw - pw) / 2) / z + 'px';
     panel.style.top = (panel.dataset?.step === 'layout' ?
-        Math.max(12, docked ? r.top - panel.offsetHeight - 12 : (vh - panel.offsetHeight) / 2) : 12) + 'px';
+        Math.max(12, docked ? r.top - panel.offsetHeight * z - 12 : (vh - panel.offsetHeight * z) / 2) : 12) / z + 'px';
   }
 
   function openPanel(){

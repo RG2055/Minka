@@ -240,9 +240,10 @@
   }
   // the band's height follows its content (a section opening, a card): the same spring, no jump
   // Never taller than the room above the player (8 px from the window's top): the rest scrolls inside the band.
+  const zoomOf = (el) => el.currentCSSZoom || parseFloat(getComputedStyle(el).zoom) || 1;   // index.html --rg-dock: 1 up to 2048 px
   function fitSnd() {
     if (!snd || !sndOpen) return;
-    const room = rw.getBoundingClientRect().bottom - 8 - 136;
+    const room = (rw.getBoundingClientRect().bottom - 8) / zoomOf(mx) - 136;
     mx.style.setProperty('--snd-h', Math.max(120, Math.min(sndIn.firstElementChild.offsetHeight, room)) + 'px');
   }
   function closeSndNow() {
@@ -405,7 +406,7 @@
     const shown = () => seen && !(typeof radioVisualsInactive === 'function' && radioVisualsInactive());
     const running = () => mx.classList.contains('rmx-playing') && !document.body.classList.contains('radio-viz-off') && shown() && !!analyser();
     function size() {
-      d = Math.min(2, window.devicePixelRatio || 1);
+      d = Math.min(3, (window.devicePixelRatio || 1) * zoomOf(cv));   // the screen's own pixels: an enlarged canvas is dull
       W = Math.round(cv.clientWidth * d); H = Math.round(cv.clientHeight * d); seen = !!(W && H);
       if (seen && (cv.width !== W || cv.height !== H)) { cv.width = W; cv.height = H; }
     }
@@ -504,7 +505,7 @@
       // Both halves as wide as the wider one, their keys centred in it: the same margin at both screen edges and the
       // same gap on both sides of the radio.
       const M = Math.max(lw, rw2);
-      const V = window.innerWidth, w = Math.floor(Math.min(MAX_W, V - 2 * (EDGE + GAP + M * zoom)));
+      const V = window.innerWidth, w = Math.floor(Math.min(MAX_W * zoom, V - 2 * (EDGE + GAP + M * zoom)));
       if (w < MIN_W) return null;
       const left = Math.round((V - w) / 2), lLeft = (left - GAP) / zoom - M, rLeft = (left + w + GAP) / zoom;
       let cum = 0;

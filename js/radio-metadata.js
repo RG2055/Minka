@@ -8,8 +8,11 @@
         try { cover = new URL(cover).protocol === 'https:' ? cover : ''; } catch (_) { cover = ''; }
         return artist || title ? {artist, title, cover} : null;
     }
+    // what stations send between songs: phone numbers, adverts, "256Kb", "Live"
+    const notSong = /whatsapp|\brekl[aā]ma\b|\badvert|\d{7}|(?:^|\s[-–—]\s)(?:\d+\s?kb(?:ps)?|live)$/i;
     function splitTitle(raw) {
         const text = String(raw || '').trim();
+        if (notSong.test(text)) return null;
         const at = text.search(/\s[-–—]\s/);
         return at < 0 ? track('', text) : track(text.slice(0, at), text.slice(at + 3));
     }

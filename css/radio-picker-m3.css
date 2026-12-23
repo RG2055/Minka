@@ -323,15 +323,19 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
   & .station-last{margin-left:auto;color:var(--pk-on-var);font:500 13px/1.3 system-ui;font-variant-numeric:tabular-nums}
   & .station-logo-wrap:has(img[src$="radio-default.svg"]){background:color-mix(in srgb,var(--pk-sel) 12%,transparent)!important}
   & .station-logo-wrap .station-logo[src$="radio-default.svg"]{display:none!important}
-  /* Cover art uses the entire rounded crop. Wordmarks keep their original aspect ratio. */
+  /* A song's cover fills the tile. A station's logo is always whole, never cropped (the user). */
   & .station-logo-wrap{background:var(--pk-tile)!important}
-  & .station-logo-wrap .station-logo{padding:0!important;box-sizing:border-box!important;object-fit:cover!important}
-  & :is(.station-lv,.station-world) .station-logo-wrap .station-logo{object-fit:contain!important}
-  /* RG's own logo files are square tiles on their brand's ground. */
-  & .station-lv .station-logo-wrap .station-logo[src*="radio-logos/"][src$=".webp"]{object-fit:cover!important}
-  & .air-station{display:flex;align-items:center;gap:7px;margin-top:3px;min-width:0;overflow:hidden;font:500 13px/1.3 var(--mk-font-plain,system-ui);color:var(--pk-on-var);white-space:nowrap;text-overflow:ellipsis}
+  & .station-logo-wrap .station-logo{padding:0!important;box-sizing:border-box!important;object-fit:contain!important}
+  & .station-logo-wrap .station-logo.air-art{object-fit:cover!important}
+  /* EHR's and GTA's files run to their very edge: clear of the round corners. */
+  & .station-logo-wrap .station-logo:is([src*="/fm/"],.station-lv *):not(.air-art,[src*="radio-logos/"][src$=".webp"]){padding:5px!important}
+  & .air-station{display:flex;align-items:center;gap:7px;margin-top:3px;min-width:0;overflow:hidden;font:500 13px/1.3 var(--mk-font-plain,system-ui);color:var(--pk-on-var);overflow-wrap:anywhere}
   & .air-station img{flex:none;width:auto;height:20px;max-width:52px;border-radius:5px;object-fit:contain}
-  & .station-tile:has(.air-station) small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  /* Whole names: as many lines as they need, in the same big letters. A song's row has room for two, so a new song moves nothing. */
+  & .station-tile:has(.air-station){min-height:100px!important;padding-block:6px!important;contain-intrinsic-size:auto 100px!important}
+  & .station-tile strong{white-space:normal!important;line-height:1.15!important}
+  & .station-tile .station-name{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  & .station-tile:has(.air-station) small{overflow-wrap:anywhere}
   & .station-copy.local-name strong{white-space:normal!important;line-height:1.2!important}
   & .station-copy.local-name .station-name{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   & .station-copy.local-name small,& .is-current .station-copy:has(.station-song:not(:empty)) small{display:none!important}

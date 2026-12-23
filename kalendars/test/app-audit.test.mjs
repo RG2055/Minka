@@ -24,7 +24,7 @@ test('radio ignores old-station metadata and coalesces same-station polls', asyn
     npTimer: null, npLastKey: '', npGeneration: 0, npInFlight: null, npMetadataController:null, npStationLogo:'', AbortController, window:{}, stationLogoUrl:()=> 'station-logo',
     deriveRRPrefix: s => s.prefix,
     setNowUI: (...args) => painted.push(args), setInterval: () => 1, clearInterval() {},
-    npBlankTimer: 0, setTimeout: (fn, ms) => waits.push([fn, ms]), clearTimeout() {},
+    npBlankTimer: 0, airTimer: 0, setTimeout: (fn, ms) => waits.push([fn, ms]), clearTimeout() {},
     fetchNowForStation: st => { const d = deferred(); requests.push({ st, ...d }); return d.promise; }
   });
   vm.runInContext(section(source, 'async function updateNowPlaying(', '\nfunction toggleMenu('), c);
@@ -290,7 +290,7 @@ test('radio metadata timer stops when covered or paused, restarts once and exclu
   const timers = new Map(), c = vm.createContext({
     radioVisualsInactive: () => hidden, audio: {paused:false}, MK_LOW_SPEC:false,
     npTimer:null, npLastKey:'', npGeneration:0, npInFlight:null, npMetadataController:null, npStationLogo:'',
-    AbortController, window:{}, stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){}, npBlankTimer:0, setTimeout:()=>0, clearTimeout(){},
+    AbortController, window:{}, stationLogoUrl:()=>'', deriveRRPrefix:s=>s.prefix, setNowUI(){}, npBlankTimer:0, airTimer:0, setTimeout:()=>0, clearTimeout(){},
     setInterval(fn,ms){timers.set(fn,ms);return fn;}, clearInterval(fn){timers.delete(fn);},fetchNowForStation:async()=>null
   });
   vm.runInContext(section(read('js/radio.js'), 'async function updateNowPlaying(', '\nfunction toggleMenu('), c);

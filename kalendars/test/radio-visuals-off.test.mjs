@@ -26,10 +26,14 @@ test('favorite selection follows profile order and skips unavailable stations',(
 });
 test('appearance menu stays in bounds after resizing from a small window to a tall monitor',()=>{
  const panel={style:{maxHeight:'600px'},scrollHeight:600,getBoundingClientRect(){return {height:Math.min(1800,parseFloat(this.style.maxHeight))};}};
- const c=vm.createContext({panel,window:{innerWidth:2560,innerHeight:1440},document:{getElementById:()=>({getBoundingClientRect:()=>({top:1200})})}});
+ let zoom='1';
+ const c=vm.createContext({panel,getComputedStyle:()=>({zoom}),window:{innerWidth:2560,innerHeight:1440},document:{getElementById:()=>({getBoundingClientRect:()=>({top:1200})})}});
  vm.runInContext(extract('  function positionPanel(){','  function openPanel(){'),c);c.positionPanel();
  assert.ok(parseFloat(panel.style.top)+panel.getBoundingClientRect().height<=1428);assert.equal(panel.style.maxHeight,'900px');
  c.window.innerWidth=900;c.window.innerHeight=600;c.positionPanel();assert.ok(parseFloat(panel.style.top)+panel.getBoundingClientRect().height<=588);
+ // enlarged with the dock (--rg-dock): the same place and size on the screen, given in the panel's own px
+ c.window.innerWidth=2560;c.window.innerHeight=1440;c.positionPanel();const one={...panel.style};zoom='1.25';c.positionPanel();
+ for(const k of ['width','maxHeight','left'])assert.ok(Math.abs(parseFloat(panel.style[k])*1.25-parseFloat(one[k]))<.01,k);
 });
 test('Classic and new families map the selected mode and retain their own cycling',()=>{
  const selected=[];

@@ -241,7 +241,7 @@
  }
  function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b;}
  function icon(kind){
-  const paths={heart:'M12 20.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 8a4 4 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10Z',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',shirt:'m8 4 4 2 4-2 4 3-2 3-2-1v11H8V9L6 10 4 7l4-3Z',exit:'M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h10m-4-4 4 4-4 4',look:'m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',help:'M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',play:'m9 5 11 7-11 7V5Z',star:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z',close:'m7 7 10 10M17 7 7 17'};
+  const paths={heart:'M12 20.1 10.8 19C6.3 14.9 3.4 12.3 3.4 9a4.6 4.6 0 0 1 4.7-4.7c1.5 0 2.9.7 3.9 1.8 1-1.1 2.4-1.8 3.9-1.8A4.6 4.6 0 0 1 20.6 9c0 3.3-2.9 5.9-7.4 10L12 20.1Z',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',shirt:'m8 4 4 2 4-2 4 3-2 3-2-1v11H8V9L6 10 4 7l4-3Z',exit:'M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h10m-4-4 4 4-4 4',look:'m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',help:'M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',play:'m9 5 11 7-11 7V5Z',close:'m7 7 10 10M17 7 7 17'};
   const el=document.createElement('span');el.className='media-icon';el.setAttribute('aria-hidden','true');
   el.innerHTML='<svg viewBox="0 0 24 24" fill="none"><path d="'+paths[kind]+'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';return el;
  }
@@ -261,7 +261,7 @@
   const heading=document.createElement('h3');heading.textContent='Favorīti';if(radio.favorites.length){const count=document.createElement('span');count.className='media-favorite-count';count.textContent=String(radio.favorites.length);heading.append(count);}head.append(heading);
   if(radio.favorites.length){const edit=button(editingFavorites?'Gatavs':'Pārkārtot',()=>{editingFavorites=!editingFavorites;renderLogged();});edit.setAttribute('aria-pressed',String(editingFavorites));head.append(edit);}
   section.append(head);const catalog=window.rgStations?.list()||[],list=document.createElement('div');list.className='media-favorite-list';
-  if(!radio.favorites.length){const p=document.createElement('p');p.className='media-empty';p.textContent='Tavas stacijas būs šeit. Pievieno tās ar zvaigznīti staciju sarakstā.';list.append(p);}
+  if(!radio.favorites.length){const p=document.createElement('p');p.className='media-empty';p.textContent='Tavas stacijas būs šeit. Pievieno tās ar sirdi staciju sarakstā.';list.append(p);}
   radio.favorites.forEach((id,i)=>{
    const station=catalog.find(s=>s.key===id),title=station?.title||id.replace(/^[^:]+:/,''),line=document.createElement('div');line.className='media-favorite';
    const play=button('',()=>{if(station)window.rgStations.play(id);});play.title='Atskaņot '+title;play.setAttribute('aria-label','Atskaņot '+title);const name=document.createElement('span');name.textContent=title;play.append(icon('play'),name);line.append(play);
@@ -271,7 +271,7 @@
     const remove=button('',()=>{const before=radio.favorites[i+1]||'';if(change({type:'favorite-remove',id})){favoriteUndo={id,title,before};renderLogged();}});remove.append(icon('close'));remove.setAttribute('aria-label','Noņemt '+title);remove.title='Noņemt no favorītiem';line.append(up,down,remove);
    }list.append(line);
   });
-  section.append(list);const add=button('Atvērt staciju sarakstu',showStations);add.className='media-stations-link';add.prepend(icon('star'));section.append(add);host.append(section);
+  section.append(list);const add=button('Atvērt staciju sarakstu',showStations);add.className='media-stations-link';add.prepend(icon('heart'));section.append(add);host.append(section);
   if(favoriteUndo){const undo=document.createElement('div');undo.className='media-undo';const copy=document.createElement('span');copy.textContent=favoriteUndo.title+' noņemta';undo.append(copy,button('Atjaunot',()=>{const item=favoriteUndo;if(change({type:'favorite-add',id:item.id})){change({type:'favorite-move',id:item.id,before:item.before});favoriteUndo=null;renderLogged();}}));host.append(undo);}
   const footer=document.createElement('div');footer.className='media-account-actions';footer.append(button('Mainīt profilu',()=>logout()));const exit=button('Iziet',()=>{void logout();dialog.close();trigger.focus();});exit.prepend(icon('exit'));footer.append(exit);host.append(footer);list.scrollTop=scroll;
   if(focusLabel)host.querySelectorAll('button[aria-label]').forEach(b=>{if(b.getAttribute('aria-label')===focusLabel)b.focus({preventScroll:true});});
@@ -405,7 +405,7 @@
    if(gen!==tourGeneration||!session||!radioVisible())return;
    const steps=[
     {element:'#themeBtn',popover:{title:'Tavs radio izskats',description:'Izvēlies fonu un krāsas. Poga Kā mana kartīte pārņem tavas kartītes izskatu.',side:'top',align:'start'}},
-    {element:'#radioWindow .station-btn',popover:{title:'Tavas iecienītās stacijas',description:'Atver staciju sarakstu un nospied zvaigznīti. Stacija paliks tavos Favorītos.',side:'top',align:'end'}},
+    {element:'#radioWindow .station-btn',popover:{title:'Tavas iecienītās stacijas',description:'Atver staciju sarakstu un nospied sirdi. Stacija paliks tavos Favorītos.',side:'top',align:'end'}},
     {element:'#mediaProfileButton',popover:{title:'Tavs profils',description:'Šeit ir tavi favorīti un izskats. Ar Pārkārtot vari mainīt staciju secību.',side:'top',align:'end'}},
     {element:'#mediaLogoutButton',popover:{title:'Pirms dodies prom',description:'Kad beidz klausīties, neaizmirsti iziet no sava profila. Tavi favorīti un radio izskats paliks saglabāti.',side:'top',align:'end'}}
    ].filter(step=>document.querySelector(step.element)?.getClientRects().length);
