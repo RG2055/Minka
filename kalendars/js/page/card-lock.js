@@ -90,8 +90,8 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('b').textContent = on ? 'Aizsargāts ar PIN' : 'Aizsargāt ar PIN';
-      if (small) small.textContent = on ? 'Mainīt var tikai ' + first(name) + '. Nospied, lai noņemtu.' : 'Emoji un izskatu varēs mainīt tikai ar tavu PIN (to pašu, kas radio).';
-      b.title = on ? 'Noņemt PIN aizsardzību' : 'Emoji un izskatu varēs mainīt tikai ar tavu PIN (to pašu, kas radio)';
+      if (small) small.textContent = on ? 'Mainīt var tikai ' + first(name) + '. Nospied, lai noņemtu.' : 'Emoji un izskatu varēs mainīt tikai ar tavu PIN.';
+      b.title = on ? 'Noņemt PIN aizsardzību' : 'Emoji un izskatu varēs mainīt tikai ar tavu PIN';
       box.querySelector('.wm-lock-exit').hidden = !mine;
     });
   }
@@ -111,7 +111,7 @@
       else if (v.dataset.wmGate) { v.style.removeProperty('display'); delete v.dataset.wmGate; }
     });
     paint();
-    gate.querySelector('p').textContent = 'Emoji un izskatu var mainīt tikai ' + first(name) + ' ar savu PIN (to pašu, kas radio).';
+    gate.querySelector('p').textContent = 'Emoji un izskatu var mainīt tikai ' + first(name) + ' ar savu PIN.';
   }
 
   function setLock(name, on) {
@@ -166,7 +166,7 @@
     dlg.showModal();
     m.api('pin-status', { name: name }, null).then(function (r) {
       create = !r.hasPin;
-      q('.wm-pin-text').textContent = create ? 'Izveido 6 ciparu PIN. Tas pats PIN derēs arī radio.' : 'Ievadi savu PIN (to pašu, kas radio).';
+      q('.wm-pin-text').textContent = create ? 'Izveido 6 ciparu PIN. Tas pats PIN derēs arī radio.' : 'Ievadi savu PIN';
       pin.maxLength = create ? 6 : 8;
       pin.placeholder = create ? 'Jaunais PIN' : 'PIN';
       pin.hidden = false; again.hidden = !create; ok.disabled = false; ok.textContent = create ? 'Izveidot' : 'Atvērt';

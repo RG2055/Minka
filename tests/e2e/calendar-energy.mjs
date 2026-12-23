@@ -17,7 +17,7 @@ try{const {p,start,errors}=await a.open(1,{viewport:{width:1920,height:1080}},tr
  await p.evaluate(n=>{let s=null;window.sent=[];const f=win.MinkaApi.apiFetch;win.MinkaApi.apiFetch=(u,o)=>{if(String(u).startsWith('/api/skins')&&o?.method==='POST')sent.push(o.json);return f(u,o)}
   window.__mkUnifiedMedia=Object.assign({},window.__mkUnifiedMedia,{getSession:()=>s,signIn:x=>{s=x},api:async(k,b)=>k==='pin-status'?{hasPin:true}:b.pin==='1234'?{session:{name:n,sessionToken:'t'.repeat(64)}}:Promise.reject(Error('Nepareizs PIN'))});win.MinkaCardLock.refused(n)},who)
  await press(-5);await p.waitForTimeout(400);const dlg=()=>p.evaluate(()=>{const d=cal.querySelector('dialog.wm-pin');return !!d&&d.open&&d.getBoundingClientRect().width>200&&getComputedStyle(d).borderRadius==='28px'})
- assert.ok(await dlg(),'the PIN is asked for');if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'pin.png'});assert.deepEqual(await nums(),cup);assert.equal(await p.evaluate(()=>sent.length),0)
+ assert.ok(await dlg(),'the PIN is asked for');assert.equal(await p.evaluate(()=>cal.querySelector('.wm-pin-text').textContent),'Ievadi savu PIN');if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'pin.png'});assert.deepEqual(await nums(),cup);assert.equal(await p.evaluate(()=>sent.length),0)
  const enter=v=>p.evaluate(v=>{const d=cal.querySelector('dialog.wm-pin');d.querySelector('.wm-pin-in').value=v;d.querySelector('.wm-pin-ok').click()},v)
  await enter('9999');await p.waitForTimeout(300);assert.ok(await dlg());assert.deepEqual(await nums(),cup)
  await enter('1234');await p.waitForTimeout(900);assert.ok(!await dlg());const low=await nums();assert.deepEqual(low.slice(0,2),[cup[0]-5,cup[0]-5],'then the press counts, on both cards '+low)
