@@ -91,6 +91,7 @@
     if (!namedaySet.size) return info;
 
     document.querySelectorAll('[data-worker]').forEach(el => {
+      if (el.closest('#nsOverlay')) return;   // a card gets the gold, not a bed in the night rooms (a bare box round it)
       const full = String(el.getAttribute('data-worker') || '').trim();
       const first = normalizeName(full.split(/\s+/)[0] || '');
       if (!first) return;

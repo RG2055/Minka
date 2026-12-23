@@ -19,7 +19,8 @@ const raw=file=>fs.readFileSync(file,'utf8')
 const cal=read('kalendars/index.html')
 // A percent-encoded fragment can be a local SVG paint server or <use> in a data URI.
 const local=(url,dir='kalendars/')=> /^(?:[a-z]+:|\/|#|%23)/i.test(url)?url:'/'+path.posix.normalize(dir+url)
-const units=s=>s.replace(/(\d*\.?\d+)(?:[dls])?v([wh])\b/g,'calc($1 * var(--cal-v$2))')
+// (a long base64 run is a sound or a picture: "…X30vh+…" in it is no length)
+const units=s=>s.replace(/[A-Za-z\d+/]{200,}|(\d*\.?\d+)(?:[dls])?v([wh])\b/g,(m,n,side)=>side?'calc('+n+' * var(--cal-v'+side+'))':m)
 function scoped(s){
   return units(s.replace(/:root\b/g,':where(html)[data-rg-root]')
     .replace(/@media\s*(\(\s*(?:min-|max-)?(?:width|height)\b[^{}]*)\{/g,(m,c)=>/\b(?:pointer|hover|orientation|prefers-|screen)\b|,/.test(c)?m:'@container schedule '+c+'{')

@@ -88,6 +88,24 @@ function finish(response, versioned) {
   return out;
 }
 
+// Safari plays a <video> only when its byte ranges are answered; the static assets always send the whole file.
+export async function ranged(request, response) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  if (!m || (!m[1] && !m[2]) || response.status !== 200 || !/^(video|audio)\//.test(response.headers.get('Content-Type') || '')) return response;
+  const body = await response.arrayBuffer(), size = body.byteLength;
+  const from = m[1] ? +m[1] : Math.max(0, size - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+  const headers = new Headers(response.headers);
+  headers.set('Accept-Ranges', 'bytes');
+  if (from > to || from >= size) {
+    headers.set('Content-Range', `bytes */${size}`);
+    headers.delete('Content-Length');
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set('Content-Range', `bytes ${from}-${to}/${size}`);
+  headers.set('Content-Length', String(to - from + 1));
+  return new Response(body.slice(from, to + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -111,6 +129,6 @@ export default {
         return finish(Response.redirect(url.toString(), 301), false);
       }
     }
-    return finish(await env.ASSETS.fetch(request), versioned && !/\.html$/.test(url.pathname));
+    return finish(await ranged(request, await env.ASSETS.fetch(request)), versioned && !/\.html$/.test(url.pathname));
   }
 };

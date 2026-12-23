@@ -91,7 +91,7 @@ test('advice is a shot an unsteady hand can still make', () => {
 });
 test('the players: the bosses the strongest, none a machine, each cue earned by a deed that can be done', () => {
   const C = s.CPU, by = [0, 2, 8, 1].map((i) => C[i]), {CUES} = window.MinkaPool.art;
-  assert.deepEqual(by.map((c) => c.name), ['Iesācējs', 'Meistars', 'Klubnieks', 'Dr. Kikss']);
+  assert.deepEqual(by.map((c) => c.name), ['Iesācējs', 'Strīmeris', 'Klubnieks', 'Dr. Kikss']);
   for (let i = 1; i < by.length; i++) assert.ok(by[i].aim < by[i - 1].aim && by[i].win > by[i - 1].win);
   assert.ok(C.every((c) => c.aim >= by[3].aim && CUES[c.cue]), 'nobody steadier than Dr. Kikss');
   assert.equal(CUES.length, 24); assert.equal(CUES.filter((c) => !c.by).length, 6);
@@ -101,8 +101,9 @@ test('the players: the bosses the strongest, none a machine, each cue earned by 
 test('the players speak without swearing, and briefly', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../js/page/mk-pool.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /zalup/i);
-  const words = src.slice(src.indexOf('var WORDS'), src.indexOf('], FEEL')).match(/'[^']+'/g).flatMap((w) => w.slice(1, -1).split('|')); assert.ok(words.length > 100);
-  for (const w of words) { assert.ok(w.length < 34, w); assert.doesNotMatch(w, /zalup|pašol|bļin|čiter|johaid|ēdriķ|velns|klizm|#@%/i); }
+  const cast = JSON.parse(src.match(/var CAST = (\[.*\]);/)[1]), words = cast.flatMap((c) => Object.values(c.lines).flat().map((l) => l.line));
+  assert.equal(cast.length, 9); assert.ok(words.length > 100);
+  for (const w of words) { assert.ok(w.length < 70, w); assert.doesNotMatch(w, /zalup|pašol|bļin|čiter|johaid|ēdriķ|velns|klizm|fuck|shit|bitch|#@%/i); }
 });
 test('a cut puts side on the white by itself, and that side turns it off the next cushion', () => {
   // the white goes along +x with no side at all; y grows to the shooter's right, so a ball cut to the right goes to +y. wz > 0 is left side (strike: sx right gives wz < 0)
