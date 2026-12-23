@@ -385,7 +385,7 @@
   var CANDY_ICON = gameIconWrap('assets/candy/ui/ico-candy.webp?v=5', 'mk-cl-candy-img');
   var RUN_ICON = gameIconWrap('assets/candy/ui/ico-bubble.webp?v=3', '');
   var NAP_ICON = gameIconWrap('assets/candy/ui/ico-catnap.webp?v=3', '');
-  var POOL_ICON = gameIconWrap('assets/candy/ui/ico-pool.webp?v=2', '');
+  var POOL_ICON = gameIconWrap('assets/candy/ui/ico-pool.webp?v=3', '');
 
   var OPT_ICON = '<span class="mk-ge-dock-tile is-opt">' + geSvgOptions() + '</span>';
   var bar = document.createElement('div');
