@@ -324,7 +324,7 @@
   var MASK = {}, LUT = {}, GLOW = [26, 92, 84];   // the light the cloth throws back up at a ball's edge
   // a small ball is a sign, not a photograph: its white spot and its number take more of it, and the number is drawn for just that many pixels.
   // Under ten pixels no number can be read: the colour and the stripe alone, clean
-  function badge(id, D) { if (D < 10) return { sp: 0, band: 0.5, n: 12, cap: 0.5 }; var k = Math.max(0, Math.min(1, (64 - D) / 34)); return { sp: 0.5 + k * (id > 8 ? 0.12 : 0.17), band: 0.58 + k * 0.1, n: Math.max(12, Math.round(D * (0.5 + k * 0.16)) * 2), cap: 0.56 + k * 0.16 }; }
+  function badge(id, D) { if (D < 10) return { sp: 0, band: 0.5, n: 12, cap: 0.5 }; var k = Math.max(0, Math.min(1, (44 - D) / 26)); return { sp: 0.42 + k * 0.17, band: 0.56 + k * 0.08, n: Math.max(12, Math.round(D * (0.42 + k * 0.17)) * 2), cap: 0.56 + k * 0.14 }; }
   function mask(num, N, cap) {   // a number as N×N darkness, N two to a pixel
     var key = num + '/' + N; if (MASK[key]) return MASK[key];
     var c = document.createElement('canvas'), six = num === 6 || num === 9; c.width = c.height = N; var q = c.getContext('2d', { willReadFrequently: true });
@@ -344,12 +344,11 @@
   }
   function paintBall(cv, id, M, D, at) {   // at: the place on a sheet of many balls
       // every edge on the ball is smoothed over one pixel, so it does not crawl as it rolls
-    var T = lut(D), v = T.v, d = T.img.data, stripe = id > 8, col = RGB[stripe ? id - 8 : id], ivory = RGB[0], B = badge(id, D), N = B.n, mk = id ? mask(id, N, B.cap) : null, SP = id ? B.sp : 0.5, band = B.band, cs = SP ? Math.sqrt(1 - SP * SP) : 2, e = D / 2.2, dot = Math.cos(0.2), red = [150, 166, 190];
+    var T = lut(D), v = T.v, d = T.img.data, stripe = id > 8, col = RGB[stripe ? id - 8 : id], ivory = RGB[0], B = badge(id, D), N = B.n, mk = id ? mask(id, N, B.cap) : null, SP = id ? B.sp : 0.5, band = B.band, cs = SP ? Math.sqrt(1 - SP * SP) : 2, e = D / 2.2;
     for (var i = 0; i < v.length; i += 7) {
       var nx = v[i + 1], ny = v[i + 2], nz = v[i + 3], bx = nx * M[0] + ny * M[1] + nz * M[2], by = nx * M[3] + ny * M[4] + nz * M[5], bz = nx * M[6] + ny * M[7] + nz * M[8], ax = Math.abs(bx), ay = Math.abs(by), az = Math.abs(bz);
       var c0 = col[0], c1 = col[1], c2 = col[2], k, t, ink = 0;
-      if (!id) { t = ((ax > ay ? ax > az ? ax : az : ay > az ? ay : az) - dot) * e * 3.6 + 0.5; if (t > 0) { if (t > 1) t = 1; c0 += (red[0] - c0) * t; c1 += (red[1] - c1) * t; c2 += (red[2] - c2) * t; } }   // the white's six pale dots show its spin
-      else {
+      if (id) {
         t = 0; if (stripe) t = (ay - band) * e * 1.25 + 0.5; k = (az - cs) * e * 1.8 + 0.5; if (k > t) t = k;
         if (t > 0) { if (t > 1) t = 1; c0 += (ivory[0] - c0) * t; c1 += (ivory[1] - c1) * t; c2 += (ivory[2] - c2) * t; }
         if (k > 0) { var u = ((bz > 0 ? bx : -bx) / SP * 0.5 + 0.5) * N - 0.5, w = (by / SP * 0.5 + 0.5) * N - 0.5; if (u > 0 && w > 0 && u < N - 1 && w < N - 1) { var x0 = u | 0, y0 = w | 0, fu = u - x0, fw = w - y0, o = y0 * N + x0; ink = ((mk[o] * (1 - fu) + mk[o + 1] * fu) * (1 - fw) + (mk[o + N] * (1 - fu) + mk[o + N + 1] * fu) * fw) * 0.95; } }
