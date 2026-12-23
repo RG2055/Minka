@@ -1201,7 +1201,7 @@ body:not(.radio-idle) #radioIdleBtn{display:none;}
    keeps its own radio. */
 #rmx{display:none}
 @media not all and (max-width:760px){@media not all and (pointer:coarse) and (max-width:950px){
-html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]{padding:0!important;border-width:0!important;height:auto!important;min-height:0!important;border-radius:var(--rmx-r,26px)!important;overflow:hidden!important;}
+html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]{padding:0!important;border-width:0!important;height:auto!important;min-height:0!important;border-radius:calc(var(--rmx-r,26px) + 2px)!important;overflow:visible!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]::after,html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]::before{display:none!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow[data-radio-skin]>:is(.radio-win-body,#radioSourceBar){display:none!important;}
 #radioWindow[data-radio-skin]>#rmx{display:grid;}
@@ -1214,7 +1214,10 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWind
   --rmx-acc:color-mix(in oklab,var(--rmx-src) 74%,#fff);--rmx-surface:color-mix(in oklab,var(--rmx-tsrc) 14%,var(--rmx-base));--rmx-well:color-mix(in oklab,var(--rmx-tsrc) 24%,var(--rmx-base));--rmx-on:color-mix(in oklab,var(--rmx-tsrc) 42%,var(--rmx-base));--rmx-on-ink:color-mix(in oklab,var(--rmx-tsrc) 16%,#fff);--rmx-menu:color-mix(in oklab,var(--rmx-tsrc) 19%,var(--rmx-base));
   --rmx-play-bg:var(--rmx-acc);--rmx-play-ink:color-mix(in oklab,var(--rmx-src) 30%,#000);--rmx-ink:color-mix(in oklab,var(--rmx-tsrc) 7%,#f2f4f3);--rmx-sub:color-mix(in oklab,var(--rmx-tsrc) 28%,#a9b0ad);--rmx-rail:color-mix(in oklab,var(--rmx-tsrc) 32%,var(--rmx-base));--rmx-bg:color-mix(in srgb,var(--rmx-surface) 86%,transparent);--rmx-font:'Google Sans','Google Sans Text',Inter,system-ui,sans-serif;--rmx-label:var(--rmx-font);
   position:relative;z-index:6;box-sizing:border-box;height:238px;width:100%;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:52px minmax(0,1fr) 44px;row-gap:10px;padding:16px 20px;
-  color:var(--rmx-ink);font-family:var(--rmx-font);background:var(--rmx-bg);border-radius:inherit;}
+  color:var(--rmx-ink);font-family:var(--rmx-font);background:var(--rmx-bg);border-radius:var(--rmx-r,26px);overflow:hidden;}
+/* #rmx draws the corner alone: the window's own album-coloured background under it is 2 px rounder, or its smoothed
+   edge showed round the corners as a thin coloured line. */
+#radioWindow.mk-st-joined #rmx{border-bottom-left-radius:0;border-bottom-right-radius:0}
 #rmx *{box-sizing:border-box}
 #rmx button{margin:0;border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;}
 #rmx button:focus-visible,#rmx input:focus-visible{outline:2px solid var(--rmx-acc)!important;outline-offset:2px!important;box-shadow:none!important}
@@ -4184,11 +4187,6 @@ html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow:is([data-
 html body #radioWindow#radioWindow#radioWindow.mk-st-joined::after{border-bottom-color:transparent!important;}
 #stationOverlay#stationOverlay#stationOverlay.mk-st-joined{border-radius:0 0 28px 28px!important;box-shadow:none!important;border:1.5px solid rgba(214,226,240,.34)!important;border-top:0!important;}
 html body #radioWindow#radioWindow#radioWindow#radioWindow#radioWindow#radioWindow.mk-st-joined{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;}
-
-body:has(#radioWindow[data-radio-layout="amp"].mk-st-joined) #stationOverlay#stationOverlay#stationOverlay#stationOverlay.mk-st-joined{background:#101211!important;background-image:none!important;border:1px solid rgba(255,255,255,.07)!important;border-top:1px solid rgba(255,255,255,.07)!important;border-radius:0 0 20px 20px!important;}
-
-
-body:has(#radioWindow[data-radio-layout="pioneer"].mk-st-joined) #stationOverlay#stationOverlay#stationOverlay#stationOverlay.mk-st-joined{border-radius:0 0 20px 20px!important;border:1px solid rgba(0,0,0,.5)!important;border-top:0!important;}
 
 /* Anti-slop pass over the radio (antislop-ui rules: one accent at the key moment, matte, no floating shadows): the
    accent stays on the play button and the playing station only; the play button sits flat. */

@@ -90,6 +90,21 @@
   ]
  },
  {
+  "mount": "EHR_SEZONAS_STRIMS_01",
+  "title": "Christmas Hits",
+  "category": "EHR",
+  "description": "Ziemassvētku hiti kopā ar Coca Cola",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_SEZONAS_STRIMS_01.mp3",
+  "logo": "https://www.ehr.fm/storage/channels/e308731f-546e-4576-82cd-ec1d009091f6.svg",
+  "icon": "https://www.ehr.fm/content/channels/a1f26ea4-a58d-4446-9894-0d966536e354.png?w=84&h=84&fit=contain&fm=webp&s=8b6a1195e301c3f315b9e269899bc2f1",
+  "photo": "https://www.ehr.fm/content/channels/3c196515-6f0c-45a8-95c2-6ac026ce2a7d.png?h=135&fit=contain&fm=webp&s=270ba614e646cb49bda38d2c9d8d7cd5",
+  "pattern": "https://www.ehr.fm/content/channels/a8a3348c-4703-43dd-a1d9-9587b378f9a2.png?w=205&h=205&fm=webp&s=47e12a60d44dd54b3be8d1f477ebb0df",
+  "colors": [
+   "#f70705",
+   "#BD2D2E"
+  ]
+ },
+ {
   "mount": "EHR_LMT_STRAUME",
   "title": "LMT Straume",
   "category": "EHR",
@@ -110,7 +125,7 @@
   "category": "Latviešu hiti",
   "description": "",
   "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_LIDO_GARSU_HITI.mp3",
-  "logo": "https://www.ehr.fm/content/channels/cdbeb5e0-1551-43f9-a779-af9fa99aa520.png?w=300&fit=contain&fm=webp&s=e210dd410797ee01a80c967fad68dec9",
+  "logo": "https://www.ehr.fm/content/channels/1e938fad-ff19-41b8-9142-ba13c73f8153.png?w=300&fit=contain&fm=webp&s=0bc2c0d4fa595a7f51e355c197a0fc8a",
   "icon": "https://www.ehr.fm/storage/channels/7874e9d0-3fbe-4d0f-957d-3ea2ea0b4277.svg",
   "photo": "https://www.ehr.fm/content/channels/3afc5973-a61a-46bc-bbac-7a9072758310.jpeg?h=135&fit=contain&fm=webp&s=2305e0bf828cfae3acd097e516650b68",
   "pattern": "https://www.ehr.fm/content/channels/b49264cf-5ae2-431e-91f4-94e4dacf0603.png?w=205&h=205&fm=webp&s=9799db62e0cc3906f4816bc74e07c23b",
@@ -132,36 +147,6 @@
   "colors": [
    "#fa0000",
    "#000000"
-  ]
- },
- {
-  "mount": "LATVIESU_HITI_DEJU_HITI",
-  "title": "Deju Hiti",
-  "category": "Latviešu hiti",
-  "description": "Sagaidi Jāņus kopā ar EHR Latviešu hitiem un Ķekavu!",
-  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LATVIESU_HITI_DEJU_HITI.mp3",
-  "logo": "https://www.ehr.fm/content/channels/677dd335-193c-4db7-8ad0-111bf69144ee.png?w=300&fit=contain&fm=webp&s=b66ba0e4a4b428442cc6afec200ada80",
-  "icon": "https://www.ehr.fm/content/channels/677dd335-193c-4db7-8ad0-111bf69144ee.png?w=84&h=84&fit=contain&fm=webp&s=a134129ef9d41172b1faa9ade2bd6455",
-  "photo": "https://www.ehr.fm/content/channels/53610359-9eab-4356-a49b-ed9cfaacad10.png?h=135&fit=contain&fm=webp&s=c8edb433f4f57123c39e64be106680a5",
-  "pattern": "https://www.ehr.fm/content/channels/f76010ff-7efb-4108-b9d5-1c4645ef55cd.png?w=205&h=205&fm=webp&s=ac2f8118f59cf9ad4f1e24dc6f4e74bc",
-  "colors": [
-   "#3e7cfa",
-   "#1003a6"
-  ]
- },
- {
-  "mount": "EHR_SEZONAS_STRIMS_01",
-  "title": "Festivālu hiti",
-  "category": "EHR",
-  "description": "Mūzika labam garastāvoklim un festivālu enerģijai kopā ar Circle K!",
-  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_SEZONAS_STRIMS_01.mp3",
-  "logo": "https://www.ehr.fm/content/channels/5f7e6a6c-0836-411b-a468-3781ab0277bb.jpeg?w=300&fit=contain&fm=webp&s=a0c1529254a9163a91409eed2a9fc209",
-  "icon": "https://www.ehr.fm/content/channels/b70cb1e6-560e-41b8-906c-692c22c88584.png?w=84&h=84&fit=contain&fm=webp&s=9442ae9aca8ddfd1391a85c0d0fd090d",
-  "photo": "https://www.ehr.fm/content/channels/96c14450-fafb-4918-a5e4-e13d46da4c88.jpg?h=135&fit=contain&fm=webp&s=67a7426a1debc4c1b16c7aafc1152462",
-  "pattern": "https://www.ehr.fm/content/channels/7bae9f8e-b487-4838-9cb5-2c99a78b31f3.png?w=205&h=205&fm=webp&s=12138da86f69e808783a01ab01f2e111",
-  "colors": [
-   "#f70705",
-   "#f7f7f7"
   ]
  },
  {
@@ -285,6 +270,21 @@
   ]
  },
  {
+  "mount": "EHR_SEZONAS_STRIMS_02",
+  "title": "Christmas",
+  "category": "SuperHits",
+  "description": "SuperHits Christmas",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_SEZONAS_STRIMS_02.mp3",
+  "logo": "https://www.ehr.fm/content/channels/d5c56e88-cf5e-47aa-9ae0-e46c1842fcaf.png?w=300&fit=contain&fm=webp&s=f303f20855f12ca8986bdf093497e863",
+  "icon": "https://www.ehr.fm/content/channels/d5c56e88-cf5e-47aa-9ae0-e46c1842fcaf.png?w=84&h=84&fit=contain&fm=webp&s=fe834d1bc1522559bd357c9118f82a23",
+  "photo": "https://www.ehr.fm/content/channels/00e8f061-84d9-4171-b96e-944ad01831ec.png?h=135&fit=contain&fm=webp&s=ddb7a4bb7c8bbf9a890db033152621b6",
+  "pattern": "https://www.ehr.fm/content/channels/5227489d-c68e-4316-9a6a-ca6ee1ca8ecd.png?w=205&h=205&fm=webp&s=5a2965c58ff64f19ca183f2aa5320d36",
+  "colors": [
+   "#faaa05",
+   "#004030"
+  ]
+ },
+ {
   "mount": "EHR_SUPERHITS_GOLD",
   "title": "Gold",
   "category": "SuperHits",
@@ -340,8 +340,8 @@
   "photo": "https://www.ehr.fm/content/channels/077a5841-647a-4992-a2bb-d20e7de2e60f.webp?s=62f6c57bac57ffa479911167ddad0928",
   "pattern": "https://www.ehr.fm/content/channels/08d8f318-740d-4182-9fc6-ef30078965ec.png?w=205&h=205&fm=webp&s=fb4e6a5555c26790c6f1d11c04f708a4",
   "colors": [
-   "#fac008",
-   "#fa7d06"
+   "#faaa05",
+   "#fa7d07"
   ]
  },
  {
@@ -355,8 +355,38 @@
   "photo": "https://www.ehr.fm/content/channels/4ce8cf43-9c31-4b77-88c6-b254e1e83f9a.webp?s=77d1a4d3600bf3708be20cba7029d9af",
   "pattern": "https://www.ehr.fm/content/channels/a467941d-3db7-47ef-9efe-37cf2f16d1b6.png?w=205&h=205&fm=webp&s=4d95d13545a9fc19d1518c2e84a6596f",
   "colors": [
-   "#fac008",
+   "#faaa05",
    "#fa7d06"
+  ]
+ },
+ {
+  "mount": "EHR_SEZONAS_STRIMS_03",
+  "title": "Ziemassvētki",
+  "category": "Latviešu hiti",
+  "description": "Latviešu Ziemassvētku Hiti",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/EHR_SEZONAS_STRIMS_03.mp3",
+  "logo": "https://www.ehr.fm/content/channels/461f636c-5b1b-4370-9b38-3fc6b0220a27.png?w=300&fit=contain&fm=webp&s=d10b4ede13f9535734e629b65f07422d",
+  "icon": "https://www.ehr.fm/content/channels/461f636c-5b1b-4370-9b38-3fc6b0220a27.png?w=84&h=84&fit=contain&fm=webp&s=baaaaa1d4e0f55c662dc6994dd99ce14",
+  "photo": "https://www.ehr.fm/content/channels/2d49d984-0b74-4834-9ee7-f0c80e7c0b11.png?h=135&fit=contain&fm=webp&s=f5f2b2067794408a48c559a3ee8bf4d9",
+  "pattern": "https://www.ehr.fm/content/channels/950d687e-09a1-4db4-a933-1108639c1ac5.png?w=205&h=205&fm=webp&s=8672ddb5f45bf87dfcc8e86d52b0a1f2",
+  "colors": [
+   "#3e7cfa",
+   "#004030"
+  ]
+ },
+ {
+  "mount": "LATVIESU_HITI_DEJU_HITI",
+  "title": "Deju Hiti",
+  "category": "Latviešu hiti",
+  "description": "Sagaidi Jāņus kopā ar EHR Latviešu hitiem un Ķekavu!",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LATVIESU_HITI_DEJU_HITI.mp3",
+  "logo": "https://www.ehr.fm/content/channels/677dd335-193c-4db7-8ad0-111bf69144ee.png?w=300&fit=contain&fm=webp&s=b66ba0e4a4b428442cc6afec200ada80",
+  "icon": "https://www.ehr.fm/content/channels/677dd335-193c-4db7-8ad0-111bf69144ee.png?w=84&h=84&fit=contain&fm=webp&s=a134129ef9d41172b1faa9ade2bd6455",
+  "photo": "https://www.ehr.fm/content/channels/53610359-9eab-4356-a49b-ed9cfaacad10.png?h=135&fit=contain&fm=webp&s=c8edb433f4f57123c39e64be106680a5",
+  "pattern": "https://www.ehr.fm/content/channels/f76010ff-7efb-4108-b9d5-1c4645ef55cd.png?w=205&h=205&fm=webp&s=ac2f8118f59cf9ad4f1e24dc6f4e74bc",
+  "colors": [
+   "#3e7cfa",
+   "#1003a6"
   ]
  },
  {

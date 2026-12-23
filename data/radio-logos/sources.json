@@ -1,14 +1,4 @@
 {
-  "aliseplus": {
-    "file": "aliseplus.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/alise_plus.png",
-    "bytes": 3727
-  },
-  "avtoradio": {
-    "file": "avtoradio.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/avto-radio-logo.png",
-    "bytes": 3434
-  },
   "comedy": {
     "file": "comedy.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/comedy-radio.png",
@@ -18,21 +8,6 @@
     "file": "dejuhiti.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2023/10/deju-hiti-logo.png",
     "bytes": 2128
-  },
-  "divukrastu": {
-    "file": "divukrastu.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/08/divu-krastu-radio-logo.png",
-    "bytes": 2641
-  },
-  "efei": {
-    "file": "efei.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/ef-ei.png",
-    "bytes": 5391
-  },
-  "ehr": {
-    "file": "ehr.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/eiropas-hitu-radio.png",
-    "bytes": 1965
   },
   "ehraccoustic": {
     "file": "ehraccoustic.png",
@@ -49,150 +24,30 @@
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/ehr_fresh.png",
     "bytes": 1724
   },
-  "ehrlatviesu": {
-    "file": "ehrlatviesu.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/09/latviesu-hiti-logo.png",
-    "bytes": 7744
-  },
   "ehrsuperhits": {
     "file": "ehrsuperhits.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/ehr_superhits.png",
     "bytes": 1912
-  },
-  "energyfm": {
-    "file": "energyfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/energy.png",
-    "bytes": 6117
-  },
-  "flashsound": {
-    "file": "flashsound.webp",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2025/12/flashsound-logo.webp",
-    "bytes": 1240
-  },
-  "gradio": {
-    "file": "gradio.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/11/gradio-logo.png",
-    "bytes": 14984
-  },
-  "jazzfm": {
-    "file": "jazzfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/jazzfm.png",
-    "bytes": 5076
-  },
-  "kurzemes": {
-    "file": "kurzemes.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/kurzemes-radio.png",
-    "bytes": 3669
   },
   "latgales": {
     "file": "latgales.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/latgales-logo.png",
     "bytes": 4252
   },
-  "lkr": {
-    "file": "lkr.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/latvijas-kristigais-radio-lkr.png",
-    "bytes": 4100
-  },
-  "loungefm": {
-    "file": "loungefm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/lounge-fm.png",
-    "bytes": 3493
-  },
-  "love": {
-    "file": "love.jpg",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/love-radio.jpg",
-    "bytes": 4693
-  },
-  "lr1": {
-    "file": "lr1.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/LR1.png",
-    "bytes": 992
-  },
-  "lr2": {
-    "file": "lr2.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/lr2_logo.png",
-    "bytes": 1480
-  },
-  "lr3": {
-    "file": "lr3.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/lr3-klasika-1.png",
-    "bytes": 1577
-  },
-  "lustigs": {
-    "file": "lustigs.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/lustigsradio.png",
-    "bytes": 2536
-  },
-  "marija": {
-    "file": "marija.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/radio-marija.png",
-    "bytes": 3687
-  },
   "melodija": {
     "file": "melodija.webp",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2025/12/melodija-logo.webp",
-    "bytes": 1962
-  },
-  "mixfm": {
-    "file": "mixfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/mix-fm.png",
-    "bytes": 3872
-  },
-  "naba": {
-    "file": "naba.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/radio-naba.png",
-    "bytes": 2093
-  },
-  "nemiers": {
-    "file": "nemiers.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/nemiers.png",
-    "bytes": 3371
+    "source": "https://melodija.lv/wp-content/uploads/2026/11/melodija-favicon-m-300x300.png",
+    "bytes": 6078
   },
   "njoy": {
     "file": "njoy.webp",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2025/04/njoy-radio.webp",
-    "bytes": 3602
-  },
-  "nordicbeat": {
-    "file": "nordicbeat.jpg",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2024/07/nordic-chillout-logo.jpg",
-    "bytes": 2693
-  },
-  "norma": {
-    "file": "norma.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/norma-logo.png",
-    "bytes": 2119
+    "source": "https://njoyradio.lv/logo.jpg",
+    "bytes": 5098
   },
   "pikfm": {
     "file": "pikfm.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/pik-1.png",
     "bytes": 3959
-  },
-  "pmr": {
-    "file": "pmr.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/06/pmr-logo.png",
-    "bytes": 5623
-  },
-  "powerfm": {
-    "file": "powerfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/power_fm.png",
-    "bytes": 4016
-  },
-  "radio9": {
-    "file": "radio9.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/04/radio9-logo.png",
-    "bytes": 1280
-  },
-  "radioroks": {
-    "file": "radioroks.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/11/radioroks-logo.png",
-    "bytes": 3413
-  },
-  "relaxfm": {
-    "file": "relaxfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/relax-fm.png",
-    "bytes": 2962
   },
   "repahiti": {
     "file": "repahiti.png",
@@ -204,11 +59,6 @@
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2023/10/retro-disco-logo.png",
     "bytes": 2790
   },
-  "retrofm": {
-    "file": "retrofm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/retro_fm.png",
-    "bytes": 5729
-  },
   "rezekne": {
     "file": "rezekne.png",
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/radio_rezekne.png",
@@ -219,110 +69,20 @@
     "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/schlager-time-radio-logo.png",
     "bytes": 8623
   },
-  "shanson": {
-    "file": "shanson.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/radio-shanson.png",
-    "bytes": 3710
-  },
-  "skonto": {
-    "file": "skonto.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/skonto-radio.png",
-    "bytes": 3978
-  },
-  "skontoplus": {
-    "file": "skontoplus.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/skonto-plus.png",
-    "bytes": 4347
-  },
-  "starfm": {
-    "file": "starfm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/starfm-logo.png",
-    "bytes": 3812
-  },
-  "swh": {
-    "file": "swh.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh-logo.png",
-    "bytes": 3632
-  },
-  "swhgold": {
-    "file": "swhgold.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_gold.png",
-    "bytes": 4082
-  },
-  "swhlv": {
-    "file": "swhlv.jpg",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/03/swh-lv-logo.jpg",
-    "bytes": 4161
-  },
-  "swhplus": {
-    "file": "swhplus.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh-plus.png",
-    "bytes": 5086
-  },
-  "swhrock": {
-    "file": "swhrock.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_rock.png",
-    "bytes": 3653
-  },
-  "swhspin": {
-    "file": "swhspin.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_spin.png",
-    "bytes": 3671
-  },
-  "tev": {
-    "file": "tev.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/radio-tev.png",
-    "bytes": 3874
-  },
-  "topradio": {
-    "file": "topradio.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/top_radio.png",
-    "bytes": 4094
-  },
-  "vatikans": {
-    "file": "vatikans.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/05/vatican_news.png",
-    "bytes": 3255
-  },
-  "xofm": {
-    "file": "xofm.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/xofm-radio-1.png",
-    "bytes": 3439
-  },
-  "xradio": {
-    "file": "xradio.png",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/xradio-logo.png",
-    "bytes": 5166
-  },
   "ABSOLUTE CHILLOUT": {
     "file": "extra-0.ico",
     "source": "https://www.absolutechillout.com/favicon.ico",
     "bytes": 16008
-  },
-  "CAPITAL FM": {
-    "file": "extra-2.jpg",
-    "source": "https://cdn-profiles.tunein.com/s241396/images/logod.jpg",
-    "bytes": 8065
   },
   "CHILLTRAX": {
     "file": "extra-3.png",
     "source": "https://www.chilltrax.com/images/apple-icon-120x120.png",
     "bytes": 5728
   },
-  "DFM": {
-    "file": "extra-4.ico",
-    "source": "https://dfm.ru/uploads/favicon.ico",
-    "bytes": 24
-  },
   "ESC RADIO": {
     "file": "extra-6.png",
     "source": "https://www.escradio.com/wp-content/uploads/2019/05/fav.png",
     "bytes": 2907
-  },
-  "EUROPA PLUS": {
-    "file": "extra-7.jpg",
-    "source": "https://liveam.tv/img/2494.jpg",
-    "bytes": 9982
   },
   "HIT FM": {
     "file": "extra-9.png",
@@ -389,9 +149,494 @@
     "source": "https://www.abc-lounge.com/radio/wp-content/uploads/2019/11/logo-ABC-Lounge100.png",
     "bytes": 13539
   },
+  "lr1": {
+    "file": "lr1.webp",
+    "source": "https://r.dcs.redcdn.pl/scale/o2/lsm/prod/upload/live/6461424/images/15241324_1794566419789?srcmode=0&srcx=0&srcy=0&quality=80&type=0&srcw=1/1&srch=1/1&dsth=630&dstw=1200",
+    "bytes": 2412
+  },
+  "lr2": {
+    "file": "lr2.webp",
+    "source": "https://r.dcs.redcdn.pl/scale/o2/lsm/prod/upload/live/6461425/images/15241326_1794566515913?srcmode=0&srcx=0&srcy=0&quality=80&type=0&srcw=1/1&srch=1/1&dsth=630&dstw=1200",
+    "bytes": 3284
+  },
+  "lr3": {
+    "file": "lr3.webp",
+    "source": "https://r.dcs.redcdn.pl/scale/o2/lsm/prod/upload/live/6461426/images/15241328_1794566469390?srcmode=0&srcx=0&srcy=0&quality=80&type=0&srcw=1/1&srch=1/1&dsth=630&dstw=1200",
+    "bytes": 2116
+  },
+  "lr5": {
+    "file": "lr5.webp",
+    "source": "https://r.dcs.redcdn.pl/scale/o2/lsm/prod/upload/live/6379288/images/15061249_1794578574344?srcmode=0&srcx=0&srcy=0&quality=80&type=0&srcw=1/1&srch=1/1&dsth=630&dstw=1200",
+    "bytes": 2716
+  },
+  "naba": {
+    "file": "naba.webp",
+    "source": "https://r.dcs.redcdn.pl/scale/o2/lsm/prod/upload/live/6461427/images/15241330_1794566491335?srcmode=0&srcx=0&srcy=0&quality=80&type=0&srcw=1/1&srch=1/1&dsth=630&dstw=1200",
+    "bytes": 2722
+  },
+  "starfm": {
+    "file": "starfm.webp",
+    "source": "https://tv3.lv/starfm/icons/192/",
+    "bytes": 3340
+  },
+  "energyfm": {
+    "file": "energyfm.webp",
+    "source": "https://www.radioenergy.lv/favicon-512.png",
+    "bytes": 1576
+  },
+  "gradio": {
+    "file": "gradio.webp",
+    "source": "https://gradio.lv/pwa/apple-touch-icon-180x180.png",
+    "bytes": 10290
+  },
+  "viens": {
+    "file": "viens.webp",
+    "source": "https://radioviens.lv/icon-192.png",
+    "bytes": 2946
+  },
+  "xofm": {
+    "file": "xofm.webp",
+    "source": "https://xo.fm/view/site/favicons/apple-touch-icon.png",
+    "bytes": 3062
+  },
+  "dance-station": {
+    "file": "dance-station.webp",
+    "source": "https://static.wixstatic.com/media/667ede_8c577f033fa741fa89b11d461a2da27e%7Emv2.jpg/v1/fill/w_192%2Ch_192%2Clg_1%2Cusm_0.66_1.00_0.01/667ede_8c577f033fa741fa89b11d461a2da27e%7Emv2.jpg",
+    "bytes": 5594
+  },
+  "capital": {
+    "file": "capital.webp",
+    "source": "",
+    "bytes": 3702
+  },
+  "bigr": {
+    "file": "bigr.webp",
+    "source": "",
+    "bytes": 4434
+  },
+  "smooth": {
+    "file": "smooth.webp",
+    "source": "",
+    "bytes": 3090
+  },
+  "chillax": {
+    "file": "chillax.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128x128%20px%20Chillax_labots.png",
+    "bytes": 7670
+  },
+  "lustigs": {
+    "file": "lustigs.webp",
+    "source": "https://www.lustigsradio.lv/wp-content/uploads/2017/12/cropped-muzika-1-270x270.jpg",
+    "bytes": 3582
+  },
+  "dfm": {
+    "file": "dfm.webp",
+    "source": "https://dfm.ru/icon.png?89a679abe9af8ca2",
+    "bytes": 3410
+  },
+  "nrj": {
+    "file": "nrj.webp",
+    "source": "https://www.energyfm.ru/design/images/site-design/logo/Logo_180x180px.png",
+    "bytes": 5586
+  },
+  "nemiers": {
+    "file": "nemiers.webp",
+    "source": "https://radionemiers.com/images/nemiers-n-full.png",
+    "bytes": 1824
+  },
+  "relaxfm": {
+    "file": "relaxfm.webp",
+    "source": "https://www.relaxfm.lv/upload/players/65829254aff208.65454865.png",
+    "bytes": 2596
+  },
+  "mix-7": {
+    "file": "mix-7.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_53784.png",
+    "bytes": 1968
+  },
+  "avto-kino": {
+    "file": "avto-kino.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20250213_296673.png",
+    "bytes": 5376
+  },
+  "mix-1": {
+    "file": "mix-1.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_962398.png",
+    "bytes": 4680
+  },
+  "mix-6": {
+    "file": "mix-6.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_496528.png",
+    "bytes": 1900
+  },
+  "relax-vintage": {
+    "file": "relax-vintage.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240212_978610.png",
+    "bytes": 4940
+  },
+  "relax-jazz": {
+    "file": "relax-jazz.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240212_926146.png",
+    "bytes": 5568
+  },
+  "relax-soundtracks": {
+    "file": "relax-soundtracks.webp",
+    "source": "https://www.relaxfm.lv/upload/players/67cf721b644d86.82181428.png",
+    "bytes": 5742
+  },
+  "avto-nostalgia": {
+    "file": "avto-nostalgia.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240709_460566.png",
+    "bytes": 3128
+  },
+  "relax-christmas": {
+    "file": "relax-christmas.webp",
+    "source": "https://www.relaxfm.lv/upload/players/6582925eda5e87.81224616.png",
+    "bytes": 6992
+  },
+  "relax-buddha": {
+    "file": "relax-buddha.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240303_891640.png",
+    "bytes": 6762
+  },
+  "relax-country": {
+    "file": "relax-country.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20241210_765955.png",
+    "bytes": 5012
+  },
+  "relax-covers": {
+    "file": "relax-covers.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20241210_147966.png",
+    "bytes": 5352
+  },
+  "relax-kino": {
+    "file": "relax-kino.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20241210_671196.png",
+    "bytes": 6376
+  },
+  "relax-soul": {
+    "file": "relax-soul.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20241210_572578.png",
+    "bytes": 7034
+  },
+  "mix-8": {
+    "file": "mix-8.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_98553.png",
+    "bytes": 3192
+  },
+  "avto-disco80": {
+    "file": "avto-disco80.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240709_754246.png",
+    "bytes": 3048
+  },
+  "relax-deluxe": {
+    "file": "relax-deluxe.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240303_750800.png",
+    "bytes": 5234
+  },
+  "relax-vacation": {
+    "file": "relax-vacation.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240530_864526.png",
+    "bytes": 5694
+  },
+  "mix-9": {
+    "file": "mix-9.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_30787.png",
+    "bytes": 3308
+  },
+  "relax-classic": {
+    "file": "relax-classic.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231220_675903.png",
+    "bytes": 5404
+  },
+  "mix-4": {
+    "file": "mix-4.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_669670.png",
+    "bytes": 2134
+  },
+  "mix-3": {
+    "file": "mix-3.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_220093.png",
+    "bytes": 4286
+  },
+  "avto-road": {
+    "file": "avto-road.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240709_246903.png",
+    "bytes": 3184
+  },
+  "avto-romantika": {
+    "file": "avto-romantika.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240709_767990.png",
+    "bytes": 1928
+  },
+  "mix-10": {
+    "file": "mix-10.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_443698.png",
+    "bytes": 2220
+  },
+  "mix-2": {
+    "file": "mix-2.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_707250.png",
+    "bytes": 2774
+  },
+  "mix-5": {
+    "file": "mix-5.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20231127_50449.png",
+    "bytes": 1968
+  },
+  "relax-sleep": {
+    "file": "relax-sleep.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20241210_491257.png",
+    "bytes": 5452
+  },
+  "avto-encore": {
+    "file": "avto-encore.webp",
+    "source": "https://economybookingsmedia.s3.amazonaws.com/misc/20240709_555005.png",
+    "bytes": 4650
+  },
+  "skonto": {
+    "file": "skonto.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20RADIO%20SKONTO.jpg",
+    "bytes": 9102
+  },
+  "skonto-hiti": {
+    "file": "skonto-hiti.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20SKONTO%20hiti.jpg",
+    "bytes": 4450
+  },
+  "skonto-708090": {
+    "file": "skonto-708090.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20SKONTO%20789.png",
+    "bytes": 4866
+  },
+  "skonto-lv": {
+    "file": "skonto-lv.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/SKONTO%20LV_jaunais.png",
+    "bytes": 9982
+  },
+  "skonto-chill": {
+    "file": "skonto-chill.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20SKONTO%20CHILL.jpg",
+    "bytes": 4646
+  },
+  "skontons": {
+    "file": "skontons.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/Saraksta%20skata%20kart%C4%ABte/skontons_jaunais_karti%C5%86a_2026_bez_reklamam_app.png",
+    "bytes": 4204
+  },
+  "skontoplus": {
+    "file": "skontoplus.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20PLUS.jpg",
+    "bytes": 9988
+  },
+  "tev": {
+    "file": "tev.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20RADIO%20TEV.jpg",
+    "bytes": 2664
+  },
+  "tev-lv": {
+    "file": "tev-lv.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20TEV%20LV.jpg",
+    "bytes": 2604
+  },
+  "tev-dance": {
+    "file": "tev-dance.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20TEV%20DANCE.jpg",
+    "bytes": 2728
+  },
+  "avtoradio": {
+    "file": "avtoradio.webp",
+    "source": "https://www.avtoradio.lv/upload/players/668db02a01d679.69914277.png",
+    "bytes": 10212
+  },
+  "mixfm": {
+    "file": "mixfm.webp",
+    "source": "https://www.mixfm.lv/upload/design/65858cbac49308.25070448.png",
+    "bytes": 7124
+  },
+  "marija": {
+    "file": "marija.webp",
+    "source": "https://rml.lv/wp-content/uploads/2025/03/cropped-RML-ikona-Apals-270x270.png",
+    "bytes": 9118
+  },
+  "fred": {
+    "file": "fred.webp",
+    "source": "https://fredfmstatic.s3.eu-central-1.amazonaws.com/wp-content/uploads/2025/04/Fred600x600.png",
+    "bytes": 3488
+  },
+  "newdance": {
+    "file": "newdance.webp",
+    "source": "https://www.newdanceradio.lv/wp-content/themes/newdanceradio/images/icons/android-icon-192x192.png",
+    "bytes": 4366
+  },
+  "nordic-chillout": {
+    "file": "nordic-chillout.webp",
+    "source": "",
+    "bytes": 3414
+  },
+  "radio7": {
+    "file": "radio7.webp",
+    "source": "https://radio7.lv/assets/img/favicon-192.png",
+    "bytes": 1866
+  },
+  "radio9": {
+    "file": "radio9.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128%20px%20RADIO%209_bez%20frekvences.png",
+    "bytes": 2174
+  },
+  "kurzemes": {
+    "file": "kurzemes.webp",
+    "source": "https://kurzemesradio.lv/wp-content/uploads/2024/11/kurzemesradio_logo.webp",
+    "bytes": 5090
+  },
+  "liepaja": {
+    "file": "liepaja.webp",
+    "source": "https://radioliepaja.lv/favicon.png",
+    "bytes": 2498
+  },
+  "swh": {
+    "file": "swh.webp",
+    "source": "https://radioswh.lv/wp-content/uploads/2024/01/cropped-Radio_SWH_logo_512-270x270.png",
+    "bytes": 8272
+  },
+  "xradio": {
+    "file": "xradio.webp",
+    "source": "https://xradio.vip/wp-content/themes/xrad/img/logo.png",
+    "bytes": 5784
+  },
+  "divukrastu": {
+    "file": "divukrastu.webp",
+    "source": "https://dkradio.lv/userfiles/theme/dkr.png",
+    "bytes": 4014
+  },
+  "doroznoe": {
+    "file": "doroznoe.webp",
+    "source": "",
+    "bytes": 9212
+  },
+  "aliseplus": {
+    "file": "aliseplus.webp",
+    "source": "https://www.aliseplus.lv/media/alise/images/site_favicon.png",
+    "bytes": 3656
+  },
   "radio1": {
-    "file": "radio1.jpg",
-    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/03/radio1-logo.jpg",
-    "bytes": 6516
+    "file": "radio1.webp",
+    "source": "https://radio1.lv/r1_icon.png",
+    "bytes": 2390
+  },
+  "lkr": {
+    "file": "lkr.webp",
+    "source": "https://lkr.lv/icon-192x192.png",
+    "bytes": 3950
+  },
+  "europa-plus": {
+    "file": "europa-plus.webp",
+    "source": "https://dorognoe.ru/_ipx/_/assets/logos/europa_plus.png",
+    "bytes": 6082
+  },
+  "powerfm": {
+    "file": "powerfm.webp",
+    "source": "https://powerfm.lv/uploads/favicon.png",
+    "bytes": 5052
+  },
+  "radioroks": {
+    "file": "radioroks.webp",
+    "source": "https://www.radioroks.lv/upload/players/63891c78075fc8.54605821.png",
+    "bytes": 5794
+  },
+  "loungefm": {
+    "file": "loungefm.webp",
+    "source": "https://radioskonto.lv/uploads/LOGO/128x83/128x128%20px%20LOUNGE_labots2.png",
+    "bytes": 2204
+  },
+  "tirkultura": {
+    "file": "tirkultura.webp",
+    "source": "https://tirkultura.lv/share.png",
+    "bytes": 1394
+  },
+  "swhplus": {
+    "file": "swhplus.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh-plus.png",
+    "bytes": 6174
+  },
+  "swhrock": {
+    "file": "swhrock.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_rock.png",
+    "bytes": 7082
+  },
+  "swhgold": {
+    "file": "swhgold.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_gold.png",
+    "bytes": 7970
+  },
+  "swhspin": {
+    "file": "swhspin.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/swh_spin.png",
+    "bytes": 7966
+  },
+  "swhlv": {
+    "file": "swhlv.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/03/swh-lv-logo.jpg",
+    "bytes": 7430
+  },
+  "retrofm": {
+    "file": "retrofm.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/retro_fm.png",
+    "bytes": 6570
+  },
+  "topradio": {
+    "file": "topradio.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/top_radio.png",
+    "bytes": 4752
+  },
+  "jazzfm": {
+    "file": "jazzfm.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/jazzfm.png",
+    "bytes": 6320
+  },
+  "norma": {
+    "file": "norma.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/norma-logo.png",
+    "bytes": 3614
+  },
+  "pmr": {
+    "file": "pmr.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/06/pmr-logo.png",
+    "bytes": 8356
+  },
+  "shanson": {
+    "file": "shanson.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/radio-shanson.png",
+    "bytes": 4044
+  },
+  "flash-sound": {
+    "file": "flash-sound.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2025/12/flashsound-logo.webp",
+    "bytes": 4230
+  },
+  "ehrlatviesu": {
+    "file": "ehrlatviesu.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2022/09/latviesu-hiti-logo.png",
+    "bytes": 7256
+  },
+  "efei": {
+    "file": "efei.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/ef-ei.png",
+    "bytes": 6178
+  },
+  "ehr": {
+    "file": "ehr.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/04/eiropas-hitu-radio.png",
+    "bytes": 3558
+  },
+  "vatikans": {
+    "file": "vatikans.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/05/vatican_news.png",
+    "bytes": 5014
+  },
+  "love": {
+    "file": "love.webp",
+    "source": "https://lvradio.b-cdn.net/wp-content/uploads/2021/07/love-radio.jpg",
+    "bytes": 4804
   }
 }

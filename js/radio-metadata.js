@@ -91,7 +91,7 @@
             else if (station?.ehr?.mount) {
                 // EHR streams carry no song titles; ehr.fm's own now-playing list does, with the cover (CORS *).
                 const song = (await json('https://www.ehr.fm/api/channels/now_playing?stream_id='+encodeURIComponent(station.ehr.mount),signal))?.[0];
-                hit = song ? track(song.artist,song.name,song.image_url) : null;
+                hit = song ? track(song.artist,song.name,/fallback\.png/.test(song.image_url) ? '' : song.image_url) : null;
             }
             else if (/somafm\.com\//.test(url)) {
                 const channel = new URL(url).pathname.split('/').pop().match(/^([a-z0-9]+)-\d+-(?:mp3|aac)/)?.[1];

@@ -19,15 +19,15 @@ test('cross-origin images bypass the worker, so a failed logo is retried instead
   let responded=false;events.fetch({request:{method:'GET',url,destination:'image',cache:'default',mode:'no-cors'},respondWith:()=>{responded=true;},waitUntil(){}});
   assert.equal(responded,false,url);
  }
- let own=false;events.fetch({request:{method:'GET',url:'https://app.example/data/radio-logos/lr1.png',destination:'image',cache:'default',mode:'no-cors'},respondWith:()=>{own=true;},waitUntil(){}});
+ let own=false;events.fetch({request:{method:'GET',url:'https://app.example/data/radio-logos/lr1.webp',destination:'image',cache:'default',mode:'no-cors'},respondWith:()=>{own=true;},waitUntil(){}});
  assert.equal(own,true,'the app\'s own images stay cached for offline use');
 });
 test('an update drops opaque entries (possibly cached errors) and keeps the rest',async()=>{
- const put=[],gone=[];const old={keys:async()=>[{url:'https://flagcdn.com/w40/lv.png'},{url:'https://app.example/data/radio-logos/lr1.png'}],match:async req=>({type:req.url.includes('flagcdn')?'opaque':'basic'})};
+ const put=[],gone=[];const old={keys:async()=>[{url:'https://flagcdn.com/w40/lv.png'},{url:'https://app.example/data/radio-logos/lr1.webp'}],match:async req=>({type:req.url.includes('flagcdn')?'opaque':'basic'})};
  const events=worker({setTimeout:f=>f(),caches:{keys:async()=>['minka-4.7.1-old','minka-fx-v1','CURRENT'],match:async()=>undefined,open:async name=>name==='minka-4.7.1-old'?old:{put:async req=>put.push(req.url),match:async()=>undefined},delete:async name=>{gone.push(name);return true;}}});
  // (old caches are carried over in the background, from the first request the worker handles: not inside "activate")
  let done;events.fetch({request:{method:'GET',url:'https://app.example/data/x.png',destination:'image',cache:'default',mode:'no-cors'},respondWith(){},waitUntil:p=>{done=done||p;}});await done;
- assert.deepEqual(put.filter(u=>!u.endsWith('/x.png')),['https://app.example/data/radio-logos/lr1.png']);   // (x.png: the request that started it)
+ assert.deepEqual(put.filter(u=>!u.endsWith('/x.png')),['https://app.example/data/radio-logos/lr1.webp']);   // (x.png: the request that started it)
  assert.deepEqual(gone,['minka-4.7.1-old'],'only an earlier version of this cache goes: the effects store stays');
 });
 test('an update carries only the newest ?v= of each file, so old variants do not pile up',async()=>{
@@ -46,12 +46,12 @@ test('navigations use the preloaded response when there is one and enable preloa
 test('a station logo that failed once is not requested again; Latvian rows fall back to the bundled logo',()=>{
  const c=vm.createContext({});
  vm.runInContext(extract(radio,'const LACITIS_RADIO_LOGO_BASE','const LV_STATION_EXTRA_LOGOS')+extract(radio,'const LV_STATION_EXTRA_LOGOS','let stationPickerSource')+extract(radio,'function normalizeStationText(','function radioStationKey(')+extract(radio,'function escapeHtml(s){','function updateVizLabel(')+';this.failed=failedStationLogos;',c);
- const lv={group:'world',country:'LV',title:'Latvijas Radio 1',cover:'https://dead.example/lr1.png'};
+ const lv={group:'world',country:'LV',title:'Latvijas Radio 1',cover:'https://dead.example/lr1.webp'};
  const world={group:'world',country:'DE',title:'Radio X',cover:'https://dead.example/x.png'};
- assert.match(c.stationLogoAttrs(lv),/src="https:\/\/dead\.example\/lr1\.png" data-fallback="data\/radio-logos\/lr1\.png" onerror="stationLogoFailed\(this\)"/);
- const img={attrs:{src:lv.cover,'data-fallback':'data/radio-logos/lr1.png'},getAttribute(k){return this.attrs[k]??null;},set src(v){this.attrs.src=v;},get src(){return this.attrs.src;}};
- c.stationLogoFailed(img);assert.equal(img.src,'data/radio-logos/lr1.png');
- assert.equal(c.stationLogoUrl(lv),'data/radio-logos/lr1.png','the next render skips the dead URL');
+ assert.match(c.stationLogoAttrs(lv),/src="https:\/\/dead\.example\/lr1\.webp" data-fallback="data\/radio-logos\/lr1\.webp" onerror="stationLogoFailed\(this\)"/);
+ const img={attrs:{src:lv.cover,'data-fallback':'data/radio-logos/lr1.webp'},getAttribute(k){return this.attrs[k]??null;},set src(v){this.attrs.src=v;},get src(){return this.attrs.src;}};
+ c.stationLogoFailed(img);assert.equal(img.src,'data/radio-logos/lr1.webp');
+ assert.equal(c.stationLogoUrl(lv),'data/radio-logos/lr1.webp','the next render skips the dead URL');
  const img2={attrs:{src:world.cover},getAttribute(k){return this.attrs[k]??null;},set src(v){this.attrs.src=v;},get src(){return this.attrs.src;}};
  c.stationLogoFailed(img2);assert.equal(img2.src,'data/radio-default.svg');assert.equal(c.stationLogoUrl(world),'data/radio-default.svg');
  const last={attrs:{src:'data/radio-default.svg'},onerror:()=>{},getAttribute(k){return this.attrs[k]??null;}};

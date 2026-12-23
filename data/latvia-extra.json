@@ -142,5 +142,485 @@
     "tooltip": "Latvijas radio",
     "source": "Radio Browser",
     "checkedAt": "2026-09-10"
+  },
+  {
+    "title": "KURZEMES RADIO",
+    "url": "https://kurzemesradio.lv:8443/?type=http",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "CHILLAX FM",
+    "url": "https://streams.chillaxfm.lv/chillaxfm",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "EF-EI",
+    "url": "https://live.dkradio.lv/02",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RADIO MARIJA",
+    "url": "https://dreamsiteradiocp2.com/proxy/rmlatvia?mp=/stream",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "LATVIJAS RADIO 5",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k2.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "PIECI HITI",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k3.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "PIECI LATVIEŠI",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k6.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "PIECI LATGALIEŠI",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k5.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "HIP HOP STRĀVA",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k1.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "PIECI UKRAIŅU MŪZIKA",
+    "url": "https://muste.latvijasradio.lv/pieci/smil:k9.smil/playlist.m3u8",
+    "cover": "",
+    "tooltip": "Pieci.lv",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "SKONTO HITI",
+    "url": "https://streams.radioskonto.lv:8443/skonto-hiti",
+    "cover": "",
+    "tooltip": "Radio Skonto",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "SKONTO 70-80-90",
+    "url": "https://streams.radioskonto.lv:8443/skonto-70-80-90",
+    "cover": "",
+    "tooltip": "Radio Skonto",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "SKONTO LV",
+    "url": "https://streams.radioskonto.lv:8443/radioskontolv",
+    "cover": "",
+    "tooltip": "Radio Skonto",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "SKONTO CHILL",
+    "url": "https://streams.radioskonto.lv:8443/skonto-chill",
+    "cover": "",
+    "tooltip": "Radio Skonto",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "SKONTONS",
+    "url": "https://streams.radioskonto.lv:8443/skontons",
+    "cover": "",
+    "tooltip": "Radio Skonto",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "LOUNGE PRIVATE",
+    "url": "https://streams.radioskonto.lv:8443/lounge-private",
+    "cover": "",
+    "tooltip": "Lounge FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RADIO TEV LV",
+    "url": "https://streams.radiotev.lv:8443/lv",
+    "cover": "",
+    "tooltip": "Radio TEV",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RADIO TEV DANCE",
+    "url": "https://streams.radiotev.lv:8443/dance",
+    "cover": "",
+    "tooltip": "Radio TEV",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RADIO ENERGY HITS",
+    "url": "https://radioenergy.lv:8000/;stream.mp3",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RADIO ENERGY RUSSIAN",
+    "url": "https://radioenergy.lv:9000/;stream.mp3",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "LATVIEŠU HITI SIGULDA",
+    "url": "https://stream.ehrhiti.lv:8000/Stream_89.mp3",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "ENJOY RADIO LATVIA",
+    "url": "https://live.njoyradio.lv/01",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "LUSTĪGS RADIO",
+    "url": "https://stream.lustigsradio.lv/live",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "X RADIO",
+    "url": "https://radio.xradio.vip/stream",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "DUNABURG FM",
+    "url": "https://dunaburgfm.s02.radio-tochka.com:1345/stream",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "DANCE STATION RADIO",
+    "url": "https://myradio24.org/97045",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "FLASH SOUND RADIO",
+    "url": "https://myradio24.org/65462",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "CAVE LOUNGE",
+    "url": "https://stream.zeno.fm/geuwghjjyjjtv",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "NORDIC CHILLOUT",
+    "url": "https://listen.radioking.com/radio/672094/stream/736492",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "FRED FILM RADIO",
+    "url": "https://s10.webradio-hosting.com/proxy/fredradiolv/stream",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "TRUE LIFE IN GOD",
+    "url": "https://stream.tligradio.org/listen/latvian/radio.mp3",
+    "cover": "",
+    "tooltip": "Latvijas radio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM CHRISTMAS",
+    "url": "https://my.radioprocessor.com:8100/relax-christmass-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM CLASSIC",
+    "url": "https://my.radioprocessor.com:8100/relax-classic-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM COUNTRY",
+    "url": "https://my.radioprocessor.com:8100/relax-country-192.mp3",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM COVERS",
+    "url": "https://my.radioprocessor.com:8100/relax-covers-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM BUDDHA BAR",
+    "url": "https://my.radioprocessor.com:8100/relax-buddha-bar-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM DELUXE",
+    "url": "https://my.radioprocessor.com:8100/relax-deluxe-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM JAZZ CAFE",
+    "url": "https://my.radioprocessor.com:8100/relax-jazz-cafe-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM KINO",
+    "url": "https://my.radioprocessor.com:8100/relax-kino-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM SLEEP",
+    "url": "https://my.radioprocessor.com:8100/relax-sleep-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM SOUL",
+    "url": "https://my.radioprocessor.com:8100/relax-soul-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM SOUNDTRACKS",
+    "url": "https://my.radioprocessor.com:8100/relax-soundtracks-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM VACATION",
+    "url": "https://my.radioprocessor.com:8100/relax-vacation-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "RELAX FM VINTAGE CAFE",
+    "url": "https://my.radioprocessor.com:8100/relax-vintage-cafe-48.aac",
+    "cover": "",
+    "tooltip": "Relax FM",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO ДИСКОТЕКА 80-Х",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-disco80s-48.aac",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO ДЛЯ ТЕХ, КТО В ПУТИ",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-forthoseonthego-48.aac",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO КИНОМУЗЫКА",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-cinemaussr-48.aacp",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO НА БИС",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-encore-48.aac",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO НОСТАЛЬГИЯ",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-nostalgia-48.aac",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "AVTORADIO РОМАНТИКА",
+    "url": "https://my.radioprocessor.com:8100/avtoradiolv-48.aac",
+    "cover": "",
+    "tooltip": "Avtoradio",
+    "source": "RadioStacijas.lv directory",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM BIG HITS",
+    "url": "https://my.radioprocessor.com:8100/mixfm1-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM HOUSE HITS",
+    "url": "https://my.radioprocessor.com:8100/mixfm2-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM RUSSIAN MIX",
+    "url": "https://my.radioprocessor.com:8100/mixfm3-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM 1990",
+    "url": "https://my.radioprocessor.com:8100/mixfm4-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM 2000",
+    "url": "https://my.radioprocessor.com:8100/mixfm5-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM 2010",
+    "url": "https://my.radioprocessor.com:8100/mixfm6-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM PROGRESSIVE",
+    "url": "https://my.radioprocessor.com:8100/mixfm7-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM DRUM'N'BASS",
+    "url": "https://my.radioprocessor.com:8100/mixfm8-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM DISCO HOUSE",
+    "url": "https://my.radioprocessor.com:8100/mixfm9-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
+  },
+  {
+    "title": "MIX FM PARTY",
+    "url": "https://my.radioprocessor.com:8100/mixfm10-48.aac",
+    "cover": "",
+    "tooltip": "Mix FM",
+    "source": "mixfm.lv",
+    "checkedAt": "2026-12-23"
   }
 ]

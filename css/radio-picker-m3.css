@@ -133,6 +133,10 @@
 @media (min-width: 900px) {
 #calendarEmbed > iframe { transform-origin: 50% 35%; transition: opacity .4s cubic-bezier(.05, .7, .1, 1), transform .5s cubic-bezier(.05, .7, .1, 1), visibility 0s; }
 html.mk-stations-full #calendarEmbed > iframe { opacity: 0; transform: scale(.96); visibility: hidden; pointer-events: none; transition: opacity .2s cubic-bezier(.3, 0, .8, .15), transform .25s cubic-bezier(.3, 0, .8, .15), visibility 0s .25s; }
+/* The calendar as a module (scripts/calendar): part of this page, so it is skipped by the renderer altogether, not only made
+   invisible. content-visibility keeps its layout for the way back; visibility:hidden restyled every element in it. */
+#rgSchedule { transition: opacity .3s cubic-bezier(.05, .7, .1, 1); }
+html.mk-stations-full #rgSchedule { opacity: 0; content-visibility: hidden; pointer-events: none; transition: opacity .15s cubic-bezier(.3, 0, .8, .15), content-visibility 0s .15s allow-discrete; }
 html.mk-stations-full #stationOverlay#stationOverlay { border-radius: 28px !important; }
 html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { padding: 6px 22px 24px; }
 html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; }
@@ -231,15 +235,17 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar #worldStationPage { min-width: 0 !important; height: auto !important; padding: 0 2px !important; background: none !important; font: 700 19px/1 var(--mk-font-plain, Inter, sans-serif) !important; font-variant-numeric: tabular-nums; color: var(--pk-on); }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar .world-station-pages button { display: grid !important; place-items: center !important; text-align: center !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar .world-station-pages button::before, #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar .world-station-pages button::after { content: none !important; }
-#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs { flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs { flex-wrap: nowrap !important; gap: 4px !important; overflow-x: auto; scrollbar-width: none; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs::-webkit-scrollbar { display: none; }
-#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source] { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0 !important; flex: none !important; height: 40px !important; padding: 0 14px !important; font-size: 15px !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-on) 26%, transparent) !important; color: var(--pk-on) !important; }
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source] { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0 !important; flex: none !important; height: 40px !important; padding: 0 11px !important; font-size: 15px !important; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pk-on) 26%, transparent) !important; color: var(--pk-on) !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source]:hover { background: color-mix(in srgb, var(--pk-on) 7%, transparent) !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs button[data-station-source]:is(.active, [aria-selected="true"]) { background: var(--pk-sel) !important; box-shadow: none !important; color: #15110f !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs > .station-picker-search { min-width: 44px !important; height: 40px !important; padding: 0 12px !important; overflow: hidden; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-list:is([data-mode="grid"], [data-mode="ehr"]) .station-copy small { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; text-overflow: clip !important; white-space: normal !important; font-size: 13.5px !important; line-height: 1.28 !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs > .station-picker-search { flex: 1 1 220px !important; max-width: none !important; background: color-mix(in srgb, var(--pk-on) 9%, transparent) !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs > .station-picker-search:focus-within { flex: 1 1 240px !important; background: color-mix(in srgb, var(--pk-on) 13%, transparent) !important; }
+/* Eight tabs fill the row: while something is typed, their counts make room for it. */
+#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs:has(#stationPickerSearch:not(:placeholder-shown)) [data-station-source] > span { display: none !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .station-picker-tabs { padding-left: 22px !important; padding-right: 22px !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-bar { padding-left: 0 !important; padding-right: 0 !important; }
 #stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay#stationOverlay .world-dd > summary > svg.world-dd-caret { display: block !important; width: 20px; height: 20px; margin-right: -4px; fill: currentColor; opacity: .8; }
@@ -321,8 +327,11 @@ html.mk-stations-full #stationOverlay#stationOverlay .station-picker-list { grid
   & .station-logo-wrap{background:var(--pk-tile)!important}
   & .station-logo-wrap .station-logo{padding:0!important;box-sizing:border-box!important;object-fit:cover!important}
   & :is(.station-lv,.station-world) .station-logo-wrap .station-logo{object-fit:contain!important}
-  & .station-lv .station-logo-wrap:has(img[src*="radio-logos/"]){background:transparent!important}
-  & .station-lv .station-logo-wrap .station-logo[src*="radio-logos/"]{height:auto!important;max-height:100%!important;border-radius:8px!important}
+  /* RG's own logo files are square tiles on their brand's ground. */
+  & .station-lv .station-logo-wrap .station-logo[src*="radio-logos/"][src$=".webp"]{object-fit:cover!important}
+  & .air-station{display:flex;align-items:center;gap:7px;margin-top:3px;min-width:0;overflow:hidden;font:500 13px/1.3 var(--mk-font-plain,system-ui);color:var(--pk-on-var);white-space:nowrap;text-overflow:ellipsis}
+  & .air-station img{flex:none;width:auto;height:20px;max-width:52px;border-radius:5px;object-fit:contain}
+  & .station-tile:has(.air-station) small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
   & .station-copy.local-name strong{white-space:normal!important;line-height:1.2!important}
   & .station-copy.local-name .station-name{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   & .station-copy.local-name small,& .is-current .station-copy:has(.station-song:not(:empty)) small{display:none!important}
