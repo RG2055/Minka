@@ -104,3 +104,14 @@ test('the players speak without swearing, and briefly', async () => {
   const words = src.slice(src.indexOf('var WORDS'), src.indexOf('], FEEL')).match(/'[^']+'/g).flatMap((w) => w.slice(1, -1).split('|')); assert.ok(words.length > 100);
   for (const w of words) { assert.ok(w.length < 34, w); assert.doesNotMatch(w, /zalup|pašol|bļin|čiter|johaid|ēdriķ|velns|klizm|#@%/i); }
 });
+test('a cut puts side on the white by itself, and that side turns it off the next cushion', () => {
+  // the white goes along +x with no side at all; y grows to the shooter's right, so a ball cut to the right goes to +y. wz > 0 is left side (strike: sx right gives wz < 0)
+  const play = (cut, wipe, y = 0.24) => {
+    const at = cut < 0 ? s.W - y : y, w = s.world([b(0, 0.4, at), b(3, 0.8, at + cut * s.R)]); s.strike(w, 0, 0.6, 0, 0); let side = null, off = null;
+    for (let n = 0; n < 6000 && off === null; n++) { const h = w.hits, r = w.b[0].rails; s.step(w); const c = w.b[0]; if (!h && w.hits) { side = c.wz * s.R; if (wipe) c.wz = 0; } if (c.rails > r) off = Math.atan2(Math.abs(c.vx), Math.abs(c.vy)) * 180 / Math.PI; }
+    return {side, off};
+  };
+  const right = play(0.5, false), left = play(-0.5, false), bare = play(0.5, true);
+  assert.ok(right.side > 0.05, 'cut to the right: left side'); assert.ok(left.side < -0.05, 'and the other way round');
+  assert.ok(Math.abs(right.side + left.side) < 1e-6); assert.ok(Math.abs(right.off - bare.off) > 1, 'seen off the cushion');
+});

@@ -321,7 +321,7 @@
 
   // ── the art: balls ──
   var RGB = [[250, 246, 236], [250, 188, 14], [24, 82, 196], [220, 36, 42], [104, 46, 156], [244, 112, 22], [12, 134, 72], [138, 28, 40], [26, 27, 32], [250, 188, 14]];
-  var MASK = {}, LUT = {};
+  var MASK = {}, LUT = {}, GLOW = [26, 92, 84];   // the light the cloth throws back up at a ball's edge
   // a small ball is a sign, not a photograph: its white spot and its number take more of it, and the number is drawn for just that many pixels.
   // Under ten pixels no number can be read: the colour and the stripe alone, clean
   function badge(id, D) { if (D < 10) return { sp: 0, band: 0.5, n: 12, cap: 0.5 }; var k = Math.max(0, Math.min(1, (64 - D) / 34)); return { sp: 0.5 + k * (id > 8 ? 0.12 : 0.17), band: 0.58 + k * 0.1, n: Math.max(12, Math.round(D * (0.5 + k * 0.16)) * 2), cap: 0.56 + k * 0.16 }; }
@@ -355,7 +355,7 @@
         if (k > 0) { var u = ((bz > 0 ? bx : -bx) / SP * 0.5 + 0.5) * N - 0.5, w = (by / SP * 0.5 + 0.5) * N - 0.5; if (u > 0 && w > 0 && u < N - 1 && w < N - 1) { var x0 = u | 0, y0 = w | 0, fu = u - x0, fw = w - y0, o = y0 * N + x0; ink = ((mk[o] * (1 - fu) + mk[o + 1] * fu) * (1 - fw) + (mk[o + N] * (1 - fu) + mk[o + N + 1] * fu) * fw) * 0.95; } }
       }
       var sh = v[i + 4] * (1 - ink), rim = v[i + 5]; k = v[i];
-      d[k] = c0 * sh + 26 * rim; d[k + 1] = c1 * sh + 92 * rim; d[k + 2] = c2 * sh + 84 * rim; d[k + 3] = v[i + 6];
+      d[k] = c0 * sh + GLOW[0] * rim; d[k + 1] = c1 * sh + GLOW[1] * rim; d[k + 2] = c2 * sh + GLOW[2] * rim; d[k + 3] = v[i + 6];
     }
     if (at == null && cv.width !== D) cv.width = cv.height = D;
     cv.getContext('2d').putImageData(T.img, at || 0, 0);
@@ -381,54 +381,33 @@
     stops.forEach(function (s) { g.addColorStop(s[0], s[1]); }); q.fillStyle = g; q.fillRect(0, 0, size, size); return c;
   }
   // ── the tables: five of them, one for each world of the journey ──
-  // room: the wall behind; lac: the rails' lacquer, light to dark; orn: the ornament, its shade, its outline; cloth; met: the pocket's metal
+  // room: the wall behind; wood: the rails, light and dark; met: the castings round the pockets, light to dark; cloth: lit and in the shade
   var LOOK = [
-    { room: ['#26364C', '#0C121C'], lac: ['#A5DDDF', '#5FA9B0', '#2E6C76'], orn: ['#FFF1D2', '#D9793F', '#4A1E12'], cloth: ['#4F9A97', '#123A41'], met: ['#F2C27B', '#7A3A1C'] },
-    { room: ['#2B4358', '#0D151F'], lac: ['#F4FBFF', '#A9CFE8', '#5C8DB5'], orn: ['#FFFFFF', '#4E93C8', '#1B4468'], cloth: ['#7FC3EA', '#215A8C'], met: ['#F3FAFF', '#5E86A8'] },
-    { room: ['#33294A', '#100C1A'], lac: ['#8D6BB5', '#573880', '#2E1A4C'], orn: ['#F6DFA8', '#C9688C', '#22103A'], cloth: ['#5566B0', '#1C2250'], met: ['#F0D08A', '#7A3F6A'] },
-    { room: ['#20283E', '#090C15'], lac: ['#4A5680', '#262F50', '#11162B'], orn: ['#E9EEFF', '#7C8CD8', '#0A0E1E'], cloth: ['#3D6B8C', '#0C2238'], met: ['#D5DCF5', '#3F4A75'] },
-    { room: ['#40272F', '#150B0F'], lac: ['#C4404B', '#8B1A29', '#4A0912'], orn: ['#FFE7A3', '#D99A2B', '#3F0B0B'], cloth: ['#2C9367', '#0A4230'], met: ['#FFE08A', '#8A5A12'] },
-    { room: ['#263850', '#0B111B'], lac: ['#9A6B48', '#5F3A24', '#2C170C'], orn: ['#F0DDB4', '#C08A4A', '#1E0F07'], cloth: ['#3F7FC0', '#13345E'], met: ['#FFE08A', '#8A5A12'] }   // the tournament's
+    { room: ['#2A2F36', '#0B0D11'], wood: ['#9A6A42', '#3C2012'], met: ['#E9D3A0', '#A98446', '#4C3517'], cloth: ['#2F9B66', '#0D4A31'] },
+    { room: ['#2B3843', '#0C1116'], wood: ['#D9C7A8', '#8C7352'], met: ['#F4F7FA', '#A3ADB8', '#4F5964'], cloth: ['#69AECF', '#1F587B'] },
+    { room: ['#2B2835', '#0D0B12'], wood: ['#5B4A4A', '#1B1214'], met: ['#D9DCE4', '#838A98', '#363B47'], cloth: ['#6F60AE', '#2A2158'] },
+    { room: ['#1B2130', '#07090E'], wood: ['#4A382E', '#130C09'], met: ['#C9CFDC', '#6E7686', '#2A2F3A'], cloth: ['#35659A', '#0D2543'] },
+    { room: ['#33261F', '#100B08'], wood: ['#A84A26', '#430F07'], met: ['#FFEDB0', '#CC9A3A', '#614110'], cloth: ['#B4935A', '#5A4322'] },
+    { room: ['#232C38', '#0A0E14'], wood: ['#B87442', '#5A2A12'], met: ['#F4F7FA', '#A3ADB8', '#4F5964'], cloth: ['#3282C6', '#103A6C'] }   // the tournament's
   ];
   function noiseTile() {
     var c = document.createElement('canvas'); c.width = c.height = 128; var q = c.getContext('2d'), im = q.createImageData(128, 128), r = rng(7);
     for (var i = 0; i < 16384; i++) { var v = r() < 0.5 ? 0 : 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = r() * 13 + ((i + (i >> 7)) % 3 ? 0 : 4); }
     q.putImageData(im, 0, 0); return c;
   }
-  // the rails' filigree. Units: the rail's width is 1, x goes along it from a pocket's middle, y from the outer edge (-0.5) to the cloth
-  function scroll(x0, y0, x1, y1, x2, y2, x3, y3, w0, w1, r, dir) {   // a tapering stroke along a curve; with r it ends rolled up
-    var P = [], i, n = 22, t, u; for (i = 0; i <= n; i++) { t = i / n; u = 1 - t; P.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3, w0 + (w1 - w0) * t]); }
-    if (r) { var h = Math.atan2(y3 - y2, x3 - x2), cx = x3 + Math.cos(h + dir * 1.5708) * r, cy = y3 + Math.sin(h + dir * 1.5708) * r; for (i = 1; i <= 24; i++) { t = i / 24; var g = h - dir * 1.5708 + dir * t * 7, k = r * (1 - 0.74 * t); P.push([cx + Math.cos(g) * k, cy + Math.sin(g) * k, w1 * (1 - 0.3 * t)]); } P.push([P[P.length - 1][0], P[P.length - 1][1], w1 * 1.5]); }
-    return P;
-  }
-  var HORN = [scroll(0.35, -0.3, 1.2, -0.62, 1.55, 0.5, 2.15, 0.2, 0.34, 0.12, 0.17, -1), scroll(0.9, 0.34, 1.15, 0.46, 1.35, 0.42, 1.6, 0.36, 0.2, 0.05), scroll(0.6, -0.4, 1.3, -0.42, 1.7, -0.46, 2.35, -0.38, 0.2, 0.05), scroll(1.2, -0.2, 1.5, -0.3, 1.6, -0.28, 1.82, -0.2, 0.13, 0.08, 0.1, 1), scroll(2.05, 0.3, 2.35, 0.46, 2.6, 0.3, 2.85, 0.02, 0.13, 0.03), scroll(1.0, 0.0, 1.05, 0.2, 1.2, 0.28, 1.38, 0.2, 0.12, 0.07, 0.08, -1)];
-  var BEND = [scroll(-1.22, -0.12, -0.95, -0.36, -0.4, -0.36, 0.45, -0.3, 0.16, 0.36), scroll(-0.5, -0.3, -0.75, -0.44, -1.0, -0.42, -1.12, -0.36, 0.14, 0.07, 0.07, -1)], ARCH = [scroll(-0.1, -0.33, 0.1, -0.33, 0.3, -0.31, 0.45, -0.3, 0.2, 0.36)];   // round a corner pocket, over a middle one
-  var LACE = [scroll(0, -0.41, 0.6, -0.41, 0.95, -0.45, 1.28, -0.34, 0.1, 0.1, 0.14, 1), scroll(0.3, -0.05, 0.5, -0.32, 0.72, -0.3, 0.84, -0.18, 0.13, 0.08, 0.09, 1), scroll(1.3, -0.12, 1.55, -0.3, 1.75, -0.14, 2.05, 0, 0.15, 0.04), scroll(0.75, 0, 1.0, 0, 1.2, 0, 1.45, 0, 0.05, 0.13), scroll(1.35, -0.38, 1.5, -0.45, 1.6, -0.44, 1.8, -0.36, 0.1, 0.03)];
-  function vines(q, list, more, k) { q.lineCap = 'round'; list.forEach(function (P) { for (var i = 1; i < P.length; i++) { q.lineWidth = P[i][2] * k + more; q.beginPath(); q.moveTo(P[i - 1][0], P[i - 1][1]); q.lineTo(P[i][0], P[i][1]); q.stroke(); } }); }
-  function gem(q, o, no) {   // the middle of each rail: the world's own sign
-    var i, a; q.beginPath(); q.arc(0, 0, 0.33, 0, 7); q.fillStyle = o[2]; q.fill(); q.beginPath(); q.arc(0, 0, 0.27, 0, 7); q.fillStyle = o[0]; q.fill(); q.beginPath(); q.arc(0, 0, 0.21, 0, 7); q.fillStyle = o[2]; q.fill();
-    q.fillStyle = q.strokeStyle = o[0]; q.lineWidth = 0.045; q.lineCap = 'round';
-    if (no === 1) for (i = 0; i < 3; i++) { q.save(); q.rotate(i * 1.0472); q.beginPath(); q.moveTo(-0.16, 0); q.lineTo(0.16, 0); [1, -1].forEach(function (m) { q.moveTo(m * 0.09, 0); q.lineTo(m * 0.14, 0.05); q.moveTo(m * 0.09, 0); q.lineTo(m * 0.14, -0.05); }); q.stroke(); q.restore(); }
-    else if (no === 3) { q.beginPath(); q.arc(0, 0, 0.15, 0.6, 5.68); q.arc(0.09, 0, 0.115, 5.2, 1.08, true); q.fill(); }
-    else { var n = no === 4 ? 5 : no === 2 ? 4 : 8, d = no === 0 ? 0.55 : no === 2 ? 0.35 : 0.45; q.beginPath(); for (i = 0; i < 2 * n; i++) { a = i * Math.PI / n - 1.5708; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 0.17 * (i % 2 ? d : 1), Math.sin(a) * 0.17 * (i % 2 ? d : 1)); } q.fill(); }
-  }
-  function railArt(q, len, look, no, ends) {   // one rail from pocket to pocket, the same both ways
-    var o = look.orn, g, both = function (fn) { [1, -1].forEach(function (m, i) { q.save(); if (m < 0) q.translate(len, 0); q.scale(m, 1); fn(ends[i]); q.restore(); }); }, four = function (fn) { q.save(); q.translate(len / 2, 0); [1, -1].forEach(function (a) { [1, -1].forEach(function (b) { q.save(); q.scale(a, b); fn(); q.restore(); }); }); q.restore(); };
-    // darker lacquer under the ornament, its end hollowed
-    var ground = function (c) { q.beginPath(); q.moveTo(c ? -1.7 : 0, -0.5); q.lineTo(2.55, -0.5); q.quadraticCurveTo(3.05, 0, 2.55, 0.5); q.lineTo(c ? -0.6 : 0, 0.5); q.closePath(); };
-    both(function (c) { ground(c); q.fillStyle = look.lac[2]; q.fill(); q.beginPath(); q.moveTo(2.55, -0.5); q.quadraticCurveTo(3.05, 0, 2.55, 0.5); q.strokeStyle = look.lac[0]; q.lineWidth = 0.05; q.stroke(); });
-    q.save(); q.translate(len / 2, 0); q.beginPath(); q.moveTo(-1.55, -0.5); q.lineTo(1.55, -0.5); q.quadraticCurveTo(1.75, -0.1, 2.25, 0); q.quadraticCurveTo(1.75, 0.1, 1.55, 0.5); q.lineTo(-1.55, 0.5); q.quadraticCurveTo(-1.75, 0.1, -2.25, 0); q.quadraticCurveTo(-1.75, -0.1, -1.55, -0.5); q.closePath(); q.fillStyle = look.lac[2]; q.fill(); q.strokeStyle = look.lac[0]; q.lineWidth = 0.05; q.stroke(); q.restore();
-    // the vines as one piece: the outline of all, then the body of all, then the light on their backs
-    g = q.createLinearGradient(0, -0.5, 0, 0.5); g.addColorStop(0, o[0]); g.addColorStop(0.45, o[0]); g.addColorStop(1, o[1]);
-    [[o[2], 0.1, 1], [g, 0, 1], ['rgba(255,255,255,.55)', 0, 0.28]].forEach(function (l, n) { q.strokeStyle = l[0]; if (n === 2) { q.save(); q.translate(0, -0.02); } both(function (c) { vines(q, (c ? BEND : ARCH).concat(HORN), l[1], l[2]); }); four(function () { vines(q, LACE, l[1], l[2]); }); if (n === 2) q.restore(); });
-    q.save(); q.translate(len / 2, 0); gem(q, o, no); q.restore();
-  }
-  function damask(q, S, col) {   // the cloth's quiet pattern: a net of pointed arches, a palmette in each
-    var c = document.createElement('canvas'), n = Math.max(36, Math.round(S * 0.2)), m = Math.round(n * 1.5); c.width = n; c.height = m; var t = c.getContext('2d'); t.scale(n / 4, n / 4); t.strokeStyle = t.fillStyle = col;
-    [[2, 3], [0, 0], [4, 0], [0, 6], [4, 6]].forEach(function (p) {
-      t.save(); t.translate(p[0], p[1]); [1, -1].forEach(function (a) { t.save(); t.scale(a, 1);
-        vines(t, [scroll(0, -3, 0.25, -1.9, 1.95, -1.6, 2, 0, 0.1, 0.17), scroll(2, 0, 1.95, 1.6, 0.25, 1.9, 0, 3, 0.17, 0.1), scroll(0, 1.5, 0.3, 0.9, 1.2, 0.8, 1.25, 0.1, 0.22, 0.12, 0.26, -1), scroll(0, 0.9, 0.1, 0.1, 0.75, -0.2, 0.5, -0.85, 0.2, 0.1, 0.18, -1)], 0, 1); t.restore(); });
-      t.beginPath(); t.moveTo(0, -1.75); t.quadraticCurveTo(0.42, -0.9, 0, 0.1); t.quadraticCurveTo(-0.42, -0.9, 0, -1.75); t.fill(); t.restore(); }); return q.createPattern(c, 'repeat');
+  function tone(a, b, t) { return [1, 3, 5].map(function (i) { var u = parseInt(a.substr(i, 2), 16), v = parseInt(b.substr(i, 2), 16); return u + (v - u) * t; }); }
+  var PLANK = {};
+  function plank(m, wood, seed) {   // a sawn board m pixels wide, the grain along it: slow bands bent round the heart of the tree, fine fibres, open pores
+    var id = wood[0] + seed + m; if (PLANK[id]) return PLANK[id]; var n = m * (seed < 60 ? 29 : 16);
+    var c = document.createElement('canvas'); c.width = n; c.height = m; var q = c.getContext('2d'), im = q.createImageData(n, m), d = im.data, r = rng(seed), G = [], i, x, y; for (i = 0; i < 4096; i++) G.push(r());
+    var at = function (u, v) { var a = Math.floor(u), b = Math.floor(v), f = u - a, e = v - b; f *= f * (3 - 2 * f); e *= e * (3 - 2 * e); var k = function (i, j) { return G[((i & 63) + ((j & 63) << 6))]; }; return (k(a, b) * (1 - f) + k(a + 1, b) * f) * (1 - e) + (k(a, b + 1) * (1 - f) + k(a + 1, b + 1) * f) * e; };
+    var lo = tone(wood[0], wood[1], 0), hi = tone(wood[0], wood[1], 1), mid = r() * 0.8 + 0.1;
+    for (y = 0; y < m; y++) for (x = 0; x < n; x++) {
+      var u = x / m, v = y / m, w = (v - mid) * (1 + 0.5 * at(u * 0.16, 9)) + (at(u * 0.35, v * 1.4 + 20) - 0.5) * 0.55, ring = 0.5 + 0.5 * Math.sin((w * w * 9 + w * 4 + at(u * 0.12, 40) * 3) * 6.2832);
+      var t = 0.22 + ring * ring * 0.34 + (at(u * 1.3, y * 0.9 + 3) - 0.5) * 0.34 + (at(u * 0.5, v * 2 + 50) - 0.5) * 0.3, pore = at(u * 5, y * 1.7 + 11); if (pore > 0.8) t += (pore - 0.8) * 1.6;
+      t = t < 0 ? 0 : t > 1 ? 1 : t; i = (y * n + x) * 4; d[i] = lo[0] + (hi[0] - lo[0]) * t; d[i + 1] = lo[1] + (hi[1] - lo[1]) * t; d[i + 2] = lo[2] + (hi[2] - lo[2]) * t; d[i + 3] = 255;
+    }
+    q.putImageData(im, 0, 0); return (PLANK[id] = c);
   }
   var BAND = 0.05, RAIL = 0.128;   // the rail's inner and outer edge, from the cloth's edge
   function paintTable(q, w, h, ox, oy, S, look) {
@@ -437,37 +416,42 @@
     // the room: one lamp's glow on a dark wall
     g = q.createRadialGradient(X(L / 2), Y(W / 2), S * 0.3, X(L / 2), Y(W / 2), Math.max(w, h) * 0.75); g.addColorStop(0, look.room[0]); g.addColorStop(1, look.room[1]); q.fillStyle = g; q.fillRect(0, 0, w, h);
     q.globalAlpha = 0.5; q.fillStyle = q.createPattern(noiseTile(), 'repeat'); q.fillRect(0, 0, w, h); q.globalAlpha = 1;
-    // the body: lacquer, lit from above, its edge bevelled
-    q.save(); q.shadowColor = 'rgba(0,0,0,.8)'; q.shadowBlur = S * 0.11; q.shadowOffsetY = S * 0.05; box(RAIL, 0.06); q.fillStyle = look.lac[2]; q.fill(); q.restore();
-    q.save(); box(RAIL, 0.06); q.clip();
-    g = q.createLinearGradient(0, Y(-RAIL), 0, Y(W + RAIL)); g.addColorStop(0, look.lac[0]); g.addColorStop(0.07, look.lac[1]); g.addColorStop(0.93, look.lac[1]); g.addColorStop(1, look.lac[2]); q.fillStyle = g; q.fillRect(X(-0.14), Y(-0.14), (L + 0.28) * S, (W + 0.28) * S);
-    // the ornament on six rails
-    var b = RAIL - BAND, mid = BAND + b / 2, o = look.orn;
-    [[0, -mid, 0, 1, 1, 0], [L / 2, -mid, 0, 1, 0, 1], [0, W + mid, 0, -1, 1, 0], [L / 2, W + mid, 0, -1, 0, 1], [-mid, 0, 1.5708, -1, 1, 1], [L + mid, 0, 1.5708, 1, 1, 1]].forEach(function (e) {
-      q.save(); q.translate(X(e[0]), Y(e[1])); q.rotate(e[2]); q.scale(b * S, b * S * e[3]); railArt(q, 1 / b, look, LOOK.indexOf(look), [e[4], e[5]]); q.restore();
+    // the body and its shade on the floor
+    var mid = (RAIL + BAND) / 2, b = RAIL - BAND; q.save(); q.shadowColor = 'rgba(0,0,0,.85)'; q.shadowBlur = S * 0.13; q.shadowOffsetY = S * 0.06; box(RAIL, 0.05); q.fillStyle = look.wood[1]; q.fill(); q.restore();
+    q.save(); box(RAIL, 0.05); q.clip();
+    // four boards, the long ones between the short ones; each is lit across its width: a rounded outer edge, the lamp's sheen in the varnish, a fall to the cushion
+    q.imageSmoothingQuality = 'high';
+    [[L / 2, -mid, 0, L + 2 * RAIL], [L / 2, W + mid, Math.PI, L + 2 * RAIL], [-mid, W / 2, -Math.PI / 2, W + 2 * RAIL], [L + mid, W / 2, Math.PI / 2, W + 2 * RAIL]].forEach(function (e, n) {
+      var len = e[3] * S, wd = b * S, sun = [1, 0.55, 0.75, 0.6][n]; q.save(); q.translate(X(e[0]), Y(e[1])); q.rotate(e[2]);
+      q.drawImage(plank(wd > 12 ? 48 : 16, look.wood, 31 + n * 17), -len / 2, -wd / 2, len, wd + 1);
+      g = q.createLinearGradient(0, -wd / 2, 0, wd / 2); [[0, 'rgba(0,0,0,.5)'], [0.07, 'rgba(255,240,220,' + 0.3 * sun + ')'], [0.16, 'rgba(255,240,220,' + 0.1 * sun + ')'], [0.4, 'rgba(255,240,220,' + 0.16 * sun + ')'], [0.62, 'rgba(0,0,0,.03)'], [0.93, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.6)']].forEach(function (k) { g.addColorStop(k[0], k[1]); }); q.fillStyle = g; q.fillRect(-len / 2, -wd / 2, len, wd + 1);
+      q.save(); q.scale(1, wd / len * 0.62); [-0.3, 0, 0.3].forEach(function (k) { if (e[3] < L && k) return; g = q.createRadialGradient(k * len, 0, 0, k * len, 0, len * 0.15); g.addColorStop(0, 'rgba(255,246,228,' + 0.2 * sun + ')'); g.addColorStop(1, 'rgba(255,246,228,0)'); q.fillStyle = g; q.fillRect(-len / 2, -len, len, 2 * len); }); q.restore();   // the lamps, blurred in the varnish
+      q.restore();
     });
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var x = X(L / 2 + c[0] * (L / 2 + 0.1)), y = Y(W / 2 + c[1] * (W / 2 + 0.1)); [[0.0165, o[2]], [0.0125, o[0]], [0.0085, o[1]], [0.004, o[2]]].forEach(function (k) { q.fillStyle = k[1]; q.beginPath(); q.arc(x, y, k[0] * S, 0, 7); q.fill(); }); });
-    // gloss along the rails
-    var far = 0.2, cx = L / 2, cy = W / 2; [[0, -1, ['rgba(255,255,255,.5)', 'rgba(255,255,255,.1)', 'rgba(0,0,0,.3)']], [0, 1, ['rgba(0,0,0,.45)', 'rgba(0,0,0,.05)', 'rgba(255,255,255,.18)']], [-1, 0, ['rgba(255,255,255,.22)', 'rgba(255,255,255,.04)', 'rgba(0,0,0,.3)']], [1, 0, ['rgba(0,0,0,.35)', 'rgba(0,0,0,.02)', 'rgba(255,255,255,.1)']]].forEach(function (e) {
-      var u = e[0], v = e[1], hx = L / 2 + far, hy = W / 2 + far, k = W / 2, x0 = cx + u * (L / 2 + RAIL), y0 = cy + v * (W / 2 + RAIL), x1 = cx + u * (L / 2 + BAND), y1 = cy + v * (W / 2 + BAND);
-      q.save(); q.beginPath(); if (v) { q.moveTo(X(cx - hx), Y(cy + v * hy)); q.lineTo(X(cx + hx), Y(cy + v * hy)); q.lineTo(X(cx + L / 2 - k), Y(cy)); q.lineTo(X(cx - L / 2 + k), Y(cy)); } else { q.moveTo(X(cx + u * hx), Y(cy - hy)); q.lineTo(X(cx + u * hx), Y(cy + hy)); q.lineTo(X(cx + u * (L / 2 - k)), Y(cy)); } q.closePath(); q.clip();
-      g = q.createLinearGradient(u ? X(x0) : 0, v ? Y(y0) : 0, u ? X(x1) : 0, v ? Y(y1) : 0); g.addColorStop(0, e[2][0]); g.addColorStop(0.4, e[2][1]); g.addColorStop(1, e[2][2]); q.fillStyle = g; q.fillRect(0, 0, w, h); q.restore();
+    // the sights: mother of pearl let into the wood, at every eighth of the length and quarter of the width
+    var pearl = function (x, y) { x = X(x); y = Y(y); var k = S * 0.0068, gem = function (m, c) { q.beginPath(); q.moveTo(x, y - k * 1.35 * m); q.lineTo(x + k * m, y); q.lineTo(x, y + k * 1.35 * m); q.lineTo(x - k * m, y); q.closePath(); q.fillStyle = c; q.fill(); }; gem(1.3, 'rgba(0,0,0,.55)'); g = q.createLinearGradient(x - k, y - k, x + k, y + k); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.4, '#E3EEF0'); g.addColorStop(0.6, '#F6E6EC'); g.addColorStop(1, '#BFC8CC'); gem(1, g); };
+    for (i = 1; i < 8; i++) if (i !== 4) { pearl(L * i / 8, -mid); pearl(L * i / 8, W + mid); }
+    for (i = 1; i < 4; i++) { pearl(-mid, W * i / 4); pearl(L + mid, W * i / 4); }
+    // the castings: metal at the corners and over the middle pockets, brushed, a bright edge above and a dark one below
+    var plates = [[-RAIL, -RAIL, 0.03], [L - 0.03, -RAIL, 0.03], [-RAIL, W - 0.03, 0.03], [L - 0.03, W - 0.03, 0.03]].map(function (c) { return [c[0], c[1], RAIL + 0.03, RAIL + 0.03]; }).concat([[L / 2 - 0.074, -RAIL, 0.148, b], [L / 2 - 0.074, W + BAND, 0.148, b]]);
+    plates.forEach(function (c, n) {
+      var x = X(c[0]), y = Y(c[1]), cw = c[2] * S, ch = c[3] * S, rd = S * 0.012, k; q.save(); q.beginPath(); q.roundRect(x, y, cw, ch, n > 3 ? rd : rd * 1.4); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = S * 0.012; q.fillStyle = look.met[2]; q.fill(); q.shadowColor = 'transparent'; q.clip();
+      g = q.createLinearGradient(x, y, x + cw * 0.35, y + ch); g.addColorStop(0, look.met[0]); g.addColorStop(0.28, look.met[1]); g.addColorStop(0.5, look.met[0]); g.addColorStop(0.62, look.met[1]); g.addColorStop(1, look.met[2]); q.fillStyle = g; q.fillRect(x, y, cw, ch);
+      q.lineWidth = Math.max(0.5, S * 0.0012); for (k = 0; k < ch; k += Math.max(1, S * 0.003)) { q.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)'; q.beginPath(); q.moveTo(x, y + k); q.lineTo(x + cw, y + k); q.stroke(); }
+      q.lineWidth = Math.max(1, S * 0.004); q.beginPath(); q.roundRect(x, y, cw, ch, rd); g = q.createLinearGradient(0, y, 0, y + ch); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.5, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); q.strokeStyle = g; q.stroke(); q.restore();
     });
     q.restore();
-    q.lineWidth = Math.max(1.2, S * 0.007); q.strokeStyle = o[2]; box(RAIL - 0.002, 0.058); q.stroke(); box(BAND + 0.002, 0.03); q.stroke();
-    q.lineWidth = Math.max(0.8, S * 0.003); q.strokeStyle = 'rgba(255,255,255,.45)'; box(RAIL - 0.008, 0.052); q.stroke();
+    q.lineWidth = Math.max(1, S * 0.003); q.strokeStyle = 'rgba(0,0,0,.7)'; box(RAIL - 0.001, 0.05); q.stroke(); q.lineWidth = Math.max(1, S * 0.005); q.strokeStyle = 'rgba(0,0,0,.75)'; box(BAND, 0.02); q.stroke();
     // the cloth: the whole bed with the cushions' ground, then the lit field
     q.save(); box(0.049, 0.028); q.clip();
     q.fillStyle = cloth[1]; q.fillRect(X(-0.05), Y(-0.05), (L + 0.1) * S, (W + 0.1) * S);
     q.save(); q.beginPath(); q.rect(X(0), Y(0), L * S, W * S); q.clip();
     q.save(); q.translate(X(L / 2), Y(W / 2)); q.scale(1, 0.62); g = q.createRadialGradient(0, 0, 0, 0, 0, S * 1.12); g.addColorStop(0, cloth[0]); g.addColorStop(0.45, cloth[0] + 'C8'); g.addColorStop(1, cloth[0] + '18'); q.fillStyle = g; q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S);
-    g = q.createRadialGradient(0, 0, 0, 0, 0, S * 0.62); g.addColorStop(0, 'rgba(255,250,225,.3)'); g.addColorStop(1, 'rgba(255,250,225,0)'); q.fillStyle = g; q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore();
-    q.globalAlpha = 0.022; q.fillStyle = damask(q, S, '#fff'); q.save(); q.translate(X(L / 2) - S * 0.15, Y(W / 2) - S * 0.15); q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore(); q.globalAlpha = 1;
+    g = q.createRadialGradient(0, 0, 0, 0, 0, S * 0.62); g.addColorStop(0, 'rgba(255,250,225,.15)'); g.addColorStop(1, 'rgba(255,250,225,0)'); q.fillStyle = g; q.fillRect(-L * S, -W * S, 2 * L * S, 2 * W * S); q.restore();
     q.fillStyle = q.createPattern(noiseTile(), 'repeat'); q.fillRect(X(0), Y(0), L * S, W * S);
-    // the marks: the head string, the spots, a quiet monogram
-    q.strokeStyle = 'rgba(255,255,255,.3)'; q.lineWidth = Math.max(1, S * 0.0035); q.beginPath(); q.moveTo(X(L / 4), Y(0)); q.lineTo(X(L / 4), Y(W)); q.stroke();
-    q.fillStyle = 'rgba(255,255,255,.35)'; [[L / 4, W / 2], [L * 0.72, W / 2]].forEach(function (p) { q.beginPath(); q.arc(X(p[0]), Y(p[1]), S * 0.006, 0, 7); q.fill(); });
-    q.fillStyle = 'rgba(255,255,255,.07)'; q.font = '800 ' + S * 0.17 + 'px Inter, Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('RG', X(L / 2), Y(W / 2 + 0.01));
+    // the marks: the head string in chalk, the two spots worn dark
+    q.strokeStyle = 'rgba(255,255,255,.2)'; q.lineWidth = Math.max(1, S * 0.0028); q.beginPath(); q.moveTo(X(L / 4), Y(0)); q.lineTo(X(L / 4), Y(W)); q.stroke();
+    [[L / 4, W / 2], [L * 0.72, W / 2]].forEach(function (p) { q.fillStyle = 'rgba(0,0,0,.4)'; q.beginPath(); q.arc(X(p[0]), Y(p[1]), S * 0.0075, 0, 7); q.fill(); });
     q.restore();
     // the cushions: six with slanted ends, lit from above, their shade on the cloth
     var cu = [[[CC, 0], [L / 2 - SC, 0], [L / 2 - SC + 0.011, -0.046], [CC - 0.052, -0.046]], [[L / 2 + SC, 0], [L - CC, 0], [L - CC + 0.052, -0.046], [L / 2 + SC - 0.011, -0.046]]];
@@ -477,20 +461,17 @@
       q.beginPath(); c.forEach(function (p, n) { q[n ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])); }); q.closePath();
       q.save(); q.shadowColor = 'rgba(0,0,0,.6)'; q.shadowBlur = S * 0.026; q.shadowOffsetX = vert ? (c[0][0] ? -1 : 1) * S * 0.009 : 0; q.shadowOffsetY = vert ? 0 : (c[0][1] ? -1 : 1) * S * 0.009; q.fillStyle = cloth[1]; q.fill(); q.restore();
       g = vert ? q.createLinearGradient(X(c[0][0]), 0, X(c[2][0]), 0) : q.createLinearGradient(0, Y(c[0][1]), 0, Y(c[2][1]));
-      g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.1, 'rgba(255,255,255,.2)'); g.addColorStop(0.2, 'rgba(0,0,0,.12)'); g.addColorStop(0.75, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); q.fillStyle = cloth[0] + 'A8'; q.fill(); q.fillStyle = g; q.fill();
+      g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(0.12, 'rgba(255,255,255,.26)'); g.addColorStop(0.3, 'rgba(255,255,255,.06)'); g.addColorStop(0.7, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); q.fillStyle = cloth[0] + 'C0'; q.fill(); q.fillStyle = g; q.fill();
     });
     q.restore();
-    // the pockets: a metal lip on the rail, leather, depth
+    // the pockets: stitched leather round the mouth, then the drop
     POCKETS.forEach(function (p, n) {
-      var side = n === 1 || n === 4, pr = side ? 0.051 : 0.062, x = X(p[0]), y = Y(p[1]);
-      q.save(); q.beginPath(); q.rect(0, 0, w, h); q.rect(X(-0.02), Y(-0.02), (L + 0.04) * S, (W + 0.04) * S); q.clip('evenodd');   // the lip only where there is a rail
-      var ux = side ? 0 : n % 3 ? 1 : -1, uy = n < 3 ? -1 : 1, un = 0.009 / Math.hypot(ux, uy); [[0.0155, o[2]], [0.011, o[0]], [0.004, o[1]]].forEach(function (c) { q.beginPath(); q.arc(x + ux * un * S, y + uy * un * S, (pr + c[0]) * S, 0, 7); q.fillStyle = c[1]; q.fill(); }); q.restore();
-      q.beginPath(); q.arc(x, y, pr * S, 0, 7); g = q.createRadialGradient(x, y - pr * S * 0.25, pr * S * 0.15, x, y, pr * S); g.addColorStop(0, '#0B0302'); g.addColorStop(0.6, '#1D0805'); g.addColorStop(0.9, '#4A1A10'); g.addColorStop(1, '#200A06'); q.fillStyle = g; q.fill();
+      var side = n === 1 || n === 4, pr = side ? 0.051 : 0.062, x = X(p[0]), y = Y(p[1]), ux = side ? 0 : n % 3 ? 1 : -1, uy = n < 3 ? -1 : 1, un = 0.006 / Math.hypot(ux, uy);
+      q.save(); q.beginPath(); q.rect(0, 0, w, h); q.rect(X(-0.046), Y(-0.046), (L + 0.092) * S, (W + 0.092) * S); q.clip('evenodd');   // the leather only where there is a rail
+      q.beginPath(); q.arc(x + ux * un * S, y + uy * un * S, (pr + 0.013) * S, 0, 7); g = q.createLinearGradient(0, y - pr * S * 1.2, 0, y + pr * S * 1.2); g.addColorStop(0, '#4A3A30'); g.addColorStop(0.5, '#241A15'); g.addColorStop(1, '#0E0907'); q.fillStyle = g; q.fill(); q.lineWidth = Math.max(0.7, S * 0.002); q.strokeStyle = 'rgba(0,0,0,.8)'; q.stroke();
+      q.setLineDash([S * 0.006, S * 0.005]); q.strokeStyle = 'rgba(225,200,165,.5)'; q.lineWidth = Math.max(0.6, S * 0.0016); q.beginPath(); q.arc(x + ux * un * S, y + uy * un * S, (pr + 0.0075) * S, 0, 7); q.stroke(); q.restore();
+      q.beginPath(); q.arc(x, y, pr * S, 0, 7); g = q.createRadialGradient(x - ux * pr * S * 0.2, y - uy * pr * S * 0.2, pr * S * 0.1, x, y, pr * S); g.addColorStop(0, '#020202'); g.addColorStop(0.62, '#070605'); g.addColorStop(0.88, '#1C1512'); g.addColorStop(1, '#0A0706'); q.fillStyle = g; q.fill();
     });
-    // the sights: eighteen dots
-    var dot = function (x, y) { q.fillStyle = look.lac[0]; q.beginPath(); q.arc(X(x), Y(y) + S * 0.0015, S * 0.0125, 0, 7); q.fill(); q.fillStyle = o[2]; q.beginPath(); q.arc(X(x), Y(y), S * 0.0115, 0, 7); q.fill(); q.fillStyle = o[0]; q.beginPath(); q.arc(X(x), Y(y), S * 0.0062, 0, 7); q.fill(); };
-    for (i = 1; i < 8; i += 2) { dot(L * i / 8, -mid); dot(L * i / 8, W + mid); }
-    for (i = 1; i < 4; i += 2) { dot(-mid, W * i / 4); dot(L + mid, W * i / 4); }
   }
   // what stands on the cloth in the journey: a spring, a mine, a star; each painted once at 128 px
   var SPR = {};
@@ -972,7 +953,7 @@
       var W1 = own ? seenW : Math.round(cw * q), H1 = own ? seenH : Math.round(ch * q), low = state === 'roll' ? quality : 1; q = W1 / cw;   // fewer pixels only while the balls roll: at rest everything is as sharp as the screen
       dc.width = Math.round(W1 * low); dc.height = Math.round(H1 * low); Q = dc.width / cw; if (balls) { dirty(); return; }
       tc.width = W1; tc.height = H1;
-      var t = tc.getContext('2d'); t.setTransform(q, 0, 0, q, 0, 0); paintTable(t, cw, ch, ox, oy, S, LOOK[themeNo = theme()]);
+      var t = tc.getContext('2d'); t.setTransform(q, 0, 0, q, 0, 0); paintTable(t, cw, ch, ox, oy, S, LOOK[themeNo = theme()]); GLOW = tone(LOOK[themeNo].cloth[0], '#000000', 0.42);
       lens.width = lens.height = Math.round(lensPx * Math.min(2, q)); cueIms = {};
       if (!SH) { SH = blob(64, [[0, 'rgba(0,0,0,.62)'], [0.55, 'rgba(0,0,0,.36)'], [1, 'rgba(0,0,0,0)']]); GL = blob(48, [[0, 'rgba(255,255,255,1)'], [0.42, 'rgba(255,254,246,.95)'], [0.62, 'rgba(255,250,235,.3)'], [1, 'rgba(255,250,235,0)']]); }
       if (w) w.b.forEach(function (b) { b.D = 0; b.LD = 0; });
