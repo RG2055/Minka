@@ -208,14 +208,15 @@
      (cards, LED canvases, room pictures, bed images): +55 nodes and several MB
      a switch. cancel() does not release it (measured with a heap snapshot);
      animation:none, applied while the node is still in the page, does. */
-  function releaseAnims(el){
+  function releaseAnims(els){
     try{
-      if(!el || !el.getAnimations || !el.childElementCount) return;
+      els=[].concat(els).filter(function(el){ return el && el.getAnimations && el.childElementCount; });
+      if(!els.length) return;
       // A panel never unparked (night-overlay.js sets __nsStyled on open and on the hover warm-up) was never
       // styled, so it has no paused animations to release: skipping saves ~155 ms (x4) of forced style at startup.
       if(!window.__nsStyled) return;
       var targets=[];
-      el.getAnimations({subtree:true}).forEach(function(a){ var t=a.effect && a.effect.target; if(t && t.style && targets.indexOf(t)<0) targets.push(t); });
+      els.forEach(function(el){ el.getAnimations({subtree:true}).forEach(function(a){ var t=a.effect && a.effect.target; if(t && t.style && targets.indexOf(t)<0) targets.push(t); }); });
       if(!targets.length) return;
       targets.forEach(function(t){ t.style.setProperty('animation','none','important'); });
       targets.forEach(function(t){ void getComputedStyle(t).animationName; });   // applied now, before the node goes
@@ -610,7 +611,7 @@
   // Reset used-colours each time a new day is selected (called from update())
   function resetColours(){_usedHashes={};}
   var st=null;
-  var _nsLastRoomHtml='';
+  var _nsLastRoomHtml='', _nsCardHtml=[];
   var _nsSortMode='fatigue'; // 'fatigue' (default) | 'freq' (by history stats)
   var _nsRaffle={open:false,workers:[],selected:-1,parts:[],results:[],revealing:false,revealIndex:-1,revealPart:null,revealToken:0};
   var NS_STORE_KEY='minkaNightSplitByDateV1';
@@ -1430,12 +1431,16 @@
     var local=loadRoomSavedState(date);
     if(!force && local && local.savedAt>=payload.savedAt) return;
     saveRoomSavedState(date,payload);
-    if(date===activeDateKey() && window.__nsOverlayOpen===true) render();
+    if(date!==activeDateKey()) return;
+    if(window.__nsOverlayOpen===true) render();
+    else { _nsLastRenderKey=''; update(); }   // the closed panel is built again before it opens: it kept the old beds
   });
 
   function activeDateKey(){
     return String(window.__activeDateStr || window.__todayDateStr || '').trim();
   }
+  // The night on screen. After a day switch it stays the previous one until update() runs, so a change made then is that night's.
+  function planDateKey(){ return (st && st.dateKey) || activeDateKey(); }
   function loadSavedMap(){
     try{
       var raw = localStorage.getItem(NS_STORE_KEY);
@@ -1506,7 +1511,7 @@
   }
   function getRoomOrder(slots){
     var names=(slots||[]).map(function(s){ return String((s && s.w && s.w.name) || '').trim(); }).filter(Boolean);
-    var dk=activeDateKey();
+    var dk=planDateKey();
     var saved=dk ? loadRoomSavedState(dk) : null;
     // No manual arrangement → default to where each person usually sleeps (stats).
     if(!saved) return statsBedOrder(names);
@@ -1520,7 +1525,7 @@
   }
   function saveRoomOrder(order){
     try{
-      var dk=activeDateKey();
+      var dk=planDateKey();
       if(!dk || !Array.isArray(order)) return;
       var payload={
         date: dk,
@@ -1581,7 +1586,7 @@
   function saveCurrentDayState(){
     try{
       if(!st || !st.sl || !st.sl.length) return;
-      var dk = activeDateKey();
+      var dk = planDateKey();
       if(!dk) return;
       var map = loadSavedMap();
       map[dk] = window.MinkaNightHistory.save(map[dk], {
@@ -1595,10 +1600,12 @@
       if(window.__nsKv) window.__nsKv.push(dk);
     }catch(e){}
   }
-  function applySavedDayState(workers, fallbackSh, fallbackEi){
+  function applySavedDayState(workers){
     var base = Array.isArray(workers) ? workers.slice() : [];
     var sorted = fat(base);
-    var out = { workers: sorted, sh: fallbackSh, ei: fallbackEi };
+    // A night nobody planned starts from the defaults, never from the night viewed before it (as calendar.js getNightSplitPlan).
+    var out = { workers: sorted, sh: 0, ei: 0 };
+    _nsSortMode = 'fatigue';
     try{
       var dk = activeDateKey();
       if(!dk) return out;
@@ -1607,8 +1614,8 @@
       // Restore which sort mode produced this saved order, so the active button
       // (and thus the highlight) is correct on every device, not just the one that set it.
       _nsSortMode = (saved.mode === 'freq') ? 'freq' : 'fatigue';
-      out.sh = (typeof saved.sh === 'number' && isFinite(saved.sh)) ? saved.sh : fallbackSh;
-      out.ei = (typeof saved.ei === 'number' && isFinite(saved.ei)) ? saved.ei : fallbackEi;
+      out.sh = (typeof saved.sh === 'number' && isFinite(saved.sh)) ? saved.sh : 0;
+      out.ei = (typeof saved.ei === 'number' && isFinite(saved.ei)) ? saved.ei : 0;
       // Apply saved order — same logic as getNightSplitPlan in calendar.js
       if(Array.isArray(saved.order) && saved.order.length){
         var byName={};
@@ -2259,9 +2266,10 @@
       if(st && st.sl) st.sl.forEach(function(slot,i){ var card=document.querySelector('#nsPanel .nsc-full-card[data-i="'+i+'"]'); if(card && !card.querySelector('canvas.nsc-led') && ledProgress(slot)>0) ledSetup(card,slot,i); });
     },1000);
   }
-  function applyWorkerSkinsToNightCards(scope){
+  function applyWorkerSkinsToNightCards(scope,only){
     if(typeof window.mkGetWorkerSkin!=='function' || typeof window.mkApplySkinToEl!=='function') return;
     (scope||document).querySelectorAll('.nsc-full-card[data-worker], .ns-room-bed[data-worker]').forEach(function(el){
+      if(only && only.indexOf(el.closest('.nsc-card-wrap'))<0) return;
       var worker=el.getAttribute('data-worker')||'';
       window.mkApplySkinToEl(el, window.mkGetWorkerSkin(worker));
       // the picture window crops where the person placed their picture on their own card (card faces: Attēla novietojums)
@@ -2620,6 +2628,7 @@
     segH.addEventListener('click',function(){mode='h';draw();});
     segM.addEventListener('click',function(){mode='m';draw();});
     function close(){box.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);}
+    box.__close=close;
     function apply(){
       var mins=h*60+m; close();
       if(start) st.sh=mins/60;
@@ -2954,7 +2963,7 @@
     Object.keys(rooms).forEach(function(k){
       var list=rooms[k], R=dreamRooms[k]||(dreamRooms[k]={i:-1,on:null,t:now+4000});
       if(R.on && !R.on.isConnected) R.on=null;
-      var free=function(el){ return !el.__phones && !el.classList.contains('ns-dream-quiet') && !el.classList.contains('ns-duvet-off') && !el.classList.contains('nsdrag'); };
+      var free=function(el){ return !el.__phones && !el.classList.contains('ns-dream-quiet') && !el.classList.contains('ns-duvet-off') && !el.classList.contains('ns-lift'); };
       var peek=dreamPeek.el && dreamPeek.until>now && list.indexOf(dreamPeek.el)>=0 ? dreamPeek.el : null;
       if(!peek && now>=R.t){
         if(R.on){ R.on=null; R.t=now+22000+Math.floor(Math.random()*18000); }
@@ -3578,7 +3587,7 @@
       return '<span class="nsc-duration-emoji nsc-duration-initials" aria-hidden="true">'+escHtml(ini)+'</span>';
     }
     // Build full glowing cards
-    var cards=st.sl.map(function(s,i){
+    var cardList=st.sl.map(function(s,i){
       var nm=escHtml(String(s.w.name||'').split(/\s+/)[0]);
       var c=getCol(s.w.name);
       var rt=slotRealtime(s);
@@ -3619,7 +3628,7 @@
         +'</div>'
         +'</div>'
         +'</div>';
-    }).join('');
+    }), cards=cardList.join('');
 
     ensureNightSplitLiveStyles();
 
@@ -3664,11 +3673,20 @@
       _crEl.style.setProperty('--ns-gap',nsGap);
       _crEl.style.setProperty('--ns-card-h',nsCardH);
       _crEl.style.setProperty('--ns-name-size',nsNameSize);
-      releaseAnims(_crEl);
-      _crEl.innerHTML=cards;
-      applyWorkerSkinsToNightCards(_crEl);
-      var _ob=panel.querySelector('.ns-flow-bar'); if(_ob){ releaseAnims(_ob); _ob.remove(); }
-      var _ol=panel.querySelector('.ns-flow-labels'); if(_ol){ releaseAnims(_ol); _ol.remove(); }
+      // only the cards that changed (a swap: two of the four)
+      var _fresh=[], _wraps=[].slice.call(_crEl.children);
+      releaseAnims(_wraps.filter(function(w,i){ return _nsCardHtml[i]!==cardList[i]; }).concat([panel.querySelector('.ns-flow-bar'),panel.querySelector('.ns-flow-labels')]));   // one style pass for all that go
+      cardList.forEach(function(html,i){
+        var was=_wraps[i]; if(was && _nsCardHtml[i]===html) return;
+        var t=document.createElement('template'); t.innerHTML=html; var now=t.content.firstElementChild;
+        if(was) was.replaceWith(now); else _crEl.appendChild(now);
+        _fresh.push(now);
+      });
+      _wraps.slice(cardList.length).forEach(function(w){ w.remove(); });
+      _nsCardHtml=cardList;
+      applyWorkerSkinsToNightCards(_crEl,_fresh);
+      var _ob=panel.querySelector('.ns-flow-bar'); if(_ob) _ob.remove();
+      var _ol=panel.querySelector('.ns-flow-labels'); if(_ol) _ol.remove();
       if(flowBar) _crEl.insertAdjacentHTML('afterend', flowBar);
       var _me=panel.querySelector('.ns-flow-meta'); if(_me) _me.innerHTML=_metaHtml;
       // Beds use the saved per-name arrangement, so a pure reorder leaves the room
@@ -3728,7 +3746,7 @@
       +flowBar
       +_roomHtml
       +'<div class="ns-flow-meta">'+_metaHtml+'</div></div>';
-    _nsLastRoomHtml=_roomHtml;
+    _nsLastRoomHtml=_roomHtml; _nsCardHtml=cardList;
     applyWorkerSkinsToNightCards(panel);
     wireBedCarePerch(panel);
     wireTimeWheels(panel);
@@ -3768,92 +3786,103 @@
   if(document.fonts) document.fonts.ready.then(function(){ scheduleFitRoomBlocks(document); });
 
   // ── Drag & Drop ── pointer events, one layout read when a drag starts ───
-  /* Press and move: the bed (or card) lifts into a small ghost that follows the
-     pointer; the target under it lights up with a ring (no filters). Drop: the
-     two beds glide into each other's place (FLIP, nothing rebuilt) and a handful
-     of confetti pops. A press without a move on a bed opens its style picker. */
+  /* Press and move: the bed (or card) itself lifts and follows the pointer, and the one
+     under it slides over to the empty place, so the swap is seen before the drop. Only
+     `translate` changes on the way (compositor), nothing is measured, and no class on
+     <html>: the old `html.ns-dragging *` restyled all ~2200 elements at both ends
+     (75 ms each on a slow PC). */
   function drag(el){
     if(el._dragWired) return;
     el._dragWired=true;
     var SEL='.nsc-full-card, .ns-room-bed[data-i]';
-    var pend=null, active=null, ghost=null, raf=0, mx=0, my=0, over=null, spots=null, holdTimer=0;
+    var pend=null, active=null, raf=0, mx=0, my=0, over=null, spots=null, home=null, shield=null, shade=null, pins=[], lean=0, holdTimer=0;
     function isBed(n){ return !!(n && n.classList && n.classList.contains('ns-room-bed')); }
+    function mover(n){ return isBed(n) ? n : (n.closest('.nsc-card-wrap')||n); }
+    // A bed crosses into the other room: both floors go under both rooms' beds, the lifted bed on top.
+    function acrossRooms(src,on){
+      var scene=isBed(src) && src.closest('.ns-room-scene-content'), rooms=scene && src.closest('.ns-room-layout');
+      if(scene) scene.style.zIndex=on?'60':'';
+      if(rooms) rooms.classList.toggle('ns-carrying',on);
+    }
+    function tilt(n){ return isBed(n) ? n.querySelector('.ns-room-bed-card')||n : n; }   // the picture leans, its shadow stays flat
+    // Screen px to the element's own: the rooms are drawn scaled.
+    function put(spot,x,y){ spot.m.style.translate=(x||y) ? (x/spot.k).toFixed(1)+'px '+(y/spot.k).toFixed(1)+'px' : ''; }
     function setOver(t){
       if(over===t) return;
-      if(over) over.classList.remove('nsover');
+      if(over) put(over,0,0);
       over=t;
-      if(over){
-        over.classList.add('nsover');
-        // A little sparkle each time a new place is reached (from the position read at the start).
-        var sp=spots && spots.filter(function(s){ return s.n===over; })[0];
-        if(sp) nsCheer(sp.r, (active&&active.getAttribute('data-accent'))||'', 5);
-      }
-      if(ghost) ghost.classList.toggle('is-over',!!t);
+      if(over){ over.m.classList.add('ns-yield'); put(over,home.x-over.x,home.y-over.y); }
     }
-    // Every target's place once, at the start: nothing is measured while moving.
+    // Every place once, at the start: nothing is measured while moving.
     function measure(src){
-      var bed=isBed(src);
-      spots=[].slice.call(el.querySelectorAll(bed?'.ns-room-bed[data-i]':'.nsc-full-card')).filter(function(n){ return n!==src; }).map(function(n){
-        var r=n.getBoundingClientRect();
-        return { n:n, x:r.left+r.width/2, y:r.top+r.height/2, reach:Math.max(r.width,r.height)*.95, r:r };
+      spots=[].slice.call(el.querySelectorAll(isBed(src)?'.ns-room-bed[data-i]':'.nsc-full-card')).map(function(n){
+        var m=mover(n), r=n.getBoundingClientRect(), p=m.parentElement;
+        return { n:n, m:m, k:(p && p.offsetWidth ? p.getBoundingClientRect().width/p.offsetWidth : 1)||1, x:r.left+r.width/2, y:r.top+r.height/2, reach:Math.max(r.width,r.height)*.7, r:r };
       });
+      home=spots.filter(function(s){ return s.n===src; })[0];
+      spots=spots.filter(function(s){ return s!==home; });
     }
     function pick(x,y){
       if(!spots || !active) return null;
       var best=null, bd=Infinity;
-      if(isBed(active)){
-        spots.forEach(function(s){ var dx=s.x-x, dy=s.y-y, d=Math.sqrt(dx*dx+dy*dy); if(d<=s.reach && d<bd){ best=s; bd=d; } });
-      } else {
-        spots.forEach(function(s){ if(x>=s.r.left && x<=s.r.right && y>=s.r.top && y<=s.r.bottom) best=s; });
-      }
-      return best ? best.n : null;
+      spots.forEach(function(s){
+        if(!isBed(active)){ if(x>=s.r.left && x<=s.r.right && y>=s.r.top-40 && y<=s.r.bottom+40) best=s; return; }
+        var dx=s.x-x, dy=s.y-y, d=Math.sqrt(dx*dx+dy*dy); if(d<=s.reach && d<bd){ best=s; bd=d; }
+      });
+      return best;
     }
-    function placeGhost(){ if(ghost) ghost.style.transform='translate3d('+mx+'px,'+my+'px,0)'; }
-    function makeGhost(src){
-      ghost=document.createElement('div');
-      ghost.className='ns-lift-ghost'+(isBed(src)?' is-bed':'');
-      var accent=(src.getAttribute('data-accent')||src.style.getPropertyValue('--nsc-accent')||'#56d7e6').trim();
-      ghost.style.setProperty('--ghost-accent',accent);
-      var name=isBed(src) ? (src.getAttribute('data-name')||'') : ((src.querySelector('.nsc-full-name')||{}).textContent||'');
-      var img=isBed(src) && src.querySelector('.ns-room-bed-picture img');
-      ghost.innerHTML=(img?'<img alt="" draggable="false" src="'+escHtml(img.currentSrc||img.src)+'">':'')+'<b>'+escHtml(String(name).trim().split(/\s+/)[0]||'?')+'</b>';
-      document.body.appendChild(ghost);
-      placeGhost();
+    // The energy badge hangs on its emoji by a CSS anchor, and an anchor inside a moving box is
+    // laid out again every frame (12 ms on a slow PC): held in px while a card is in the hand.
+    function pin(src){
+      pins=isBed(src)?[]:[].map.call(el.querySelectorAll('.nsc-full-card'),function(c){
+        var b=c.querySelector('.nsc-full-fat'), a=c.querySelector('.nsc-duration-emoji');
+        return b && a && getComputedStyle(b).position==='absolute' ? { b:b, a:a, x:b.offsetLeft, y:b.offsetTop } : null;
+      }).filter(Boolean);
+      pins.forEach(function(p){ p.b.style.setProperty('left',p.x+'px','important'); p.b.style.setProperty('top',p.y+'px','important'); p.a.style.setProperty('anchor-name','none','important'); });
     }
+    function unpin(list){ list.forEach(function(p){ p.b.style.removeProperty('left'); p.b.style.removeProperty('top'); p.a.style.removeProperty('anchor-name'); }); }
     function begin(src){
+      measure(src);                       // reads first, then the classes
+      pin(src);
       active=src;
-      src.classList.add('nsdrag');
-      measure(src);
-      makeGhost(src);
-      document.documentElement.classList.add('ns-dragging');
+      home.m.classList.add('ns-lift');
+      acrossRooms(src,true);
+      shade=document.createElement('i'); shade.className='ns-lift-shade'; shade.setAttribute('aria-hidden','true'); home.m.insertBefore(shade,home.m.firstChild);
+      shield=document.createElement('div'); shield.className='ns-lift-shield'; document.body.appendChild(shield);   // the closed hand everywhere
+      try{ if(isBed(src) && window.NaktsPets && window.NaktsPets.bedLifted) window.NaktsPets.bedLifted(src); }catch(_e){}
     }
-    function frame(){ raf=0; placeGhost(); setOver(pick(mx,my)); }
+    function frame(){
+      raf=0; if(!active) return;
+      var dx=mx-(home.px===undefined?mx:home.px); home.px=mx;
+      put(home,mx-pend.x,my-pend.y);
+      // leans into the movement (a card is wide, so less) and straightens when the hand stops
+      lean=Math.abs(dx)<.5 && Math.abs(lean)<.2 ? 0 : lean*.82+Math.max(-1,Math.min(1,dx/14))*(isBed(active)?1.7:.45);
+      tilt(active).style.rotate=lean.toFixed(2)+'deg';
+      setOver(pick(mx,my));
+      if(lean && !raf) raf=requestAnimationFrame(frame);
+    }
     function finish(commit){
       clearTimeout(holdTimer);
       if(raf){ cancelAnimationFrame(raf); raf=0; }
-      var src=active, target=commit ? over : null;
-      pend=null; active=null; spots=null;
-      document.documentElement.classList.remove('ns-dragging');
+      var src=active, from=home, to=commit ? over : null, others=spots, dark=shade, held=pins;
+      if(!to && over) put(over,0,0);
+      pend=null; active=null; spots=null; over=null; home=null; shade=null; pins=[]; lean=0;
+      if(shield){ shield.remove(); shield=null; }
       if(!src) return;
-      src.classList.remove('nsdrag');
-      setOver(null);
-      var g=ghost; ghost=null;
-      var to=(target||src).getBoundingClientRect();
-      if(g){
-        // The ghost settles into its bed (or back home) and fades.
-        g.classList.add('is-dropping');
-        g.style.transform='translate3d('+(to.left+to.width/2)+'px,'+(to.top+to.height/2)+'px,0)';
-        setTimeout(function(){ g.remove(); },220);
-      }
-      if(target){
-        var accent=src.getAttribute('data-accent')||src.style.getPropertyValue('--nsc-accent')||'';
-        var other=target.getAttribute('data-accent')||'', from=src.getBoundingClientRect();
-        // the cheer first: nothing in the move may keep it from showing
-        nsCheer(to,accent);
-        if(isBed(src) && target!==src) nsCheer(from,other,10);    // the other sleeper lands in the first bed's place
-        try{ if(isBed(src)) swapRoom(+src.dataset.i,+target.dataset.i); else swap(+src.dataset.i,+target.dataset.i); }
+      var calm=(document.documentElement.getAttribute('data-motion')||'full')==='reduced', ms=calm?0:240;
+      from.m.classList.add('ns-landing'); tilt(src).style.rotate='0deg';   // glides home, or into the other's place
+      put(from,to?to.x-from.x:0,to?to.y-from.y:0);
+      var a=+src.dataset.i, b=to?+to.n.dataset.i:-1, night=to && !isBed(src) ? swapPlan(a,b) : null;
+      setTimeout(function(){
+        if(dark) dark.remove();
+        tilt(src).style.rotate=''; unpin(held);
+        [from].concat(others).forEach(function(s){ s.m.classList.remove('ns-lift','ns-landing','ns-yield'); s.m.style.translate=''; });
+        acrossRooms(src,false);
+        if(!to) return;
+        try{ if(isBed(src)) swapRoom(a,b); else if(night) showSwap(); }
         catch(err){ if(window.console) console.warn('Nakts: move',err); }
-      }
+        nsCheer(to.r,src.getAttribute('data-accent')||src.style.getPropertyValue('--nsc-accent')||'',10);
+      },ms);
     }
     el.addEventListener('pointerdown',function(e){
       if(e.pointerType==='mouse' && e.button!==0) return;
@@ -3881,7 +3910,7 @@
     el.addEventListener('pointerup',function(e){
       if(!pend || e.pointerId!==pend.id) return;
       var src=pend.c;
-      if(active){ mx=e.clientX; my=e.clientY; setOver(pick(mx,my)); finish(true); return; }
+      if(active){ mx=e.clientX; my=e.clientY; put(home,mx-pend.x,my-pend.y); setOver(pick(mx,my)); finish(true); return; }
       pend=null; clearTimeout(holdTimer);
     });
     // Vēsture | Gultas and the bed studio (a bed itself is only for dragging).
@@ -3889,8 +3918,11 @@
       var t=e.target.closest('#nsStatsBox button'); if(!t) return;
       if(studioClick(t)){ e.preventDefault(); e.stopPropagation(); }
     });
+    // Touch: once held, the finger moves the bed; without this the browser took the move for a scroll.
+    el.addEventListener('touchmove',function(e){ if((active || (pend && pend.ready)) && e.cancelable) e.preventDefault(); },{passive:false});
+    el.addEventListener('contextmenu',function(e){ if(active || (pend && pend.ready && e.pointerType==='touch')) e.preventDefault(); });
     el.addEventListener('pointercancel',function(){ finish(false); });
-    el.addEventListener('lostpointercapture',function(){ if(active) finish(false); });
+    el.addEventListener('lostpointercapture',function(e){ if(active && e.target===el) finish(false); });   // not the bed's own: a finger's capture moves from the bed to the panel as the drag starts
   }
 
   /* A light cheer where something landed: a dozen specks, CSS only, gone in a
@@ -3899,28 +3931,17 @@
   function nsCheer(rect,accent,count){
     var lvl=document.documentElement.getAttribute('data-motion')||'full';
     if(!rect || !rect.width) return;
-    var n=Math.min(count||14,14), mini=n<8, cols=[(accent||'#56d7e6').trim(),'#ffd166','#6dd58c','#f4f2ec','#ff8a5c'], h='';
+    var n=Math.min(count||14,14), cols=[(accent||'#56d7e6').trim(),'#ffd166','#6dd58c','#f4f2ec','#ff8a5c'], h='';
     for(var i=0;i<n;i++){
       var a=-Math.PI/2+(i/(n-1)-.5)*Math.PI*1.4, d=30+Math.random()*46;
       h+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d)+'px;--r:'+Math.round(Math.random()*420-210)+'deg;--c:'+cols[i%cols.length]+';--d:'+Math.round(Math.random()*70)+'ms'+(i%3?'':';border-radius:50%')+'"></i>';
     }
     var box=document.createElement('div');
-    box.className='ns-cheer'+(mini?' is-mini':'')+(lvl==='reduced'?' is-still':''); box.setAttribute('aria-hidden','true');
+    box.className='ns-cheer'+(lvl==='reduced'?' is-still':''); box.setAttribute('aria-hidden','true');
     box.style.left=(rect.left+rect.width/2)+'px'; box.style.top=(rect.top+rect.height*.42)+'px';
     box.innerHTML=h;
     document.body.appendChild(box);
     setTimeout(function(){ box.remove(); },1150);
-  }
-  // A bed glides from where it was to where it now is (transform only).
-  function nsGlide(bed,from,to){
-    if(!bed.animate || (document.documentElement.getAttribute('data-motion')||'full')==='reduced') return;
-    var p=bed.parentElement, k=p && p.offsetWidth ? p.getBoundingClientRect().width/p.offsetWidth : 1;
-    var dx=(from.left+from.width/2-(to.left+to.width/2))/(k||1), dy=(from.top+from.height/2-(to.top+to.height/2))/(k||1);
-    if(Math.abs(dx)+Math.abs(dy)<1) return;
-    var ease='cubic-bezier(.2,.9,.25,1.12)';
-    try{ var v=getComputedStyle(document.documentElement).getPropertyValue('--mk-ease-spring').trim(); if(v) ease=v; }catch(_e){}
-    try{ bed.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:540,easing:ease}); }
-    catch(_e){ try{ bed.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:480,easing:'cubic-bezier(.2,.9,.25,1.12)'}); }catch(_e2){} }
   }
 
   /* Gultu studija: in the history box's place, on the same switch as Vēsture
@@ -4086,17 +4107,18 @@
   }
 
   // Two sleepers trade their turns (a time-slot card dropped on another).
-  function swap(a,b){
+  function swapPlan(a,b){
+    if(!st || !st.sl[a] || !st.sl[b]) return false;
     var w=st.sl.map(function(s){return s.w;});
     var t=w[a];w[a]=w[b];w[b]=t;
     st.sl=calc(w,st.sh,st.ei);
     saveCurrentDayState();
+    return true;
+  }
+  // Drawn after the move has ended: the work no longer falls into the motion.
+  function showSwap(){
     render(true);
     try{ if(window.__nsBarSync) window.__nsBarSync(); }catch(_e){}
-    setTimeout(function(){
-      var c=document.querySelectorAll('#nsPanelContent .nsc-full-card');
-      [a,b].forEach(function(i){if(c[i]){c[i].classList.add('nsswapped');setTimeout(function(){c[i]&&c[i].classList.remove('nsswapped');},600);}});
-    },40);
   }
 
   function swapRoom(a,b){
@@ -4109,8 +4131,7 @@
     var A=panel && panel.querySelector('.ns-room-bed[data-i="'+a+'"]'), B=panel && panel.querySelector('.ns-room-bed[data-i="'+b+'"]');
     if(!A || !B){ render(); return; }
     /* The two beds trade places in the DOM (slot index, position, room) instead of
-       the whole panel being rebuilt, then glide from where they were. */
-    var ra=A.getBoundingClientRect(), rb=B.getBoundingClientRect();
+       the whole panel being rebuilt; the drag has already carried them there. */
     var POS=/\bis-(?:left|right-top|right-bottom|center)\b/;
     var pa=(A.className.match(POS)||[''])[0], pb=(B.className.match(POS)||[''])[0];
     if(pa) A.classList.remove(pa); if(pb) B.classList.remove(pb);
@@ -4123,8 +4144,6 @@
     A.setAttribute('data-i',String(b)); B.setAttribute('data-i',String(a));
     var mark=document.createComment('');
     A.parentNode.insertBefore(mark,A); B.parentNode.insertBefore(A,B); mark.parentNode.insertBefore(B,mark); mark.remove();
-    nsGlide(A,ra,A.getBoundingClientRect());
-    nsGlide(B,rb,B.getBoundingClientRect());
     try{ if(window.NaktsPets && window.NaktsPets.bedsMoved) window.NaktsPets.bedsMoved(); }catch(_e){}   // the cats' duvet game stops, the beds are measured again
     // What a rebuild would draw now: the next light render leaves the rooms alone.
     _nsLastRoomHtml=roomLayout(st.sl);
@@ -4327,12 +4346,15 @@
     try{ window.__todayDateStr = (window.__grafiksTodayStr || window.__todayDateStr || ''); }catch(e){}
     var dk=activeDateKey();
     if(dk) pullRoomState(dk);
+    if(st && st.dateKey!==dk){   // another night: what was open for the previous one must not land here
+      closeRaffle(); closeTimeWheel(false);
+      var own=document.getElementById('nsOwnTime'); if(own) own.__close();
+    }
     resetColours(); // reset colour map each time we re-compute for new day
     var wk=getW();
     nsPublishCount(wk.length);
     if(wk.length<2){st=null;_nsLastRenderKey='';_nsPendingRenderKey='';render();return;}
-    var fallbackSh=st?st.sh:0, fallbackEi=st?(st.ei||0):0;
-    var applied=applySavedDayState(fat(wk), fallbackSh, fallbackEi);
+    var applied=applySavedDayState(fat(wk));
     var next={dateKey:dk,sh:applied.sh,ei:applied.ei,sl:calc(applied.workers,applied.sh,applied.ei)};
     var nextKey=[activeDateKey(),next.sh,next.ei,_nsSortMode,next.sl.map(function(slot){
       return [String((slot.w&&slot.w.name)||''),Number(slot.w&&slot.w.fs)||0,slot.s,slot.e].join(':');
@@ -4406,11 +4428,13 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else setTimeout(init,400);
 
-  document.addEventListener('minka:fatigue-updated',function(){
+  document.addEventListener('minka:fatigue-updated',function refreshScores(){
     if(document.hidden || window.__nsOverlayOpen!==true || !st || !window.__fatigue)return;
     // Refresh values only. A saved order must never sort itself as scores change.
+    if(document.querySelector('#nsPanel .ns-lift')){ setTimeout(refreshScores,300); return; }   // a card is in the hand
     st.sl.forEach(function(slot){var f=window.__fatigue.calculateFatigue(slot.w.name);if(f)slot.w.fs=f.score;});
-    render();
+    render(true);
+    nsRenderStats(st.sl);
   });
 
   document.addEventListener('visibilitychange',refreshNightEnergy);
@@ -4481,10 +4505,11 @@
     },
     byFreq:function(){
       if(!st)return;
-      _nsSortMode='freq';
+      var night=st.dateKey;
       // Frequency needs the history stats — fetch (cached) then re-sort.
       Promise.resolve(nsStatsFetch()).then(function(){
-        if(!st)return;
+        if(!st||st.dateKey!==night)return;   // the day changed meanwhile
+        _nsSortMode='freq';
         st.sl=calc(freqOrder(st.sl.map(function(s){return s.w;})),st.sh,st.ei);
         saveCurrentDayState();
         render();

@@ -16,7 +16,7 @@
    frames change 12 times a second. Reduced motion: the cats just sleep. */
 (function () {
   'use strict';
-  var BASE = 'assets/rooms/pets/', REV = '?v=20260927pets5';
+  var BASE = 'assets/rooms/pets/', REV = '?v=20261223pets6';
   // The rendered rooms (scripts/blender/nakts_rooms.py): floor corners as fractions of the picture.
   var GEO = {
     main: { W: 440, H: 332, back: 0.1046, front: 0.9143, bx: [0.1072, 0.8928], fx: [0.0534, 0.9466], box: 'right' },
@@ -866,6 +866,8 @@
       });
       setTimeout(function () { Object.keys(rooms).forEach(function (k) { if (rooms[k].layer.isConnected) measureBeds(rooms[k]); }); }, 520);
     },
+    // a bed is picked up: the cat on it gets off first
+    bedLifted: function (el) { eachPet(function (c) { if (c.bed && c.bed.el === el && !c.jump && !c.busy) c.jumpDown(); }); },
     act: function (kind, what) {
       var r = rooms[kind]; if (!r) return false;
       return what === 'fight' ? fight(r) : what === 'back' ? duvetBack(r) : duvetOff(r);

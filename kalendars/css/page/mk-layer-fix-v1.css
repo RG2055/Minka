@@ -2019,15 +2019,7 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
   cursor: grab !important;
 }
 
-.ns-room-bed[data-i].nsdrag {
-  opacity: .55 !important;
-}
 
-.ns-room-bed[data-i].nsover rect,
-.nsc-full-card.nsover,
-.ns-room-bed[data-i].nsover {
-  filter: drop-shadow(0 0 10px rgba(196,181,253,0.28)) !important;
-}
 
 .ns-room-bed {
   position: relative !important;
@@ -2270,10 +2262,6 @@ html.mk-low-spec #nsOverlay .ns-room-bed-zzz span {
   color: transparent !important;
 }
 
-.ns-room-bed[data-i].nsover .ns-room-bed-card {
-  border-color: rgba(255,255,255,0.92) !important;
-  box-shadow: 0 0 0 2px rgba(255,255,255,0.12), 0 0 16px rgba(196,181,253,0.22) !important;
-}
 
 .ns-room-pill {
   display: inline-flex !important;

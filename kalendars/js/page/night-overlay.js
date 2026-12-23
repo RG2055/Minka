@@ -209,7 +209,7 @@
     if (window.NaktsPets) return Promise.resolve();
     if (_nsPetsLoading) return _nsPetsLoading;
     if (!window.__mkLoadScript) return Promise.resolve();
-    _nsPetsLoading = window.__mkLoadScript('js/nakts-pets.js?v=20261127np6').catch(function(){});
+    _nsPetsLoading = window.__mkLoadScript('js/nakts-pets.js?v=20261223np7').catch(function(){});
     return _nsPetsLoading;
   }
 

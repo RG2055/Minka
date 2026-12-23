@@ -482,10 +482,6 @@
   box-shadow: inset 5px 5px 12px rgba(0, 0, 0, .60), inset -2px -2px 5px rgba(255, 215, 142, .055), 0 1px 0 rgba(255, 228, 180, .04) !important;
 }
 #nsPanel .ns-room-bed-empty .ns-room-bed-card { --bed: #4d6874 !important; }
-#nsPanel .ns-room-bed[data-i].nsover,
-#nsPanel .ns-room-bed[data-i].nsover rect {
-  filter: drop-shadow(0 0 8px rgba(86, 215, 230, .28)) !important;
-}
 
 /* Cat stays recognisable and clickable, but sits quietly in the material. */
 #nsPanel .ns-room-cat {
@@ -1081,13 +1077,6 @@ html.mk-low-spec #nsOverlay.open #nsPanel .ns-room-bed-zzz span { animation: nsZ
 #nsPanel .ns-room-bed-devices {
   inset: 12% 3% auto 3% !important;
   z-index: 14 !important;
-}
-#nsPanel .ns-room-bed[data-i].nsover .ns-room-bed-card {
-  box-shadow: none !important;
-}
-#nsPanel .ns-room-bed[data-i].nsdrag {
-  opacity: .38 !important;
-  filter: none !important;
 }
 
 /* On narrow layouts the existing fit code scales the complete two-room scene;
@@ -1968,8 +1957,6 @@ html.mk-low-spec:not(.mk-mobile-shell) #nsOverlay.open #nsPanel { transform: tra
     linear-gradient(118deg, transparent 22%, rgba(255, 226, 168, .04) 34%, rgba(255, 226, 168, .075) 44%, transparent 60%),
     radial-gradient(ellipse 60% 55% at 45% 40%, rgba(255, 226, 168, .045), transparent 70%);
 }
-/* Gulta zem peles: gaišāka, bez mirdzuma oreola */
-#nsOverlay #nsPanel .ns-room-bed[data-i].nsover .ns-room-bed-card { filter: brightness(1.12) !important; }
 
 /* ── Nakts kartītes: noguruma josla apakšā; pēdējās daļas darbi ──────────
    Josla (Nogurums / laiks / emoji) stāv kartītes apakšā visās kartītēs.
@@ -2004,22 +1991,25 @@ html.mk-low-spec:not(.mk-mobile-shell) #nsOverlay.open #nsPanel { transform: tra
 /* ── Bed styles, plush, drag & drop (nightsplit.js). Transform and opacity only:
    no filters on the beds while dragging (they repainted big layers on old PCs). ── */
 #nsPanel .ns-room-bed.has-bed-style .ns-room-bed-skin {display:none !important;}
-#nsPanel .ns-room-bed[data-i].nsdrag .ns-room-bed-card {opacity:.3 !important;filter:none !important;transition:opacity .12s ease;}
-#nsPanel .ns-room-bed[data-i].nsover .ns-room-bed-card {filter:none !important;outline:2px solid var(--nsc-accent,#56d7e6);outline-offset:5px;border-radius:18px;box-shadow:0 0 0 9px color-mix(in srgb,var(--nsc-accent,#56d7e6) 18%,transparent);animation:ns-ring .45s cubic-bezier(.2,.9,.25,1.15) both;}
-@keyframes ns-ring {from{outline-offset:16px;box-shadow:0 0 0 0 transparent;}to{outline-offset:5px;}}
 #nsPanel .ns-room-bed[data-i] {cursor:grab;}
-html.ns-dragging, html.ns-dragging * {cursor:grabbing !important;user-select:none !important;-webkit-user-select:none !important;}
-.ns-lift-ghost {position:fixed;left:0;top:0;z-index:99999;pointer-events:none;display:grid;justify-items:center;gap:4px;margin:-44px 0 0 -34px;will-change:transform;}
-.ns-lift-ghost:not(.is-bed) {margin:-18px 0 0 -40px;}
-.ns-lift-ghost img {display:block;width:62px;height:auto;rotate:-7deg;scale:1.1;transition:scale .28s cubic-bezier(.2,.9,.25,1.25),rotate .28s cubic-bezier(.2,.9,.25,1.25);}
-.ns-lift-ghost b {padding:4px 11px;border-radius:11px;background:#10171b;border:2px solid var(--ghost-accent,#56d7e6);color:var(--ghost-accent,#56d7e6);font:800 13px/1 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.35);}
-.ns-lift-ghost.is-over img {scale:1.24;rotate:0deg;}
-.ns-lift-ghost.is-dropping {transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s ease;opacity:0;}
+.ns-lift-shield {position:fixed;inset:0;z-index:99999;cursor:grabbing;}
+html:root body #nsOverlay #nsPanel .ns-carrying .ns-room-shell {isolation:auto !important;}
+/* the lifted one follows the pointer at once; the other slides into the empty place, and both land the same way */
+#nsPanel .ns-lift {z-index:400 !important;will-change:translate;}
+#nsPanel :is(.ns-yield,.ns-landing) {will-change:translate;transition:translate .24s cubic-bezier(.22,1.15,.36,1) !important;}
+#nsPanel .ns-lift:not(.ns-landing) > .nsc-full-card, #nsPanel .ns-lift.ns-room-bed:not(.ns-landing) > .ns-room-bed-card {scale:1.05;transition:scale .18s cubic-bezier(.3,1.5,.5,1);}
+#nsPanel .ns-lift.ns-room-bed:not(.ns-landing) > .ns-room-bed-card {scale:1.1;}
+#nsPanel .ns-lift.ns-landing > .nsc-full-card, #nsPanel .ns-lift.ns-landing > .ns-room-bed-card {transition:scale .24s cubic-bezier(.3,1.7,.5,1),rotate .2s ease-out;}
+/* drawn once and then turned as a picture: leaning drew the whole card again every frame (heavy on integrated graphics) */
+#nsPanel .ns-lift > .nsc-full-card, #nsPanel .ns-lift > .ns-room-bed-card {will-change:rotate,scale;}
+/* its shadow on the floor: one gradient, no blur filter */
+.ns-lift-shade {position:absolute;inset:16% -14% -16%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(2,6,14,.62),rgba(2,6,14,.34) 55%,transparent);animation:ns-shade .16s ease-out;}
+#nsPanel .ns-landing > .ns-lift-shade {opacity:0;transition:opacity .2s ease;}
+@keyframes ns-shade {from{opacity:0;}}
+html[data-motion="reduced"] #nsPanel :is(.ns-yield,.ns-landing,.ns-lift > *) {transition:none !important;}
 .ns-cheer {position:fixed;z-index:99998;width:0;height:0;pointer-events:none;}
 .ns-cheer i {position:absolute;left:0;top:0;width:7px;height:10px;border-radius:2px;background:var(--c);opacity:0;animation:ns-burst .95s cubic-bezier(.15,.75,.3,1) var(--d) forwards;}
-.ns-cheer.is-mini i {width:5px;height:5px;border-radius:50%;animation-duration:.55s;}
 @keyframes ns-burst {0%{opacity:1;transform:translate(-50%,-50%) scale(.4);}70%{opacity:1;}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 30px)) rotate(var(--r));}}
-html[data-motion="reduced"] #nsPanel .ns-room-bed[data-i].nsover .ns-room-bed-card {animation:none;}
 /* animations off: the specks show where they are and fade, no burst */
 .ns-cheer.is-still i {animation:ns-burst-still .7s ease-out var(--d) forwards;}
 @keyframes ns-burst-still {0%{opacity:0;transform:translate(calc(-50% + var(--x) * .45),calc(-50% + var(--y) * .45));}25%{opacity:1;}100%{opacity:0;transform:translate(calc(-50% + var(--x) * .45),calc(-50% + var(--y) * .45));}}

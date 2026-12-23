@@ -238,7 +238,7 @@ window.__mkLeftRole=window.MINKA_APP==='rad'?{one:'Rezidents',many:'Rezidenti'}:
 <!-- The UI font is declared by geist-ui.css at the very end of the page; fetch it now so it is ready when the calendar is first shown. -->
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist/Geist-Variable.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist/GeistMono-Variable.woff2" crossorigin>
-<link rel="stylesheet" href="css/bundle.css?v=20261207xd1">
+<link rel="stylesheet" href="css/bundle.css?v=20261223dd1">
 <link rel="stylesheet" href="../css/mk-sys.css?v=20260926sp1">
 <script src="../js/mk-motion.js?v=20261212pf1"></script>
 <script src="../js/mk-frame.js?v=20261221engine3"></script>
@@ -936,10 +936,10 @@ function _mkToast(msg, type) {
 <script src="js/sleep-model.js?v=20261212pf1"></script>
 <script src="js/light-model.js?v=20260908light1"></script>
 <script src="js/recovery-model.js?v=20260908recovery1"></script>
-<script src="js/fatigue.js?v=20261215c3"></script>
+<script src="js/fatigue.js?v=20261223dd1"></script>
 <link rel="stylesheet" href="css/page/mk-rooms.css?v=20261127r17">
 <!-- nakts-pets.js loaded lazily on Night warm/open (night-overlay.js) -->
-<script src="js/nightsplit.js?v=20261222wide2" defer></script>
+<script src="js/nightsplit.js?v=20261223dd2" defer></script>
 <script src="js/monthcal.js?v=20261215b2" defer></script>
 <script src="js/design_v1.js?v=20261221engine3" defer></script>
 <script src="js/theme.js?v=20261126dg2" defer></script>
@@ -1059,7 +1059,7 @@ document.addEventListener('keydown', (e) => {
   </div>
 </div>
 
-<script src="js/page/night-overlay.js?v=20261221engine3"></script>
+<script src="js/page/night-overlay.js?v=20261223np7"></script>
 <!-- /rad night (radiologists, residents, beds); does nothing for the radiographers -->
 <script src="js/rad-night.js?v=20260926rn14"></script>
 
@@ -1361,7 +1361,7 @@ window.addEventListener('message', function(e) {
       // These root classes only pause or flag visuals (Nakts motion, the statistics hiding the
       // weather) and leave the layout as it was; re-fitting the duty panels for them cost a ~37 ms
       // forced layout on every Nakts open. Any other class change still re-fits.
-      var VISUAL_ONLY = { 'ns-dragging': 1, 'minka-visuals-hidden': 1, 'mk-weather-paused': 1 };
+      var VISUAL_ONLY = { 'minka-visuals-hidden': 1, 'mk-weather-paused': 1 };
       var lastRootClasses = root.className.split(/\s+/);
       root.__mkRadioObs = new MutationObserver(function(){
         var now = root.className.split(/\s+/);
@@ -1431,7 +1431,7 @@ window.addEventListener('message', function(e) {
   document.addEventListener('click', function(){ requestAnimationFrame(syncSearchOverlay); }, true);
 })();
 </script>
-<link rel="stylesheet" id="mk-layer-fix-v1" href="css/page/mk-layer-fix-v1.css?v=20261207ml1">
+<link rel="stylesheet" id="mk-layer-fix-v1" href="css/page/mk-layer-fix-v1.css?v=20261223dd1">
 <script src="js/page/header-groups.js?v=20261207lp1"></script>
 <script>
 /* Mobile: make the statistics launcher resilient to transformed bottom nav taps. */
@@ -1997,7 +1997,7 @@ html:root.host-radio-open body #grafiks-list.grid-view .rg-feedback-card.card.mk
 
 <!-- Loaded last on purpose: the night split is an overlay and this small,
      local stylesheet replaces the older visual layers without touching logic. -->
-<link id="mk-night-styles" href="css/nightsplit-brand.css?v=20261207sd1">
+<link id="mk-night-styles" href="css/nightsplit-brand.css?v=20261223dd1">
 <link rel="stylesheet" href="css/role-headings.css?v=20261010hop2">
 
 <link rel="stylesheet" href="css/fatigue-health.css?v=20261207sd1">

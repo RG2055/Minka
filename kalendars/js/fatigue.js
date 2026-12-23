@@ -2176,7 +2176,7 @@
       if (modal && modal.getClientRects().length) renderModalFatigue();
       notifyMinkaBridge();
       document.dispatchEvent(new CustomEvent('minka:fatigue-updated'));
-    }, 100);
+    }, 450);   // after a dropped card has landed (nightsplit.js), not in the middle of it
   }
   document.addEventListener('minka:night-plan-changed', refreshNightFatigue);
   document.addEventListener('rg:change', e => {
