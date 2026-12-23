@@ -1402,7 +1402,7 @@ function normName(n) {
      bed picker): merged into the saved look, synced, and every card and bed of
      that person repainted. A null value removes the field. */
   var patchRedraw = 0;
-  window.mkPatchWorkerSkin = function(name, patch, wait) {   // wait: ms before it is sent (800: a run of changes is one save; the fatigue correction asks for 1)
+  window.mkPatchWorkerSkin = function(name, patch, wait) {   // wait: ms before it is sent (800: a run of changes is one save; the fatigue correction asks for 600)
     var cur = window.mkGetWorkerSkin(name), next = cur ? JSON.parse(JSON.stringify(cur)) : {};
     Object.keys(patch || {}).forEach(function(k) { if (patch[k] == null || patch[k] === '') delete next[k]; else next[k] = patch[k]; });
     setSkin(name, hasAny(next) ? next : null, wait || 800);

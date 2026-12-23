@@ -452,40 +452,41 @@
 #worker-modal#worker-modal .wm-lock-gate h3 { margin: 4px 0 0 !important; font-size: 20px !important; font-weight: 500 !important; color: var(--pp-on) !important; }
 #worker-modal#worker-modal .wm-lock-gate p { max-width: 340px !important; margin: 0 !important; font-size: 14px !important; line-height: 1.45 !important; color: var(--pp-on-var) !important; }
 #worker-modal#worker-modal .wm-lock-gate button,
-#worker-modal .wm-pin .wm-pin-ok {
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-ok {
   min-height: 40px !important; margin-top: 6px !important; padding: 0 22px !important;
   border: 0 !important; border-radius: 20px !important; background: var(--pp-primary) !important; color: var(--pp-on-primary) !important;
   font: inherit !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important;
 }
-#worker-modal .wm-pin {
+#wmPinHome { --pp-primary: #a8c7fa; --pp-on-primary: #062e6f; --pp-font: inherit; }
+:is(#worker-modal, #wmPinHome) .wm-pin {
   position: fixed !important; inset: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh - 32px) !important;
   width: min(340px, calc(100vw - 32px)) !important; padding: 24px !important;
   border: 0 !important; border-radius: 28px !important; background: var(--pp-c2, #1d232c) !important; color: var(--pp-on, #e3e7ec) !important;
   font-family: var(--pp-font) !important; box-shadow: 0 24px 64px rgba(0, 0, 0, .55) !important;
 }
-#worker-modal .wm-pin::backdrop { background: rgba(0, 0, 0, .45) !important; }
-#worker-modal .wm-pin h3 { margin: 0 0 6px !important; font-size: 22px !important; font-weight: 500 !important; }
-#worker-modal .wm-pin .wm-pin-text { margin: 0 0 14px !important; font-size: 14px !important; line-height: 1.45 !important; color: var(--pp-on-var, #b8c1cd) !important; }
-#worker-modal .wm-pin input {
+:is(#worker-modal, #wmPinHome) .wm-pin::backdrop { background: rgba(0, 0, 0, .45) !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin h3 { margin: 0 0 6px !important; font-size: 22px !important; font-weight: 500 !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-text { margin: 0 0 14px !important; font-size: 14px !important; line-height: 1.45 !important; color: var(--pp-on-var, #b8c1cd) !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin input {
   display: block !important; box-sizing: border-box !important; width: 100% !important; height: 52px !important; margin: 0 0 8px !important; padding: 0 16px !important;
   border: 0 !important; border-radius: 16px !important; background: var(--pp-c3, #252c37) !important; color: var(--pp-on, #e3e7ec) !important;
   font: inherit !important; font-size: 20px !important; letter-spacing: .3em !important; outline: none !important;
 }
-#worker-modal .wm-pin input::placeholder { letter-spacing: 0 !important; font-size: 15px !important; color: var(--pp-on-var, #b8c1cd) !important; }
-#worker-modal .wm-pin input:focus-visible { box-shadow: inset 0 0 0 2px var(--pp-primary, #a8c7fa) !important; }
-#worker-modal .wm-pin input[hidden] { display: none !important; }
-#worker-modal .wm-pin .wm-pin-status { min-height: 18px !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #ffb4ab !important; }
-#worker-modal .wm-pin .wm-pin-code { display: grid !important; gap: 6px !important; margin: 4px 0 0 !important; padding: 14px !important; border-radius: 16px !important; background: var(--pp-c3, #252c37) !important; font-size: 13px !important; color: var(--pp-on-var, #b8c1cd) !important; }
-#worker-modal .wm-pin .wm-pin-code[hidden] { display: none !important; }
-#worker-modal .wm-pin .wm-pin-code b { color: var(--pp-on, #e3e7ec) !important; font-weight: 500 !important; }
-#worker-modal .wm-pin .wm-pin-code code { font-size: 18px !important; letter-spacing: .08em !important; color: var(--pp-on, #e3e7ec) !important; user-select: all !important; }
-#worker-modal .wm-pin .wm-pin-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin-top: 14px !important; }
-#worker-modal .wm-pin .wm-pin-cancel {
+:is(#worker-modal, #wmPinHome) .wm-pin input::placeholder { letter-spacing: 0 !important; font-size: 15px !important; color: var(--pp-on-var, #b8c1cd) !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin input:focus-visible { box-shadow: inset 0 0 0 2px var(--pp-primary, #a8c7fa) !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin input[hidden] { display: none !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-status { min-height: 18px !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #ffb4ab !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-code { display: grid !important; gap: 6px !important; margin: 4px 0 0 !important; padding: 14px !important; border-radius: 16px !important; background: var(--pp-c3, #252c37) !important; font-size: 13px !important; color: var(--pp-on-var, #b8c1cd) !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-code[hidden] { display: none !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-code b { color: var(--pp-on, #e3e7ec) !important; font-weight: 500 !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-code code { font-size: 18px !important; letter-spacing: .08em !important; color: var(--pp-on, #e3e7ec) !important; user-select: all !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin-top: 14px !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-cancel {
   min-height: 40px !important; padding: 0 18px !important; border: 0 !important; border-radius: 20px !important;
   background: transparent !important; color: var(--pp-primary, #a8c7fa) !important; font: inherit !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important;
 }
-#worker-modal .wm-pin .wm-pin-ok { margin-top: 0 !important; }
-#worker-modal .wm-pin .wm-pin-ok:disabled { opacity: .5 !important; cursor: default !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-ok { margin-top: 0 !important; }
+:is(#worker-modal, #wmPinHome) .wm-pin .wm-pin-ok:disabled { opacity: .5 !important; cursor: default !important; }
 
 /* Emoji */
 #worker-modal#worker-modal .mkp-toolbar,

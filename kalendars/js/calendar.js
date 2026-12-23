@@ -3401,7 +3401,7 @@ function filterFullList(btn) {
   // Also every minute (__minkaCoffeeAuraRefresh): the caffeine keeps rising for an hour after the drink, and a card
   // that kept the energy from the moment of drinking made the next ↓ look like it did nothing (the boost gained since
   // cancelled the −5).
-  function refreshSideCaffeine() {
+  function refreshSideCaffeine(changed) {
     let moved = false;
     document.querySelectorAll(':is(#radiographers-duty, #radiologists-duty) > .mk-side-card[data-worker]').forEach(card => {
       let now = null;
@@ -3411,6 +3411,7 @@ function filterFullList(btn) {
     });
     const badgeChanged = window.__minkaSideCaf?.();
     if (moved || badgeChanged) window.__minkaSideFaces?.();
+    if (moved || changed) window.__refreshFatigueBars?.();   // the big cards show the same number
     window.__ns?.refreshEnergy?.();
   }
   document.addEventListener('minka:coffee-changed', refreshSideCaffeine);
@@ -5441,7 +5442,7 @@ function filterFullList(btn) {
       try {
         const f = window.__fatigue.calculateFatigue(name);
         if (!f || !Number.isFinite(f.score)) return;
-        const score = Math.max(0, f.score);
+        const model = Math.max(0, f.score), score = displayedFatigue(name, f.score).score;   // the caffeine as on the side card: one person, one number
         if (card.classList.contains('mk-mid-card')) {
           const presentation = typeof window.__fatigue.getPresentation === 'function'
             ? window.__fatigue.getPresentation(score)
@@ -5465,9 +5466,10 @@ function filterFullList(btn) {
             // the trend's own arrow rides on the element (what is written may be turned round for the energy view)
             const arrow = metaVal.dataset.arrow || (metaVal.textContent.match(/[↗↘→]/) || [''])[0];
             const midNow = shownFatigue(Math.round(score), 'x', '');
-            metaVal.dataset.fat = String(Math.round(score)); if (arrow) metaVal.dataset.arrow = arrow;
-            metaVal.textContent = midNow.num + '%';
-            if (arrow) { const i = document.createElement('i'); i.className = 'mk-mid-meta-arrow'; i.textContent = ' ' + shownArrow(arrow); metaVal.append(i); }
+            metaVal.dataset.fat = String(Math.round(model)); if (arrow) metaVal.dataset.arrow = arrow;
+            const same = metaVal.textContent.trim() === midNow.num + '%' + (arrow ? ' ' + shownArrow(arrow) : '');   // left alone: a rewritten card is built anew at the next day switch
+            if (!same) metaVal.textContent = midNow.num + '%';
+            if (arrow && !same) { const i = document.createElement('i'); i.className = 'mk-mid-meta-arrow'; i.textContent = ' ' + shownArrow(arrow); metaVal.append(i); }
             const metaLabel = card.querySelector('.mk-mid-meta-label');
             if (metaLabel && metaLabel.textContent !== midNow.what) metaLabel.textContent = midNow.what;
             const meta = card.querySelector('.mk-mid-meta');
@@ -7242,7 +7244,7 @@ function filterFullList(btn) {
        Aizstāj veco 10 segmentu noguruma līkni — tā aizņēma visu rindu un
        neteica neko par to, KAD cilvēks strādā. Trīs kolonnas ar dalītājiem,
        tāpat kā nakts sadalījuma kartītēm, lai valoda ir viena. */
-    function buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel) {
+    function buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel, modelScore) {   // modelScore: without the caffeine, for the mood card (it takes that off itself)
       const trend = midFatigueTrend(w && w.name);
       const start = getDutyStartTime(w);
       const end = getDutyEndTime(w);
@@ -7278,7 +7280,7 @@ function filterFullList(btn) {
             <div class="mk-mid-meta ${trend.cls}" style="--mk-mid-fat-color:${fatigueColor}">
               <span class="mk-mid-meta-fat">
                 <span class="mk-mid-meta-label" title="${escapeHtml(contextLabel || 'Tagad')}">${midShown.what}</span>
-                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${Math.round(fatigueScore)}"${trend.icon ? ` data-arrow="${trend.icon}"` : ''}` : ''}>${fatHtml}</span>
+                <span class="mk-mid-meta-value"${hasFatigueScore ? ` data-fat="${Math.round(modelScore)}"${trend.icon ? ` data-arrow="${trend.icon}"` : ''}` : ''}>${fatHtml}</span>
               </span>
               ${timeCell}
               <span class="mk-mid-meta-emoji${personEmoji ? '' : ' is-initials'}" data-mk-emoji-click="1" data-mk-emoji-home="${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}" title="Mainīt emoji"><span class="mk-mid-meta-emoji-fly">${personEmoji ? escapeHtml(personEmoji) : escapeHtml(initials || '')}</span></span>
@@ -7298,14 +7300,15 @@ function filterFullList(btn) {
       // Get fatigue score
       let contextLabel;
       const bcFat = probe ? performance.now() : 0;
-      let fatigueScore = 0, fatigueColor = 'rgba(0,255,136,0.7)', hasFatigueScore = false;
+      let modelScore = 0, fatigueScore = 0, fatigueColor = 'rgba(0,255,136,0.7)', hasFatigueScore = false;
       try {
         if (window.__fatigue) {
           const f = window.__fatigue.calculateFatigue(w.name);
           contextLabel = f?.contextLabel;
           if (f && Number.isFinite(f.score)) {
             hasFatigueScore = true;
-            fatigueScore = Math.max(0, f.score);
+            modelScore = Math.max(0, f.score);
+            fatigueScore = displayedFatigue(w.name, f.score).score;
             if (fatigueScore > 70) fatigueColor = '#ff3b30';
             else if (fatigueScore > 45) fatigueColor = '#ff9500';
             else if (fatigueScore > 20) fatigueColor = '#ffd60a';
@@ -7362,7 +7365,7 @@ function filterFullList(btn) {
             ${buildCoffeeRow(w.name)}
           </div>
           <div class="mk-mid-bottom">
-            ${buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel)}
+            ${buildMidMeta(w, fatigueScore, hasFatigueScore, fatigueColor, dutyHours, personEmoji, initials, contextLabel, modelScore)}
           </div>`;
 
         const _wSkin = (typeof window.mkGetWorkerSkin === 'function') ? window.mkGetWorkerSkin(w.name) : null;

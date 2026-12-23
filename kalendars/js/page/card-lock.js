@@ -151,8 +151,11 @@
         + '</form>';
       // Esc closes only this dialog, not the card window under it.
       dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); });
-      (modal || document.body).append(dlg);
     }
+    // in the open worker window, else on its own: a dialog inside a closed one is never drawn
+    var home = modal && modal.open ? modal : document.getElementById('wmPinHome');
+    if (!home) { home = document.createElement('div'); home.id = 'wmPinHome'; document.body.append(home); }
+    if (dlg.parentNode !== home) home.append(dlg);
     var q = function (s) { return dlg.querySelector(s); };
     var pin = q('.wm-pin-in'), again = q('.wm-pin-again'), status = q('.wm-pin-status'), ok = q('.wm-pin-ok'), code = q('.wm-pin-code');
     var create = false, done = false, busy = false;
@@ -195,6 +198,12 @@
     });
   }
 
+  // Runs the change at once, or after the owner's PIN when the card is locked: without it the server refuses the
+  // save, and the card showed the change for a second and took it back.
+  function withPin(name, change) {
+    if (!isLocked(name) || owns(name)) { change(); return; }
+    askPin(name).then(function (ok) { sync(); if (ok) change(); });
+  }
   // A save the server refused because the card is locked.
   function refused(name) {
     locked.add(norm(name));
@@ -203,6 +212,6 @@
   }
 
   try { window.parent.document.addEventListener('media-profile-change', function () { sync(); }); } catch (_e) {}
-  window.MinkaCardLock = { load: load, sync: sync, isLocked: isLocked, owns: owns, token: token, refused: refused };
+  window.MinkaCardLock = { load: load, sync: sync, isLocked: isLocked, owns: owns, token: token, refused: refused, withPin: withPin };
   load(true);
 })();

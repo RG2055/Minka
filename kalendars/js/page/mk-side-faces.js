@@ -769,20 +769,25 @@
     var how = DRINK[source] || 'sip';
     if (!drinkIt(card, fig, source, how)) react(card, fig, how);
   };
+  function withPin(worker, change) { var L = window.MinkaCardLock; if (L && L.withPin) L.withPin(worker, change); else change(); }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('.mk-sf .sf-adj button'), card = b && b.closest('.mk-side-card');
     if (!card) { if (e.target && e.target.closest && e.target.closest('.mk-sf .sf-fat')) { e.preventDefault(); e.stopPropagation(); } return; }   // the stepper's number and gaps: its own, not the card's window
     e.preventDefault(); e.stopPropagation();   // not the card's own press (the person's window)
     if (b.disabled || !window.mkPatchWorkerSkin) return;
     var step = EN() ? -(+b.dataset.d) : +b.dataset.d;   // with the energy shown the button's number is the energy's; the correction is kept as fatigue
-    var worker = card.dataset.worker || '', n = Math.max(-30, Math.min(30, manual(worker) + step));
+    var worker = card.dataset.worker || '';
+    withPin(worker, function () { correct(b, worker, step); });
+  }, true);
+  function correct(b, worker, step) {
+    var live = b.isConnected, n = Math.max(-30, Math.min(30, manual(worker) + step));   // live: the day may be drawn again while the PIN is asked
     settle[worker] = [step > 0 ? 'dn' : 'up', performance.now()];
     // the points change, the minute of the first press stays: the whole time since then carries the person's judgement
     var was = /^-?\d{1,2},(\d{7,9})$/.exec(((window.mkGetWorkerSkin && window.mkGetWorkerSkin(worker)) || {}).fa || '');
-    // sent at once, as a logged drink is: the other computers have it at their next look (they look every 30 s)
-    window.mkPatchWorkerSkin(worker, { fa: n ? n + ',' + (was ? was[1] : Math.floor(Date.now() / 60000)) : null }, 1);
-    fly(b, worker, step);
-  }, true);
+    // a run of presses is one save: the store takes one write a second and refused the quick second one
+    window.mkPatchWorkerSkin(worker, { fa: n ? n + ',' + (was ? was[1] : Math.floor(Date.now() / 60000)) : null }, 600);
+    if (live) fly(b, worker, step);
+  }
 
   /* The picker: the faces by name beside the card; a press puts the face on the card at once and saves it to
      the person's look (everyone sees it; a PIN-locked card refuses as it does for the look). With Dzīvnieks
@@ -885,5 +890,5 @@
   }
 
   window.addEventListener('mk-energy-view', sync);   // the switch: energy or fatigue
-  window.MkSideFaces = { sync: sync, open: open, close: close, faces: FACES };
+  window.MkSideFaces = { sync: sync, open: function (card) { withPin(card.dataset.worker || '', function () { if (card.isConnected) open(card); }); }, close: close, faces: FACES };
 })();
